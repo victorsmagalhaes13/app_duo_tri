@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sinuca Bola 8 · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.app{max-width:1200px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pcardx{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);transition:border-color .25s,background .25s;min-width:0}
+.pcardx.active{border-color:var(--brass);background:rgba(233,183,95,.08)}
+.pcardx .nm{font-family:var(--display);font-weight:800;font-size:1.1rem;line-height:1.1}
+.pcardx .grp{font-size:.78rem;color:var(--muted)}
+.pcardx .balls{display:flex;gap:3px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.mb{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}
+.mb.st{background:linear-gradient(180deg,#f8f3e6 0 28%, var(--c) 28% 72%, #f8f3e6 72%) !important}
+.mb.gone{opacity:.18}
+.stage{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 30px 60px -25px rgba(0,0,0,.85)}
+canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.under{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.power{flex:1;min-width:220px;display:flex;align-items:center;gap:10px}
+.power .lbl{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.bar{position:relative;flex:1;height:30px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid var(--line);cursor:pointer;touch-action:none;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#7fd1a0,#f5d18f 60%,#e8866a);border-radius:999px}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.75);pointer-events:none}
+.msgline{font-family:var(--display);font-weight:700;font-size:1.05rem;min-height:1.5em}
+.cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cfg .seg{min-width:200px}
+@media (max-width:640px){.players{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-game="sinuca">
+<div class="app">
+  <header data-header data-title="Sinuca" data-em="Bola 8" data-sub="Encaçape seu grupo e depois a bola 8">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#111"/><circle cx="22" cy="22" r="9" fill="#fbf6ea"/><text x="22" y="26.5" text-anchor="middle" font-size="12" font-weight="800" fill="#111" font-family="sans-serif">8</text><circle cx="15" cy="13" r="4" fill="#fff" opacity=".35"/></svg>
+  </header>
+
+  <div class="players" id="players"></div>
+  <div class="stage">
+    <canvas id="c" width="1100" height="600" aria-label="Mesa de sinuca"></canvas>
+    <div class="overlay" id="overlay" hidden>
+      <div class="result">
+        <div class="eyebrow">Fim de partida</div>
+        <h2 id="resTitle"></h2>
+        <p id="resText"></p>
+        <div class="row"><button class="btn primary" id="againBtn">Jogar de novo</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <div class="msgline" id="msg"></div>
+  </div>
+  <div class="under">
+    <div class="power">
+      <span class="lbl">Força</span>
+      <div class="bar" id="bar"><i id="barFill"></i><span id="barTxt">Arraste aqui e solte para tacar</span></div>
+    </div>
+    <div class="cfg">
+      <div class="seg" id="modeSeg"><button data-m="ai">Contra a IA</button><button data-m="pvp">2 jogadores</button></div>
+      <div class="seg" id="lvlSeg"><button data-l="facil">Fácil</button><button data-l="medio">Médio</button><button data-l="dificil">Difícil</button></div>
+      <button class="btn primary" id="newBtn">Nova partida</button>
+    </div>
+  </div>
+  <details class="card">
+    <summary>Como jogar</summary>
+    <ul>
+      <li><b>Mirar:</b> mova o mouse (ou arraste o dedo) sobre a mesa. A linha mostra onde a branca vai bater.</li>
+      <li><b>Tacar:</b> com o mouse, segure o botão, puxe para trás e solte. No celular, use a barra de força. Ou segure <span class="kbd">Espaço</span>. Setas <span class="kbd">←</span><span class="kbd">→</span> ajustam a mira fina.</li>
+      <li>A primeira bola encaçapada (após a saída) define seu grupo: <b>lisas</b> (1–7) ou <b>listradas</b> (9–15).</li>
+      <li><b>Falta:</b> branca na caçapa, não acertar nenhuma bola ou acertar primeiro a bola errada. O adversário ganha a <b>bola na mão</b> e posiciona a branca onde quiser.</li>
+      <li>Encaçapar a 8 antes de limpar seu grupo, ou com falta, perde a partida.</li>
+    </ul>
+  </details>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d');
+
+const TW = 1000, TH = 500, RAIL = 50, R = 13.5;
+const POCKETS = [[0,0,30],[TW/2,-6,27],[TW,0,30],[0,TH,30],[TW/2,TH+6,27],[TW,TH,30]];
+const COLORS = ['#fbf6ea','#f5c542','#1e5fb4','#c0392b','#6b2fa3','#e67e22','#1f8a4c','#7a1f1f','#111111'];
+const colorOf = n => n <= 8 ? COLORS[n] : COLORS[n - 8];
+const kind = n => n === 0 ? 'cue' : n === 8 ? 'eight' : n < 8 ? 'solid' : 'stripe';
+const GROUP_NAME = {solid: 'Lisas', stripe: 'Listradas'};
+const LEVELS = {facil: 3.2, medio: 1.3, dificil: .35};
+
+let cfg = S.store.get('sinuca:cfg', {mode: 'ai', level: 'medio'});
+let balls, players, turn, phase, ballInHand, handZone, aim = 0, power = 0, charging = null, shot, over, breakShot, token = 0;
+let pointer = {x: TW * .75, y: TH / 2, on: false};
+
+function rack(){
+  const list = [];
+  const order = S.shuffle([1,2,3,4,5,6,7,9,10,11,12,13,14,15]);
+  // garante uma lisa e uma listrada nos cantos de trás
+  const solids = order.filter(n => n < 8), stripes = order.filter(n => n > 8);
+  const cornerA = solids.pop(), cornerB = stripes.pop();
+  const rest = S.shuffle(solids.concat(stripes));
+  const slots = [];
+  for (let row = 0; row < 5; row++) for (let k = 0; k <= row; k++) slots.push([row, k]);
+  slots.forEach(([row, k], i) => {
+    let n;
+    if (i === 4) n = 8; else if (i === 10) n = cornerA; else if (i === 14) n = cornerB; else n = rest.pop();
+    const x = TW * .74 + row * (R * 2 * .868 + .4);
+    const y = TH / 2 + (k - row / 2) * (R * 2 + .4);
+    list.push({n, x, y, vx: 0, vy: 0, on: true, sink: 0});
+  });
+  list.unshift({n: 0, x: TW * .25, y: TH / 2, vx: 0, vy: 0, on: true, sink: 0});
+  return list;
+}
+
+function newGame(){
+  token++;
+  balls = rack();
+  players = cfg.mode === 'ai'
+    ? [{name: 'Você', human: true, group: null}, {name: 'IA', human: false, group: null}]
+    : [{name: 'Jogador 1', human: true, group: null}, {name: 'Jogador 2', human: true, group: null}];
+  turn = 0; over = null; breakShot = true;
+  ballInHand = true; handZone = 'kitchen';
+  phase = 'aim'; power = 0; charging = null; aim = 0;
+  $('#overlay').hidden = true;
+  setMsg(`${cur().name}: posicione a branca atrás da linha e dê a saída.`);
+  renderPlayers(); renderCfg();
+  if (!cur().human) aiTurn();
+}
+const cur = () => players[turn];
+const opp = () => players[1 - turn];
+const cue = () => balls[0];
+function setMsg(t){ $('#msg').textContent = t; }
+
+/* ===== Física ===== */
+function moving(){ return balls.some(b => b.on && (Math.abs(b.vx) > .01 || Math.abs(b.vy) > .01)) || balls.some(b => b.sink > 0); }
+
+function physicsFrame(){
+  const SUB = 8;
+  for (let s = 0; s < SUB; s++){
+    for (const b of balls){
+      if (!b.on || b.sink) continue;
+      b.x += b.vx / SUB; b.y += b.vy / SUB;
+      // caçapas
+      for (const [px, py, pr] of POCKETS){
+        if (Math.hypot(b.x - px, b.y - py) < pr){
+          b.sink = 1; b.px = px; b.py = py; b.vx *= .3; b.vy *= .3;
+          shot && shot.pocketed.push(b.n);
+          S.sfx('pocket');
+          break;
+        }
+      }
+      if (b.sink) continue;
+      // tabelas
+      const sp = Math.hypot(b.vx, b.vy);
+      if (b.x < R){ b.x = R; b.vx = -b.vx * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      else if (b.x > TW - R){ b.x = TW - R; b.vx = -b.vx * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      if (b.y < R){ b.y = R; b.vy = -b.vy * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      else if (b.y > TH - R){ b.y = TH - R; b.vy = -b.vy * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
+    }
+    // colisões
+    for (let i = 0; i < balls.length; i++){
+      const a = balls[i]; if (!a.on || a.sink) continue;
+      for (let j = i + 1; j < balls.length; j++){
+        const b = balls[j]; if (!b.on || b.sink) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= 4 * R * R || d2 === 0) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        const ov = (2 * R - d) / 2;
+        a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+        const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (rel <= 0) continue;
+        const jmp = rel * (1 + .95) / 2;
+        a.vx -= jmp * nx; a.vy -= jmp * ny; b.vx += jmp * nx; b.vy += jmp * ny;
+        if (shot && shot.firstHit == null){ if (a.n === 0) shot.firstHit = b.n; else if (b.n === 0) shot.firstHit = a.n; }
+        S.sfx('clack', rel / 25);
+      }
+    }
+  }
+  // atrito
+  for (const b of balls){
+    if (!b.on) continue;
+    if (b.sink){
+      b.x += (b.px - b.x) * .25; b.y += (b.py - b.y) * .25;
+      b.sink -= .08;
+      if (b.sink <= 0){ b.sink = 0; b.on = false; b.vx = b.vy = 0; }
+      continue;
+    }
+    const sp = Math.hypot(b.vx, b.vy);
+    if (sp < .05){ b.vx = b.vy = 0; continue; }
+    const ns = Math.max(0, sp * .986 - .012);
+    b.vx *= ns / sp; b.vy *= ns / sp;
+  }
+}
+
+/* ===== Regras ===== */
+function shoot(pw){
+  if (phase !== 'aim' || over) return;
+  pw = Math.max(.04, Math.min(1, pw));
+  const v = 3 + pw * 35;
+  cue().vx = Math.cos(aim) * v; cue().vy = Math.sin(aim) * v;
+  shot = {firstHit: null, pocketed: [], rails: 0};
+  phase = 'moving'; ballInHand = false; power = 0; charging = null;
+  S.sfx('clack', pw);
+  setMsg('');
+  updateBar(0);
+}
+
+function groupLeft(g){ return balls.filter(b => b.on && kind(b.n) === g).length; }
+function legalTarget(p){
+  if (!p.group) return ['solid', 'stripe'];
+  return groupLeft(p.group) ? [p.group] : ['eight'];
+}
+
+function resolveShot(){
+  const p = cur(), o = opp();
+  const pocketed = shot.pocketed;
+  const cueIn = pocketed.includes(0);
+  const eightIn = pocketed.includes(8);
+  const targets = legalTarget(p);
+  let foul = null;
+  if (cueIn) foul = 'A branca caiu na caçapa.';
+  else if (shot.firstHit == null) foul = 'A branca não tocou em nenhuma bola.';
+  else if (!breakShot && !targets.includes(kind(shot.firstHit))) foul = `Acertou primeiro a bola ${shot.firstHit}, que não é sua.`;
+
+  if (eightIn){
+    const cleared = p.group && groupLeft(p.group) === 0;
+    if (breakShot && !cueIn){
+      // 8 na saída: recoloca a 8 e segue
+      const e = balls.find(b => b.n === 8);
+      e.on = true; e.sink = 0; e.x = TW * .74 + 2 * (R * 2 * .868 + .4); e.y = TH / 2; e.vx = e.vy = 0;
+      S.toast('Bola 8 na saída: ela volta para a mesa.');
+    } else if (cleared && !foul && targets.includes('eight')) return endGame(turn, `${p.name} encaçapou a bola 8!`);
+    else return endGame(1 - turn, foul ? `${p.name} encaçapou a 8 com falta.` : `${p.name} encaçapou a 8 antes da hora.`);
+  }
+
+  const objIn = pocketed.filter(n => n !== 0 && n !== 8);
+  if (!p.group && !breakShot && !foul && objIn.length){
+    p.group = kind(objIn[0]);
+    o.group = p.group === 'solid' ? 'stripe' : 'solid';
+    S.toast(`${p.name} fica com as ${GROUP_NAME[p.group].toLowerCase()}.`);
+  }
+  breakShot = false;
+  let keep = false;
+  if (!foul){
+    if (p.group) keep = objIn.some(n => kind(n) === p.group);
+    else keep = objIn.length > 0;
+  }
+  if (cueIn){ const c = cue(); c.on = true; c.sink = 0; c.vx = c.vy = 0; }
+  if (foul){
+    turn = 1 - turn; ballInHand = true; handZone = 'all';
+    placeCueSafely();
+    setMsg(`Falta! ${foul} ${cur().name} tem bola na mão.`);
+    S.sfx('error');
+  } else if (keep){
+    setMsg(`${p.name} continua jogando.`);
+  } else {
+    turn = 1 - turn;
+    setMsg(`Vez de ${cur().name}.`);
+  }
+  phase = 'aim';
+  renderPlayers();
+  if (!cur().human) aiTurn();
+}
+
+function placeCueSafely(){
+  const c = cue();
+  let x = TW * .25, y = TH / 2;
+  for (let t = 0; t < 200 && !freeSpot(x, y); t++){ x = R + Math.random() * (TW - 2 * R); y = R + Math.random() * (TH - 2 * R); }
+  c.x = x; c.y = y;
+}
+function freeSpot(x, y){
+  if (x < R || x > TW - R || y < R || y > TH - R) return false;
+  if (handZone === 'kitchen' && x > TW * .25) return false;
+  return balls.every(b => b.n === 0 || !b.on || Math.hypot(b.x - x, b.y - y) > 2 * R + 1);
+}
+
+function endGame(winner, why){
+  over = {winner};
+  phase = 'over';
+  const w = players[winner];
+  const humanWon = cfg.mode === 'ai' && winner === 0;
+  if (humanWon) S.store.set('sinuca:vitorias', S.store.get('sinuca:vitorias', 0) + 1);
+  S.sfx(cfg.mode === 'ai' ? (humanWon ? 'win' : 'lose') : 'win');
+  $('#resTitle').textContent = cfg.mode === 'ai' ? (humanWon ? 'Você venceu!' : 'A IA venceu') : `${w.name} venceu!`;
+  $('#resText').textContent = why;
+  $('#overlay').hidden = false;
+  renderPlayers();
+}
+
+/* ===== IA ===== */
+function pathClear(x1, y1, x2, y2, ignore){
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+  if (L < 1) return true;
+  for (const b of balls){
+    if (!b.on || ignore.includes(b.n)) continue;
+    const t = Math.max(0, Math.min(1, ((b.x - x1) * dx + (b.y - y1) * dy) / (L * L)));
+    const px = x1 + dx * t, py = y1 + dy * t;
+    if (Math.hypot(b.x - px, b.y - py) < 2 * R - .5) return false;
+  }
+  return true;
+}
+function planShots(cx, cy){
+  const targets = legalTarget(cur());
+  const out = [];
+  for (const b of balls){
+    if (!b.on || b.n === 0 || !targets.includes(kind(b.n))) continue;
+    for (const [px, py] of POCKETS){
+      const tx = px - b.x, ty = py - b.y, tl = Math.hypot(tx, ty);
+      const gx = b.x - tx / tl * 2 * R, gy = b.y - ty / tl * 2 * R;
+      const ax = gx - cx, ay = gy - cy, al = Math.hypot(ax, ay);
+      if (al < 1) continue;
+      const cosCut = (ax * tx + ay * ty) / (al * tl);
+      if (cosCut < .25) continue;
+      if (!pathClear(cx, cy, gx, gy, [0, b.n])) continue;
+      if (!pathClear(b.x, b.y, px, py, [0, b.n])) continue;
+      const score = cosCut * 3 - (al + tl) / 900;
+      const speed = Math.min(36, Math.max(6, ((tl / 70) + 3.5) / Math.max(cosCut, .35) + al / 70));
+      out.push({angle: Math.atan2(ay, ax), speed, score, ball: b, gx, gy, px, py});
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+async function aiTurn(){
+  const tk = token;
+  phase = 'ai';
+  await S.sleep(700);
+  if (tk !== token || over) return;
+  if (ballInHand){
+    // tenta posicionar a branca alinhada com a melhor tacada
+    let best = null;
+    for (let t = 0; t < 120; t++){
+      const x = R + Math.random() * ((handZone === 'kitchen' ? TW * .25 : TW) - 2 * R), y = R + Math.random() * (TH - 2 * R);
+      if (!freeSpot(x, y)) continue;
+      const pl = planShots(x, y)[0];
+      const sc = pl ? pl.score : -9;
+      if (!best || sc > best.sc) best = {x, y, sc};
+    }
+    if (best){ cue().x = best.x; cue().y = best.y; }
+    ballInHand = false;
+    await S.sleep(350);
+  }
+  const c = cue();
+  let plan = breakShot ? null : planShots(c.x, c.y)[0];
+  let ang, spd;
+  if (breakShot){ ang = Math.atan2(TH / 2 - c.y + (Math.random() - .5) * 8, TW * .74 - c.x); spd = 36; }
+  else if (plan){ ang = plan.angle; spd = plan.speed; }
+  else {
+    // sem tacada limpa: bate na bola legal mais próxima
+    const targets = legalTarget(cur());
+    const cand = balls.filter(b => b.on && b.n && targets.includes(kind(b.n))).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+    const t = cand.find(b => pathClear(c.x, c.y, b.x, b.y, [0, b.n])) || cand[0];
+    ang = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.random() * Math.PI * 2;
+    spd = 18;
+  }
+  ang += (Math.random() - .5) * 2 * LEVELS[cfg.level] * Math.PI / 180;
+  // animação de mira
+  const a0 = aim; const steps = 24;
+  let diff = ((ang - a0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  for (let i = 1; i <= steps; i++){ aim = a0 + diff * (i / steps); await S.sleep(16); if (tk !== token) return; }
+  aim = ang;
+  const pw = (spd - 3) / 35;
+  for (let i = 0; i <= 20; i++){ power = pw * i / 20; await S.sleep(18); if (tk !== token) return; }
+  phase = 'aim';
+  shoot(pw);
+}
+
+/* ===== Desenho ===== */
+let woodPattern = null;
+function drawTable(){
+  // moldura
+  const g = ctx.createLinearGradient(0, -RAIL, 0, TH + RAIL);
+  g.addColorStop(0, '#6b4024'); g.addColorStop(.5, '#4a2a16'); g.addColorStop(1, '#3a2010');
+  ctx.fillStyle = g;
+  roundRect(-RAIL, -RAIL, TW + RAIL * 2, TH + RAIL * 2, 28); ctx.fill();
+  ctx.strokeStyle = 'rgba(245,209,143,.25)'; ctx.lineWidth = 2;
+  roundRect(-RAIL + 6, -RAIL + 6, TW + RAIL * 2 - 12, TH + RAIL * 2 - 12, 22); ctx.stroke();
+  // tabelas (borracha)
+  ctx.fillStyle = '#0d5a3d';
+  roundRect(-20, -20, TW + 40, TH + 40, 8); ctx.fill();
+  // pano
+  const cg = ctx.createRadialGradient(TW / 2, TH / 2, 40, TW / 2, TH / 2, TW * .65);
+  cg.addColorStop(0, '#1d9a6a'); cg.addColorStop(1, '#127a55');
+  ctx.fillStyle = cg; ctx.fillRect(0, 0, TW, TH);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, TW, TH);
+  // diamantes
+  ctx.fillStyle = 'rgba(242,230,200,.85)';
+  for (let i = 1; i < 8; i++){ if (i === 4) continue; diamond(TW * i / 8, -35); diamond(TW * i / 8, TH + 35); }
+  for (let i = 1; i < 4; i++){ diamond(-35, TH * i / 4); diamond(TW + 35, TH * i / 4); }
+  // linha de saída e marca
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(TW * .25, 0); ctx.lineTo(TW * .25, TH); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  ctx.beginPath(); ctx.arc(TW * .74, TH / 2, 3, 0, 7); ctx.fill();
+  // caçapas
+  for (const [px, py, pr] of POCKETS){
+    ctx.fillStyle = '#2a1a0e';
+    ctx.beginPath(); ctx.arc(px, py, pr - 1, 0, 7); ctx.fill();
+    const pg = ctx.createRadialGradient(px, py, 2, px, py, pr - 4);
+    pg.addColorStop(0, '#000'); pg.addColorStop(1, '#141010');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr - 5, 0, 7); ctx.fill();
+  }
+}
+function diamond(x, y){ ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.fill(); }
+function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawBall(b, alpha){
+  const sc = b.sink ? Math.max(.2, b.sink) : 1;
+  ctx.save();
+  ctx.translate(b.x, b.y); ctx.scale(sc, sc);
+  if (alpha != null) ctx.globalAlpha = alpha;
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.beginPath(); ctx.ellipse(3, 4, R, R * .9, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7);
+  const k = kind(b.n);
+  if (k === 'stripe'){
+    ctx.fillStyle = '#f8f3e6'; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = colorOf(b.n); ctx.fillRect(-R, -R * .55, 2 * R, R * 1.1); ctx.restore();
+  } else { ctx.fillStyle = colorOf(b.n); ctx.fill(); }
+  if (b.n){
+    ctx.fillStyle = '#fbf6ea';
+    ctx.beginPath(); ctx.arc(0, 0, R * .5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = `800 ${R * .62}px Manrope, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.n, 0, .5);
+  }
+  const sh = ctx.createRadialGradient(-R * .35, -R * .4, R * .1, 0, 0, R);
+  sh.addColorStop(0, 'rgba(255,255,255,.55)'); sh.addColorStop(.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)');
+  ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function traceAim(){
+  const c = cue();
+  const dx = Math.cos(aim), dy = Math.sin(aim);
+  let best = Infinity, hit = null;
+  for (const b of balls){
+    if (!b.on || b.n === 0) continue;
+    const fx = b.x - c.x, fy = b.y - c.y;
+    const t = fx * dx + fy * dy;
+    if (t <= 0) continue;
+    const perp2 = fx * fx + fy * fy - t * t;
+    const rr = 4 * R * R;
+    if (perp2 > rr) continue;
+    const d = t - Math.sqrt(rr - perp2);
+    if (d < best){ best = d; hit = b; }
+  }
+  // parede
+  let tw = Infinity;
+  if (dx > 0) tw = Math.min(tw, (TW - R - c.x) / dx); else if (dx < 0) tw = Math.min(tw, (R - c.x) / dx);
+  if (dy > 0) tw = Math.min(tw, (TH - R - c.y) / dy); else if (dy < 0) tw = Math.min(tw, (R - c.y) / dy);
+  if (hit && best < tw) return {d: best, hit, gx: c.x + dx * best, gy: c.y + dy * best};
+  return {d: tw, hit: null, gx: c.x + dx * tw, gy: c.y + dy * tw};
+}
+
+function drawAim(){
+  const c = cue();
+  const showGuide = phase === 'aim' && cur().human || phase === 'ai';
+  if (!showGuide || !c.on) return;
+  const tr = traceAim();
+  ctx.save();
+  ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tr.gx, tr.gy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,255,255,.7)';
+  ctx.beginPath(); ctx.arc(tr.gx, tr.gy, R, 0, 7); ctx.stroke();
+  if (tr.hit){
+    const nx = tr.hit.x - tr.gx, ny = tr.hit.y - tr.gy, nl = Math.hypot(nx, ny);
+    ctx.strokeStyle = 'rgba(245,209,143,.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tr.hit.x, tr.hit.y); ctx.lineTo(tr.hit.x + nx / nl * 90, tr.hit.y + ny / nl * 90); ctx.stroke();
+    const legal = legalTarget(cur()).includes(kind(tr.hit.n)) || breakShot;
+    if (!legal){ ctx.strokeStyle = 'rgba(232,134,106,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tr.hit.x, tr.hit.y, R + 4, 0, 7); ctx.stroke(); }
+  }
+  ctx.restore();
+  // taco
+  const pull = 18 + power * 90;
+  const dx = Math.cos(aim), dy = Math.sin(aim);
+  const sx = c.x - dx * (R + pull), sy = c.y - dy * (R + pull);
+  const ex = sx - dx * 430, ey = sy - dy * 430;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(sx + 5, sy + 7); ctx.lineTo(ex + 5, ey + 7); ctx.stroke();
+  const grd = ctx.createLinearGradient(sx, sy, ex, ey);
+  grd.addColorStop(0, '#3b7bd6'); grd.addColorStop(.015, '#3b7bd6'); grd.addColorStop(.016, '#f5efe0'); grd.addColorStop(.05, '#f5efe0');
+  grd.addColorStop(.051, '#e0c48e'); grd.addColorStop(.6, '#c79a5c'); grd.addColorStop(.61, '#2a160b'); grd.addColorStop(1, '#4a2614');
+  ctx.strokeStyle = grd; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.restore();
+}
+
+function draw(){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const s = cv.width / (TW + RAIL * 2);
+  ctx.setTransform(s, 0, 0, s, RAIL * s, RAIL * s);
+  drawTable();
+  for (const b of balls) if (b.on && b.sink) drawBall(b);
+  for (const b of balls) if (b.on && !b.sink && b.n !== 0) drawBall(b);
+  const c = cue();
+  if (c.on){
+    if (ballInHand && phase === 'aim' && cur().human){
+      ctx.save(); ctx.strokeStyle = 'rgba(245,209,143,.7)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(c.x, c.y, R + 6, 0, 7); ctx.stroke(); ctx.restore();
+      if (handZone === 'kitchen'){ ctx.fillStyle = 'rgba(245,209,143,.05)'; ctx.fillRect(0, 0, TW * .25, TH); }
+    }
+    drawBall(c);
+  }
+  if (!ballInHand || phase === 'ai') drawAim();
+  else if (cur().human && phase === 'aim') drawAim();
+}
+
+/* ===== Laço ===== */
+function loop(){
+  if (phase === 'moving'){
+    physicsFrame();
+    if (!moving()) resolveShot();
+  }
+  if (charging && charging.key){
+    charging.t += 1 / 60;
+    power = Math.min(1, charging.t / 1.2);
+    updateBar(power);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ===== Entrada ===== */
+function toTable(e){
+  const r = cv.getBoundingClientRect();
+  const s = (TW + RAIL * 2) / r.width;
+  return {x: (e.clientX - r.left) * s - RAIL, y: (e.clientY - r.top) * s - RAIL};
+}
+const humanAim = () => phase === 'aim' && cur().human && !over;
+let placing = false;
+cv.addEventListener('pointermove', e => {
+  if (!humanAim()) return;
+  const p = toTable(e);
+  if (placing){ moveCueTo(p); return; }
+  if (charging && charging.mouse){
+    const d = Math.hypot(p.x - charging.x, p.y - charging.y);
+    power = Math.min(1, d / 260); updateBar(power);
+    return;
+  }
+  if (e.pointerType === 'mouse' || e.buttons) aimAt(p);
+});
+function aimAt(p){ const c = cue(); if (Math.hypot(p.x - c.x, p.y - c.y) > 3) aim = Math.atan2(p.y - c.y, p.x - c.x); }
+function moveCueTo(p){
+  const lim = handZone === 'kitchen' ? TW * .25 : TW - R;
+  const x = Math.max(R, Math.min(lim, p.x)), y = Math.max(R, Math.min(TH - R, p.y));
+  if (freeSpot(x, y)){ cue().x = x; cue().y = y; }
+}
+cv.addEventListener('pointerdown', e => {
+  if (!humanAim()) return;
+  cv.setPointerCapture(e.pointerId);
+  const p = toTable(e);
+  const c = cue();
+  if (ballInHand && Math.hypot(p.x - c.x, p.y - c.y) < R * 2.2){ placing = true; return; }
+  if (e.pointerType === 'mouse'){ aimAt(p); charging = {mouse: true, x: p.x, y: p.y}; power = 0; }
+  else aimAt(p);
+});
+cv.addEventListener('pointerup', () => {
+  if (placing){ placing = false; return; }
+  if (charging && charging.mouse){
+    const pw = power; charging = null;
+    if (pw > .03) shoot(pw); else { power = 0; updateBar(0); }
+  }
+});
+document.addEventListener('keydown', e => {
+  if (!humanAim()) return;
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight'){ e.preventDefault(); aim += (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? .02 : .004); }
+  if (e.code === 'Space' && !e.repeat && !e.target.closest('button')){ e.preventDefault(); charging = {key: true, t: 0}; }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' && charging && charging.key){ const pw = power; charging = null; shoot(pw); }
+});
+// barra de força
+const bar = $('#bar');
+function updateBar(p){ $('#barFill').style.width = (p * 100).toFixed(1) + '%'; $('#barTxt').textContent = p > 0 ? Math.round(p * 100) + '%' : 'Arraste aqui e solte para tacar'; }
+function barVal(e){ const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); }
+let barDrag = false;
+bar.addEventListener('pointerdown', e => { if (!humanAim()) return; barDrag = true; bar.setPointerCapture(e.pointerId); power = barVal(e); updateBar(power); });
+bar.addEventListener('pointermove', e => { if (!barDrag) return; power = barVal(e); updateBar(power); });
+bar.addEventListener('pointerup', () => { if (!barDrag) return; barDrag = false; const pw = power; if (pw > .03) shoot(pw); else { power = 0; updateBar(0); } });
+
+function fitCanvas(){
+  const w = cv.clientWidth || 1000;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(cv.width * (TH + RAIL * 2) / (TW + RAIL * 2));
+}
+window.addEventListener('resize', fitCanvas);
+
+/* ===== Painel ===== */
+function renderPlayers(){
+  $('#players').innerHTML = players.map((p, i) => {
+    const g = p.group;
+    const nums = g === 'solid' ? [1,2,3,4,5,6,7] : g === 'stripe' ? [9,10,11,12,13,14,15] : [];
+    const ballsHtml = nums.map(n => {
+      const gone = !balls.find(b => b.n === n).on;
+      return `<span class="mb${n > 8 ? ' st' : ''}${gone ? ' gone' : ''}" style="--c:${colorOf(n)};background:${colorOf(n)}"></span>`;
+    }).join('') + (g && groupLeft(g) === 0 ? `<span class="mb" style="background:#111;box-shadow:0 0 0 2px var(--brass-hi)"></span>` : '');
+    return `<div class="pcardx${i === turn && !over ? ' active' : ''}">
+      <div><div class="nm">${p.name}</div><div class="grp">${g ? GROUP_NAME[g] : 'Mesa aberta'}${i === turn && !over ? ' · na vez' : ''}</div></div>
+      <div class="balls">${ballsHtml}</div></div>`;
+  }).join('');
+}
+function renderCfg(){
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === cfg.mode)));
+  document.querySelectorAll('#lvlSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === cfg.level)));
+  $('#lvlSeg').style.display = cfg.mode === 'ai' ? '' : 'none';
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { cfg.mode = b.dataset.m; S.store.set('sinuca:cfg', cfg); newGame(); });
+document.querySelectorAll('#lvlSeg button').forEach(b => b.onclick = () => { cfg.level = b.dataset.l; S.store.set('sinuca:cfg', cfg); renderCfg(); });
+$('#newBtn').onclick = newGame;
+$('#againBtn').onclick = newGame;
+
+fitCanvas();
+newGame();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

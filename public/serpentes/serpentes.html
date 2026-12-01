@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Serpentes Arena · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),720px);min-height:360px;border-radius:14px;touch-action:none;background:#07110d;cursor:crosshair}
+@media (max-width:900px){canvas#c{height:min(calc(100vh - 200px),620px)}}
+.stage .overlay{border-radius:22px}
+.boostBtn{position:absolute;left:22px;bottom:22px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(245,209,143,.6);background:rgba(233,183,95,.18);color:var(--brass-hi);font-weight:800;font-size:.85rem;display:none;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}
+.boostBtn.on{background:rgba(233,183,95,.55);color:#0b0d11}
+@media (hover:none){.boostBtn{display:block}}
+.len{font-family:var(--mono);font-size:2.2rem;font-weight:600;color:var(--good);line-height:1.1;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body data-game="serpentes">
+<div class="app">
+  <header data-header data-title="Serpentes" data-em="Arena" data-sub="Coma, cresça e faça os rivais baterem no seu corpo">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#0d1c16"/><path d="M8 34 C 14 18, 26 36, 30 20 S 34 10, 30 9" fill="none" stroke="#e9b75f" stroke-width="7" stroke-linecap="round"/><path d="M8 34 C 14 18, 26 36, 30 20 S 34 10, 30 9" fill="none" stroke="#f5d18f" stroke-width="7" stroke-linecap="round" stroke-dasharray="3 5"/><circle cx="29" cy="8" r="1.6" fill="#111"/><circle cx="34" cy="31" r="2.5" fill="#7fd1a0"/><circle cx="14" cy="12" r="2" fill="#e8866a"/></svg>
+  </header>
+  <div class="wrap">
+    <div class="stage">
+      <canvas id="c" aria-label="Arena das serpentes"></canvas>
+      <button class="boostBtn" id="boostBtn" aria-label="Turbo">Turbo</button>
+      <div class="overlay" id="overlay">
+        <div class="result">
+          <div class="eyebrow" id="resEyebrow">Arena</div>
+          <h2 id="resTitle">Serpentes</h2>
+          <p id="resText">Guie sua serpente com o mouse ou o dedo. Coma as luzes para crescer e faça os rivais baterem no seu corpo.</p>
+          <div class="row"><button class="btn primary" id="playBtn">Entrar na arena</button></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Tamanho</p>
+        <div class="len" id="len">0</div>
+        <div class="stats" style="margin-top:14px">
+          <div class="stat"><span>Posição</span><b id="rank">–</b></div>
+          <div class="stat"><span>Abates</span><b id="kills">0</b></div>
+          <div class="stat"><span>Recorde</span><b id="hi">0</b></div>
+        </div>
+        <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
+      </section>
+      <section class="card">
+        <p class="label">Controles</p>
+        <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:6px">
+          <li>A serpente segue o <b style="color:var(--ink)">mouse</b> (ou o dedo na tela)</li>
+          <li>Segure o clique, <span class="kbd">Espaço</span> ou <span class="kbd">↑</span> para o <b style="color:var(--ink)">turbo</b></li>
+          <li><span class="kbd">←</span> <span class="kbd">→</span> ou <span class="kbd">A</span> <span class="kbd">D</span> também viram</li>
+          <li>No celular: arraste para guiar e segure o botão Turbo</li>
+        </ul>
+      </section>
+      <details class="card">
+        <summary>Regras</summary>
+        <ul>
+          <li>Se sua <b>cabeça</b> encostar no corpo de outra serpente, você vira comida.</li>
+          <li>Sair pela <b>borda</b> da arena também encerra a partida.</li>
+          <li>O <b>turbo</b> gasta tamanho e solta luzes atrás de você.</li>
+          <li>Serpentes derrotadas espalham luzes grandes — corra para pegá-las.</li>
+          <li>Quanto maior, mais larga e mais lenta para fazer curvas fica a serpente.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2, WR = 2600, CELL = 100, BOTS = 14, FOOD_MIN = 1300;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+function shade(hex, k){
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${Math.round((n >> 16 & 255) * k)},${Math.round((n >> 8 & 255) * k)},${Math.round((n & 255) * k)})`;
+}
+
+const SKINS = [
+  ['#7fd1a0','#3f8f63'], ['#e8866a','#8f3b2a','#f1e8d4'], ['#c9a7ff','#5b3f99'], ['#5fd3e6','#1f6f86'],
+  ['#ff8ac0','#a12f66'], ['#f5c542','#1d1a17'], ['#9be15d','#2f5d1a','#e6e1d3'], ['#ff7a59','#f1e8d4'],
+  ['#86a8ff','#2b3f8f','#f1e8d4'], ['#e6e1d3','#6b6255'], ['#ff5f5f','#1d1a17','#f5c542'], ['#4fd1c5','#f1e8d4']
+];
+const PLAYER_SKIN = ['#e9b75f','#f5d18f','#7a5a22'];
+const NAMES = ['Jiboia','Sucuri','Cascavel','Coral','Jararaca','Caninana','Muçurana','Surucucu','Urutu','Boipeva','Cobra-cipó','Dormideira','Papa-ovo','Salamanta','Boitatá','Jaracuçu','Cobra-d’água','Parelheira'];
+const FOOD_COLS = ['#f5d18f','#7fd1a0','#e8866a','#c9a7ff','#5fd3e6','#ff8ac0','#f5c542','#9be15d'];
+
+const radius = m => Math.min(46, 9 + Math.sqrt(m) * 0.5);
+const segCount = m => Math.min(420, Math.floor(10 + m / 8));
+
+let snakes = [], food = [], player = null, state = 'menu', t = 0, frameN = 0;
+let stats = {kills: 0, top: 99};
+let hi = S.store.get('serpentes:recorde', 0);
+let cam = {x: 0, y: 0}, zoom = 1, camTarget = null, board = [];
+let dpr = 1;
+const mouse = {x: 0, y: 0, has: false, down: false};
+const keys = {left: false, right: false, boost: false};
+let touchBoost = false, eatSoundAt = 0;
+
+/* ===== Criação ===== */
+function makeSnake(x, y, mass, o){
+  const ang = rand(0, TAU);
+  const s = {x, y, ang, want: ang, wander: ang, mass, skin: o.skin, dk: o.skin.map(c => shade(c, .55)), name: o.name, ai: !!o.ai,
+    alive: true, boost: false, boosting: false, segs: [], kills: 0, think: 0, dropT: 0, r: radius(mass), respawn: 0, aggr: Math.random()};
+  const gap = s.r * .45, n = segCount(mass);
+  for (let i = 0; i < n; i++) s.segs.push({x: x - Math.cos(ang) * i * gap, y: y - Math.sin(ang) * i * gap});
+  return s;
+}
+function freeSpot(minD){
+  for (let k = 0; k < 40; k++){
+    const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (WR - 450);
+    const x = Math.cos(a) * d, y = Math.sin(a) * d;
+    let ok = true;
+    for (const s of snakes){
+      if (!s.alive) continue;
+      for (let i = 0; i < s.segs.length; i += 4){ const p = s.segs[i]; if ((p.x - x) ** 2 + (p.y - y) ** 2 < minD * minD){ ok = false; break; } }
+      if (!ok) break;
+    }
+    if (ok) return {x, y};
+  }
+  return {x: rand(-400, 400), y: rand(-400, 400)};
+}
+function pickName(){
+  const used = new Set(snakes.filter(s => s.alive).map(s => s.name));
+  const free = NAMES.filter(n => !used.has(n));
+  return pick(free.length ? free : NAMES);
+}
+function spawnBot(){
+  const p = freeSpot(500);
+  snakes.push(makeSnake(p.x, p.y, 40 + Math.pow(Math.random(), 2) * 700, {ai: true, skin: pick(SKINS), name: pickName()}));
+}
+function addFood(x, y, v, col, life){
+  food.push({x, y, v, r: 3 + Math.min(v, 12) * 1.1, col: col || pick(FOOD_COLS), ph: Math.random() * TAU, life: life || 0});
+}
+function natFood(){ const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (WR - 30); addFood(Math.cos(a) * d, Math.sin(a) * d, rand(1, 3)); }
+
+/* ===== Grade espacial dos corpos ===== */
+const grid = new Map();
+const gkey = (cx, cy) => cx * 4096 + cy;
+function buildGrid(){
+  for (const a of grid.values()) a.length = 0;
+  for (const s of snakes){
+    if (!s.alive) continue;
+    for (const p of s.segs){
+      const k = gkey(Math.floor(p.x / CELL), Math.floor(p.y / CELL));
+      let a = grid.get(k); if (!a){ a = []; grid.set(k, a); }
+      a.push(s, p.x, p.y);
+    }
+  }
+}
+// devolve a serpente (diferente de `self`) cujo corpo encosta no círculo (x, y, rad)
+function hitAt(self, x, y, rad){
+  const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++){
+    const a = grid.get(gkey(cx + i, cy + j)); if (!a) continue;
+    for (let k = 0; k < a.length; k += 3){
+      const o = a[k]; if (o === self || !o.alive) continue;
+      const dx = a[k + 1] - x, dy = a[k + 2] - y, rr = rad + o.r * .8;
+      if (dx * dx + dy * dy < rr * rr) return o;
+    }
+  }
+  return null;
+}
+
+/* ===== Movimento ===== */
+function stepSnake(s, f){
+  const r = s.r = radius(s.mass);
+  const maxT = (0.09 - r / 1100) * f;
+  s.ang += Math.max(-maxT, Math.min(maxT, angDiff(s.ang, s.want)));
+  s.boosting = s.boost && s.mass > 30;
+  const sp = (s.boosting ? 7.4 : 3.7) * f;
+  const h = s.segs[0];
+  h.x += Math.cos(s.ang) * sp; h.y += Math.sin(s.ang) * sp;
+  const gap = r * .45;
+  for (let i = 1; i < s.segs.length; i++){
+    const a = s.segs[i - 1], b = s.segs[i], dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
+    if (d > gap){ const k = (d - gap) / d; b.x += dx * k; b.y += dy * k; }
+  }
+  const n = segCount(s.mass);
+  while (s.segs.length < n){ const l = s.segs[s.segs.length - 1]; s.segs.push({x: l.x, y: l.y}); }
+  while (s.segs.length > n) s.segs.pop();
+  if (s.boosting){
+    s.mass -= .4 * f; s.dropT += f;
+    if (s.dropT >= 8){ s.dropT = 0; const l = s.segs[s.segs.length - 1]; addFood(l.x + rand(-4, 4), l.y + rand(-4, 4), 2.4, s.skin[0], 60 * 20); }
+  }
+  return h.x * h.x + h.y * h.y > (WR - r * .6) ** 2;
+}
+
+function kill(s, by){
+  if (!s.alive) return;
+  s.alive = false;
+  const n = s.segs.length, drops = Math.max(6, Math.min(n, 120)), per = s.mass * .7 / drops, step = n / drops;
+  for (let i = 0; i < drops; i++){
+    const p = s.segs[Math.floor(i * step)];
+    addFood(p.x + rand(-.6, .6) * s.r, p.y + rand(-.6, .6) * s.r, per, s.skin[i % s.skin.length], 60 * 25);
+  }
+  if (by && by.alive) by.kills++;
+  if (s === player) onPlayerDeath(by);
+  else {
+    s.respawn = 120;
+    if (by === player){ stats.kills++; S.sfx('capture'); S.toast(`Você derrubou ${s.name}!`, 1400); }
+  }
+}
+
+/* ===== Comida ===== */
+function eatAll(f){
+  const live = snakes.filter(s => s.alive);
+  let nat = 0;
+  outer: for (let i = food.length - 1; i >= 0; i--){
+    const p = food[i];
+    if (p.life){
+      p.life -= f;
+      if (p.life <= 0){ food[i] = food[food.length - 1]; food.pop(); continue; }
+    } else nat++;
+    for (const s of live){
+      const h = s.segs[0], dx = h.x - p.x, dy = h.y - p.y, R = s.r + 50;
+      if (dx > R || dx < -R || dy > R || dy < -R) continue;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < (s.r + p.r * .5) ** 2){
+        s.mass += p.v;
+        if (s === player && t - eatSoundAt > 9){ eatSoundAt = t; S.sfx('tick'); }
+        food[i] = food[food.length - 1]; food.pop();
+        continue outer;
+      }
+      if (d2 < R * R){ const d = Math.sqrt(d2), pull = Math.min(d, 6 * f); p.x += dx / d * pull; p.y += dy / d * pull; break; }
+    }
+  }
+  for (let k = 0; k < 25 && nat < FOOD_MIN; k++, nat++) natFood();
+}
+
+/* ===== IA ===== */
+function think(s){
+  const h = s.segs[0], r = s.r, look = r * 2.5 + 70;
+  const blocked = a => {
+    const x = h.x + Math.cos(a) * look, y = h.y + Math.sin(a) * look;
+    if (x * x + y * y > (WR - 90) ** 2) return true;
+    return !!(hitAt(s, x, y, r + 18) || hitAt(s, h.x + Math.cos(a) * look * .5, h.y + Math.sin(a) * look * .5, r + 12));
+  };
+  if (blocked(s.ang)){
+    let best = null;
+    for (const off of [.5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]){ if (!blocked(s.ang + off)){ best = s.ang + off; break; } }
+    s.want = best == null ? s.ang + Math.PI * .9 : best;
+    s.boost = false; s.think = 4; return;
+  }
+  s.think = 6 + Math.floor(Math.random() * 6);
+  // caçar: cortar a frente de serpentes menores
+  if (s.aggr > .45 && s.mass > 120){
+    for (const o of snakes){
+      if (o === s || !o.alive) continue;
+      const oh = o.segs[0], dx = oh.x - h.x, dy = oh.y - h.y;
+      if (dx * dx + dy * dy < 320 * 320 && s.mass > o.mass * 1.15){
+        const lead = 90 + o.r * 3;
+        s.want = Math.atan2(oh.y + Math.sin(o.ang) * lead - h.y, oh.x + Math.cos(o.ang) * lead - h.x);
+        s.boost = s.mass > 200 && Math.random() < s.aggr * .6;
+        return;
+      }
+    }
+  }
+  // comida
+  let best = null, bs = 0;
+  for (const p of food){
+    const dx = p.x - h.x, dy = p.y - h.y;
+    if (dx > 420 || dx < -420 || dy > 420 || dy < -420) continue;
+    const d = Math.hypot(dx, dy), off = Math.abs(angDiff(s.ang, Math.atan2(dy, dx)));
+    if (d < 90 && off > 1) continue; // fora do raio de curva: evita ficar orbitando
+    const sc = p.v / (d + 30) * (off < 1.6 ? 1.4 : .7);
+    if (sc > bs){ bs = sc; best = p; }
+  }
+  if (best){
+    s.want = Math.atan2(best.y - h.y, best.x - h.x);
+    s.boost = best.v > 4 && s.mass > 80 && Math.random() < .3;
+  } else {
+    s.wander = s.ang + rand(-.6, .6); s.want = s.wander; s.boost = false;
+  }
+  if (h.x * h.x + h.y * h.y > (WR * .8) ** 2 && Math.random() < .5) s.want = Math.atan2(-h.y, -h.x) + rand(-.5, .5);
+}
+
+/* ===== Partida ===== */
+function startGame(){
+  snakes = snakes.filter(s => s !== player);
+  const p = freeSpot(700);
+  player = makeSnake(p.x, p.y, 40, {skin: PLAYER_SKIN, name: 'Você'});
+  snakes.push(player);
+  state = 'play'; stats = {kills: 0, top: 99}; camTarget = null;
+  cam.x = p.x; cam.y = p.y;
+  $('#overlay').hidden = true;
+  S.sfx('launch');
+  updatePanel();
+}
+function onPlayerDeath(by){
+  state = 'dead';
+  const len = Math.floor(player.mass), newHi = len > hi;
+  if (newHi){ hi = len; S.store.set('serpentes:recorde', hi); }
+  camTarget = by && by.alive ? by : null;
+  mouse.down = false; touchBoost = false; $('#boostBtn').classList.remove('on');
+  S.sfx(newHi ? 'win' : 'lose');
+  updatePanel();
+  setTimeout(() => {
+    if (state !== 'dead') return;
+    $('#resEyebrow').textContent = newHi ? 'Novo recorde!' : 'Fim de jogo';
+    $('#resTitle').textContent = by ? `${by.name} te pegou` : 'Você saiu da arena';
+    $('#resText').textContent = `Tamanho final ${len.toLocaleString('pt-BR')} · ${stats.kills} ${stats.kills === 1 ? 'abate' : 'abates'} · melhor posição #${stats.top}`;
+    $('#playBtn').textContent = 'Jogar de novo';
+    $('#overlay').hidden = false;
+    $('#playBtn').focus();
+  }, 1100);
+}
+
+function update(f){
+  t += f; frameN++;
+  if (player && player.alive){
+    if (keys.left || keys.right) player.want = player.ang + (keys.right ? .6 : -.6);
+    else if (mouse.has) player.want = Math.atan2(mouse.y - cv.height / 2, mouse.x - cv.width / 2);
+    player.boost = keys.boost || mouse.down || touchBoost;
+  }
+  for (const s of snakes){
+    if (!s.alive) continue;
+    if (s.ai){ s.think -= f; if (s.think <= 0) think(s); }
+    if (stepSnake(s, f)) kill(s, null);
+  }
+  buildGrid();
+  for (const s of snakes){
+    if (!s.alive) continue;
+    const h = s.segs[0], o = hitAt(s, h.x, h.y, s.r * .8);
+    if (o) kill(s, o);
+  }
+  eatAll(f);
+  // reposição de bots
+  for (const s of snakes) if (!s.alive && s.respawn > 0) s.respawn -= f;
+  snakes = snakes.filter(s => s.alive || s === player || s.respawn > 0);
+  const bots = snakes.filter(s => s.ai).length;
+  if (bots < BOTS) spawnBot();
+  // câmera
+  let target = null;
+  if (player && player.alive) target = player;
+  else if (camTarget && camTarget.alive) target = camTarget;
+  else target = snakes.filter(s => s.alive && s.ai).sort((a, b) => b.mass - a.mass)[0];
+  if (target){
+    const h = target.segs[0];
+    if (target === player){ cam.x = h.x; cam.y = h.y; }
+    else { cam.x += (h.x - cam.x) * .06 * f; cam.y += (h.y - cam.y) * .06 * f; }
+    const zt = Math.max(.62, Math.min(1.1, 1.1 - (target.r - 12) / 75));
+    zoom += (zt - zoom) * .03 * f;
+  }
+  if (frameN % 15 === 0) updatePanel();
+}
+
+function updatePanel(){
+  board = snakes.filter(s => s.alive).sort((a, b) => b.mass - a.mass);
+  const alive = player && player.alive;
+  const rank = alive ? board.indexOf(player) + 1 : 0;
+  if (alive && state === 'play') stats.top = Math.min(stats.top, rank);
+  $('#len').textContent = player ? Math.floor(Math.max(0, player.mass)).toLocaleString('pt-BR') : '0';
+  $('#rank').textContent = alive ? `${rank}º` : '–';
+  $('#kills').textContent = stats.kills;
+  $('#hi').textContent = hi.toLocaleString('pt-BR');
+}
+
+/* ===== Desenho ===== */
+function circle(x, y, r){ ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+
+function render(){
+  const W = cv.width, H = cv.height, sc = Math.min(W, H) / 800 * zoom;
+  const x0 = cam.x - W / 2 / sc, x1 = cam.x + W / 2 / sc, y0 = cam.y - H / 2 / sc, y1 = cam.y + H / 2 / sc;
+  const vis = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#060e0b'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(sc, 0, 0, sc, W / 2 - cam.x * sc, H / 2 - cam.y * sc);
+
+  // arena
+  ctx.fillStyle = '#0e1d17'; circle(0, 0, WR);
+  const G = 56;
+  ctx.fillStyle = 'rgba(157,180,168,.11)';
+  for (let gy = Math.floor(y0 / G) * G; gy < y1 + G; gy += G){
+    const off = (Math.round(gy / G) & 1) ? G / 2 : 0;
+    for (let gx = Math.floor(x0 / G) * G + off; gx < x1 + G; gx += G){
+      if (gx * gx + gy * gy > WR * WR) continue;
+      ctx.fillRect(gx - 1.6, gy - 1.6, 3.2, 3.2);
+    }
+  }
+  ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(232,134,106,.18)'; ctx.beginPath(); ctx.arc(0, 0, WR + 4, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(232,134,106,.75)'; ctx.beginPath(); ctx.arc(0, 0, WR, 0, TAU); ctx.stroke();
+
+  // comida
+  for (const p of food){
+    if (!vis(p.x, p.y, 30)) continue;
+    const pr = p.r * (1 + .15 * Math.sin(t * .08 + p.ph)), al = p.life && p.life < 120 ? p.life / 120 : 1;
+    ctx.fillStyle = p.col;
+    ctx.globalAlpha = .2 * al; circle(p.x, p.y, pr * 2.1);
+    ctx.globalAlpha = al; circle(p.x, p.y, pr);
+  }
+  ctx.globalAlpha = 1;
+
+  // serpentes (jogador por cima)
+  for (const s of snakes) if (s.alive && s !== player) drawSnake(s, vis);
+  if (player && player.alive) drawSnake(player, vis);
+
+  // HUD em coordenadas de tela
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.font = `600 ${11 * dpr}px Manrope, system-ui, sans-serif`;
+  ctx.fillStyle = 'rgba(241,232,212,.7)';
+  for (const s of snakes){
+    if (!s.alive || s === player) continue;
+    const h = s.segs[0]; if (!vis(h.x, h.y, 60)) continue;
+    ctx.fillText(s.name, (h.x - cam.x) * sc + W / 2, (h.y - s.r * 1.5 - cam.y) * sc + H / 2);
+  }
+  drawBoard(W);
+  drawMinimap(W, H);
+}
+
+function drawSnake(s, vis){
+  const segs = s.segs, r = s.r, n = segs.length, taper = n * .78;
+  if (s.boosting){
+    ctx.globalAlpha = .16 + .08 * Math.sin(t * .3); ctx.fillStyle = s.skin[0];
+    for (let i = n - 1; i >= 0; i -= 2){ const p = segs[i]; if (vis(p.x, p.y, r * 2)) circle(p.x, p.y, r * 1.6); }
+    ctx.globalAlpha = 1;
+  }
+  for (let i = n - 1; i >= 0; i--){
+    const p = segs[i]; if (!vis(p.x, p.y, r)) continue;
+    const rr = i > taper ? r * (.55 + .45 * (n - i) / (n - taper)) : r;
+    const c = Math.floor(i / 4) % s.skin.length;
+    ctx.fillStyle = s.dk[c]; circle(p.x, p.y, rr);
+    ctx.fillStyle = s.skin[c]; circle(p.x - rr * .08, p.y - rr * .1, rr * .8);
+  }
+  // olhos
+  const h = segs[0], a = s.ang, er = r * .34, eo = r * .48;
+  for (const side of [-1, 1]){
+    const ex = h.x + Math.cos(a) * r * .35 + Math.cos(a + side * Math.PI / 2) * eo;
+    const ey = h.y + Math.sin(a) * r * .35 + Math.sin(a + side * Math.PI / 2) * eo;
+    ctx.fillStyle = '#fbf6ea'; circle(ex, ey, er);
+    ctx.fillStyle = '#111'; circle(ex + Math.cos(s.want) * er * .4, ey + Math.sin(s.want) * er * .4, er * .55);
+  }
+}
+
+function drawBoard(W){
+  const top = board.slice(0, 6), lh = 17 * dpr, x = W - 12 * dpr;
+  let y = 14 * dpr;
+  ctx.textBaseline = 'top';
+  ctx.font = `700 ${10 * dpr}px Manrope, system-ui, sans-serif`;
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(233,183,95,.9)';
+  ctx.fillText('MAIORES', x, y); y += lh;
+  ctx.font = `600 ${12 * dpr}px Manrope, system-ui, sans-serif`;
+  const line = (i, s) => {
+    ctx.fillStyle = s === player ? '#f5d18f' : 'rgba(241,232,212,.75)';
+    ctx.fillText(`${i + 1}. ${s.name}  ${Math.floor(s.mass).toLocaleString('pt-BR')}`, x, y); y += lh;
+  };
+  top.forEach((s, i) => line(i, s));
+  const pi = player && player.alive ? board.indexOf(player) : -1;
+  if (pi >= 6){ y += 4 * dpr; line(pi, player); }
+}
+
+function drawMinimap(W, H){
+  const R = 52 * dpr, cx = W - R - 12 * dpr, cy = H - R - 12 * dpr, k = R / WR;
+  ctx.fillStyle = 'rgba(6,14,11,.7)'; circle(cx, cy, R);
+  ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(232,134,106,.6)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+  for (const s of snakes){
+    if (!s.alive || s === player) continue;
+    const h = s.segs[0]; ctx.fillStyle = s.skin[0]; ctx.globalAlpha = .55;
+    circle(cx + h.x * k, cy + h.y * k, Math.max(1.2, Math.min(3.5, s.r / 10)) * dpr);
+  }
+  ctx.globalAlpha = 1;
+  if (player && player.alive){
+    const h = player.segs[0]; ctx.fillStyle = '#f5d18f'; circle(cx + h.x * k, cy + h.y * k, 3.5 * dpr);
+  }
+}
+
+/* ===== Entrada ===== */
+function resize(){
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+}
+window.addEventListener('resize', resize);
+
+function setMouse(e){ const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * dpr; mouse.y = (e.clientY - r.top) * dpr; mouse.has = true; }
+cv.addEventListener('pointermove', setMouse);
+cv.addEventListener('pointerdown', e => {
+  setMouse(e);
+  if (e.pointerType === 'mouse'){ if (e.button === 0) mouse.down = true; }
+  else { try { cv.setPointerCapture(e.pointerId); } catch(_){} }
+});
+window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouse.down = false; });
+window.addEventListener('blur', () => { mouse.down = false; keys.left = keys.right = keys.boost = false; });
+
+const bb = $('#boostBtn');
+const setTB = v => { touchBoost = v; bb.classList.toggle('on', v); };
+bb.addEventListener('pointerdown', e => { e.preventDefault(); try { bb.setPointerCapture(e.pointerId); } catch(_){} setTB(true); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => bb.addEventListener(ev, () => setTB(false)));
+
+const KEYMAP = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'boost', ArrowUp: 'boost', KeyW: 'boost'};
+window.addEventListener('keydown', e => {
+  const k = KEYMAP[e.code]; if (!k) return;
+  if (state === 'play'){ e.preventDefault(); keys[k] = true; }
+});
+window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+
+$('#playBtn').addEventListener('click', startGame);
+$('#newBtn').addEventListener('click', () => { if (player) player.alive = false; startGame(); });
+
+/* ===== Laço ===== */
+resize();
+for (let i = 0; i < FOOD_MIN; i++) natFood();
+for (let i = 0; i < BOTS; i++) spawnBot();
+updatePanel();
+let last = performance.now();
+function frame(now){
+  const f = Math.min(3, (now - last) / 16.667); last = now;
+  update(f);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* Acesso ao mesmo localStorage que os jogos usam (prefixo "salao:", ver public/shared/salao.js). */
+
+const PREFIX = 'salao:';
+
+export function storeGet<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(PREFIX + key);
+    return v == null ? fallback : (JSON.parse(v) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+export function storeSet(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+  } catch {
+    /* armazenamento indisponível (aba privada etc.) */
+  }
+}
+
+export type ContaStatus = 'desligado' | 'iniciando' | 'ok' | 'sincronizando' | 'offline' | 'erro';
+
+export type ContaState = {
+  enabled: boolean;
+  status: ContaStatus;
+  user: { id: string; email: string | null; anonimo: boolean; nome: string | null } | null;
+  apelido: string | null;
+  ultimaSync: number | null;
+  erro: string | null;
+  pendentes: number;
+  online: boolean;
+};
+
+export type RankingRow = { posicao: number; apelido: string; valor: number; eu: boolean };
+
+/** Conta e sincronização (public/shared/conta.js), carregada depois do salao.js. */
+export type ContaAPI = {
+  state: () => ContaState;
+  onChange: (fn: (s: ContaState) => void) => () => void;
+  sync: () => Promise<boolean>;
+  entrarGoogle: () => Promise<void>;
+  enviarCodigo: (email: string) => Promise<void>;
+  confirmarCodigo: (email: string, codigo: string) => Promise<void>;
+  sair: () => Promise<void>;
+  definirApelido: (nome: string) => Promise<void>;
+  ranking: (key: string, limite?: number) => Promise<RankingRow[]>;
+};
+
+type SalaoAPI = {
+  sfx: (kind: string, strength?: number) => void;
+  setSound: (on: boolean) => void;
+  isSoundOn: () => boolean;
+  conta?: ContaAPI;
+};
+
+/** API de som carregada via /shared/salao.js (pode ainda não estar disponível). */
+export function salao(): SalaoAPI | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { Salao?: SalaoAPI }).Salao;
+}
+
+export function sfx(kind: string) {
+  salao()?.sfx(kind);
+}

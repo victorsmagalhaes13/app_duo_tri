@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mexe-Mexe · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.game{display:flex;flex-direction:column;gap:14px;min-width:0}
+.opps{display:flex;gap:10px;flex-wrap:wrap}
+.opp{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);flex:1;min-width:160px}
+.opp.active{border-color:var(--brass);background:rgba(233,183,95,.08)}
+.opp .nm{font-weight:800;font-family:var(--display)}
+.opp .ct{font-family:var(--mono);color:var(--muted);font-size:.8rem}
+.opp .fan{display:flex;margin-left:auto;--cw:22px}
+.opp .fan .pcard + .pcard{margin-left:-15px}
+.opp .fan .pcard{box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.tablex{position:relative;border-radius:22px;padding:16px;min-height:280px;
+  background:radial-gradient(900px 400px at 50% 0%, #4a3566 0%, #3b2a52 55%, #2c1f3e 100%);
+  box-shadow:inset 0 0 0 1px rgba(245,209,143,.25), inset 0 0 70px rgba(0,0,0,.35)}
+.tablex .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.tablex .hd .label{margin:0;color:rgba(255,255,255,.6)}
+.stock{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.82rem;color:rgba(255,255,255,.7);--cw:28px}
+.melds{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.meld{position:relative;display:flex;align-items:center;padding:8px 10px 8px 8px;border-radius:14px;background:rgba(0,0,0,.18);border:2px solid transparent;--cw:50px;min-height:calc(var(--cw)*1.4 + 20px);transition:border-color .2s,background .2s}
+.meld .pcard + .pcard{margin-left:calc(var(--cw)*-.45)}
+.meld.bad{border-color:var(--alert);background:rgba(232,134,106,.12)}
+.meld.changed:not(.bad){border-color:rgba(127,209,160,.5)}
+.meld .tagx{position:absolute;top:-9px;left:10px;font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:999px;background:var(--alert);color:#2a0c05}
+.meld.flash{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(245,209,143,.9)}100%{box-shadow:0 0 0 14px rgba(245,209,143,0)}}
+.addbtn{margin-left:8px;width:34px;height:34px;border-radius:50%;border:2px dashed var(--brass-hi);background:rgba(245,209,143,.12);color:var(--brass-hi);font-weight:800;font-size:1.2rem;cursor:pointer;display:grid;place-items:center;flex:none}
+.addbtn:hover{background:rgba(245,209,143,.3)}
+.newmeld{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed rgba(245,209,143,.55);border-radius:14px;min-height:90px;padding:0 18px;color:var(--brass-hi);font-weight:700;cursor:pointer;background:rgba(245,209,143,.06)}
+.newmeld:hover{background:rgba(245,209,143,.16)}
+.empty{color:rgba(255,255,255,.45);font-size:.9rem;padding:18px 4px}
+.pcard.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--brass-hi),0 10px 18px rgba(0,0,0,.45)}
+.pcard.new{box-shadow:0 0 0 2px rgba(127,209,160,.8),0 4px 10px rgba(0,0,0,.35)}
+.meld .pcard,.hand .pcard{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.meld .pcard.sel{transform:translateY(-6px)}
+.handbox{border-radius:18px;padding:14px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.handbox .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hand{display:flex;flex-wrap:wrap;gap:6px;--cw:clamp(48px,7.5vw,66px);padding-top:10px;min-height:calc(var(--cw)*1.4 + 12px)}
+.hand .pcard:hover:not(.sel){transform:translateY(-4px)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.bar .btn{flex:1 1 auto}
+.turnmsg{font-family:var(--display);font-weight:800;font-size:1.15rem}
+.tiny{font-size:.8rem;color:var(--muted)}
+.log{max-height:200px;overflow:auto;font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.log li b{color:var(--ink)}
+</style>
+</head>
+<body data-game="mexe-mexe">
+<div class="app">
+  <header data-header data-title="Mexe-Mexe" data-sub="Baixe trincas e sequências · mexa nos jogos da mesa · zere a mão">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="8" width="20" height="28" rx="3" fill="#fbf6ea" transform="rotate(-12 13 22)"/><rect x="12" y="7" width="20" height="28" rx="3" fill="#fbf6ea"/><rect x="21" y="8" width="20" height="28" rx="3" fill="#fbf6ea" transform="rotate(12 31 22)"/><text x="31" y="27" text-anchor="middle" font-size="12" fill="#c0392b" font-family="Segoe UI Symbol,sans-serif" transform="rotate(12 31 22)">♥&#xFE0E;</text></svg>
+  </header>
+  <main class="layout">
+    <section class="game">
+      <div class="opps" id="opps"></div>
+      <div class="tablex">
+        <div class="hd"><p class="label">Mesa</p><div class="stock" id="stock"></div></div>
+        <div class="melds" id="melds"></div>
+        <div class="overlay" id="overlay" hidden style="border-radius:22px">
+          <div class="result">
+            <div class="eyebrow">Fim de partida</div>
+            <h2 id="resTitle"></h2>
+            <p id="resText"></p>
+            <div class="row"><button class="btn primary" id="againBtn">Jogar de novo</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="handbox">
+        <div class="hd">
+          <div><div class="turnmsg" id="turnMsg"></div><div class="tiny" id="hint"></div></div>
+          <button class="btn" id="sortBtn">Ordenar por número</button>
+        </div>
+        <div class="hand" id="hand"></div>
+        <div class="bar" style="margin-top:12px">
+          <button class="btn primary" id="endBtn">Terminar jogada</button>
+          <button class="btn" id="backBtn">Devolver à mão</button>
+          <button class="btn" id="resetBtn">Desfazer tudo</button>
+          <button class="btn" id="drawBtn">Comprar e passar</button>
+        </div>
+      </div>
+    </section>
+    <aside class="panel">
+      <section class="card">
+        <div class="group">
+          <p class="label">Jogadores</p>
+          <div class="seg" id="nSeg"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+        </div>
+        <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
+      </section>
+      <section class="card">
+        <p class="label">Acontecendo</p>
+        <ul class="log" id="log"></ul>
+      </section>
+      <details class="card" open>
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Cada um recebe <b>9 cartas</b> (dois baralhos). Vence quem ficar sem cartas.</li>
+          <li><b>Trinca:</b> 3 ou 4 cartas do mesmo número com naipes diferentes. <b>Sequência:</b> 3+ cartas seguidas do mesmo naipe (Ás vale 1 ou depois do K).</li>
+          <li>Selecione cartas da mão <i>ou da mesa</i> e clique em <b>+ Novo jogo</b> ou no <b>+</b> de um jogo existente. Mexer na mesa é livre, desde que tudo fique válido.</li>
+          <li>Para terminar, baixe pelo menos uma carta da mão. Se não quiser ou não puder, <b>compre e passe</b>.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const SUIT_ORDER = {'♠':0,'♥':1,'♣':2,'♦':3};
+
+let CARDS = [], stock = [], players = [], table = [], turn = 0, over = false, busy = false, token = 0;
+let start = null, selected = new Set(), sortMode = 'suit', meldSeq = 0, nPlayers = S.store.get('mexe:n', 2);
+
+/* ===== Validação ===== */
+function analyze(cards){
+  if (cards.length < 3) return {ok: false, order: sortLoose(cards)};
+  const r0 = cards[0].rank;
+  if (cards.every(c => c.rank === r0)){
+    const suits = new Set(cards.map(c => c.suit));
+    if (suits.size === cards.length && cards.length <= 4) return {ok: true, type: 'trinca', order: cards.slice().sort((a, b) => SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit])};
+    return {ok: false, order: sortLoose(cards)};
+  }
+  const s0 = cards[0].suit;
+  if (cards.every(c => c.suit === s0)){
+    for (const aceHigh of [false, true]){
+      const rv = c => (aceHigh && c.rank === 1) ? 14 : c.rank;
+      const sorted = cards.slice().sort((a, b) => rv(a) - rv(b));
+      let ok = true;
+      for (let i = 1; i < sorted.length; i++) if (rv(sorted[i]) !== rv(sorted[i - 1]) + 1){ ok = false; break; }
+      if (ok) return {ok: true, type: 'sequência', order: sorted};
+    }
+  }
+  return {ok: false, order: sortLoose(cards)};
+}
+function sortLoose(cards){ return cards.slice().sort((a, b) => a.rank - b.rank || SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit]); }
+const tableValid = () => table.every(m => analyze(m.cards).ok);
+
+/* ===== Partida ===== */
+function newGame(){
+  token++;
+  CARDS = []; let id = 0;
+  for (let d = 0; d < 2; d++) for (const s of S.SUITS) for (let r = 1; r <= 13; r++) CARDS.push({id: id++, suit: s, rank: r});
+  stock = S.shuffle(CARDS.slice());
+  const names = ['Você', 'Ana (IA)', 'Beto (IA)', 'Caio (IA)'];
+  players = [];
+  for (let i = 0; i < nPlayers; i++) players.push({name: names[i], human: i === 0, hand: stock.splice(0, 9)});
+  table = []; turn = 0; over = false; busy = false; selected.clear();
+  $('#log').innerHTML = '';
+  $('#overlay').hidden = true;
+  S.sfx('shuffle');
+  beginTurn();
+}
+
+function beginTurn(){
+  const p = players[turn];
+  start = {table: table.map(m => ({id: m.id, cards: m.cards.slice()})), hand: p.hand.slice()};
+  selected.clear();
+  render();
+  if (!p.human) aiTurn();
+}
+
+function handIdsAtStart(){ return new Set(start.hand.map(c => c.id)); }
+function playedThisTurn(){ const h = new Set(players[turn].hand.map(c => c.id)); return start.hand.filter(c => !h.has(c.id)); }
+function tableChanged(){
+  if (table.length !== start.table.length) return true;
+  const sig = t => t.map(m => m.cards.map(c => c.id).sort((a, b) => a - b).join(',')).sort().join('|');
+  return sig(table) !== sig(start.table);
+}
+
+function log(html){ const li = document.createElement('li'); li.innerHTML = html; $('#log').prepend(li); }
+function cardTxt(c){ return S.RANKS[c.rank - 1] + c.suit + '︎'; }
+
+/* ===== Render ===== */
+function render(){
+  const p = players[turn];
+  const myTurn = p.human && !over && !busy;
+  // oponentes
+  $('#opps').innerHTML = players.map((pl, i) => i === 0 ? '' : `<div class="opp${i === turn && !over ? ' active' : ''}">
+    <div><div class="nm">${pl.name}</div><div class="ct">${pl.hand.length} cartas${i === turn && !over ? ' · jogando…' : ''}</div></div>
+    <div class="fan">${'<div class="pcard back"></div>'.repeat(Math.min(pl.hand.length, 12))}</div></div>`).join('');
+  $('#stock').innerHTML = `<div class="pcard back"></div> ${stock.length} no monte`;
+  // mesa
+  const startIds = new Map(start ? start.table.map(m => [m.id, m.cards.map(c => c.id).sort().join(',')]) : []);
+  const fromHand = start ? handIdsAtStart() : new Set();
+  const melds = $('#melds');
+  melds.innerHTML = '';
+  if (!table.length && !(myTurn && selected.size)) melds.innerHTML = '<div class="empty">Nenhum jogo na mesa ainda.</div>';
+  table.forEach(m => {
+    const a = analyze(m.cards);
+    m.cards = a.order;
+    const d = document.createElement('div');
+    d.className = 'meld' + (a.ok ? '' : ' bad') + (startIds.get(m.id) !== m.cards.map(c => c.id).sort().join(',') ? ' changed' : '');
+    d.dataset.meld = m.id;
+    d.innerHTML = (a.ok ? '' : '<span class="tagx">inválido</span>') + m.cards.map(c => {
+      const h = S.cardHTML(c, true);
+      return h.replace('class="pcard', `data-id="${c.id}" class="pcard${selected.has(c.id) ? ' sel' : ''}${fromHand.has(c.id) && p.human ? ' new' : ''}`);
+    }).join('') + (myTurn && selected.size ? `<button class="addbtn" title="Colocar as cartas selecionadas aqui">+</button>` : '');
+    melds.appendChild(d);
+  });
+  if (myTurn && selected.size){
+    const nm = document.createElement('div');
+    nm.className = 'newmeld'; nm.id = 'newMeld';
+    nm.innerHTML = '<span style="font-size:1.3rem">+</span> Novo jogo';
+    melds.appendChild(nm);
+  }
+  // mão
+  const me = players[0];
+  const hand = me.hand.slice().sort(sortMode === 'suit'
+    ? (a, b) => SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit] || a.rank - b.rank
+    : (a, b) => a.rank - b.rank || SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit]);
+  $('#hand').innerHTML = hand.map(c => S.cardHTML(c, true).replace('class="pcard', `data-id="${c.id}" class="pcard${selected.has(c.id) ? ' sel' : ''}`)).join('') || '<div class="empty">Sem cartas!</div>';
+  $('#sortBtn').textContent = sortMode === 'suit' ? 'Ordenar por número' : 'Ordenar por naipe';
+  // botões e mensagens
+  const played = myTurn ? playedThisTurn() : [];
+  const changed = myTurn && tableChanged();
+  $('#endBtn').disabled = !myTurn || !played.length;
+  $('#resetBtn').disabled = !myTurn || !changed;
+  $('#drawBtn').disabled = !myTurn;
+  const selFromHandOnTable = [...selected].every(id => fromHand.has(id) && !me.hand.some(c => c.id === id));
+  $('#backBtn').disabled = !myTurn || !selected.size || !selFromHandOnTable;
+  if (over) { $('#turnMsg').textContent = 'Partida encerrada'; $('#hint').textContent = ''; }
+  else if (!p.human){ $('#turnMsg').textContent = `Vez de ${p.name}`; $('#hint').textContent = 'Observe as jogadas na mesa.'; }
+  else {
+    $('#turnMsg').textContent = 'Sua vez';
+    $('#hint').textContent = selected.size
+      ? `${selected.size} selecionada${selected.size > 1 ? 's' : ''}. Clique em “+ Novo jogo” ou no + de um jogo.`
+      : played.length ? (tableValid() ? `Você baixou ${played.length} carta${played.length > 1 ? 's' : ''}. Termine a jogada ou continue.` : 'Há jogos inválidos na mesa — conserte ou desfaça.')
+      : 'Selecione cartas da mão ou da mesa para montar jogos.';
+  }
+  document.querySelectorAll('#nSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === nPlayers)));
+}
+
+/* ===== Interação humana ===== */
+function locateCard(id){
+  const me = players[0];
+  const hi = me.hand.findIndex(c => c.id === id);
+  if (hi >= 0) return {where: 'hand', idx: hi};
+  for (const m of table){ const i = m.cards.findIndex(c => c.id === id); if (i >= 0) return {where: 'table', meld: m, idx: i}; }
+  return null;
+}
+function takeSelected(){
+  const out = [];
+  for (const id of selected){
+    const loc = locateCard(id); if (!loc) continue;
+    if (loc.where === 'hand') out.push(players[0].hand.splice(loc.idx, 1)[0]);
+    else out.push(loc.meld.cards.splice(loc.idx, 1)[0]);
+  }
+  table = table.filter(m => m.cards.length);
+  selected.clear();
+  return out;
+}
+document.addEventListener('click', e => {
+  const p = players[turn];
+  if (!p || !p.human || over || busy) return;
+  const card = e.target.closest('.pcard[data-id]');
+  if (card && (card.closest('#hand') || card.closest('#melds'))){
+    const id = +card.dataset.id;
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    S.sfx('tick'); render(); return;
+  }
+  if (e.target.closest('.addbtn')){
+    const mid = +e.target.closest('.meld').dataset.meld;
+    const cards = takeSelected();
+    const m = table.find(x => x.id === mid);
+    if (m) m.cards.push(...cards); else table.push({id: ++meldSeq, cards});
+    S.sfx('card'); render(); flash(mid); return;
+  }
+  if (e.target.closest('#newMeld')){
+    const cards = takeSelected();
+    const id = ++meldSeq;
+    table.push({id, cards});
+    S.sfx('card'); render(); flash(id); return;
+  }
+});
+function flash(id){ const el = document.querySelector(`[data-meld="${id}"]`); if (el){ el.classList.add('flash'); } }
+
+$('#backBtn').onclick = () => {
+  const me = players[0];
+  for (const id of [...selected]){
+    const loc = locateCard(id);
+    if (loc && loc.where === 'table'){ me.hand.push(loc.meld.cards.splice(loc.idx, 1)[0]); }
+  }
+  table = table.filter(m => m.cards.length);
+  selected.clear(); S.sfx('card'); render();
+};
+$('#resetBtn').onclick = () => { restoreStart(); S.sfx('card'); render(); };
+function restoreStart(){
+  const byId = id => CARDS[id];
+  table = start.table.map(m => ({id: m.id, cards: m.cards.map(c => byId(c.id))}));
+  players[turn].hand = start.hand.slice();
+  selected.clear();
+}
+$('#endBtn').onclick = () => {
+  if (!playedThisTurn().length) return;
+  if (!tableValid()){ S.sfx('error'); S.toast('Todos os jogos da mesa precisam ser válidos.'); document.querySelectorAll('.meld.bad').forEach(m => { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); }); return; }
+  const n = playedThisTurn().length;
+  log(`<b>Você</b> baixou ${n} carta${n > 1 ? 's' : ''}.`);
+  S.sfx('chip');
+  endTurn();
+};
+$('#drawBtn').onclick = () => {
+  if (tableChanged() || playedThisTurn().length) restoreStart();
+  drawAndPass();
+};
+$('#sortBtn').onclick = () => { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; render(); };
+
+function drawAndPass(){
+  const p = players[turn];
+  if (!stock.length){ return finishByStock(); }
+  const c = stock.pop(); p.hand.push(c);
+  log(`<b>${p.name}</b> comprou uma carta${p.human ? ` (${cardTxt(c)})` : ''}.`);
+  S.sfx('card');
+  if (p.human) S.toast('Você comprou ' + cardTxt(c));
+  endTurn(true);
+}
+
+function endTurn(drew){
+  const p = players[turn];
+  selected.clear();
+  if (!p.hand.length) return finish(p);
+  turn = (turn + 1) % players.length;
+  beginTurn();
+}
+
+function finish(winner){
+  over = true; render();
+  const human = winner.human;
+  if (human) S.store.set('mexe-mexe:vitorias', S.store.get('mexe-mexe:vitorias', 0) + 1);
+  S.sfx(human ? 'win' : 'lose');
+  $('#resTitle').textContent = human ? 'Você venceu!' : `${winner.name.replace(' (IA)', '')} venceu`;
+  $('#resText').textContent = human ? 'Você baixou todas as suas cartas.' : `Sobraram ${players[0].hand.length} cartas na sua mão.`;
+  $('#overlay').hidden = false;
+}
+function finishByStock(){
+  const best = players.slice().sort((a, b) => a.hand.length - b.hand.length)[0];
+  log('O monte acabou.');
+  over = true; render();
+  const human = best.human;
+  if (human) S.store.set('mexe-mexe:vitorias', S.store.get('mexe-mexe:vitorias', 0) + 1);
+  S.sfx(human ? 'win' : 'lose');
+  $('#resTitle').textContent = human ? 'Você venceu!' : `${best.name.replace(' (IA)', '')} venceu`;
+  $('#resText').textContent = `O monte acabou. Vence quem tem menos cartas: ${players.map(p => `${p.name.replace(' (IA)', '')} ${p.hand.length}`).join(' · ')}.`;
+  $('#overlay').hidden = false;
+}
+
+/* ===== IA ===== */
+function findHandMeld(hand){
+  let best = null;
+  // trincas
+  const byRank = new Map();
+  for (const c of hand){ if (!byRank.has(c.rank)) byRank.set(c.rank, new Map()); const m = byRank.get(c.rank); if (!m.has(c.suit)) m.set(c.suit, c); }
+  for (const m of byRank.values()) if (m.size >= 3){ const cards = [...m.values()].slice(0, 4); if (!best || cards.length > best.length) best = cards; }
+  // sequências
+  for (const s of S.SUITS){
+    const by = new Map();
+    for (const c of hand) if (c.suit === s && !by.has(c.rank)) by.set(c.rank, c);
+    if (by.has(1)) by.set(14, by.get(1));
+    let run = [];
+    for (let r = 1; r <= 15; r++){
+      if (by.has(r) && r <= 14) run.push(by.get(r));
+      else {
+        if (run.length >= 3){
+          const ids = new Set(run.map(c => c.id));
+          if (ids.size === run.length && (!best || run.length > best.length)) best = run.slice();
+          else if (ids.size !== run.length){ const r2 = run.slice(0, -1); if (r2.length >= 3 && (!best || r2.length > best.length)) best = r2; }
+        }
+        run = [];
+      }
+    }
+  }
+  return best;
+}
+function findExtension(hand){
+  for (const c of hand) for (const m of table) if (analyze(m.cards.concat(c)).ok) return {card: c, meld: m};
+  return null;
+}
+function findSteal(hand){
+  for (const m of table){
+    for (const x of m.cards){
+      const rest = m.cards.filter(c => c !== x);
+      if (!analyze(rest).ok) continue;
+      for (let i = 0; i < hand.length; i++) for (let j = i + 1; j < hand.length; j++){
+        const trio = [x, hand[i], hand[j]];
+        if (analyze(trio).ok) return {meld: m, x, a: hand[i], b: hand[j]};
+      }
+    }
+  }
+  return null;
+}
+async function aiTurn(){
+  const tk = token;
+  busy = true; render();
+  const p = players[turn];
+  let played = 0;
+  await S.sleep(800);
+  for (let guard = 0; guard < 40; guard++){
+    if (tk !== token) return;
+    const meld = findHandMeld(p.hand);
+    if (meld){
+      p.hand = p.hand.filter(c => !meld.includes(c));
+      const id = ++meldSeq; table.push({id, cards: meld});
+      played += meld.length;
+      log(`<b>${p.name}</b> baixou ${analyze(meld).type}: ${analyze(meld).order.map(cardTxt).join(' ')}.`);
+      S.sfx('card'); render(); flash(id); await S.sleep(750); continue;
+    }
+    const ext = findExtension(p.hand);
+    if (ext){
+      p.hand = p.hand.filter(c => c !== ext.card); ext.meld.cards.push(ext.card); played++;
+      log(`<b>${p.name}</b> encaixou ${cardTxt(ext.card)} num jogo da mesa.`);
+      S.sfx('card'); render(); flash(ext.meld.id); await S.sleep(650); continue;
+    }
+    const st = findSteal(p.hand);
+    if (st){
+      st.meld.cards = st.meld.cards.filter(c => c !== st.x);
+      p.hand = p.hand.filter(c => c !== st.a && c !== st.b);
+      const id = ++meldSeq; table.push({id, cards: [st.x, st.a, st.b]}); played += 2;
+      log(`<b>${p.name}</b> mexeu na mesa: tirou ${cardTxt(st.x)} e formou um novo jogo.`);
+      S.sfx('card'); render(); flash(id); flash(st.meld.id); await S.sleep(800); continue;
+    }
+    break;
+  }
+  if (tk !== token) return;
+  busy = false;
+  if (!p.hand.length) return finish(p);
+  if (!played) drawAndPass();
+  else endTurn();
+}
+
+document.querySelectorAll('#nSeg button').forEach(b => b.onclick = () => { nPlayers = +b.dataset.n; S.store.set('mexe:n', nPlayers); newGame(); });
+$('#newBtn').onclick = newGame;
+$('#againBtn').onclick = newGame;
+newGame();
+})();
+</script>
+</body>
+</html>

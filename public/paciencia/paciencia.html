@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paciência · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.felt{position:relative;border-radius:20px;padding:clamp(10px,2.4vw,22px);
+  background:radial-gradient(900px 500px at 50% 0%, #2b7a5b 0%, #1f5d45 55%, #174a37 100%);
+  box-shadow:inset 0 0 0 1px rgba(245,209,143,.25), inset 0 0 80px rgba(0,0,0,.35), 0 30px 60px -30px rgba(0,0,0,.8)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .stats{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar .stat{background:rgba(0,0,0,.22);padding:6px 12px}
+.toolbar .tools{display:flex;gap:6px;flex-wrap:wrap}
+.toolbar .seg{background:rgba(0,0,0,.25)}
+.toolbar .seg button{white-space:nowrap;padding:8px 10px}
+.table{position:relative;user-select:none;-webkit-user-select:none;touch-action:none;min-height:300px}
+.slot{position:absolute;left:0;top:0;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.1);border:2px dashed rgba(255,255,255,.22);display:grid;place-items:center;color:rgba(255,255,255,.3);
+  font-family:var(--display);font-weight:800;font-size:calc(var(--cw)*.36)}
+.slot.found{border-style:solid;border-color:rgba(245,209,143,.35);color:rgba(245,209,143,.35);font-family:'Segoe UI Symbol','Noto Sans Symbols 2',sans-serif}
+.slot.stock{cursor:pointer}
+.slot.stock svg{width:40%;height:40%}
+.slot.hot{border-color:var(--brass-hi);background:rgba(245,209,143,.12)}
+.cd{position:absolute;left:0;top:0;transition:transform .22s cubic-bezier(.25,.8,.3,1);will-change:transform}
+.cd.no-anim,.cd.dragging{transition:none}
+.cd.dragging .pcard{box-shadow:0 14px 28px rgba(0,0,0,.45)}
+.cd .pcard{cursor:pointer}
+.cd.hint .pcard{box-shadow:0 0 0 3px var(--brass-hi),0 6px 16px rgba(0,0,0,.4)}
+.cd .pcard.back{cursor:default}
+.side{display:flex;flex-direction:column;gap:16px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+</style>
+</head>
+<body data-game="paciencia">
+<div class="app">
+  <header data-header data-title="Paciência" data-em="Klondike" data-sub="Monte as quatro fundações do Ás ao Rei">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="6" width="24" height="33" rx="4" fill="#6a1a25" transform="rotate(-10 16 22)"/><rect x="15" y="5" width="24" height="33" rx="4" fill="#fbf6ea"/><text x="27" y="28" text-anchor="middle" font-size="16" fill="#c0392b" font-family="Segoe UI Symbol,sans-serif">♥&#xFE0E;</text></svg>
+  </header>
+
+  <section class="felt">
+    <div class="toolbar">
+      <div class="stats">
+        <div class="stat"><span>Tempo</span><b id="time">0:00</b></div>
+        <div class="stat"><span>Jogadas</span><b id="moves">0</b></div>
+        <div class="stat"><span>Melhor</span><b id="best">—</b></div>
+      </div>
+      <div class="tools">
+        <div class="seg" id="drawSeg" title="Cartas por compra"><button data-d="1">Compra 1</button><button data-d="3">Compra 3</button></div>
+        <button class="btn" id="hintBtn">Dica</button>
+        <button class="btn" id="undoBtn">Desfazer</button>
+        <button class="btn" id="autoBtn" hidden>Completar</button>
+        <button class="btn primary" id="newBtn">Novo jogo</button>
+      </div>
+    </div>
+    <div class="table" id="table"></div>
+    <div class="overlay" id="overlay" hidden style="border-radius:20px">
+      <div class="result">
+        <div class="eyebrow">Paciência resolvida</div>
+        <h2>Você venceu!</h2>
+        <p id="resText"></p>
+        <div class="row"><button class="btn primary" id="againBtn">Novo jogo</button></div>
+      </div>
+    </div>
+  </section>
+  <details class="card">
+    <summary>Como jogar</summary>
+    <ul>
+      <li><b>Arraste</b> cartas ou apenas <b>clique</b> numa carta para movê-la automaticamente para o melhor lugar.</li>
+      <li>Nas colunas, empilhe em ordem decrescente alternando cores (vermelho sobre preto). Só o <b>Rei</b> vai para coluna vazia.</li>
+      <li>Nas fundações (canto superior direito), empilhe por naipe do Ás ao Rei.</li>
+      <li>Clique no monte para comprar. Quando ele acabar, clique de novo para reciclar o descarte.</li>
+    </ul>
+  </details>
+</div>
+<canvas id="confetti"></canvas>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const table = $('#table');
+
+const DECK = [];
+for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) DECK.push({suit: S.SUITS[s], rank: r, red: S.isRed(S.SUITS[s]), si: s});
+
+let st, history = [], drawN = S.store.get('paciencia:compra', 1);
+let startTime = 0, elapsed = 0, timerId = 0, won = false, autoRunning = false;
+let cw = 80, ch = 112, gap = 10, tabY = 0, ox = 0;
+const els = [];       // elemento por id de carta
+const shownUp = [];   // estado de face renderizado
+
+function deal(){
+  const ids = S.shuffle([...Array(52).keys()]);
+  const tab = [];
+  let k = 0;
+  for (let i = 0; i < 7; i++){
+    tab.push([]);
+    for (let j = 0; j <= i; j++) tab[i].push({id: ids[k++], up: j === i});
+  }
+  st = {stock: ids.slice(k).map(id => ({id, up:false})), waste: [], found: [[],[],[],[]], tab, moves: 0};
+  history = []; won = false; autoRunning = false;
+  clearInterval(timerId); timerId = 0; startTime = 0; elapsed = 0;
+  $('#overlay').hidden = true;
+  buildDOM();
+  // animação de distribuição
+  for (const el of els) el.classList.add('no-anim');
+  metrics();
+  const stockPos = slotPos('stock');
+  els.forEach(el => el.style.transform = `translate(${stockPos.x}px,${stockPos.y}px)`);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    els.forEach(el => el.classList.remove('no-anim'));
+    layout(true);
+  }));
+  S.sfx('shuffle');
+  updateHud();
+}
+
+function buildDOM(){
+  table.innerHTML = '';
+  // slots
+  const mk = (cls, html, key) => { const d = document.createElement('div'); d.className = 'slot ' + cls; d.innerHTML = html; d.dataset.slot = key; table.appendChild(d); return d; };
+  mk('stock', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>', 'stock').addEventListener('click', clickStock);
+  mk('waste', '', 'waste');
+  S.SUITS.forEach((s, i) => mk('found', s + '︎', 'f' + i));
+  for (let i = 0; i < 7; i++) mk('tab', 'K', 't' + i);
+  els.length = 0; shownUp.length = 0;
+  for (let id = 0; id < 52; id++){
+    const el = document.createElement('div');
+    el.className = 'cd';
+    el.dataset.id = id;
+    table.appendChild(el);
+    els[id] = el; shownUp[id] = null;
+  }
+}
+
+function metrics(){
+  const w = table.clientWidth;
+  gap = Math.max(5, Math.min(16, w * .02));
+  cw = Math.min(110, (w - 6 * gap) / 7);
+  ch = cw * 1.4;
+  ox = Math.max(0, (w - (7 * cw + 6 * gap)) / 2); // centraliza as colunas
+  tabY = ch + gap * 1.8;
+  table.style.setProperty('--cw', cw + 'px');
+}
+
+function slotPos(key){
+  if (key === 'stock') return {x: ox, y: 0};
+  if (key === 'waste') return {x: ox + cw + gap, y: 0};
+  if (key[0] === 'f') return {x: ox + (3 + +key[1]) * (cw + gap), y: 0};
+  return {x: ox + +key[1] * (cw + gap), y: tabY};
+}
+
+function colOffsets(col){
+  let down = ch * .1, up = ch * .27;
+  const avail = Math.max(ch * 2.5, window.innerHeight - table.getBoundingClientRect().top - tabY - ch - 30);
+  const nd = col.filter(c => !c.up).length, nu = col.length - nd;
+  const need = nd * down + Math.max(0, nu - 1) * up;
+  if (need > avail && nu > 1){ up = Math.max(ch * .14, (avail - nd * down) / (nu - 1)); }
+  return {down, up};
+}
+
+function setFace(id, up){
+  if (shownUp[id] === up) return;
+  shownUp[id] = up;
+  els[id].innerHTML = S.cardHTML(DECK[id], up);
+}
+
+function layout(dealing){
+  metrics();
+  let z = 1, maxBottom = tabY + ch;
+  const put = (c, x, y, zz, delay) => {
+    setFace(c.id, c.up);
+    const el = els[c.id];
+    el.style.zIndex = zz;
+    el.style.transitionDelay = delay ? delay + 'ms' : '';
+    el.style.transform = `translate(${x}px,${y}px)`;
+  };
+  document.querySelectorAll('.slot').forEach(s => { const p = slotPos(s.dataset.slot); s.style.transform = `translate(${p.x}px,${p.y}px)`; });
+  st.stock.forEach((c, i) => put(c, ox, 0, z++));
+  const wp = slotPos('waste');
+  const fanN = drawN === 3 ? Math.min(3, st.waste.length) : 1;
+  st.waste.forEach((c, i) => {
+    const k = i - (st.waste.length - fanN);
+    put(c, wp.x + (k > 0 ? k * cw * .26 : 0), 0, z++);
+  });
+  st.found.forEach((f, i) => { const p = slotPos('f' + i); f.forEach(c => put(c, p.x, p.y, z++)); });
+  st.tab.forEach((col, i) => {
+    const p = slotPos('t' + i);
+    const off = colOffsets(col);
+    let y = p.y;
+    col.forEach((c, j) => {
+      put(c, p.x, y, 100 + j, dealing ? (i * 40 + j * 70) : 0);
+      if (j < col.length - 1) y += c.up ? off.up : off.down;
+    });
+    maxBottom = Math.max(maxBottom, y + ch);
+  });
+  table.style.height = (maxBottom + 6) + 'px';
+  if (dealing) setTimeout(() => els.forEach(el => el.style.transitionDelay = ''), 900);
+}
+
+/* ===== Regras ===== */
+const top = a => a[a.length - 1];
+function canFound(cardId, fi){
+  const f = st.found[fi], d = DECK[cardId];
+  if (d.si !== fi) return false;
+  return f.length ? DECK[top(f).id].rank === d.rank - 1 : d.rank === 1;
+}
+function canTab(cardId, ti){
+  const col = st.tab[ti], d = DECK[cardId];
+  if (!col.length) return d.rank === 13;
+  const t = top(col); if (!t.up) return false;
+  const td = DECK[t.id];
+  return td.red !== d.red && td.rank === d.rank + 1;
+}
+function locate(id){
+  if (st.waste.length && top(st.waste).id === id) return {pile: 'waste', idx: st.waste.length - 1};
+  for (let i = 0; i < 4; i++){ const f = st.found[i]; if (f.length && top(f).id === id) return {pile: 'f' + i, idx: f.length - 1}; }
+  for (let i = 0; i < 7; i++){ const j = st.tab[i].findIndex(c => c.id === id); if (j >= 0) return {pile: 't' + i, idx: j}; }
+  return null;
+}
+function pileArr(key){ return key === 'waste' ? st.waste : key === 'stock' ? st.stock : key[0] === 'f' ? st.found[+key[1]] : st.tab[+key[1]]; }
+
+function snapshot(){ history.push(JSON.stringify(st)); if (history.length > 400) history.shift(); }
+function startTimer(){
+  if (timerId || won) return;
+  startTime = Date.now() - elapsed * 1000;
+  timerId = setInterval(() => { elapsed = Math.floor((Date.now() - startTime) / 1000); updateHud(); }, 500);
+}
+
+function moveCards(from, idx, to){
+  snapshot();
+  const src = pileArr(from);
+  const moving = src.splice(idx);
+  pileArr(to).push(...moving);
+  if (from[0] === 't' && src.length && !top(src).up) top(src).up = true;
+  st.moves++;
+  startTimer();
+  S.sfx(to[0] === 'f' ? 'chip' : 'card');
+  afterMove();
+}
+
+function afterMove(){
+  layout(); updateHud();
+  if (st.found.every(f => f.length === 13)) return win();
+}
+
+function clickStock(){
+  if (won || autoRunning) return;
+  if (!st.stock.length && !st.waste.length) return;
+  snapshot();
+  if (!st.stock.length){
+    st.stock = st.waste.reverse().map(c => ({id: c.id, up: false}));
+    st.waste = [];
+    S.sfx('shuffle');
+  } else {
+    const n = Math.min(drawN, st.stock.length);
+    for (let i = 0; i < n; i++){ const c = st.stock.pop(); c.up = true; st.waste.push(c); }
+    S.sfx('card');
+  }
+  st.moves++; startTimer();
+  afterMove();
+}
+
+function bestTarget(id, loc, allowTab){
+  const pile = pileArr(loc.pile);
+  const single = loc.idx === pile.length - 1;
+  if (single && loc.pile[0] !== 'f') for (let f = 0; f < 4; f++) if (canFound(id, f)) return 'f' + f;
+  if (!allowTab) return null;
+  let empty = null;
+  for (let i = 0; i < 7; i++){
+    const k = 't' + i; if (k === loc.pile) continue;
+    if (canTab(id, i)){
+      if (st.tab[i].length) return k;
+      if (empty == null && !(loc.pile[0] === 't' && loc.idx === 0)) empty = k;
+    }
+  }
+  return empty;
+}
+
+/* ===== Ponteiro ===== */
+let drag = null;
+table.addEventListener('pointerdown', e => {
+  if (won || autoRunning) return;
+  const cd = e.target.closest('.cd'); if (!cd) return;
+  const id = +cd.dataset.id;
+  if (st.stock.some(c => c.id === id)){ clickStock(); return; }
+  const loc = locate(id); if (!loc) return;
+  const pile = pileArr(loc.pile);
+  if (!pile[loc.idx].up) return;
+  const ids = pile.slice(loc.idx).map(c => c.id);
+  const rect = table.getBoundingClientRect();
+  drag = {id, loc, ids, x0: e.clientX, y0: e.clientY, moved: false, rect,
+    starts: ids.map(i => { const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(els[i].style.transform); return [+m[1], +m[2]]; })};
+  table.setPointerCapture(e.pointerId);
+});
+table.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  drag.ids.forEach((i, k) => {
+    const el = els[i];
+    el.classList.add('dragging'); el.style.zIndex = 1000 + k;
+    el.style.transform = `translate(${drag.starts[k][0] + dx}px,${drag.starts[k][1] + dy}px)`;
+  });
+  const tgt = dropTarget(e);
+  document.querySelectorAll('.slot.hot').forEach(s => s.classList.remove('hot'));
+  if (tgt) { const s = table.querySelector(`[data-slot="${tgt}"]`); if (s) s.classList.add('hot'); }
+});
+function dropTarget(e){
+  if (!drag) return null;
+  const x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top;
+  const cx = drag.starts[0][0] + (e.clientX - drag.x0) + cw / 2;
+  const single = drag.ids.length === 1;
+  for (let f = 0; f < 4; f++){
+    const p = slotPos('f' + f);
+    if (single && cx > p.x - gap / 2 && cx < p.x + cw + gap / 2 && y < ch + gap && canFound(drag.id, f)) return 'f' + f;
+  }
+  for (let i = 0; i < 7; i++){
+    const p = slotPos('t' + i);
+    if (cx > p.x - gap / 2 && cx < p.x + cw + gap / 2 && y > tabY - gap && ('t' + i) !== drag.loc.pile && canTab(drag.id, i)) return 't' + i;
+  }
+  return null;
+}
+table.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag;
+  const tgt = d.moved ? dropTarget(e) : null;
+  drag = null;
+  document.querySelectorAll('.slot.hot').forEach(s => s.classList.remove('hot'));
+  d.ids.forEach(i => els[i].classList.remove('dragging'));
+  if (d.moved){
+    if (tgt) moveCards(d.loc.pile, d.loc.idx, tgt);
+    else layout();
+    return;
+  }
+  // clique: movimento automático
+  const t = bestTarget(d.id, d.loc, true);
+  if (t) moveCards(d.loc.pile, d.loc.idx, t);
+  else { S.sfx('error'); const el = els[d.id]; el.animate([{marginLeft:'0'},{marginLeft:'-5px'},{marginLeft:'5px'},{marginLeft:'0'}], {duration: 260}); }
+});
+table.addEventListener('pointercancel', () => { if (drag){ drag.ids.forEach(i => els[i].classList.remove('dragging')); drag = null; layout(); } });
+
+/* ===== Dica, desfazer, completar ===== */
+function findHint(){
+  const cands = [];
+  if (st.waste.length) cands.push({id: top(st.waste).id, loc: {pile:'waste', idx: st.waste.length - 1}});
+  st.tab.forEach((col, i) => col.forEach((c, j) => { if (c.up) cands.push({id: c.id, loc: {pile: 't' + i, idx: j}}); }));
+  for (const c of cands){
+    const pile = pileArr(c.loc.pile);
+    if (c.loc.idx === pile.length - 1) for (let f = 0; f < 4; f++) if (canFound(c.id, f)) return c.id;
+  }
+  for (const c of cands){
+    const t = bestTarget(c.id, c.loc, true);
+    if (!t || t[0] !== 't') continue;
+    // evita mover pilhas inteiras sem ganho (rei de coluna vazia para outra vazia)
+    if (c.loc.pile[0] === 't' && c.loc.idx > 0 && pileArr(c.loc.pile)[c.loc.idx - 1].up && !st.tab[+t[1]].length) continue;
+    if (c.loc.pile[0] === 't' && c.loc.idx > 0 && pileArr(c.loc.pile)[c.loc.idx - 1].up) continue;
+    return c.id;
+  }
+  return null;
+}
+$('#hintBtn').onclick = () => {
+  const id = findHint();
+  if (id == null){ S.toast(st.stock.length || st.waste.length ? 'Tente comprar uma carta do monte.' : 'Nenhuma jogada à vista.'); return; }
+  const el = els[id]; el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 1200);
+  S.sfx('tick');
+};
+$('#undoBtn').onclick = () => {
+  if (!history.length || won || autoRunning) return;
+  st = JSON.parse(history.pop());
+  S.sfx('card'); layout(); updateHud();
+};
+async function autoComplete(){
+  if (autoRunning) return;
+  autoRunning = true;
+  while (!st.found.every(f => f.length === 13)){
+    let moved = false;
+    for (let r = 1; r <= 13 && !moved; r++){
+      const sources = [['waste', st.waste], ...st.tab.map((c, i) => ['t' + i, c])];
+      for (const [k, arr] of sources){
+        if (!arr.length) continue;
+        const c = top(arr);
+        if (DECK[c.id].rank !== r) continue;
+        const f = DECK[c.id].si;
+        if (canFound(c.id, f)){
+          const src = pileArr(k); src.pop(); st.found[f].push(c); st.moves++;
+          S.sfx('chip'); layout(); updateHud(); moved = true; break;
+        }
+      }
+    }
+    if (!moved) break;
+    await S.sleep(90);
+  }
+  autoRunning = false;
+  if (st.found.every(f => f.length === 13)) win();
+}
+$('#autoBtn').onclick = () => { snapshot(); autoComplete(); };
+
+function updateHud(){
+  $('#time').textContent = fmt(elapsed);
+  $('#moves').textContent = st.moves;
+  const best = S.store.get('paciencia:melhor', null);
+  $('#best').textContent = best ? fmt(best) : '—';
+  $('#undoBtn').disabled = !history.length || won;
+  const canAuto = !won && !st.stock.length && !st.waste.length && st.tab.every(c => c.every(x => x.up));
+  $('#autoBtn').hidden = !canAuto;
+  document.querySelectorAll('#drawSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === drawN)));
+}
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+function win(){
+  if (won) return;
+  won = true; clearInterval(timerId); timerId = 0;
+  const best = S.store.get('paciencia:melhor', null);
+  const rec = !best || elapsed < best;
+  if (rec) S.store.set('paciencia:melhor', elapsed);
+  updateHud();
+  S.sfx('win');
+  $('#resText').textContent = `${fmt(elapsed)} · ${st.moves} jogadas${rec ? ' · novo recorde!' : ''}`;
+  confetti();
+  setTimeout(() => $('#overlay').hidden = false, 900);
+}
+
+function confetti(){
+  const cv = $('#confetti'), ctx = cv.getContext('2d');
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const cols = ['#f5d18f','#e9b75f','#c0392b','#fbf6ea','#7fd1a0'];
+  const ps = [...Array(160)].map(() => ({x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)], w: 6 + Math.random() * 6}));
+  let t = 0;
+  (function frame(){
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of ps){ p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); ctx.restore(); }
+    if (++t < 200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+
+document.querySelectorAll('#drawSeg button').forEach(b => b.onclick = () => {
+  const n = +b.dataset.d; if (n === drawN) return;
+  drawN = n; S.store.set('paciencia:compra', n);
+  if (st.moves === 0) deal(); else { updateHud(); layout(); S.toast(`Compra de ${n} vale a partir das próximas compras.`); }
+});
+$('#newBtn').onclick = deal;
+$('#againBtn').onclick = deal;
+let rt = 0;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { els.forEach(el => el.classList.add('no-anim')); layout(); requestAnimationFrame(() => els.forEach(el => el.classList.remove('no-anim'))); }, 80); });
+
+deal();
+})();
+</script>
+</body>
+</html>

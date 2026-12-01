@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>21 Blackjack · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.felt{position:relative;overflow:hidden;border-radius:28px 28px 200px 200px / 28px 28px 120px 120px;padding:22px clamp(12px,3vw,32px) 28px;
+  background:radial-gradient(900px 500px at 50% 0%, #1f7a52 0%, #145c3c 55%, #0e4630 100%);
+  box-shadow:inset 0 0 0 10px #3b2315, inset 0 0 0 12px rgba(245,209,143,.35), inset 0 0 90px rgba(0,0,0,.4), 0 30px 60px -30px rgba(0,0,0,.8);
+  min-height:560px;display:flex;flex-direction:column;align-items:center;gap:14px;--cw:clamp(58px,11vw,92px)}
+.arc{font-family:var(--display);font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:.72rem;color:rgba(245,209,143,.6);text-align:center;margin-top:4px}
+.zone{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:calc(var(--cw)*1.4 + 40px)}
+.zone .lbl{display:flex;align-items:center;gap:8px;font-weight:700;color:rgba(255,255,255,.85);font-size:.9rem}
+.total{font-family:var(--mono);font-weight:600;font-size:.85rem;background:rgba(0,0,0,.35);border-radius:999px;padding:2px 10px;min-width:2.2em;text-align:center}
+.total.bust{background:var(--alert);color:#2a0c05}
+.total.bj{background:var(--brass);color:#0b0d11}
+.hand{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4)}
+.hand .pcard + .pcard{margin-left:calc(var(--cw)*-.58)}
+.hand .pcard{transition:transform .3s}
+.flip{animation:flip .35s ease-in-out}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+.hands{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+.phand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;border:2px solid transparent;transition:border-color .2s,background .2s}
+.phand.active{border-color:var(--brass-hi);background:rgba(245,209,143,.08)}
+.phand .res{font-weight:800;font-family:var(--display);font-size:1rem;min-height:1.4em;letter-spacing:.02em}
+.res.win{color:var(--brass-hi)}.res.lose{color:#ffb3a3}.res.push{color:#d9e6df}
+.msg{font-family:var(--display);font-weight:800;font-size:clamp(1.2rem,3vw,1.6rem);text-align:center;min-height:1.4em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.betspot{width:96px;height:96px;border-radius:50%;border:2px dashed rgba(245,209,143,.5);display:grid;place-items:center;position:relative;cursor:pointer;flex:none}
+.betspot .amt{position:absolute;bottom:-26px;font-family:var(--mono);font-weight:600;color:var(--brass-hi);font-size:.9rem;white-space:nowrap}
+.stack{position:relative;width:62px;height:62px}
+.stack .chip{position:absolute;left:0;top:0}
+.chip{width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;flex:none;position:relative;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:.95rem;color:#fff;
+  background:radial-gradient(circle, var(--c) 0 52%, transparent 53%), repeating-conic-gradient(var(--c) 0 20deg, #fff 20deg 40deg);
+  box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000),0 8px 14px rgba(0,0,0,.4),inset 0 0 0 4px var(--c);transition:transform .15s}
+.chip::before{content:"";position:absolute;inset:17%;border-radius:50%;border:2px dashed rgba(255,255,255,.55)}
+.chip span{position:relative;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.chips .chip:hover:not(:disabled){transform:translateY(-4px)}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.controls{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:auto;width:100%}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.acts .btn{min-width:96px;background:rgba(0,0,0,.3)}
+.acts .btn.primary{background:var(--brass)}
+.shoe{position:absolute;top:22px;right:28px;width:60px;height:80px;border-radius:8px;background:linear-gradient(160deg,#3b2315,#20120a);box-shadow:0 8px 16px rgba(0,0,0,.4);display:grid;place-items:center}
+.shoe .pcard{--cw:44px;transform:rotate(-8deg)}
+@media (max-width:600px){.shoe{display:none}}
+.bank{font-family:var(--mono);font-size:1.8rem;font-weight:600;color:var(--brass-hi)}
+</style>
+</head>
+<body data-game="vinte-e-um">
+<div class="app">
+  <header data-header data-title="21" data-em="Blackjack" data-sub="Chegue o mais perto de 21 sem estourar">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#c0392b"/><circle cx="22" cy="22" r="13" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4"/><text x="22" y="27" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="Bricolage Grotesque,sans-serif">21</text></svg>
+  </header>
+  <main class="layout">
+    <section class="felt" id="felt">
+      <div class="shoe" id="shoe"><div class="pcard back"></div></div>
+      <div class="zone">
+        <div class="lbl">Banca <span class="total" id="dTotal">–</span></div>
+        <div class="hand" id="dealer"></div>
+      </div>
+      <div class="arc">Banca para em 17 · Blackjack paga 3 para 2</div>
+      <div class="msg" id="msg">Faça sua aposta</div>
+      <div class="hands" id="hands"></div>
+      <div class="controls">
+        <div class="betspot" id="betspot" title="Clique para limpar a aposta"><div class="stack" id="stack"></div><span class="amt" id="betAmt">Aposta: 0</span></div>
+        <div style="height:14px"></div>
+        <div class="chips" id="chips"></div>
+        <div class="acts" id="acts"></div>
+      </div>
+    </section>
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Suas fichas</p>
+        <div class="bank" id="bank">1000</div>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Vitórias</span><b id="sW">0</b></div>
+          <div class="stat"><span>Derrotas</span><b id="sL">0</b></div>
+          <div class="stat"><span>Empates</span><b id="sP">0</b></div>
+        </div>
+        <div class="actions"><button class="btn wide" id="refill" hidden>Recarregar 1000 fichas</button></div>
+      </section>
+      <details class="card" open>
+        <summary>Regras rápidas</summary>
+        <ul>
+          <li>Cartas valem o número; <b>J, Q, K</b> valem 10; o <b>Ás</b> vale 1 ou 11.</li>
+          <li><b>Pedir</b> compra uma carta. <b>Parar</b> encerra sua mão.</li>
+          <li><b>Dobrar</b>: dobra a aposta, recebe só mais uma carta.</li>
+          <li><b>Dividir</b>: com duas cartas de mesmo valor, separa em duas mãos.</li>
+          <li>Blackjack (Ás + carta de 10) paga <b>3 para 2</b>. Sapato com 6 baralhos.</li>
+          <li>Atalhos: <span class="kbd">P</span> pedir, <span class="kbd">S</span> parar, <span class="kbd">D</span> dobrar, <span class="kbd">Enter</span> dar cartas.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const CHIPS = [[5,'#e9b52f'],[25,'#1f8a4c'],[100,'#1d1a17'],[500,'#7a3fb4']];
+
+let bank = S.store.get('21:saldo', 1000);
+let stats = S.store.get('21:stats', {w:0, l:0, p:0});
+let shoe = [], bet = 0, lastBet = 0, phase = 'bet';
+let dealer = [], hands = [], active = 0, holeHidden = true;
+
+function newShoe(){
+  shoe = [];
+  for (let d = 0; d < 6; d++) for (const s of S.SUITS) for (let r = 1; r <= 13; r++) shoe.push({suit: s, rank: r});
+  S.shuffle(shoe); S.sfx('shuffle');
+  S.toast('Sapato embaralhado');
+}
+const val = c => c.rank > 10 ? 10 : c.rank;
+function total(cards){
+  let t = 0, aces = 0;
+  for (const c of cards){ t += val(c); if (c.rank === 1) aces++; }
+  let soft = false;
+  if (aces && t + 10 <= 21){ t += 10; soft = true; }
+  return {t, soft};
+}
+const isBJ = cards => cards.length === 2 && total(cards).t === 21;
+
+function save(){ S.store.set('21:saldo', bank); S.store.set('21:stats', stats); }
+
+/* ===== Render ===== */
+function chipStack(amount){
+  let html = '', i = 0, left = amount;
+  for (const [v, c] of [...CHIPS].reverse()){
+    while (left >= v && i < 12){ html += `<div class="chip" style="--c:${c};transform:translateY(${-i * 4}px)"><span>${v}</span></div>`; left -= v; i++; }
+  }
+  return html;
+}
+function renderChips(){
+  $('#chips').innerHTML = CHIPS.map(([v, c]) => `<button class="chip" data-v="${v}" style="--c:${c}" ${phase !== 'bet' || bank < v ? 'disabled' : ''}><span>${v}</span></button>`).join('');
+  $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => addBet(+b.dataset.v));
+  $('#chips').style.display = phase === 'bet' ? '' : 'none';
+}
+function renderBet(){
+  const shown = phase === 'bet' ? bet : hands.reduce((a, h) => a + h.bet, 0);
+  $('#stack').innerHTML = chipStack(shown);
+  $('#betAmt').textContent = 'Aposta: ' + shown;
+  $('#bank').textContent = bank.toLocaleString('pt-BR');
+  $('#sW').textContent = stats.w; $('#sL').textContent = stats.l; $('#sP').textContent = stats.p;
+  $('#refill').hidden = !(phase === 'bet' && bank + bet < 5);
+}
+function renderActs(){
+  const a = $('#acts');
+  let html = '';
+  if (phase === 'bet'){
+    html = `<button class="btn primary" id="aDeal" ${bet ? '' : 'disabled'}>Dar cartas</button>`;
+    if (lastBet && !bet) html += `<button class="btn" id="aRepeat" ${bank >= lastBet ? '' : 'disabled'}>Repetir ${lastBet}</button>`;
+    if (bet) html += `<button class="btn" id="aClear">Limpar</button>`;
+  } else if (phase === 'play'){
+    const h = hands[active];
+    const canDouble = h.cards.length === 2 && bank >= h.bet;
+    const canSplit = hands.length === 1 && h.cards.length === 2 && val(h.cards[0]) === val(h.cards[1]) && bank >= h.bet;
+    html = `<button class="btn primary" id="aHit">Pedir</button><button class="btn" id="aStand">Parar</button>
+      <button class="btn" id="aDouble" ${canDouble ? '' : 'disabled'}>Dobrar</button><button class="btn" id="aSplit" ${canSplit ? '' : 'disabled'}>Dividir</button>`;
+  } else if (phase === 'done'){
+    html = `<button class="btn primary" id="aNext">Nova rodada</button>`;
+  }
+  a.innerHTML = html;
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on('aDeal', deal); on('aClear', clearBet); on('aRepeat', () => { bank -= lastBet; bet = lastBet; S.sfx('chip'); refresh(); });
+  on('aHit', hit); on('aStand', stand); on('aDouble', doubleDown); on('aSplit', split); on('aNext', nextRound);
+}
+function renderTotals(){
+  const dt = $('#dTotal');
+  if (!dealer.length){ dt.textContent = '–'; dt.className = 'total'; }
+  else {
+    const vis = holeHidden ? [dealer[0]] : dealer;
+    const t = total(vis);
+    dt.textContent = (holeHidden ? t.t + ' + ?' : (isBJ(dealer) ? 'BJ' : t.t));
+    dt.className = 'total' + (!holeHidden && t.t > 21 ? ' bust' : '') + (!holeHidden && isBJ(dealer) ? ' bj' : '');
+  }
+  hands.forEach((h, i) => {
+    const el = document.querySelector(`[data-h="${i}"] .total`); if (!el) return;
+    const t = total(h.cards);
+    el.textContent = isBJ(h.cards) && hands.length === 1 ? 'BJ' : (t.soft && t.t < 21 ? `${t.t - 10}/${t.t}` : t.t);
+    el.className = 'total' + (t.t > 21 ? ' bust' : '') + (isBJ(h.cards) && hands.length === 1 ? ' bj' : '');
+  });
+}
+function renderHands(){
+  $('#hands').innerHTML = hands.map((h, i) => `<div class="phand${phase === 'play' && i === active && hands.length > 1 ? ' active' : ''}" data-h="${i}">
+      <div class="hand"></div>
+      <div class="lbl" style="display:flex;gap:8px;align-items:center;font-weight:700">${hands.length > 1 ? 'Mão ' + (i + 1) : 'Você'} <span class="total"></span><span style="font-family:var(--mono);color:var(--brass-hi);font-size:.85rem">${h.bet}</span></div>
+      <div class="res ${h.resClass || ''}">${h.res || ''}</div></div>`).join('');
+  hands.forEach((h, i) => {
+    const box = document.querySelector(`[data-h="${i}"] .hand`);
+    h.cards.forEach(c => box.insertAdjacentHTML('beforeend', S.cardHTML(c, true)));
+  });
+  renderTotals();
+}
+function refresh(){ renderChips(); renderBet(); renderActs(); renderTotals(); }
+
+/* ===== Animação de carta ===== */
+async function dealTo(box, card, faceUp){
+  if (shoe.length < 1) newShoe();
+  box.insertAdjacentHTML('beforeend', S.cardHTML(card, faceUp));
+  const el = box.lastElementChild;
+  const sr = $('#shoe').getBoundingClientRect(), er = el.getBoundingClientRect();
+  const fromX = (sr.width ? sr.left + sr.width / 2 : innerWidth) - (er.left + er.width / 2);
+  const fromY = (sr.width ? sr.top + sr.height / 2 : -200) - (er.top + er.height / 2);
+  el.animate([{transform:`translate(${fromX}px,${fromY}px) rotate(-20deg) scale(.6)`, opacity:.4},{transform:'none', opacity:1}], {duration: 330, easing:'cubic-bezier(.2,.8,.3,1)'});
+  S.sfx('card');
+  await S.sleep(260);
+  return el;
+}
+const draw = () => { if (!shoe.length) newShoe(); return shoe.pop(); };
+
+/* ===== Fluxo ===== */
+function addBet(v){
+  if (phase !== 'bet' || bank < v) return;
+  bank -= v; bet += v; S.sfx('chip'); refresh();
+}
+function clearBet(){ if (phase !== 'bet' || !bet) return; bank += bet; bet = 0; S.sfx('chip'); refresh(); }
+$('#betspot').onclick = clearBet;
+
+async function deal(){
+  if (phase !== 'bet' || !bet) return;
+  if (shoe.length < 60) newShoe();
+  phase = 'dealing'; lastBet = bet;
+  hands = [{cards: [], bet, done: false}]; bet = 0; active = 0;
+  dealer = []; holeHidden = true;
+  $('#dealer').innerHTML = ''; $('#msg').textContent = '';
+  renderHands(); refresh();
+  const pBox = () => document.querySelector('[data-h="0"] .hand');
+  let c;
+  c = draw(); hands[0].cards.push(c); await dealTo(pBox(), c, true); renderTotals();
+  c = draw(); dealer.push(c); await dealTo($('#dealer'), c, true); renderTotals();
+  c = draw(); hands[0].cards.push(c); await dealTo(pBox(), c, true); renderTotals();
+  c = draw(); dealer.push(c); await dealTo($('#dealer'), c, false); renderTotals();
+
+  const pBJ = isBJ(hands[0].cards), dBJ = isBJ(dealer);
+  if (pBJ || (dBJ && (val(dealer[0]) === 10 || dealer[0].rank === 1))){
+    await reveal();
+    return settle();
+  }
+  phase = 'play';
+  $('#msg').textContent = 'Pedir ou parar?';
+  renderHands(); refresh();
+}
+
+async function hit(){
+  if (phase !== 'play') return;
+  phase = 'busy'; refresh();
+  const h = hands[active];
+  const c = draw(); h.cards.push(c);
+  await dealTo(document.querySelector(`[data-h="${active}"] .hand`), c, true);
+  renderTotals();
+  const t = total(h.cards).t;
+  if (t > 21){ $('#msg').textContent = 'Estourou!'; S.sfx('error'); await S.sleep(500); return finishHand(); }
+  if (t === 21) return finishHand();
+  phase = 'play'; refresh();
+}
+function stand(){ if (phase !== 'play') return; finishHand(); }
+async function doubleDown(){
+  if (phase !== 'play') return;
+  const h = hands[active];
+  if (h.cards.length !== 2 || bank < h.bet) return;
+  bank -= h.bet; h.bet *= 2; S.sfx('chip');
+  phase = 'busy'; renderHands(); refresh();
+  const c = draw(); h.cards.push(c);
+  await dealTo(document.querySelector(`[data-h="${active}"] .hand`), c, true);
+  renderTotals();
+  if (total(h.cards).t > 21){ $('#msg').textContent = 'Estourou!'; S.sfx('error'); await S.sleep(500); }
+  finishHand();
+}
+async function split(){
+  if (phase !== 'play' || hands.length !== 1) return;
+  const h = hands[0];
+  if (h.cards.length !== 2 || val(h.cards[0]) !== val(h.cards[1]) || bank < h.bet) return;
+  bank -= h.bet; S.sfx('chip');
+  hands = [{cards: [h.cards[0]], bet: h.bet, aces: h.cards[0].rank === 1}, {cards: [h.cards[1]], bet: h.bet, aces: h.cards[1].rank === 1}];
+  phase = 'busy'; renderHands(); refresh();
+  for (let i = 0; i < 2; i++){
+    const c = draw(); hands[i].cards.push(c);
+    await dealTo(document.querySelector(`[data-h="${i}"] .hand`), c, true);
+    renderTotals();
+  }
+  active = 0;
+  if (hands[0].aces){ // ases divididos recebem só uma carta
+    $('#msg').textContent = 'Ases divididos: uma carta cada.';
+    await S.sleep(600);
+    active = 1;
+    return dealerTurn();
+  }
+  phase = 'play'; $('#msg').textContent = 'Jogando a mão 1'; renderHands(); refresh();
+  if (total(hands[0].cards).t === 21) finishHand();
+}
+async function finishHand(){
+  if (active < hands.length - 1){
+    active++;
+    phase = 'play'; $('#msg').textContent = 'Jogando a mão ' + (active + 1);
+    renderHands(); refresh();
+    if (total(hands[active].cards).t === 21) finishHand();
+    return;
+  }
+  dealerTurn();
+}
+async function reveal(){
+  holeHidden = false;
+  const box = $('#dealer');
+  const old = box.children[1];
+  if (old){
+    old.outerHTML = S.cardHTML(dealer[1], true);
+    box.children[1].classList.add('flip');
+    S.sfx('card');
+  }
+  renderTotals();
+  await S.sleep(450);
+}
+async function dealerTurn(){
+  phase = 'dealer'; refresh();
+  $('#msg').textContent = 'Vez da banca';
+  await reveal();
+  const allBust = hands.every(h => total(h.cards).t > 21);
+  if (!allBust){
+    while (total(dealer).t < 17){
+      const c = draw(); dealer.push(c);
+      await dealTo($('#dealer'), c, true); renderTotals();
+      await S.sleep(200);
+    }
+  }
+  settle();
+}
+function settle(){
+  holeHidden = false;
+  const dt = total(dealer).t, dBJ = isBJ(dealer);
+  let net = 0, wins = 0, losses = 0;
+  hands.forEach(h => {
+    const t = total(h.cards).t;
+    const bj = isBJ(h.cards) && hands.length === 1;
+    let pay = 0;
+    if (t > 21){ h.res = 'Estourou'; h.resClass = 'lose'; }
+    else if (bj && !dBJ){ pay = h.bet + Math.floor(h.bet * 1.5); h.res = 'Blackjack! +' + (pay - h.bet); h.resClass = 'win'; }
+    else if (dBJ && !bj){ h.res = 'Banca tem Blackjack'; h.resClass = 'lose'; }
+    else if (dt > 21 || t > dt){ pay = h.bet * 2; h.res = 'Ganhou +' + h.bet; h.resClass = 'win'; }
+    else if (t === dt){ pay = h.bet; h.res = 'Empate'; h.resClass = 'push'; }
+    else { h.res = 'Perdeu'; h.resClass = 'lose'; }
+    bank += pay; net += pay - h.bet;
+    if (h.resClass === 'win'){ stats.w++; wins++; } else if (h.resClass === 'lose'){ stats.l++; losses++; } else stats.p++;
+  });
+  save();
+  phase = 'done';
+  $('#msg').textContent = net > 0 ? `Você ganhou ${net} fichas!` : net < 0 ? `Você perdeu ${-net} fichas` : 'Empate — aposta devolvida';
+  S.sfx(net > 0 ? 'win' : net < 0 ? 'lose' : 'chip');
+  renderHands(); refresh();
+}
+function nextRound(){
+  phase = 'bet'; hands = []; dealer = []; holeHidden = true;
+  $('#dealer').innerHTML = ''; $('#hands').innerHTML = '';
+  $('#msg').textContent = bank >= 5 ? 'Faça sua aposta' : 'Sem fichas! Recarregue no painel.';
+  refresh();
+}
+$('#refill').onclick = () => { bank += 1000; save(); S.sfx('chip'); $('#msg').textContent = 'Faça sua aposta'; refresh(); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'p' && phase === 'play') hit();
+  else if (k === 's' && phase === 'play') stand();
+  else if (k === 'd' && phase === 'play') doubleDown();
+  else if (k === 'enter'){ if (phase === 'bet') deal(); else if (phase === 'done') nextRound(); }
+});
+
+newShoe();
+refresh();
+})();
+</script>
+</body>
+</html>

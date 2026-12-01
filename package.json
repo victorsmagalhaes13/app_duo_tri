@@ -1,0 +1,29 @@
+{
+  "name": "duotri",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Duotri — plataforma de jogos no navegador",
+  "scripts": {
+    "postinstall": "node scripts/copy-vendor.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve@14 out",
+    "app:sync": "next build && cap sync",
+    "app:android": "next build && cap sync android && cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.6.0"
+  }
+}

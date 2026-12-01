@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detetive · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mapwrap{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#21362e;box-shadow:0 20px 40px -24px rgba(0,0,0,.9)}
+#map{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#map .tile rect.base{fill:#f3ead6;stroke:#00000035;stroke-width:1.5;transition:fill .2s}
+#map .tile text{font-family:var(--display);font-weight:800;font-size:17px;fill:#2a2018}
+#map .tile{transition:opacity .25s}
+#map .tile.dim{opacity:.5}
+#map .tile.reach{cursor:pointer}
+#map .tile.reach rect.base{stroke:#f5d18f;stroke-width:5;animation:glow 1.3s ease-in-out infinite}
+#map .tile.reach:hover rect.base,#map .tile.reach:focus rect.base{fill:#fff8e4}
+#map .tile:focus{outline:none}
+#map .tile.here rect.base{stroke:#e9b75f;stroke-width:3;stroke-dasharray:7 6}
+#map .tile.focus rect.base{fill:#fff3cf;stroke:#e8866a;stroke-width:4}
+@keyframes glow{50%{stroke-opacity:.3}}
+#map .tok{transition:transform .6s cubic-bezier(.3,.8,.3,1),opacity .4s}
+#map .tok text{font-family:var(--display);font-weight:800;font-size:13px;fill:#0b0d11}
+
+.hand{display:flex;gap:10px;flex-wrap:wrap}
+.dcard{--cc:#7cc4ff;width:92px;flex:none;border-radius:10px;background:linear-gradient(160deg,#fffdf7,#efe4cc);color:#2a2018;
+  box-shadow:0 1px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.35);padding:0 0 9px;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center}
+.dcard .band{align-self:stretch;height:17px;background:var(--cc);font-size:.58rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#0b0d11;line-height:17px}
+.dcard svg{width:40px;height:40px;margin:9px 0 5px;color:#4a3626}
+.dcard .nm{font-family:var(--display);font-weight:800;font-size:.8rem;line-height:1.1;padding:0 6px}
+.dcard.sm{width:76px}
+.dcard.sm svg{width:30px;height:30px;margin:7px 0 4px}
+.dcard.sm .nm{font-size:.72rem}
+.dcard.reveal{animation:reveal .55s cubic-bezier(.2,1.3,.4,1)}
+@keyframes reveal{from{transform:rotateY(90deg) scale(.8);opacity:0}}
+button.dcard{border:2px solid transparent;cursor:pointer;font:inherit}
+button.dcard:hover{border-color:var(--brass)}
+
+#interro h3{font-family:var(--display);font-weight:800;font-size:1.15rem;margin:0 0 4px}
+#interro .hint{color:var(--muted);font-size:.88rem;margin:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:10px;padding:6px 9px;cursor:pointer;font-weight:600;font-size:.84rem;color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
+.chip svg{width:22px;height:22px;flex:none}
+.chip:hover{border-color:var(--brass)}
+.chip[aria-pressed="true"]{border-color:var(--brass);background:rgba(233,183,95,.2)}
+.chip.out span{text-decoration:line-through;text-decoration-color:rgba(232,134,106,.8);color:var(--muted)}
+.pick{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.trio{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.seq{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.seq li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(0,0,0,.18);border-radius:9px;padding:6px 10px;font-size:.86rem}
+.seq li .who{display:flex;align-items:center;gap:8px;font-weight:600}
+.seq li .r{color:var(--muted);font-size:.82rem;text-align:right}
+.seq li.show{outline:1px solid var(--brass)}
+.seq li.show .r{color:var(--brass-hi);font-weight:700}
+.seq li.pass .r{color:var(--alert)}
+.pdot{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#0b0d11;font-family:var(--display);font-weight:800;font-size:.68rem;flex:none}
+.revealbox{display:flex;align-items:center;gap:14px;margin-top:12px;padding:10px;border-radius:12px;background:rgba(233,183,95,.1);border:1px dashed rgba(233,183,95,.5)}
+.revealbox p{margin:0;font-size:.9rem;color:var(--muted)}
+.revealbox p b{color:var(--ink)}
+.none{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(127,209,160,.12);border:1px dashed rgba(127,209,160,.5);font-size:.9rem}
+
+.nbhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tog{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);cursor:pointer}
+.tog input{accent-color:var(--brass)}
+table.nb{width:100%;border-collapse:collapse;font-size:.78rem;table-layout:fixed}
+table.nb th{padding:2px 0 6px;font-weight:700}
+table.nb th:first-child{width:38%}
+table.nb tr.cat td{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);font-weight:800;padding:8px 0 3px}
+table.nb td{border-bottom:1px solid rgba(255,255,255,.05);height:24px;text-align:center}
+table.nb td.nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;padding-right:4px}
+table.nb td.nm.out{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(232,134,106,.7);font-weight:500}
+table.nb td.nm.env{color:var(--brass-hi)}
+table.nb td.cell{cursor:pointer;font-family:var(--mono);font-weight:600;color:var(--muted)}
+table.nb td.cell:hover{background:rgba(255,255,255,.05)}
+table.nb td.y{color:var(--good)}
+table.nb td.n{color:rgba(232,134,106,.55)}
+table.nb td.m{color:#c9a7ff}
+table.nb td.envc{color:var(--brass-hi)}
+table.nb tr.mine td.nm{color:var(--good)}
+.card .hint{color:var(--muted);font-size:.74rem;margin:8px 0 0}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;font-size:.82rem;color:var(--muted)}
+.log li{border-left:2px solid var(--line);padding-left:8px;line-height:1.4}
+.log li b{color:var(--ink);font-weight:600}
+.label span{text-transform:none;letter-spacing:0;font-weight:500}
+
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(6,8,11,.72);backdrop-filter:blur(3px);padding:16px;overflow:auto}
+.modal[hidden]{display:none}
+.modal .result{max-width:560px;width:100%;text-align:left}
+.modal .result.c{text-align:center}
+.modal .result .row{margin-top:16px}
+.modal .row .btn.wide{flex:1}
+.modal .group{margin-top:14px}
+.modal .story{color:var(--muted);font-size:.92rem;margin:8px 0 0}
+.modal .trio{justify-content:center}
+.suspects{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.sus{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--muted)}
+.sus svg{width:28px;height:28px;flex:none}
+.sus b{display:block;color:var(--ink);font-size:.84rem}
+</style>
+</head>
+<body data-game="detetive">
+<div class="app">
+  <header data-header data-title="Detetive" data-sub="Quem levou, o que sumiu e onde foi · Vila Aurora">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#2a2340"/><circle cx="19" cy="19" r="10" fill="#bfe3ff33" stroke="#e9b75f" stroke-width="3.5"/><path d="M26.5 26.5l9 9" stroke="#e9b75f" stroke-width="5" stroke-linecap="round"/><path d="M14 17a6 6 0 0 1 5-5" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  </header>
+
+  <main class="layout">
+    <section class="col">
+      <div class="mapwrap"><svg id="map" viewBox="0 0 660 444" role="group" aria-label="Mapa da Vila Aurora"></svg></div>
+      <div class="card" id="interro"></div>
+      <div class="card">
+        <p class="label">Suas cartas <span>· estas estão fora do dossiê</span></p>
+        <div class="hand" id="hand"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card status">
+        <p class="big" id="stBig">Detetive</p>
+        <p class="small" id="stSmall">Abra um caso para começar.</p>
+        <div class="actions">
+          <button class="btn" id="btnNew">Novo caso</button>
+          <button class="btn primary" id="btnAccuse" disabled>Acusar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="nbhead">
+          <p class="label">Caderno de pistas</p>
+          <label class="tog"><input type="checkbox" id="autoNb"> Deduções automáticas</label>
+        </div>
+        <div id="nb"></div>
+        <p class="hint">✓ tem · ✗ não tem · ★ está no dossiê. Toque numa casa vazia para anotar (✗ → ✓ → ? → vazio).</p>
+      </div>
+
+      <div class="card">
+        <p class="label">Registro</p>
+        <ol class="log" id="log"></ol>
+      </div>
+
+      <div class="card">
+        <div class="group">
+          <p class="label">Velocidade dos rivais</p>
+          <div class="seg" id="speed"><button data-v="0">Normal</button><button data-v="1">Rápida</button></div>
+        </div>
+        <div class="group stats">
+          <div class="stat"><span>Vitórias</span><b id="sWin">0</b></div>
+          <div class="stat"><span>Casos</span><b id="sPlay">0</b></div>
+          <div class="stat"><span>Melhor</span><b id="sBest">—</b></div>
+        </div>
+      </div>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Três cartas foram lacradas no <b>dossiê</b>: um suspeito, o objeto furtado e o local do furto. As demais foram distribuídas entre os detetives.</li>
+          <li>Na sua vez, <b>ande até 2 ruas</b> pelo mapa (é obrigatório sair do lugar) e faça um <b>palpite</b>: um suspeito e um objeto, no local onde você está.</li>
+          <li>Os outros detetives respondem em ordem. O primeiro que tiver alguma das três cartas <b>mostra uma delas só para quem perguntou</b>.</li>
+          <li>Se ninguém tiver nada, as cartas que não estão na sua mão estão no dossiê.</li>
+          <li>Quando tiver certeza, <b>acuse</b> (de qualquer lugar). Acertou, venceu. Errou, perdeu o caso.</li>
+          <li>Os rivais também deduzem e podem acusar antes de você. O <b>Melhor</b> é o menor número de palpites que você usou para vencer.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="mSetup">
+  <div class="result">
+    <div class="eyebrow">Novo caso</div>
+    <h2>O sumiço na Festa da Padroeira</h2>
+    <p class="story">Na noite da festa, uma relíquia da Vila Aurora desapareceu. Seis moradores estavam por perto. Descubra <b>quem levou</b>, <b>o que sumiu</b> e <b>onde foi o furto</b> antes dos outros detetives.</p>
+    <div class="suspects" id="susList"></div>
+    <div class="group"><p class="label">Detetives rivais</p><div class="seg" id="segRivals"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div></div>
+    <div class="group"><p class="label">Nível dos rivais</p><div class="seg" id="segLevel"><button data-v="novato">Novatos</button><button data-v="detetive">Experientes</button></div></div>
+    <div class="row"><button class="btn primary wide" id="btnStart">Abrir o caso</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mShow" hidden>
+  <div class="result c">
+    <div class="eyebrow">Interrogatório</div>
+    <h2 id="showTitle">Qual carta mostrar?</h2>
+    <p id="showText"></p>
+    <div class="trio" id="showCards"></div>
+  </div>
+</div>
+
+<div class="modal" id="mAccuse" hidden>
+  <div class="result">
+    <div class="eyebrow">Acusação formal</div>
+    <h2>Quem, o quê e onde?</h2>
+    <p class="story">Se errar, você perde o caso. Pense bem.</p>
+    <div class="pick" id="accPick"></div>
+    <div class="row"><button class="btn" id="accCancel">Voltar</button><button class="btn primary" id="accGo" disabled>Acusar</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mEnd" hidden>
+  <div class="result c">
+    <div class="eyebrow" id="endEye">Fim do caso</div>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <div class="trio" id="endCards"></div>
+    <div class="row"><button class="btn primary" id="endAgain">Novo caso</button><button class="btn" id="endClose">Ver mesa</button></div>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- Cartas ---------- */
+const SUS = [
+  {n:'Seu Jurandir', s:'Jurandir', d:'padeiro da praça', c:'#e0a458'},
+  {n:'Dona Cotinha', s:'Cotinha', d:'costureira linguaruda', c:'#e07a8c'},
+  {n:'Prof. Tavares', s:'Tavares', d:'professor de história', c:'#7aa6d9'},
+  {n:'Lia Fogaça', s:'Lia', d:'fotógrafa do jornal', c:'#b993e0'},
+  {n:'Capitão Brito', s:'Brito', d:'marinheiro aposentado', c:'#5fb3a6'},
+  {n:'Nina Moreno', s:'Nina', d:'violinista da banda', c:'#e6cf5c'},
+];
+const OBJ = [
+  {n:'Relógio de bolso', s:'Relógio', g:'<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M12 13.5l2.6 1.6M10.3 4h3.4M12 4v2.5"/>'},
+  {n:'Colar de pérolas', s:'Colar', g:'<path d="M5 4c0 7 3 11 7 11s7-4 7-11"/><circle cx="12" cy="18.3" r="2.6"/><circle cx="6.2" cy="9" r=".8" fill="currentColor"/><circle cx="17.8" cy="9" r=".8" fill="currentColor"/><circle cx="8.3" cy="12.6" r=".8" fill="currentColor"/><circle cx="15.7" cy="12.6" r=".8" fill="currentColor"/>'},
+  {n:'Quadro do fundador', s:'Quadro', g:'<rect x="3.5" y="6" width="17" height="14" rx="1"/><rect x="6.5" y="9" width="11" height="8"/><path d="M12 2.5 8.5 6M12 2.5 15.5 6M10 15.5a2 2 0 0 1 4 0M12 12.2v.1"/>'},
+  {n:'Troféu da quermesse', s:'Troféu', g:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3.2 4M16 6h3a3 3 0 0 1-3.2 4M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/>'},
+  {n:'Livro raro', s:'Livro', g:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10h4"/>'},
+  {n:'Medalhão de prata', s:'Medalhão', g:'<path d="M8 2.5l4 6 4-6"/><circle cx="12" cy="14.5" r="6"/><path d="M12 11.3l1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z"/>'},
+];
+const LOC = [
+  {n:'Estação', s:'Estação', g:'<rect x="3" y="9.5" width="18" height="10.5"/><path d="M1.8 9.8 12 4l10.2 5.8M10 20v-4h4v4"/><circle cx="12" cy="11.5" r="1.4"/>'},
+  {n:'Hotel Central', s:'Hotel', g:'<rect x="6" y="3" width="12" height="18"/><path d="M9 6.5h2M13 6.5h2M9 10h2M13 10h2M9 13.5h2M13 13.5h2M10.5 21v-3.5h3V21M3 21h18"/>'},
+  {n:'Igreja Matriz', s:'Igreja', g:'<path d="M12 1.5v4M10.3 3.3h3.4M8 21V11l4-4 4 4v10M8 15H4v6M16 15h4v6M3 21h18M11 21v-3.5h2V21"/><circle cx="12" cy="12" r="1.3"/>'},
+  {n:'Mercado', s:'Mercado', g:'<path d="M3 9.5 5 4h14l2 5.5"/><path d="M5 11v9h14v-9M3 9.5a2 2 0 0 0 4.5 0 2 2 0 0 0 4.5 0 2 2 0 0 0 4.5 0 2 2 0 0 0 4.5 0M10 20v-5h4v5"/>'},
+  {n:'Coreto da Praça', s:'Coreto', g:'<path d="M3.5 10.5Q12 1 20.5 10.5z"/><path d="M12 1.5v2.5M5.5 10.5v8M9.5 10.5v8M14.5 10.5v8M18.5 10.5v8M3 18.5h18M2 21h20"/>'},
+  {n:'Biblioteca', s:'Biblioteca', g:'<path d="M2.5 8.5 12 3.5l9.5 5z"/><path d="M5 8.5v9.5M9 8.5v9.5M15 8.5v9.5M19 8.5v9.5M3 18h18M2 21h20"/>'},
+  {n:'Padaria', s:'Padaria', g:'<path d="M3 15.5c0-5.5 4-9.5 9-9.5s9 4 9 9.5v2.5H3z"/><path d="M8.5 9.5l1.4 3.4M12 8v4M15.5 9.5l-1.4 3.4M3 18h18"/>'},
+  {n:'Cine Aurora', s:'Cinema', g:'<rect x="3" y="8" width="18" height="12" rx="1"/><path d="M3 12h18M7 8V4.5h10V8M6 16h2M11 16h2M16 16h2"/>'},
+  {n:'Farmácia', s:'Farmácia', g:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 7.5v9M7.5 12h9"/>'},
+];
+const CARDS = [
+  ...SUS.map(x => ({cat:0, name:x.n, short:x.s, desc:x.d, color:x.c})),
+  ...OBJ.map(x => ({cat:1, name:x.n, short:x.s, g:x.g})),
+  ...LOC.map(x => ({cat:2, name:x.n, short:x.s, g:x.g})),
+];
+const NC = CARDS.length;
+const RANGES = [[0, 6], [6, 12], [12, 21]];
+const inCat = k => { const [a, b] = RANGES[k]; return Array.from({length: b - a}, (_, i) => a + i); };
+const CAT_NAME = ['Suspeito', 'Objeto', 'Local'];
+const CAT_PLURAL = ['Suspeitos', 'Objetos', 'Locais'];
+const CAT_COLOR = ['#e8866a', '#7cc4ff', '#7fd1a0'];
+
+function glyph(c){
+  const k = CARDS[c];
+  if (k.cat === 0) return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="${k.color}"/><circle cx="12" cy="9.4" r="4.3" fill="#0b0d11" fill-opacity=".72"/><path d="M4.4 19.8a7.6 6.2 0 0 1 15.2 0z" fill="#0b0d11" fill-opacity=".72"/></svg>`;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.g}</svg>`;
+}
+function cardHTML(c, cls, tag){
+  const k = CARDS[c], t = tag || 'div';
+  return `<${t} class="dcard ${cls || ''}" style="--cc:${CAT_COLOR[k.cat]}" ${t === 'button' ? `data-c="${c}"` : ''}><span class="band">${CAT_NAME[k.cat]}</span>${glyph(c)}<span class="nm">${k.name}</span></${t}>`;
+}
+
+/* ---------- Dedução ---------- */
+class Know {
+  constructor(n, sizes, smart){ this.n = n; this.sizes = sizes; this.smart = smart; this.h = Array.from({length: n + 1}, () => new Array(NC).fill(0)); this.cons = []; }
+  set1(p, c){ if (this.h[p][c] === 1) return false; for (let q = 0; q <= this.n; q++) this.h[q][c] = q === p ? 1 : -1; return true; }
+  set0(p, c){ if (this.h[p][c] !== 0) return false; this.h[p][c] = -1; return true; }
+  mine(p, hand){ for (let c = 0; c < NC; c++){ if (hand.includes(c)) this.set1(p, c); else this.set0(p, c); } this.prop(); }
+  shown(p, c){ this.set1(p, c); this.prop(); }
+  pass(p, cards){ cards.forEach(c => this.set0(p, c)); this.prop(); }
+  refuted(p, cards){ if (this.smart) this.cons.push({p, cards}); this.prop(); }
+  prop(){
+    const n = this.n, h = this.h;
+    for (let it = 0; it < 80; it++){
+      let ch = false;
+      for (let c = 0; c < NC; c++){
+        let yes = false, no = 0, unk = -1;
+        for (let q = 0; q <= n; q++){ const v = h[q][c]; if (v === 1) yes = true; else if (v === -1) no++; else unk = q; }
+        if (!yes && no === n && unk >= 0) ch = this.set1(unk, c) || ch;
+      }
+      for (let k = 0; k < 3; k++){
+        const cs = inCat(k), y = cs.find(c => h[n][c] === 1);
+        if (y != null) cs.forEach(c => { if (c !== y) ch = this.set0(n, c) || ch; });
+        else { const u = cs.filter(c => h[n][c] === 0); if (u.length === 1) ch = this.set1(n, u[0]) || ch; }
+      }
+      if (this.smart){
+        for (let p = 0; p < n; p++){
+          let y = 0; const u = [];
+          for (let c = 0; c < NC; c++){ if (h[p][c] === 1) y++; else if (h[p][c] === 0) u.push(c); }
+          if (!u.length) continue;
+          if (y >= this.sizes[p]) u.forEach(c => { ch = this.set0(p, c) || ch; });
+          else if (y + u.length <= this.sizes[p]) u.forEach(c => { ch = this.set1(p, c) || ch; });
+        }
+        this.cons = this.cons.filter(({p, cards}) => {
+          if (cards.some(c => h[p][c] === 1)) return false;
+          const r = cards.filter(c => h[p][c] === 0);
+          if (r.length === 1){ this.set1(p, r[0]); ch = true; return false; }
+          return true;
+        });
+      }
+      if (!ch) break;
+    }
+  }
+  sol(){ return [0, 1, 2].map(k => { const c = inCat(k).find(c => this.h[this.n][c] === 1); return c == null ? -1 : c; }); }
+  cands(k){ return inCat(k).filter(c => this.h[this.n][c] !== -1); }
+}
+
+/* ---------- Mapa ---------- */
+const MX = [100, 330, 560], MY = [78, 222, 366];
+const lxy = i => [MX[i % 3], MY[Math.floor(i / 3)]];
+const ldist = (a, b) => Math.abs(a % 3 - b % 3) + Math.abs(Math.floor(a / 3) - Math.floor(b / 3));
+const reachable = pos => [...Array(9).keys()].filter(i => pos == null || (i !== pos && ldist(pos, i) <= 2));
+
+function buildMap(){
+  const lines = [];
+  for (let i = 0; i < 9; i++){
+    const [x, y] = lxy(i);
+    if (i % 3 < 2){ const [x2] = lxy(i + 1); lines.push(`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y}"/>`); }
+    if (i < 6){ const [, y2] = lxy(i + 3); lines.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y2}"/>`); }
+  }
+  const tree = (x, y, r) => `<circle cx="${x + 4}" cy="${y + 5}" r="${r}" fill="#0003"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2f5a3f"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .6}" fill="#3e7350"/>`;
+  let s = `<rect width="660" height="444" fill="#21362e"/>
+    <g stroke="#3e5a4d" stroke-width="26" stroke-linecap="round">${lines.join('')}</g>
+    <g stroke="#f5d18f" stroke-opacity=".3" stroke-width="2" stroke-dasharray="9 9">${lines.join('')}</g>
+    ${tree(215, 150, 13)}${tree(445, 150, 11)}${tree(215, 294, 11)}${tree(445, 294, 14)}${tree(640, 150, 12)}${tree(18, 294, 12)}`;
+  for (let i = 0; i < 9; i++){
+    const [x, y] = lxy(i), c = 12 + i;
+    s += `<g class="tile" data-i="${i}" role="button" aria-label="${CARDS[c].name}"><rect class="base" x="${x - 85}" y="${y - 52}" width="170" height="104" rx="14"/>
+      <svg x="${x - 19}" y="${y - 45}" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#5a4330" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${CARDS[c].g}</svg>
+      <text x="${x}" y="${y + 13}" text-anchor="middle">${CARDS[c].name}</text></g>`;
+  }
+  s += '<g id="toks">' + state.players.map((p, k) => `<g class="tok" id="tok${k}" style="opacity:0"><circle r="11.5" fill="${p.color}" stroke="#0b0b0b" stroke-opacity=".55" stroke-width="2"/><text y="4.5" text-anchor="middle">${p.ini}</text></g>`).join('') + '</g>';
+  $('#map').innerHTML = s;
+}
+function placeTok(k){
+  const el = document.getElementById('tok' + k); if (!el) return;
+  const p = state.players[k];
+  if (p.pos == null){ el.style.opacity = 0; return; }
+  const [x, y] = lxy(p.pos);
+  el.style.transform = `translate(${x - 62 + k * 25}px, ${y + 34}px)`;
+  el.style.opacity = p.out ? .35 : 1;
+}
+
+/* ---------- Estado ---------- */
+const RIVALS = [['Agente Moura', '#ff8a5c', 'M'], ['Inspetora Dalva', '#7cc4ff', 'D'], ['Sargento Pimenta', '#9be15d', 'P'], ['Dra. Iracema', '#d9a3ff', 'I'], ['Cabo Lopes', '#ff6b9a', 'L']];
+let state = null, token = 0;
+let rivals = S.store.get('detetive:rivais', 3), level = S.store.get('detetive:nivel', 'detetive');
+let fast = S.store.get('detetive:rapido', false), autoNb = S.store.get('detetive:auto', false);
+const D = () => fast ? 380 : 820;
+const pname = p => { const pl = state.players[p]; return `<b style="color:${pl.color}">${pl.name}</b>`; };
+const cname = c => `<b>${CARDS[c].name}</b>`;
+
+function newGame(){
+  token++;
+  const n = rivals + 1;
+  const players = [{name:'Você', color:'#f5d18f', ini:'V', cpu:false}];
+  for (let i = 0; i < rivals; i++) players.push({name:RIVALS[i][0], color:RIVALS[i][1], ini:RIVALS[i][2], cpu:true});
+  const env = [0, 1, 2].map(k => rand(inCat(k)));
+  const deck = S.shuffle([...Array(NC).keys()].filter(c => !env.includes(c)));
+  players.forEach(p => { p.hand = []; p.pos = null; p.out = false; p.shown = new Set(); });
+  deck.forEach((c, i) => players[i % n].hand.push(c));
+  players.forEach(p => p.hand.sort((a, b) => a - b));
+  const sizes = players.map(p => p.hand.length);
+  players.forEach((p, i) => { p.know = new Know(n, sizes, p.cpu && level === 'detetive'); p.know.mine(i, p.hand); });
+  state = {players, n, sizes, env, turn:-1, phase:'idle', over:false, guesses:0, events:[], trio:null, asker:-1, seq:[], selS:-1, selO:-1,
+    notes: players.map(() => new Array(NC).fill(''))};
+  rebuildHK();
+  $('#mShow').hidden = true; $('#mAccuse').hidden = true; $('#mEnd').hidden = true;
+  $('#log').innerHTML = '';
+  buildMap();
+  log(`Caso aberto. ${rivals} detetives rivais na disputa. Você recebeu ${players[0].hand.length} cartas.`);
+  S.sfx('shuffle');
+  renderAll();
+  const tk = token;
+  setTimeout(() => { if (tk === token) nextTurn(); }, 500);
+}
+
+function rebuildHK(){
+  const hk = new Know(state.n, state.sizes, autoNb);
+  hk.mine(0, state.players[0].hand);
+  state.events.forEach(applyHK.bind(null, hk));
+  state.hk = hk;
+}
+function applyHK(hk, e){
+  if (e.t === 'pass') hk.pass(e.p, e.cards);
+  else if (e.t === 'shown') hk.shown(e.p, e.c);
+  else hk.refuted(e.p, e.cards);
+}
+function humanEvent(e){ state.events.push(e); applyHK(state.hk, e); }
+
+function log(html){
+  const li = document.createElement('li'); li.innerHTML = html;
+  const ol = $('#log'); ol.prepend(li);
+  while (ol.children.length > 90) ol.lastChild.remove();
+}
+
+/* ---------- Turnos ---------- */
+function nextTurn(){
+  if (!state || state.over) return;
+  let t = state.turn;
+  for (let i = 0; i < state.n; i++){ t = (t + 1) % state.n; if (!state.players[t].out) break; }
+  state.turn = t;
+  if (state.players[t].cpu) cpuTurn(t);
+  else { state.phase = 'move'; state.trio = null; state.seq = []; state.selS = -1; state.selO = -1; renderAll(); }
+}
+
+function humanMove(i){
+  if (!state || state.over || state.turn !== 0 || state.phase !== 'move') return;
+  if (!reachable(state.players[0].pos).includes(i)) return;
+  state.players[0].pos = i; S.sfx('move');
+  state.phase = 'suggest';
+  renderAll();
+}
+
+async function humanSuggest(){
+  if (state.phase !== 'suggest' || state.selS < 0 || state.selO < 0) return;
+  state.guesses++;
+  const tk = token;
+  await suggest(0, [state.selS, state.selO, 12 + state.players[0].pos]);
+  if (tk !== token || state.over) return;
+  state.phase = 'after';
+  renderAll();
+}
+
+async function suggest(asker, trio){
+  const tk = token;
+  state.asker = asker; state.trio = trio; state.seq = [];
+  if (asker !== 0) state.phase = 'cpu';
+  else state.phase = 'resolving';
+  log(`${pname(asker)} ${locPrep(trio[2] - 12)}: ${cname(trio[0])} com o ${cname(trio[1])}?`);
+  renderAll();
+  for (let i = 1; i < state.n; i++){
+    const q = (asker + i) % state.n;
+    await S.sleep(D() * .75); if (tk !== token) return;
+    const matches = trio.filter(c => state.players[q].hand.includes(c));
+    if (!matches.length){
+      state.players.forEach(p => p.know.pass(q, trio));
+      humanEvent({t:'pass', p:q, cards:trio});
+      state.seq.push({p:q, res:'pass'}); S.sfx('tick');
+      renderAll();
+      continue;
+    }
+    let card;
+    if (q === 0){
+      card = matches.length === 1 ? matches[0] : await askHumanShow(asker, trio, matches);
+      if (tk !== token) return;
+    } else {
+      const prev = matches.filter(c => state.players[q].shown.has(asker + ':' + c));
+      card = rand(prev.length ? prev : matches);
+    }
+    state.players[q].shown.add(asker + ':' + card);
+    state.players.forEach((p, k) => { if (k === asker) p.know.shown(q, card); else if (k !== q) p.know.refuted(q, trio); });
+    if (asker === 0) humanEvent({t:'shown', p:q, c:card});
+    else if (q !== 0) humanEvent({t:'ref', p:q, cards:trio});
+    state.seq.push({p:q, res:'show', card});
+    if (asker === 0) log(`${pname(q)} mostrou para você: ${cname(card)}.`);
+    else if (q === 0) log(`Você mostrou ${cname(card)} para ${pname(asker)}.`);
+    else log(`${pname(q)} mostrou uma carta para ${pname(asker)}.`);
+    S.sfx('card');
+    renderAll();
+    return;
+  }
+  state.seq.push({res:'none'});
+  log(`Ninguém tinha nenhuma das cartas de ${pname(asker)}!`);
+  S.sfx('score');
+  renderAll();
+}
+
+function askHumanShow(asker, trio, matches){
+  return new Promise(res => {
+    $('#showTitle').textContent = 'Qual carta mostrar?';
+    $('#showText').innerHTML = `${pname(asker)} perguntou por ${cname(trio[0])}, ${cname(trio[1])} e ${cname(trio[2])}. Você tem mais de uma. Escolha qual revelar.`;
+    $('#showCards').innerHTML = matches.map(c => cardHTML(c, '', 'button')).join('');
+    $('#mShow').hidden = false;
+    $('#showCards').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $('#mShow').hidden = true; S.sfx('card'); res(+b.dataset.c); }));
+  });
+}
+
+async function cpuTurn(p){
+  const tk = token, pl = state.players[p], k = pl.know;
+  state.phase = 'cpu'; state.asker = p; state.trio = null; state.seq = [];
+  renderAll();
+  await S.sleep(D()); if (tk !== token) return;
+  if (await cpuMaybeAccuse(p)) return;
+  if (tk !== token) return;
+  const target = cpuTarget(p, reachable(pl.pos));
+  pl.pos = target; S.sfx('move'); renderMap();
+  await S.sleep(D() * .9); if (tk !== token) return;
+  const trio = [cpuPick(k, pl, 0), cpuPick(k, pl, 1), 12 + target];
+  await suggest(p, trio);
+  if (tk !== token || state.over) return;
+  await S.sleep(D() * 1.6); if (tk !== token) return;
+  if (await cpuMaybeAccuse(p)) return;
+  if (tk !== token) return;
+  nextTurn();
+}
+
+function cpuTarget(p, reach){
+  const pl = state.players[p], k = pl.know, solL = k.sol()[2];
+  const pref = solL >= 0 ? [solL - 12, ...pl.hand.filter(c => c >= 12).map(c => c - 12)] : k.cands(2).map(c => c - 12);
+  const ok = reach.filter(i => pref.includes(i));
+  if (ok.length) return rand(ok);
+  let best = rand(reach), bd = 99;
+  S.shuffle(reach.slice()).forEach(r => { const d = Math.min(...pref.map(x => ldist(r, x))); if (d < bd){ bd = d; best = r; } });
+  return best;
+}
+function cpuPick(k, pl, cat){
+  const sol = k.sol()[cat];
+  if (sol >= 0){
+    const own = pl.hand.filter(c => CARDS[c].cat === cat);
+    return own.length && Math.random() < .7 ? rand(own) : sol;
+  }
+  return rand(k.cands(cat));
+}
+
+async function cpuMaybeAccuse(p){
+  const pl = state.players[p], k = pl.know;
+  let guess = k.sol();
+  if (guess.some(c => c < 0)){
+    if (k.smart) return false;
+    const cs = [0, 1, 2].map(c => k.cands(c));
+    if (cs[0].length * cs[1].length * cs[2].length > 2 || Math.random() > .35) return false;
+    guess = cs.map(rand);
+  }
+  const tk = token;
+  state.phase = 'cpu'; state.trio = null; state.seq = [];
+  log(`${pname(p)} faz uma acusação: ${cname(guess[0])}, ${cname(guess[1])}, ${cname(guess[2])}!`);
+  $('#stSmall').innerHTML = `${pname(p)} está fazendo uma acusação…`;
+  S.sfx('flash');
+  await S.sleep(D() * 1.6); if (tk !== token) return true;
+  if (guess.every((c, i) => c === state.env[i])){
+    endGame(false, `${pl.name} resolveu o caso`, `Mais rápido que você desta vez. A acusação estava certa.`);
+    return true;
+  }
+  pl.out = true; placeTok(p);
+  log(`${pname(p)} errou a acusação e está fora do caso (mas continua respondendo palpites).`);
+  S.sfx('error');
+  if (state.players.every(x => !x.cpu || x.out)) S.toast('Todos os rivais erraram. O caso é todo seu!', 3000);
+  else S.toast(`${pl.name} errou a acusação!`);
+  renderAll();
+  await S.sleep(D()); if (tk !== token) return true;
+  nextTurn();
+  return true;
+}
+
+function humanAccuse(g){
+  $('#mAccuse').hidden = true;
+  log(`Você acusa: ${cname(g[0])}, ${cname(g[1])}, ${cname(g[2])}.`);
+  if (g.every((c, i) => c === state.env[i])){
+    const w = S.store.get('detetive:vitorias', 0) + 1; S.store.set('detetive:vitorias', w);
+    const b = S.store.get('detetive:melhor', 0);
+    if (!b || state.guesses < b) S.store.set('detetive:melhor', state.guesses);
+    endGame(true, 'Caso resolvido!', `Você desvendou o furto com ${state.guesses} palpite${state.guesses === 1 ? '' : 's'}.`);
+  } else {
+    endGame(false, 'Acusação errada', 'O culpado vai sair impune. Veja o que estava no dossiê:');
+  }
+}
+
+function endGame(win, title, text){
+  state.over = true; state.phase = 'over'; token++;
+  S.store.set('detetive:partidas', S.store.get('detetive:partidas', 0) + 1);
+  S.sfx(win ? 'win' : 'lose');
+  $('#endEye').textContent = win ? 'Vitória' : 'Fim do caso';
+  $('#endTitle').textContent = title;
+  $('#endText').textContent = text;
+  $('#endCards').innerHTML = state.env.map(c => cardHTML(c, 'reveal')).join('');
+  $('#mShow').hidden = true; $('#mAccuse').hidden = true;
+  $('#mEnd').hidden = false;
+  log(`Dossiê: ${cname(state.env[0])} levou o ${cname(state.env[1])} na ${cname(state.env[2])}.`);
+  renderAll();
+}
+
+/* ---------- Render ---------- */
+function renderAll(){ renderMap(); renderStatus(); renderInterro(); renderHand(); renderNb(); renderStats(); }
+
+function renderMap(){
+  if (!state) return;
+  const mv = state.phase === 'move' && state.turn === 0 && !state.over;
+  const reach = mv ? reachable(state.players[0].pos) : [];
+  const focus = state.trio ? state.trio[2] - 12 : -1;
+  document.querySelectorAll('#map .tile').forEach(g => {
+    const i = +g.dataset.i, r = reach.includes(i);
+    g.classList.toggle('reach', r);
+    g.classList.toggle('dim', mv && !r);
+    g.classList.toggle('here', state.players[0].pos === i && !r);
+    g.classList.toggle('focus', focus === i && !mv);
+    g.setAttribute('tabindex', r ? '0' : '-1');
+  });
+  state.players.forEach((_, k) => placeTok(k));
+}
+
+function renderStatus(){
+  const big = $('#stBig'), sm = $('#stSmall');
+  $('#btnAccuse').disabled = !state || state.over || state.turn !== 0 || !['move', 'suggest', 'after'].includes(state.phase);
+  if (!state){ return; }
+  if (state.over){ big.textContent = 'Caso encerrado'; sm.textContent = 'Abra um novo caso para jogar de novo.'; return; }
+  const p = state.players[state.turn];
+  if (!p) return;
+  big.innerHTML = `<span class="pdot" style="--c:${p.color}">${p.ini}</span>${state.turn === 0 ? 'Sua vez' : 'Vez de ' + p.name}`;
+  const hint = {move:'Escolha um local destacado no mapa (até 2 ruas).', suggest:'Escolha um suspeito e um objeto para o palpite.',
+    resolving:'Os detetives estão respondendo…', after:'Acuse se tiver certeza ou encerre a vez.'};
+  sm.textContent = state.turn === 0 ? (hint[state.phase] || '') : 'Investigando pela vila…';
+}
+
+function chipsFor(cat, sel, attr){
+  return `<div class="chips">${inCat(cat).map(c => `<button class="chip${state.hk.h[state.n][c] === -1 ? ' out' : ''}" data-${attr}="${c}" aria-pressed="${sel === c}">${glyph(c)}<span>${CARDS[c].name}</span></button>`).join('')}</div>`;
+}
+
+function renderInterro(){
+  const box = $('#interro');
+  if (!state){ box.innerHTML = '<h3>Nenhum caso aberto</h3><p class="hint">Toque em “Novo caso” para começar.</p>'; return; }
+  const me = state.players[0];
+  if (state.turn === 0 && state.phase === 'move' && !state.over){
+    box.innerHTML = `<h3>Para onde?</h3><p class="hint">${me.pos == null ? 'Escolha qualquer local da vila para começar a investigação.' : `Você está ${locPrep(me.pos)}. Ande até 2 ruas — é preciso sair do lugar.`}</p>`;
+    return;
+  }
+  if (state.turn === 0 && state.phase === 'suggest'){
+    box.innerHTML = `<h3>Interrogatório ${locPrep(me.pos)}</h3><p class="hint">Quem levou e o quê? O local do palpite é onde você está.</p>
+      <div class="pick"><div><p class="label">Suspeito</p>${chipsFor(0, state.selS, 's')}</div><div><p class="label">Objeto</p>${chipsFor(1, state.selO, 'o')}</div></div>
+      <div class="actions"><button class="btn primary wide" id="btnAsk" ${state.selS < 0 || state.selO < 0 ? 'disabled' : ''}>Interrogar</button></div>`;
+    box.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { state.selS = +b.dataset.s; S.sfx('tick'); renderInterro(); }));
+    box.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => { state.selO = +b.dataset.o; S.sfx('tick'); renderInterro(); }));
+    $('#btnAsk').addEventListener('click', humanSuggest);
+    return;
+  }
+  const a = state.asker;
+  if (!state.trio){
+    box.innerHTML = a >= 0 && !state.over ? `<h3>${pname(a)} está investigando</h3><p class="hint">Andando pela vila…</p>` : `<h3>Caso encerrado</h3><p class="hint">Veja o dossiê no registro.</p>`;
+    return;
+  }
+  const t = state.trio;
+  let h = `<h3>${a === 0 ? 'Seu palpite' : pname(a) + ' pergunta'}</h3>
+    <p class="hint">${cname(t[0])} levou o ${cname(t[1])} ${locPrep(t[2] - 12)}?</p>
+    <div class="trio">${t.map(c => cardHTML(c, 'sm')).join('')}</div><ul class="seq">`;
+  let stop = false, shownRow = null;
+  for (let i = 1; i < state.n; i++){
+    const q = (a + i) % state.n, pl = state.players[q], e = state.seq.find(x => x.p === q);
+    let cls = '', r = '…';
+    if (stop) r = '—';
+    else if (e && e.res === 'pass'){ cls = 'pass'; r = 'não tem'; }
+    else if (e && e.res === 'show'){ cls = 'show'; stop = true; shownRow = e;
+      r = a === 0 ? `mostrou ${CARDS[e.card].name}` : q === 0 ? `você mostrou ${CARDS[e.card].name}` : 'mostrou uma carta'; }
+    h += `<li class="${cls}"><span class="who"><span class="pdot" style="--c:${pl.color}">${pl.ini}</span>${q === 0 ? 'Você' : pl.name}${pl.out ? ' <small style="color:var(--muted)">(fora)</small>' : ''}</span><span class="r">${r}</span></li>`;
+  }
+  h += '</ul>';
+  if (shownRow && (a === 0 || shownRow.p === 0)){
+    h += `<div class="revealbox">${cardHTML(shownRow.card, 'sm reveal')}<p>${a === 0 ? `${pname(shownRow.p)} mostrou para você: ${cname(shownRow.card)}. Pode riscar do caderno.` : `Você mostrou ${cname(shownRow.card)} para ${pname(a)}.`}</p></div>`;
+  }
+  if (state.seq.some(x => x.res === 'none')){
+    h += `<div class="none">Ninguém tinha nenhuma dessas cartas! ${a === 0 ? 'As que não estão na sua mão estão no dossiê.' : `Ou estão no dossiê, ou na mão de ${state.players[a].name}.`}</div>`;
+  }
+  if (state.turn === 0 && state.phase === 'after') h += `<div class="actions"><button class="btn primary wide" id="btnEnd">Encerrar vez</button></div>`;
+  box.innerHTML = h;
+  const be = $('#btnEnd'); if (be) be.addEventListener('click', () => { S.sfx('tick'); nextTurn(); });
+}
+function locPrep(i){ return ['na', 'no', 'na', 'no', 'no', 'na', 'na', 'no', 'na'][i] + ' ' + LOC[i].n; }
+
+function renderHand(){
+  $('#hand').innerHTML = state ? state.players[0].hand.map(c => cardHTML(c)).join('') : '';
+}
+
+function renderNb(){
+  if (!state){ $('#nb').innerHTML = ''; return; }
+  const hk = state.hk, n = state.n;
+  let h = `<table class="nb"><thead><tr><th></th>${state.players.map(p => `<th title="${p.name}"><span class="pdot" style="--c:${p.color}">${p.ini}</span></th>`).join('')}<th title="Dossiê">★</th></tr></thead><tbody>`;
+  for (let k = 0; k < 3; k++){
+    h += `<tr class="cat"><td colspan="${n + 2}">${CAT_PLURAL[k]}</td></tr>`;
+    inCat(k).forEach(c => {
+      const e = hk.h[n][c];
+      h += `<tr class="${hk.h[0][c] === 1 ? 'mine' : ''}"><td class="nm ${e === -1 ? 'out' : e === 1 ? 'env' : ''}" title="${CARDS[c].name}">${CARDS[c].short}</td>`;
+      for (let p = 0; p < n; p++){
+        const v = hk.h[p][c];
+        if (v === 1) h += '<td class="y">✓</td>';
+        else if (v === -1) h += '<td class="n">✗</td>';
+        else { const m = state.notes[p][c]; h += `<td class="cell ${m ? 'm' : ''}" data-p="${p}" data-c="${c}">${m === 'x' ? '✗' : m === 'v' ? '✓' : m === 'q' ? '?' : ''}</td>`; }
+      }
+      h += `<td class="envc">${e === 1 ? '★' : ''}</td></tr>`;
+    });
+  }
+  $('#nb').innerHTML = h + '</tbody></table>';
+}
+
+function renderStats(){
+  $('#sWin').textContent = S.store.get('detetive:vitorias', 0);
+  $('#sPlay').textContent = S.store.get('detetive:partidas', 0);
+  const b = S.store.get('detetive:melhor', 0);
+  $('#sBest').textContent = b ? b + ' palp.' : '—';
+  document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === (fast ? 1 : 0))));
+  $('#autoNb').checked = autoNb;
+}
+
+/* ---------- Acusação ---------- */
+let accSel = [-1, -1, -1];
+function openAccuse(){
+  if ($('#btnAccuse').disabled) return;
+  accSel = state.hk.sol();
+  renderAccuse();
+  $('#mAccuse').hidden = false;
+}
+function renderAccuse(){
+  $('#accPick').innerHTML = [0, 1, 2].map(k => `<div><p class="label">${CAT_NAME[k]}</p><div class="chips">${inCat(k).map(c =>
+    `<button class="chip${state.hk.h[state.n][c] === -1 ? ' out' : ''}" data-k="${k}" data-c="${c}" aria-pressed="${accSel[k] === c}">${glyph(c)}<span>${CARDS[c].name}</span></button>`).join('')}</div></div>`).join('');
+  $('#accPick').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { accSel[+b.dataset.k] = +b.dataset.c; S.sfx('tick'); renderAccuse(); }));
+  $('#accGo').disabled = accSel.some(c => c < 0);
+}
+
+/* ---------- Configuração ---------- */
+function renderSetup(){
+  document.querySelectorAll('#segRivals button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === rivals)));
+  document.querySelectorAll('#segLevel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
+}
+$('#susList').innerHTML = SUS.map((s, i) => `<div class="sus">${glyph(i)}<span><b>${s.n}</b>${s.d}</span></div>`).join('');
+document.querySelectorAll('#segRivals button').forEach(b => b.addEventListener('click', () => { rivals = +b.dataset.v; S.store.set('detetive:rivais', rivals); S.sfx('tick'); renderSetup(); }));
+document.querySelectorAll('#segLevel button').forEach(b => b.addEventListener('click', () => { level = b.dataset.v; S.store.set('detetive:nivel', level); S.sfx('tick'); renderSetup(); }));
+$('#btnStart').addEventListener('click', () => { $('#mSetup').hidden = true; newGame(); });
+$('#btnNew').addEventListener('click', () => { renderSetup(); $('#mEnd').hidden = true; $('#mSetup').hidden = false; });
+$('#endAgain').addEventListener('click', () => { $('#mEnd').hidden = true; renderSetup(); $('#mSetup').hidden = false; });
+$('#endClose').addEventListener('click', () => { $('#mEnd').hidden = true; });
+$('#btnAccuse').addEventListener('click', openAccuse);
+$('#accCancel').addEventListener('click', () => { $('#mAccuse').hidden = true; });
+$('#accGo').addEventListener('click', () => { if (!accSel.some(c => c < 0) && !state.over) humanAccuse(accSel.slice()); });
+document.querySelectorAll('#speed button').forEach(b => b.addEventListener('click', () => { fast = b.dataset.v === '1'; S.store.set('detetive:rapido', fast); S.sfx('tick'); renderStats(); }));
+$('#autoNb').addEventListener('change', e => { autoNb = e.target.checked; S.store.set('detetive:auto', autoNb); if (state){ rebuildHK(); renderAll(); } });
+
+$('#map').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) humanMove(+t.dataset.i); });
+$('#map').addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.tile'); if (t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); humanMove(+t.dataset.i); } });
+$('#nb').addEventListener('click', e => {
+  const td = e.target.closest('td.cell'); if (!td || !state) return;
+  const p = +td.dataset.p, c = +td.dataset.c, cyc = {'':'x', x:'v', v:'q', q:''};
+  state.notes[p][c] = cyc[state.notes[p][c]]; S.sfx('tick'); renderNb();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('#mAccuse').hidden = true; } });
+
+renderSetup(); renderAll();
+})();
+</script>
+</body>
+</html>

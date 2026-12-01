@@ -1,0 +1,133 @@
+/* Duotri — tema compartilhado dos jogos (mesma paleta, fontes e marca do dashboard) */
+:root{
+  /* Paleta Duotri (igual a app/globals.css) */
+  --bg:#0b0d11; --surface:#12161c; --surface-2:#171c24; --line:#222a35; --line-2:#2f3846;
+  --ink:#eef1f5; --muted:#8f9aa9; --faint:#5d6877;
+  --brand:#e9b75f; --brand-hi:#f5d18f; --on-brand:#0b0d11;
+  --tab:#e9b75f; --cards:#ff7f8e; --action:#5ad2e6;
+  --alert:#ff8a7a; --good:#8fe0a8;
+  /* Nomes antigos mantidos como apelidos para os jogos */
+  --felt:var(--bg); --felt-deep:#06080b; --panel:var(--surface); --panel-2:var(--surface-2);
+  --brass:var(--brand); --brass-hi:var(--brand-hi);
+  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.3,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{min-height:100%;margin:0}
+body{
+  background:
+    radial-gradient(900px 520px at 8% -6%, rgba(233,183,95,.10), transparent 62%),
+    radial-gradient(800px 520px at 96% 4%, rgba(90,210,230,.08), transparent 60%),
+    radial-gradient(900px 600px at 60% 110%, rgba(255,127,142,.06), transparent 60%),
+    var(--bg);
+  background-color:var(--bg);
+  background-attachment:fixed;
+  color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.5;
+  padding:0 max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px));
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit}
+a{color:inherit}
+.app{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+
+/* Cabeçalho padrão: barra Duotri + título do jogo */
+.top{display:flex;flex-direction:column;gap:18px}
+.duo-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px}
+.duo-logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);border-radius:12px}
+.duo-logo .logo-mark{width:34px;height:34px;flex:none}
+.wordmark{font-family:var(--display);font-weight:800;font-size:1.4rem;letter-spacing:-.04em;line-height:1}
+.wordmark b{font-weight:800;background:linear-gradient(90deg,var(--tab),var(--cards) 55%,var(--action));-webkit-background-clip:text;background-clip:text;color:transparent}
+.game-head{display:flex;align-items:center;gap:14px;min-width:0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand .logo,.brand > svg{width:48px;height:48px;flex:none;padding:6px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-2);box-shadow:0 10px 24px -14px rgba(0,0,0,.9)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);letter-spacing:-.02em;line-height:1;margin:0;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(95deg,var(--tab),var(--cards) 60%,var(--action));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.85rem}
+.top-actions{display:flex;gap:8px;align-items:center}
+.icon-btn,.back{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.02);border:1px solid var(--line-2);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--muted);font-size:.84rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:color .2s,border-color .2s,background .2s}
+.icon-btn:hover,.back:hover{color:var(--ink);border-color:var(--faint);background:rgba(255,255,255,.05)}
+.icon-btn svg,.back svg{width:16px;height:16px}
+@media (max-width:480px){.top-actions .icon-btn span,.top-actions .back span{display:none}.icon-btn,.back{padding:8px 10px}}
+
+/* Layout padrão: área de jogo + painel */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 14px 34px -22px rgba(0,0,0,.9)}
+.status{border-color:rgba(233,183,95,.4)}
+.status .big{font-family:var(--display);font-weight:800;font-size:1.4rem;line-height:1.15;margin:0;display:flex;align-items:center;gap:10px}
+.status .small{margin:6px 0 0;color:var(--muted);font-size:.88rem}
+.status .small.alert{color:var(--alert);font-weight:600}
+.label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 8px}
+.group + .group{margin-top:14px}
+.seg{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:9px;cursor:pointer;font-weight:600;font-size:.86rem;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,color .2s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--on-brand)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:11px;padding:10px 12px;cursor:pointer;font-weight:700;font-size:.88rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:border-color .2s,background .2s,transform .1s;text-decoration:none}
+.btn:hover:not(:disabled){border-color:var(--brass)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--brass);border-color:var(--brass);color:var(--on-brand)}
+.btn.primary:hover:not(:disabled){background:var(--brass-hi)}
+.btn.wide{grid-column:1 / -1}
+.btn svg{width:16px;height:16px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
+
+/* Placar */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.stat{background:rgba(0,0,0,.2);border-radius:12px;padding:8px 10px}
+.stat span{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.stat b{font-family:var(--mono);font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums}
+
+details.card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-family:var(--mono);color:var(--brass);font-size:1.1rem}
+details[open].card summary::after{content:"–"}
+details ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:.86rem;display:flex;flex-direction:column;gap:6px}
+details li b{color:var(--ink);font-weight:600}
+
+/* Fim de partida */
+.overlay{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(6,8,11,.66);backdrop-filter:blur(3px);padding:16px}
+.overlay[hidden]{display:none}
+.result{background:var(--panel);border:1px solid var(--brass);border-radius:18px;padding:26px 24px;text-align:center;max-width:340px;box-shadow:0 30px 60px rgba(0,0,0,.5);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.result .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:700}
+.result h2{font-family:var(--display);font-size:2rem;font-weight:800;margin:6px 0;line-height:1.05;text-wrap:balance}
+.result p{color:var(--muted);margin:0 0 18px;font-size:.9rem}
+.result .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--on-brand);padding:10px 18px;border-radius:999px;font-weight:700;font-size:.88rem;transition:opacity .25s,transform .25s;z-index:100;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.kbd{font-family:var(--mono);font-size:.78em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--ink);background:rgba(0,0,0,.25)}
+
+/* Cartas de baralho (paciência, 21, mexe-mexe) */
+.pcard{position:relative;width:var(--cw,72px);aspect-ratio:5/7;border-radius:calc(var(--cw,72px)*.1);flex:none;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(160deg,#fffdf7,#f1e9d8);box-shadow:0 1px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35);color:#1d1a17;font-family:var(--display)}
+.pcard.red{color:#c0392b}
+.pcard .ix{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.9;font-weight:800;font-size:calc(var(--cw,72px)*.24)}
+.pcard .ix i{font-style:normal;font-size:.8em;margin-top:1px;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif}
+.pcard .ix.tl{top:5%;left:7%}
+.pcard .ix.br{bottom:5%;right:7%;transform:rotate(180deg)}
+.pcard .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw,72px)*.5);font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif;opacity:.92}
+.pcard .pip.face{font-family:var(--display);font-weight:800;font-size:calc(var(--cw,72px)*.42)}
+.pcard .pip.face::before{content:"";position:absolute;inset:18% 20%;border:1.5px solid currentColor;border-radius:6px;opacity:.35}
+.pcard.back{background:
+  radial-gradient(circle at 50% 50%, rgba(245,209,143,.35) 0 14%, transparent 15%),
+  repeating-linear-gradient(45deg, rgba(245,209,143,.18) 0 2px, transparent 2px 8px),
+  repeating-linear-gradient(-45deg, rgba(245,209,143,.18) 0 2px, transparent 2px 8px),
+  linear-gradient(160deg,#7a1f2b,#4a0f19)}
+.pcard.back::after{content:"";position:absolute;inset:6%;border:1.5px solid rgba(245,209,143,.55);border-radius:calc(var(--cw,72px)*.06)}
+.pcard.back > *{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ludo · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+:root{--red:#d94848;--green:#2fa35f;--yellow:#eab52c;--blue:#3474dc}
+.board-col{display:flex;flex-direction:column;gap:14px;align-items:center;min-width:0}
+.board-col > *{width:min(100%, 640px, max(300px, calc(100vh - 230px)))}
+.frame{padding:10px;border-radius:18px;background:linear-gradient(160deg,#5a3620,#3b2315 55%,#2a170d);box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(245,209,143,.18) inset}
+.board{position:relative;aspect-ratio:1;container-type:inline-size;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.board > svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tok{position:absolute;width:5.2cqw;height:5.2cqw;left:0;top:0;border-radius:50%;
+  transform:translate(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqw - 50%)) scale(var(--s,1));
+  transition:transform .16s cubic-bezier(.3,.7,.3,1);cursor:default;z-index:2;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.75) 0 12%, transparent 13%), radial-gradient(circle at 50% 45%, var(--c) 0 46%, color-mix(in srgb,var(--c) 60%,#000) 72%);
+  box-shadow:0 .35cqw 0 color-mix(in srgb,var(--c) 45%,#000),0 .8cqw 1cqw rgba(0,0,0,.45),inset 0 0 0 .45cqw rgba(255,255,255,.9)}
+.tok.can{cursor:pointer;z-index:4;animation:hop 0.9s ease-in-out infinite}
+.tok.can::after{content:"";position:absolute;inset:-.6cqw;border-radius:50%;border:.4cqw solid #fff;opacity:.9;animation:ring 0.9s ease-in-out infinite}
+.tok.moving{z-index:6}
+@keyframes ring{0%,100%{transform:scale(.95);opacity:.95}50%{transform:scale(1.15);opacity:.4}}
+@keyframes hop{0%,100%{margin-top:0}50%{margin-top:-.7cqw}}
+.tok.r{--c:var(--red)}.tok.g{--c:var(--green)}.tok.y{--c:var(--yellow)}.tok.b{--c:var(--blue)}
+
+.dicebar{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.die{width:64px;height:64px;flex:none;border-radius:14px;border:0;padding:9px;cursor:pointer;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  background:linear-gradient(145deg,#ffffff,#e9e1cf);box-shadow:0 5px 0 #b9ad92,0 10px 18px rgba(0,0,0,.4);transition:transform .15s}
+.die:disabled{cursor:default;opacity:.85}
+.die:not(:disabled):hover{transform:translateY(-2px)}
+.die.ready{animation:nudge 1.4s ease-in-out infinite}
+.die.rolling{animation:roll .5s linear}
+@keyframes roll{0%{transform:rotate(0) scale(1)}30%{transform:rotate(120deg) scale(1.1)}60%{transform:rotate(250deg) scale(.95)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.die i{width:11px;height:11px;border-radius:50%;background:#1d1a17;align-self:center;justify-self:center;visibility:hidden;box-shadow:inset 0 1px 1px rgba(255,255,255,.3)}
+.die i.on{visibility:visible}
+.dicebar .info{flex:1;min-width:0}
+.dicebar .who{font-family:var(--display);font-weight:800;font-size:1.25rem;line-height:1.1;display:flex;align-items:center;gap:8px}
+.dicebar .who .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.dicebar .msg{color:var(--muted);font-size:.88rem;margin-top:3px}
+.dicebar .btn{flex:none}
+
+.players{display:flex;flex-direction:column;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid transparent}
+.pl.active{border-color:var(--brass);background:rgba(233,183,95,.08)}
+.pl .dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.pl .nm{flex:1;font-weight:700}
+.pl .pr{display:flex;gap:4px}
+.pl .pr span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.12)}
+.pl .pr span.home{background:var(--brass-hi)}
+.pl .pr span.out{background:rgba(255,255,255,.5)}
+</style>
+</head>
+<body data-game="ludo">
+<div class="app">
+  <header data-header data-title="Ludo" data-sub="Tire 6 para sair · capture os rivais · chegue ao centro">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="22" height="22" fill="#d94848"/><rect x="22" width="22" height="22" fill="#2fa35f"/><rect y="22" width="22" height="22" fill="#3474dc"/><rect x="22" y="22" width="22" height="22" fill="#eab52c"/><rect x="12" y="12" width="20" height="20" rx="4" fill="#fff"/><circle cx="17" cy="17" r="2.2"/><circle cx="27" cy="27" r="2.2"/><circle cx="22" cy="22" r="2.2"/></svg>
+  </header>
+
+  <main class="layout">
+    <section class="board-col">
+      <div class="frame">
+        <div class="board" id="board">
+          <svg id="svg" viewBox="0 0 15 15" aria-hidden="true"></svg>
+          <div id="tokens"></div>
+          <div class="overlay" id="overlay" hidden>
+            <div class="result">
+              <div class="eyebrow">Fim de partida</div>
+              <h2 id="resTitle"></h2>
+              <p id="resText"></p>
+              <div class="row"><button class="btn primary" id="againBtn">Jogar de novo</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dicebar">
+        <button class="die" id="die" aria-label="Rolar dado"></button>
+        <div class="info"><div class="who" id="who"></div><div class="msg" id="msg"></div></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Jogadores</p>
+        <div class="players" id="players"></div>
+      </section>
+      <section class="card">
+        <div class="group">
+          <p class="label">Quantidade</p>
+          <div class="seg" id="countSeg">
+            <button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
+          </div>
+        </div>
+        <div class="group">
+          <p class="label">Adversários</p>
+          <div class="seg" id="oppSeg">
+            <button data-o="ai">Contra a IA</button><button data-o="people">Só pessoas</button>
+          </div>
+        </div>
+        <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
+      </section>
+      <details class="card">
+        <summary>Regras</summary>
+        <ul>
+          <li>Role o dado (clique nele ou aperte <span class="kbd">Espaço</span>). É preciso tirar <b>6</b> para tirar um peão da base.</li>
+          <li>Tirar 6, capturar um peão ou chegar ao centro dá <b>jogada extra</b>. Três 6 seguidos passam a vez.</li>
+          <li>Parar numa casa com peão rival o manda de volta à base, exceto nas <b>casas seguras</b> (estrelas e saídas).</li>
+          <li>Para entrar no centro é preciso o número exato. Vence quem levar os 4 peões primeiro.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+
+/* ===== Geometria do tabuleiro (15×15) ===== */
+const TRACK = [];
+(function(){
+  const seg = (pts) => pts.forEach(p => TRACK.push(p));
+  const range = (a, b) => { const out = []; const st = a <= b ? 1 : -1; for (let i = a; i !== b + st; i += st) out.push(i); return out; };
+  seg(range(1,5).map(c => [6,c]));
+  seg(range(5,0).map(r => [r,6]));
+  seg([[0,7],[0,8]]);
+  seg(range(1,5).map(r => [r,8]));
+  seg(range(9,14).map(c => [6,c]));
+  seg([[7,14],[8,14]]);
+  seg(range(13,9).map(c => [8,c]));
+  seg(range(9,14).map(r => [r,8]));
+  seg([[14,7],[14,6]]);
+  seg(range(13,9).map(r => [r,6]));
+  seg(range(5,0).map(c => [8,c]));
+  seg([[7,0],[6,0]]);
+})();
+const COLORS = [
+  {k:'r', name:'Vermelho', plural:'vermelhos', hex:'#d94848', light:'#f3c4c0', start:0,  base:[0,0], home:[[7,1],[7,2],[7,3],[7,4],[7,5]], fin:[7.5,6.35]},
+  {k:'g', name:'Verde', plural:'verdes',    hex:'#2fa35f', light:'#bfe5cc', start:13, base:[0,9], home:[[1,7],[2,7],[3,7],[4,7],[5,7]], fin:[6.35,7.5]},
+  {k:'y', name:'Amarelo', plural:'amarelos',  hex:'#eab52c', light:'#f7e3a8', start:26, base:[9,9], home:[[7,13],[7,12],[7,11],[7,10],[7,9]], fin:[7.5,8.65]},
+  {k:'b', name:'Azul', plural:'azuis',     hex:'#3474dc', light:'#c2d5f4', start:39, base:[9,0], home:[[13,7],[12,7],[11,7],[10,7],[9,7]], fin:[8.65,7.5]}
+];
+const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+const FINISH = 56;
+const globalOf = (ci, pos) => (COLORS[ci].start + pos) % 52;
+
+function center(ci, ti, pos){ // retorna [y,x] em unidades de casa
+  const C = COLORS[ci];
+  if (pos < 0){ const [or, oc] = C.base; const a = 2.15, b = 3.85; return [[or+a,oc+a],[or+a,oc+b],[or+b,oc+a],[or+b,oc+b]][ti]; }
+  if (pos <= 50){ const [r, c] = TRACK[globalOf(ci, pos)]; return [r + .5, c + .5]; }
+  if (pos < FINISH){ const [r, c] = C.home[pos - 51]; return [r + .5, c + .5]; }
+  const [y, x] = C.fin; const off = (ti - 1.5) * .42;
+  return (ci % 2 === 0) ? [y + off, x] : [y, x + off];
+}
+
+/* ===== Desenho do tabuleiro ===== */
+function drawBoard(){
+  let s = `<defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".06" stdDeviation=".08" flood-opacity=".35"/></filter>
+    <symbol id="star" viewBox="-1 -1 2 2"><path d="M0 -.8L.235 -.26L.76 -.25L.38 .1L.47 .65L0 .38L-.47 .65L-.38 .1L-.76 -.25L-.235 -.26Z"/></symbol>
+  </defs>
+  <rect width="15" height="15" fill="#fbf6ea"/>`;
+  // casas da trilha
+  TRACK.forEach(([r, c], i) => {
+    let fill = '#fffdf6';
+    const owner = COLORS.findIndex(C => C.start === i);
+    if (owner >= 0) fill = COLORS[owner].hex;
+    s += `<rect x="${c}" y="${r}" width="1" height="1" fill="${fill}" stroke="#cbbf9f" stroke-width=".04"/>`;
+    if (SAFE.has(i) && owner < 0) s += `<use href="#star" x="${c+.18}" y="${r+.18}" width=".64" height=".64" fill="#c9b78c"/>`;
+    if (owner >= 0) s += `<use href="#star" x="${c+.2}" y="${r+.2}" width=".6" height=".6" fill="rgba(255,255,255,.85)"/>`;
+  });
+  // corredores de chegada
+  COLORS.forEach(C => C.home.forEach(([r, c]) => { s += `<rect x="${c}" y="${r}" width="1" height="1" fill="${C.hex}" stroke="#00000022" stroke-width=".04"/>`; }));
+  // casa (7,0),(0,7)... já desenhadas. Bases
+  COLORS.forEach(C => {
+    const [or, oc] = C.base;
+    s += `<rect x="${oc}" y="${or}" width="6" height="6" fill="${C.hex}"/>
+      <rect x="${oc+.25}" y="${or+.25}" width="5.5" height="5.5" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".06" rx=".3"/>
+      <rect x="${oc+1}" y="${or+1}" width="4" height="4" rx=".55" fill="#fffdf6" filter="url(#sh)"/>`;
+    for (const [dy, dx] of [[2.15,2.15],[2.15,3.85],[3.85,2.15],[3.85,3.85]])
+      s += `<circle cx="${oc+dx}" cy="${or+dy}" r=".55" fill="${C.light}" stroke="${C.hex}" stroke-width=".08"/>`;
+  });
+  // centro
+  const tri = (pts, fill) => `<polygon points="${pts}" fill="${fill}" stroke="#fbf6ea" stroke-width=".05"/>`;
+  s += tri('6,6 6,9 7.5,7.5', COLORS[0].hex) + tri('6,6 9,6 7.5,7.5', COLORS[1].hex) + tri('9,6 9,9 7.5,7.5', COLORS[2].hex) + tri('6,9 9,9 7.5,7.5', COLORS[3].hex);
+  s += `<circle cx="7.5" cy="7.5" r=".55" fill="#fbf6ea" opacity=".9"/><use href="#star" x="7.1" y="7.1" width=".8" height=".8" fill="#e9b75f"/>`;
+  // setas de entrada
+  s += `<g fill="none" stroke-width=".09" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+    <path d="M0.3 7.5h.45M.6 7.32l.18.18-.18.18" stroke="${COLORS[0].hex}"/>
+    <path d="M7.5 .3v.45M7.32 .6l.18.18.18-.18" stroke="${COLORS[1].hex}"/>
+    <path d="M14.7 7.5h-.45M14.4 7.32l-.18.18.18.18" stroke="${COLORS[2].hex}"/>
+    <path d="M7.5 14.7v-.45M7.32 14.4l.18-.18.18.18" stroke="${COLORS[3].hex}"/></g>`;
+  s += `<rect width="15" height="15" fill="none" stroke="#3b2315" stroke-width=".08"/>`;
+  $('#svg').innerHTML = s;
+}
+
+/* ===== Estado ===== */
+let cfg = S.store.get('ludo:cfg', {n:4, opp:'ai'});
+let game, busy = false, token = 0;
+const tokEls = [];
+
+function seatsFor(n){ return n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3]; }
+
+function newGame(){
+  token++;
+  const seats = seatsFor(cfg.n);
+  let aiN = 0;
+  game = {
+    players: seats.map((ci, i) => ({ci, human: cfg.opp === 'people' || i === 0,
+      name: cfg.opp === 'people' ? 'Jogador ' + (i + 1) : (i === 0 ? 'Você' : 'IA ' + (++aiN)), tokens:[-1,-1,-1,-1]})),
+    turn: 0, dice: 0, phase: 'roll', sixes: 0, movable: [], winner: null
+  };
+  busy = false;
+  buildTokens(); render();
+  $('#overlay').hidden = true;
+  maybeAI();
+}
+
+function buildTokens(){
+  const box = $('#tokens'); box.innerHTML = ''; tokEls.length = 0;
+  game.players.forEach((p, pi) => {
+    tokEls[pi] = p.tokens.map((_, ti) => {
+      const el = document.createElement('div');
+      el.className = 'tok ' + COLORS[p.ci].k;
+      el.setAttribute('role', 'button');
+      el.addEventListener('click', () => onToken(pi, ti));
+      box.appendChild(el);
+      return el;
+    });
+  });
+}
+
+const cur = () => game.players[game.turn];
+
+function render(){
+  // posição dos peões (empilhamento)
+  const groups = new Map();
+  game.players.forEach((p, pi) => p.tokens.forEach((pos, ti) => {
+    const [y, x] = center(p.ci, ti, pos);
+    const key = pos < 0 || pos === FINISH ? `u${pi}-${ti}` : `${y.toFixed(2)},${x.toFixed(2)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push([pi, ti, y, x]);
+  }));
+  for (const list of groups.values()){
+    list.forEach(([pi, ti, y, x], i) => {
+      const el = tokEls[pi][ti];
+      let dx = 0, dy = 0, sc = 1;
+      if (list.length > 1){ sc = .78; const a = (i / list.length) * Math.PI * 2 - Math.PI / 4; dx = Math.cos(a) * .22; dy = Math.sin(a) * .22; }
+      if (game.players[pi].tokens[ti] === FINISH) sc = .72;
+      el.style.setProperty('--x', ((x + dx) / 15 * 100).toFixed(3));
+      el.style.setProperty('--y', ((y + dy) / 15 * 100).toFixed(3));
+      el.style.setProperty('--s', sc);
+    });
+  }
+  const p = cur();
+  const canPick = game.phase === 'move' && p.human && !busy;
+  game.players.forEach((pl, pi) => pl.tokens.forEach((_, ti) => {
+    tokEls[pi][ti].classList.toggle('can', canPick && pi === game.turn && game.movable.includes(ti));
+  }));
+  // dado
+  drawDie(game.dice || 1);
+  const die = $('#die');
+  const canRoll = !game.winner && game.phase === 'roll' && p.human && !busy;
+  die.disabled = !canRoll;
+  die.classList.toggle('ready', canRoll);
+  const C = COLORS[p.ci];
+  $('#who').innerHTML = game.winner ? 'Fim de jogo' : `<span class="dot" style="background:${C.hex}"></span>${p.name}${p.human && cfg.opp === 'ai' ? '' : ''}`;
+  if (!game.winner){
+    if (!p.human) $('#msg').textContent = game.phase === 'roll' ? 'Rolando o dado…' : 'Escolhendo o peão…';
+    else if (game.phase === 'roll') $('#msg').textContent = 'Clique no dado ou aperte Espaço para rolar.';
+    else $('#msg').textContent = `Tirou ${game.dice}. Clique num peão destacado.`;
+  }
+  // lista de jogadores
+  $('#players').innerHTML = game.players.map((pl, pi) => {
+    const C2 = COLORS[pl.ci];
+    const dots = pl.tokens.map(t => `<span class="${t === FINISH ? 'home' : t >= 0 ? 'out' : ''}"></span>`).join('');
+    return `<div class="pl${pi === game.turn && !game.winner ? ' active' : ''}"><span class="dot" style="background:${C2.hex}"></span><span class="nm">${pl.name}</span><span class="pr" title="Peões: na base / em jogo / no centro">${dots}</span></div>`;
+  }).join('');
+  document.querySelectorAll('#countSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === cfg.n)));
+  document.querySelectorAll('#oppSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === cfg.opp)));
+}
+
+function drawDie(v){
+  const on = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
+  const die = $('#die');
+  if (die.children.length !== 9) die.innerHTML = '<i></i>'.repeat(9);
+  [...die.children].forEach((d, i) => d.classList.toggle('on', on.includes(i)));
+}
+
+/* ===== Regras ===== */
+function movableTokens(p, d){
+  const out = [];
+  p.tokens.forEach((pos, ti) => {
+    if (pos === FINISH) return;
+    if (pos < 0){ if (d === 6) out.push(ti); return; }
+    if (pos + d <= FINISH) out.push(ti);
+  });
+  return out;
+}
+
+async function roll(){
+  if (busy || game.winner || game.phase !== 'roll') return;
+  busy = true; const tk = token;
+  const die = $('#die');
+  die.classList.remove('ready'); die.classList.add('rolling');
+  S.sfx('dice');
+  for (let i = 0; i < 6; i++){ drawDie(1 + Math.floor(Math.random() * 6)); await S.sleep(70); }
+  die.classList.remove('rolling');
+  if (tk !== token) return;
+  const d = 1 + Math.floor(Math.random() * 6);
+  game.dice = d;
+  drawDie(d);
+  const p = cur();
+  if (d === 6){
+    game.sixes++;
+    if (game.sixes === 3){
+      S.toast(`${p.name}: três 6 seguidos! Passou a vez.`);
+      await S.sleep(700); if (tk !== token) return;
+      busy = false; return nextTurn();
+    }
+  }
+  game.movable = movableTokens(p, d);
+  if (!game.movable.length){
+    $('#msg').textContent = `Tirou ${d}. Nenhum peão pode andar.`;
+    await S.sleep(850); if (tk !== token) return;
+    busy = false;
+    if (d === 6){ game.phase = 'roll'; render(); return maybeAI(); }
+    return nextTurn();
+  }
+  game.phase = 'move';
+  busy = false;
+  render();
+  if (p.human && game.movable.length === 1){
+    await S.sleep(350); if (tk !== token) return;
+    return moveToken(game.turn, game.movable[0]);
+  }
+  if (p.human && new Set(game.movable.map(ti => p.tokens[ti])).size === 1){
+    await S.sleep(350); if (tk !== token) return;
+    return moveToken(game.turn, game.movable[0]);
+  }
+  maybeAI();
+}
+
+function onToken(pi, ti){
+  if (busy || game.phase !== 'move' || pi !== game.turn || !cur().human) return;
+  if (!game.movable.includes(ti)){ S.sfx('error'); return; }
+  moveToken(pi, ti);
+}
+
+async function moveToken(pi, ti){
+  busy = true; const tk = token;
+  const p = game.players[pi];
+  const d = game.dice;
+  const el = tokEls[pi][ti];
+  el.classList.add('moving');
+  game.phase = 'anim';
+  render();
+  if (p.tokens[ti] < 0){ p.tokens[ti] = 0; render(); S.sfx('move'); await S.sleep(220); }
+  else {
+    for (let i = 0; i < d; i++){
+      p.tokens[ti]++; render(); S.sfx('tick');
+      await S.sleep(150); if (tk !== token) return;
+    }
+  }
+  el.classList.remove('moving');
+  const pos = p.tokens[ti];
+  let extra = d === 6, captured = 0;
+  if (pos <= 50){
+    const g = globalOf(p.ci, pos);
+    if (!SAFE.has(g)){
+      game.players.forEach((o, oi) => {
+        if (oi === pi) return;
+        o.tokens.forEach((op, oti) => { if (op >= 0 && op <= 50 && globalOf(o.ci, op) === g){ o.tokens[oti] = -1; captured++; } });
+      });
+    }
+  }
+  if (captured){ extra = true; S.sfx('capture'); S.toast(`${p.name} capturou ${captured > 1 ? captured + ' peões' : 'um peão'}!`); }
+  if (pos === FINISH){ extra = true; S.sfx('score'); }
+  render();
+  if (p.tokens.every(t => t === FINISH)){
+    game.winner = p; busy = false; render();
+    const humanWin = p.human && cfg.opp === 'ai';
+    if (humanWin) S.store.set('ludo:vitorias', S.store.get('ludo:vitorias', 0) + 1);
+    S.sfx(p.human ? 'win' : 'lose');
+    $('#resTitle').textContent = cfg.opp === 'ai' ? (p.human ? 'Você venceu!' : `${p.name} venceu`) : `${p.name} venceu!`;
+    $('#resText').textContent = `Os quatro peões ${COLORS[p.ci].plural} chegaram ao centro.`;
+    $('#overlay').hidden = false;
+    return;
+  }
+  await S.sleep(200); if (tk !== token) return;
+  busy = false;
+  if (extra){ game.phase = 'roll'; if (d !== 6) game.sixes = 0; render(); maybeAI(); }
+  else nextTurn();
+}
+
+function nextTurn(){
+  game.turn = (game.turn + 1) % game.players.length;
+  game.phase = 'roll'; game.sixes = 0; game.movable = [];
+  render(); maybeAI();
+}
+
+/* ===== IA ===== */
+function threatAt(pi, g){
+  // quantos rivais poderiam alcançar a casa global g com 1..6
+  let n = 0;
+  game.players.forEach((o, oi) => {
+    if (oi === pi) return;
+    o.tokens.forEach(op => {
+      if (op < 0 || op > 50) return;
+      const og = globalOf(o.ci, op);
+      const dist = (g - og + 52) % 52;
+      if (dist >= 1 && dist <= 6 && op + dist <= 50) n++;
+    });
+  });
+  return n;
+}
+function aiPick(){
+  const pi = game.turn, p = cur(), d = game.dice;
+  let best = null, bestScore = -Infinity;
+  for (const ti of game.movable){
+    const from = p.tokens[ti];
+    const to = from < 0 ? 0 : from + d;
+    let sc = to / 10 + Math.random() * 2;
+    if (from < 0) sc += 45;
+    if (to === FINISH) sc += 70;
+    if (from <= 50 && to > 50) sc += 40;
+    if (to <= 50){
+      const g = globalOf(p.ci, to);
+      let caps = 0;
+      if (!SAFE.has(g)) game.players.forEach((o, oi) => { if (oi !== pi) o.tokens.forEach(op => { if (op >= 0 && op <= 50 && globalOf(o.ci, op) === g) caps++; }); });
+      sc += caps * 90;
+      if (SAFE.has(g)) sc += 22;
+      else sc -= threatAt(pi, g) * 30;
+    }
+    if (from >= 0 && from <= 50){
+      const gf = globalOf(p.ci, from);
+      if (!SAFE.has(gf) && threatAt(pi, gf)) sc += 28 + from / 4;
+    }
+    if (sc > bestScore){ bestScore = sc; best = ti; }
+  }
+  return best;
+}
+function maybeAI(){
+  if (game.winner || cur().human || busy) return;
+  const tk = token;
+  setTimeout(() => {
+    if (tk !== token || busy || game.winner) return;
+    if (game.phase === 'roll') roll();
+    else if (game.phase === 'move') moveToken(game.turn, aiPick());
+  }, game.phase === 'roll' ? 550 : 450);
+}
+
+/* ===== Controles ===== */
+$('#die').addEventListener('click', roll);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.target.closest('button,input')){ e.preventDefault(); if (cur().human) roll(); }
+});
+document.querySelectorAll('#countSeg button').forEach(b => b.onclick = () => { cfg.n = +b.dataset.n; S.store.set('ludo:cfg', cfg); newGame(); });
+document.querySelectorAll('#oppSeg button').forEach(b => b.onclick = () => { cfg.opp = b.dataset.o; S.store.set('ludo:cfg', cfg); newGame(); });
+$('#newBtn').onclick = newGame;
+$('#againBtn').onclick = newGame;
+
+drawBoard();
+newGame();
+})();
+</script>
+</body>
+</html>

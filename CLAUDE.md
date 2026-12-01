@@ -1,0 +1,43 @@
+# Duotri
+
+Plataforma de jogos no navegador. O dashboard é **Next.js (App Router) + React + TypeScript**, exportado como site estático (`output: 'export'` → `out/`). Os jogos são páginas HTML independentes servidas de `public/`.
+
+- `npm run dev` — desenvolvimento (http://localhost:3000)
+- `npm run build` — gera `out/` (dashboard + jogos), pronto para qualquer host estático
+- `npm start` — serve `out/` localmente
+
+Estrutura:
+- `app/` — layout, página inicial e `globals.css` (tema do dashboard)
+- `components/` — `Dashboard` (busca, abas de categoria, seções), `GameCard`, `GameArt`, `Logo`, `Icons`
+- `lib/games.ts` — catálogo (`CATEGORIES`, `GAMES`), busca sem acento e recordes
+- `lib/art.js` — arte SVG de cada card
+- `public/shared/` — `salao.css` / `salao.js` compartilhados pelos jogos
+- `public/<id>/` — cada jogo
+- `components/Conta.tsx` — botão/painel de conta, sincronização e ranking no dashboard
+
+## Contas e sincronização (offline-first)
+
+- Os jogos só usam `Salao.store` (localStorage). `public/shared/conta.js` (carregado pelo `salao.js`) espelha as chaves na tabela `user_kv` do Supabase quando há conta e internet; sem internet, acumula e envia depois.
+- Configuração em `public/shared/config.js` (`supabaseUrl`, `supabaseAnonKey`). Vazio = modo só-local, sem botão de conta.
+- Esquema/RLS/ranking: `supabase/migrations/`. Passo a passo em [supabase/README.md](supabase/README.md).
+- `public/shared/vendor/supabase.js` é copiado de `node_modules` no `postinstall` (não versionado).
+- `public/sw.js` + `manifest.webmanifest`: PWA, funciona offline no navegador.
+- App nativo: Capacitor (`capacitor.config.ts`, pasta `android/`). `npm run app:android` gera o build e abre o Android Studio.
+- Mesclagem quando o mesmo dado muda em dois aparelhos é decidida pelo **sufixo da chave**: `:vitorias|derrotas|partidas|titulos|gols|aparos` somam; `:recorde|torre` maior vence; `:melhor` menor vence; o resto, o mais recente vence. `som` e `hub:filtro` nunca sobem.
+
+## Regra: todo jogo novo
+
+Sempre que criar um jogo:
+
+1. **Pasta própria** em `public/<id-do-jogo>/` (kebab-case, ex.: `public/vinte-e-um/`), com todos os arquivos do jogo dentro dela (página principal `<id>/<id>.html` e quaisquer assets/scripts extras).
+2. **Usar o que é compartilhado** em `public/shared/`:
+   - `<link rel="stylesheet" href="../shared/salao.css">` e `<script src="../shared/salao.js"></script>`
+   - `<body data-game="<id>">` (registra "Último jogado")
+   - `<header data-header data-title="..." data-em="..." data-sub="...">` (cabeçalho padrão: barra com a marca Duotri, botão de som e "Todos os jogos"; o `<svg class="logo">` dentro do header vira o ícone do jogo)
+   - Cores de interface sempre pelas variáveis de `salao.css` (`--bg`, `--surface`, `--surface-2`, `--line`, `--ink`, `--muted`, `--brand`, `--brand-hi`, `--on-brand`), nunca hex fixo; molduras de canvas (`.stage`) usam `--surface-2`/`--surface` com borda `--line`
+   - Links de volta para a plataforma usam `href="../"` (nunca `../index.html`)
+   - Sons via `Salao.sfx(...)`, recordes via `Salao.store` com chaves `<id>:...` (ex.: `<id>:vitorias`, `<id>:recorde`); use os sufixos padrão (ver "Contas e sincronização") para a nuvem mesclar certo, e nunca grave direto no `localStorage`
+3. **Adicionar ao Duotri**:
+   - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, e `rec` se houver recorde)
+   - Nova arte SVG em `ART` em [lib/art.js](lib/art.js) (viewBox `0 0 320 200`); se o `id` tiver hífen, usar `art:` com uma chave sem hífen
+   - Contagens de jogos/categorias no dashboard são calculadas automaticamente
