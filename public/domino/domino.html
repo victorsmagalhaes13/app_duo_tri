@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dominó · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.mesa{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px clamp(10px,2.5vw,22px) 20px;border-radius:24px;min-width:0;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line)}
+
+/* Peça */
+.ped{position:relative;display:flex;background:linear-gradient(150deg,#fffdf6,#ece2cb);border-radius:calc(var(--u)*.16);box-shadow:inset 0 0 0 1px rgba(60,40,15,.28),0 2px 5px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
+.ped.v{flex-direction:column;width:var(--u);height:calc(var(--u)*2)}
+.ped.h{width:calc(var(--u)*2);height:var(--u)}
+.ped svg{width:var(--u);height:var(--u);display:block;fill:#1d1a17}
+.ped::after{content:"";position:absolute;background:rgba(60,40,15,.5)}
+.ped.v::after{left:14%;right:14%;top:calc(50% - 1px);height:2px}
+.ped.h::after{top:14%;bottom:14%;left:calc(50% - 1px);width:2px}
+.ped.back{background:linear-gradient(150deg,#7a4a2a,#4c2b16)}
+.ped.back::after{display:none}
+
+/* Tabuleiro */
+.board{position:relative;width:100%;height:clamp(270px,38vh,460px);border-radius:18px;overflow:hidden;
+  background:radial-gradient(700px 400px at 50% 45%,#27614a,#173f31);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 0 60px rgba(0,0,0,.4)}
+.board .ped{position:absolute;transition:left .3s var(--ease),top .3s var(--ease)}
+.board .ped.novo{animation:cai .35s var(--ease);box-shadow:inset 0 0 0 1px rgba(60,40,15,.28),0 0 0 2px var(--brand)}
+@keyframes cai{from{transform:scale(1.6);opacity:0}}
+.alvo{position:absolute;border:2px dashed var(--brand-hi);background:rgba(245,209,143,.3);border-radius:6px;cursor:pointer;padding:0;animation:pisca 1s infinite}
+@keyframes pisca{50%{background:rgba(245,209,143,.6)}}
+.vazio{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.55);font-weight:700;text-align:center;padding:20px}
+
+/* Adversários */
+.opps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
+.opp{--u:13px;position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:14px;border:2px solid transparent;background:rgba(0,0,0,.2);min-width:0}
+.opp.turn,.mebar.turn{border-color:var(--brand)}
+.who{display:flex;align-items:center;gap:7px;font-weight:700;font-size:.88rem;white-space:nowrap}
+.who small{color:var(--brand-hi);font-weight:700}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:.78rem;color:var(--on-brand);flex:none}
+.n{font-family:var(--mono);font-size:.76rem;background:rgba(0,0,0,.35);border-radius:999px;padding:1px 8px}
+.mini{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:170px;min-height:26px}
+.balao{position:absolute;top:-9px;right:-6px;background:var(--alert);color:var(--on-brand);font-weight:800;font-size:.72rem;padding:1px 8px;border-radius:999px}
+.mebar .balao{position:static}
+
+/* Você */
+.msg{font-family:var(--display);font-weight:800;font-size:clamp(1.05rem,2.6vw,1.35rem);min-height:1.4em;text-align:center;text-wrap:balance}
+.mebar{display:flex;align-items:center;gap:8px;font-weight:700;padding:5px 14px;border-radius:999px;border:2px solid transparent}
+.hand{--u:clamp(34px,9.2vw,46px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px 7px;min-height:calc(var(--u)*2 + 10px);padding-top:10px;width:100%}
+.slot{background:none;border:0;padding:0;cursor:default;border-radius:8px;transition:transform .15s,filter .2s}
+.slot.ok{cursor:pointer;transform:translateY(-6px)}
+.slot.ok .ped{box-shadow:inset 0 0 0 1px rgba(60,40,15,.28),0 0 0 2px var(--brand-hi),0 6px 12px rgba(0,0,0,.4)}
+.slot.ok:hover,.slot.sel{transform:translateY(-12px)}
+.slot.sel .ped{box-shadow:0 0 0 4px var(--brand)}
+.slot.no{filter:brightness(.6)}
+@media (max-width:600px){.mesa{padding:12px 8px 16px}.opps{gap:5px;flex-wrap:nowrap}.opp{--u:9px;padding:7px 6px}.opp .av{display:none}.who{font-size:.8rem;gap:5px}.mini{gap:2px;max-width:92px;min-height:18px}.hand{gap:8px 5px}}
+
+.scores{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
+.scores li{display:flex;justify-content:space-between;gap:12px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px;font-size:.88rem;color:var(--muted)}
+.scores b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.scores li.w{color:var(--brand-hi)}
+#placar{margin:0}
+</style>
+</head>
+<body data-game="domino">
+<div class="app">
+  <header data-header data-title="Dominó" data-sub="Encaixe as pontas · faça o rival passar · bata primeiro">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <g transform="rotate(18 22 22)"><rect x="12" y="2" width="20" height="40" rx="4" fill="#fbf6ea"/><path d="M15 22h14" stroke="#8a7a5c" stroke-width="2"/>
+      <g fill="#1d1a17"><circle cx="17" cy="8" r="2.2"/><circle cx="22" cy="12" r="2.2"/><circle cx="27" cy="16" r="2.2"/><circle cx="17" cy="28" r="2.2"/><circle cx="27" cy="28" r="2.2"/><circle cx="17" cy="36" r="2.2"/><circle cx="27" cy="36" r="2.2"/></g></g>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="mesa">
+      <div class="opps" id="opps"></div>
+      <div class="board" id="board"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="mebar" id="mebar"></div>
+      <div class="hand" id="hand"></div>
+      <button class="btn primary" id="bDraw" hidden>Comprar</button>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="ovEye"></div>
+          <h2 id="ovTitle"></h2>
+          <p id="ovText"></p>
+          <ul class="scores" id="ovList"></ul>
+          <div class="row"><button class="btn primary" id="next"></button><button class="btn" id="look">Ver a mesa</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig"></p>
+        <p class="small" id="stSmall"></p>
+        <div class="actions" id="contBox" hidden><button class="btn primary wide" id="cont"></button></div>
+      </section>
+      <section class="card">
+        <p class="label" id="placarT"></p>
+        <ul class="scores" id="placar"></ul>
+      </section>
+      <section class="card">
+        <div class="group"><p class="label">Modo</p>
+          <div class="seg" id="mSeg"><button data-v="duelo">Duelo</button><button data-v="quatro">4 solo</button><button data-v="duplas">Duplas</button></div></div>
+        <div class="group"><p class="label">Nível da CPU</p>
+          <div class="seg" id="lSeg"><button data-v="1">Fácil</button><button data-v="2">Médio</button><button data-v="3">Difícil</button></div></div>
+        <div class="group"><p class="label">Partida até</p>
+          <div class="seg" id="aSeg"><button data-v="1">1 ponto</button><button data-v="3">3</button><button data-v="6">6</button></div></div>
+        <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
+      </section>
+      <section class="card">
+        <p class="label">Seu histórico</p>
+        <div class="stats">
+          <div class="stat"><span>Vitórias</span><b id="sW">0</b></div>
+          <div class="stat"><span>Derrotas</span><b id="sL">0</b></div>
+        </div>
+      </section>
+      <details class="card">
+        <summary>Regras rápidas</summary>
+        <ul>
+          <li>São 28 peças. Cada um começa com 7.</li>
+          <li>Na primeira rodada, sai quem tem a <b>maior carroça</b> (peça dupla). Depois, sai quem venceu a rodada, com a peça que quiser.</li>
+          <li>Jogue uma peça que combine com uma das <b>duas pontas</b> da mesa.</li>
+          <li><b>Duelo</b>: sem jogada, compre do monte até servir. <b>Com 4</b>: não há monte, quem não tem jogada passa.</li>
+          <li><b>Duplas</b>: você joga com quem está a duas vezes de você. Os pontos são da dupla.</li>
+          <li>Batida simples vale <b>1</b>. Com carroça, <b>2</b>. <b>Lá-e-lô</b> (a peça serve nas duas pontas, com números diferentes), <b>3</b>. <b>Cruzada</b> (carroça que serve nas duas pontas), <b>4</b>.
+          </li>
+          <li><b>Jogo fechado</b>: ninguém mais pode jogar. Quem tem menos pontos na mão ganha 1 (nas duplas, soma da dupla). Empate não vale nada.</li>
+          <li>Atalho: <span class="kbd">Espaço</span> compra ou continua.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const ID = 'domino';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CANCEL = Symbol('cancel');
+const CPUS = [['Bia','#f2a15e'], ['Caio','#7fd1a0'], ['Duda','#c9a7ff']];
+const LADOS = ['e', 'd']; // esquerda e direita da corrente
+
+const pick = (v, list, d) => list.includes(v) ? v : d;
+const cfg = {
+  modo: pick(S.store.get(ID + ':modo', 'duelo'), ['duelo', 'quatro', 'duplas'], 'duelo'),
+  nivel: pick(S.store.get(ID + ':nivel', 2), [1, 2, 3], 2),
+  alvo: pick(S.store.get(ID + ':alvo', 3), [1, 3, 6], 3)
+};
+
+let modo, alvo, players = [], stock = [], chain = [], startIdx = 0, turn = 0, opener = 0, must = null;
+let pts = [], rodada = 0, phase = 'idle', sel = null, lastId = null, gen = 0, matchOver = false;
+
+const wait = async ms => { const g = gen; await S.sleep(RM ? Math.min(ms, 350) : ms); if (g !== gen) throw CANCEL; };
+// roda f na hora, para o wait() guardar o gen certo mesmo com dois reinícios seguidos
+const go = async f => { try { await f(); } catch (e) { if (e !== CANCEL) console.error(e); } };
+
+/* ===== Regras ===== */
+const teamOf = i => modo === 'duplas' ? i % 2 : i;
+const soma = h => h.reduce((s, t) => s + t.a + t.b, 0);
+const has = (t, n) => t.a === n || t.b === n;
+const dbl = t => t.a === t.b;
+const ends = () => [chain[0].a, chain[chain.length - 1].b];
+function sides(t){
+  if (!chain.length) return !must || must === t ? ['d'] : [];
+  const [L, R] = ends(), out = [];
+  if (has(t, L)) out.push('e');
+  if (has(t, R)) out.push('d');
+  return out;
+}
+const canAny = p => p.hand.some(t => sides(t).length);
+// Vira a peça para encaixar no lado escolhido
+function oriented(t, lado){
+  if (!chain.length) return {...t};
+  const [L, R] = ends();
+  if (lado === 'd') return t.a === R ? {...t} : {...t, a: t.b, b: t.a};
+  return t.b === L ? {...t} : {...t, a: t.b, b: t.a};
+}
+function batida(t, e){
+  if (!e) return ['Batida simples', 1];
+  const both = has(t, e[0]) && has(t, e[1]);
+  if (dbl(t)) return both ? ['Cruzada', 4] : ['Batida de carroça', 2];
+  return both && e[0] !== e[1] ? ['Lá-e-lô', 3] : ['Batida simples', 1];
+}
+
+/* ===== Partida e rodada ===== */
+function newMatch(){
+  gen++;
+  modo = cfg.modo; alvo = cfg.alvo; matchOver = false; rodada = 0;
+  const n = modo === 'duelo' ? 2 : 4;
+  players = [{name: 'Você', av: 'var(--brand)', hand: [], miss: new Set()}];
+  for (let i = 1; i < n; i++) players.push({name: CPUS[i - 1][0], av: CPUS[i - 1][1], hand: [], miss: new Set(), cpu: true});
+  pts = Array(modo === 'duplas' ? 2 : n).fill(0);
+  newRound(true);
+}
+function newRound(first){
+  gen++;
+  $('#over').hidden = true; $('#over').dataset.look = '';
+  rodada++;
+  const all = [];
+  for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) all.push({a, b, id: a * 7 + b});
+  S.shuffle(all);
+  players.forEach(p => { p.hand = all.splice(0, 7).sort((x, y) => x.id - y.id); p.miss = new Set(); p.passou = false; });
+  stock = all; chain = []; startIdx = 0; sel = null; lastId = null; must = null; phase = 'idle';
+  if (first){
+    // maior carroça; se ninguém tiver carroça, a peça de maior soma
+    const val = t => (dbl(t) ? 100 : 0) + (t.a + t.b) * 2 + Math.max(t.a, t.b) / 10;
+    players.forEach((p, i) => p.hand.forEach(t => { if (!must || val(t) > val(must)){ must = t; opener = i; } }));
+  }
+  turn = opener;
+  S.sfx('shuffle');
+  setMsg('Embaralhando…');
+  render();
+  go(async () => { await wait(700); await beginTurn(); });
+}
+async function beginTurn(){
+  const p = players[turn];
+  p.passou = false; sel = null;
+  if (!p.cpu){
+    if (canAny(p)){
+      phase = 'play';
+      setMsg(!chain.length ? (must ? `Você sai com ${must.a}-${must.b}` : 'Você sai: escolha uma peça') : 'Sua vez');
+      return render();
+    }
+    if (stock.length){
+      phase = 'draw'; setMsg('Sem jogada: compre do monte');
+      return render();
+    }
+    return pass();
+  }
+  phase = 'cpu'; setMsg(`${p.name} está pensando…`); render();
+  await wait(650 + Math.random() * 500);
+  while (!canAny(p) && stock.length){
+    drawOne(p); setMsg(`${p.name} comprou uma peça`); render();
+    await wait(380);
+  }
+  if (!canAny(p)) return pass();
+  const [t, lado] = cpuChoose(p);
+  return play(t, lado);
+}
+function drawOne(p){
+  ends().forEach(v => p.miss.add(v)); // só compra quem não tem as pontas
+  const t = stock.pop();
+  p.hand.push(t); p.hand.sort((x, y) => x.id - y.id);
+  if (sides(t).length) p.miss.clear(); // a peça nova muda o que se sabe da mão
+  S.sfx('move');
+}
+async function pass(){
+  const p = players[turn];
+  phase = 'pass'; p.passou = true;
+  ends().forEach(v => p.miss.add(v));
+  S.sfx('cushion');
+  setMsg(p.cpu ? `${p.name} passou` : 'Você não tem jogada e passou');
+  render();
+  await wait(900);
+  turn = (turn + 1) % players.length;
+  return beginTurn();
+}
+async function play(t, lado){
+  const p = players[turn], before = chain.length ? ends() : null;
+  phase = 'anim'; sel = null; must = null;
+  p.hand.splice(p.hand.indexOf(t), 1);
+  const o = oriented(t, lado);
+  if (lado === 'e'){ chain.unshift(o); startIdx++; } else chain.push(o);
+  lastId = t.id;
+  S.sfx('clack');
+  setMsg(`${p.name} jogou ${t.a}-${t.b}`);
+  render();
+  await wait(p.cpu ? 500 : 350);
+  if (!p.hand.length) return endRound(turn, ...batida(t, before));
+  const [L, R] = ends();
+  if (![stock, ...players.map(q => q.hand)].some(h => h.some(x => has(x, L) || has(x, R)))) return closed();
+  turn = (turn + 1) % players.length;
+  return beginTurn();
+}
+async function closed(){
+  const sums = pts.map((_, k) => players.reduce((s, p, i) => s + (teamOf(i) === k ? soma(p.hand) : 0), 0));
+  const min = Math.min(...sums), win = sums.map((s, k) => s === min ? k : -1).filter(k => k >= 0);
+  phase = 'over'; setMsg('Jogo fechado!'); S.sfx('thud'); render();
+  await wait(1000);
+  if (win.length > 1) return endRound(-1, 'Jogo fechado empatado', 0);
+  const mine = players.map((_, i) => i).filter(i => teamOf(i) === win[0]);
+  const best = mine.reduce((a, b) => soma(players[b].hand) < soma(players[a].hand) ? b : a);
+  return endRound(best, 'Jogo fechado', 1);
+}
+function teamName(k){ return modo === 'duplas' ? (k === 0 ? `Você e ${players[2].name}` : `${players[1].name} e ${players[3].name}`) : players[k].name; }
+async function endRound(w, tipo, valor){
+  phase = 'over';
+  if (w >= 0){ opener = w; pts[teamOf(w)] += valor; }
+  const mine = w >= 0 && teamOf(w) === 0;
+  matchOver = w >= 0 && pts[teamOf(w)] >= alvo;
+  if (matchOver){
+    const k = ID + (mine ? ':vitorias' : ':derrotas');
+    S.store.set(k, S.store.get(k, 0) + 1);
+  }
+  if (w >= 0) S.sfx(matchOver ? (mine ? 'win' : 'lose') : mine ? 'score' : 'drain');
+  setMsg(w < 0 ? 'Empate: ninguém pontua' : `${tipo}! +${valor}`);
+  render();
+  await wait(1000);
+  const quem = w < 0 ? '' : teamName(teamOf(w));
+  const voce = w >= 0 && modo !== 'duplas' && w === 0;
+  const plural = modo === 'duplas';
+  $('#ovEye').textContent = matchOver ? 'Fim da partida' : `Rodada ${rodada}`;
+  $('#ovTitle').textContent = w < 0 ? 'Empate' : matchOver ? `${quem} ${plural ? 'venceram' : 'venceu'} a partida!` : voce ? 'Você ganhou a rodada!' : `${quem} ${plural ? 'ganharam' : 'ganhou'} a rodada`;
+  $('#ovText').textContent = w < 0 ? `${tipo}. Ninguém pontua.` : `${tipo}: +${valor} ${valor === 1 ? 'ponto' : 'pontos'}.`;
+  $('#ovList').innerHTML = scoreHTML(w < 0 ? -1 : teamOf(w)) + players.map(p => `<li><span>${p.cpu ? 'Mão de ' + p.name : 'Sua mão'}</span><b>${p.hand.length ? soma(p.hand) + ' na mão' : 'bateu'}</b></li>`).join('');
+  $('#over').hidden = false;
+  render();
+  $('#next').focus({preventScroll: true});
+}
+function proceed(){
+  if (phase !== 'over' || ($('#over').hidden && $('#contBox').hidden)) return;
+  if (matchOver) newMatch(); else newRound(false);
+}
+
+/* ===== CPU ===== */
+function cpuChoose(p){
+  const opts = [];
+  p.hand.forEach(t => sides(t).forEach(l => opts.push([t, l])));
+  if (cfg.nivel === 1) return opts[Math.floor(Math.random() * opts.length)];
+  const me = players.indexOf(p);
+  let best = opts[0], bs = -Infinity;
+  for (const [t, l] of opts){
+    const o = oriented(t, l);
+    const e = !chain.length ? [o.a, o.b] : l === 'e' ? [o.a, ends()[1]] : [ends()[0], o.b];
+    const rest = p.hand.filter(x => x !== t);
+    let s = (t.a + t.b) * .5 + (dbl(t) ? 3.5 : 0) + Math.random() * 1.2;
+    s += rest.filter(x => has(x, e[0]) || has(x, e[1])).length * 1.6; // manter jogadas para depois
+    if (cfg.nivel === 3){
+      // tende a deixar pontas que a própria mão domina
+      s += e.reduce((k, v) => k + rest.filter(x => has(x, v)).length, 0) * .5;
+      players.forEach((q, i) => {
+        if (i === me) return;
+        const falta = q.miss.has(e[0]) + q.miss.has(e[1]); // pontas que já mostrou não ter
+        const perto = q.hand.length <= 2 ? 2 : 1;
+        const prox = i === (me + 1) % players.length ? 1.6 : 1;
+        s += (teamOf(i) === teamOf(me) ? -1.5 : 2) * falta * perto * prox;
+        if (falta === 2 && teamOf(i) !== teamOf(me)) s += 3;
+      });
+    }
+    if (s > bs){ bs = s; best = [t, l]; }
+  }
+  return best;
+}
+
+/* ===== Desenho ===== */
+const PIPS = [[], [[15,15]], [[8,8],[22,22]], [[8,8],[15,15],[22,22]], [[8,8],[22,8],[8,22],[22,22]], [[8,8],[22,8],[15,15],[8,22],[22,22]], [[8,7],[22,7],[8,15],[22,15],[8,23],[22,23]]];
+const half = (n, hor) => `<svg viewBox="0 0 30 30" aria-hidden="true">${PIPS[n].map(([x, y]) => `<circle cx="${hor ? y : x}" cy="${hor ? x : y}" r="2.9"/>`).join('')}</svg>`;
+const tileHTML = (x, y, hor, attrs = '', cls = '') => `<div class="ped ${hor ? 'h' : 'v'} ${cls}" ${attrs}>${half(x, hor)}${half(y, hor)}</div>`;
+
+/* A corrente sai do centro em dois braços: o direito dobra para baixo e o esquerdo para cima.
+   Unidade = lado de meia peça. (x, y) = meio da borda livre do braço. */
+function layout(ch, s0, W){
+  const out = [], lim = W / 2, t0 = ch[s0];
+  const put = (t, cx, cy, hor, x, y) => out.push({id: t.id, cx, cy, hor, x, y});
+  const meio = dbl(t0) ? .5 : 1;
+  put(t0, 0, 0, !dbl(t0), t0.a, t0.b);
+  for (const braco of [1, -1]){
+    let x = braco * meio, y = 0, dx = braco, prevDbl = dbl(t0), corner = false;
+    for (let i = s0 + braco; i >= 0 && i < ch.length; i += braco){
+      const t = ch[i], d = dbl(t), inn = braco > 0 ? t.a : t.b, ext = braco > 0 ? t.b : t.a;
+      const len = d ? 1 : 2;
+      if (!corner && dx * x + len > lim){
+        // vira: peça em pé na ponta da fileira
+        const cx = x - dx * .5, y0 = y + braco * (prevDbl ? 1 : .5);
+        put(t, cx, y0 + braco, false, braco > 0 ? inn : ext, braco > 0 ? ext : inn);
+        y = y0 + braco * 1.5; x = cx - dx * .5; dx = -dx; corner = true; prevDbl = false;
+        continue;
+      }
+      put(t, x + dx * len / 2, y, !d, dx > 0 ? inn : ext, dx > 0 ? ext : inn);
+      x += dx * len; prevDbl = d; corner = false;
+    }
+  }
+  return out;
+}
+function renderBoard(){
+  const B = $('#board'), bw = B.clientWidth, bh = B.clientHeight;
+  if (!chain.length){ B.innerHTML = '<div class="vazio">A mesa está vazia</div>'; return; }
+  const W = bw < 420 ? 10 : bw < 620 ? 14 : 18;
+  const tiles = layout(chain, startIdx, W), alvos = [];
+  if (sel && phase === 'play'){
+    for (const l of sides(sel)){
+      const o = oriented(sel, l);
+      const g = l === 'e' ? layout([o, ...chain], startIdx + 1, W) : layout([...chain, o], startIdx, W);
+      alvos.push({...g.find(z => z.id === sel.id), lado: l});
+    }
+  }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const z of [...tiles, ...alvos]){
+    const w = z.hor ? 1 : .5, h = z.hor ? .5 : 1;
+    x0 = Math.min(x0, z.cx - w); x1 = Math.max(x1, z.cx + w); y0 = Math.min(y0, z.cy - h); y1 = Math.max(y1, z.cy + h);
+  }
+  const u = Math.min(40, (bw - 24) / (x1 - x0), (bh - 24) / (y1 - y0));
+  const ox = bw / 2 - u * (x0 + x1) / 2, oy = bh / 2 - u * (y0 + y1) / 2;
+  const box = z => `left:${ox + u * (z.cx - (z.hor ? 1 : .5))}px;top:${oy + u * (z.cy - (z.hor ? .5 : 1))}px`;
+  B.style.setProperty('--u', u - 1 + 'px');
+  // reaproveita os elementos para a corrente deslizar em vez de piscar
+  const old = new Map([...B.querySelectorAll('.ped')].map(el => [+el.dataset.id, el]));
+  B.querySelectorAll('.alvo,.vazio').forEach(el => el.remove());
+  for (const z of tiles){
+    let el = old.get(z.id);
+    if (!el){
+      const tmp = document.createElement('div');
+      tmp.innerHTML = tileHTML(z.x, z.y, z.hor, `data-id="${z.id}" role="img" aria-label="${z.x}-${z.y}"`);
+      el = tmp.firstChild; B.appendChild(el);
+    } else {
+      el.className = 'ped ' + (z.hor ? 'h' : 'v');
+      el.innerHTML = half(z.x, z.hor) + half(z.y, z.hor);
+    }
+    old.delete(z.id);
+    el.classList.toggle('novo', z.id === lastId);
+    el.style.cssText = box(z);
+  }
+  old.forEach(el => el.remove());
+  for (const z of alvos){
+    B.insertAdjacentHTML('beforeend', `<button class="alvo" data-lado="${z.lado}" aria-label="Jogar na ponta ${ends()[z.lado === 'e' ? 0 : 1]}" style="${box(z)};width:${u * (z.hor ? 2 : 1)}px;height:${u * (z.hor ? 1 : 2)}px"></button>`);
+  }
+}
+function setMsg(t){ $('#msg').textContent = t; }
+function scoreHTML(w){
+  return pts.map((v, k) => `<li class="${k === w ? 'w' : ''}"><span>${teamName(k)}</span><b>${v} / ${alvo}</b></li>`).join('');
+}
+function render(){
+  const over = phase === 'over', on = i => turn === i && !over && phase !== 'idle';
+  $('#opps').innerHTML = players.map((p, i) => i === 0 ? '' : `<div class="opp${on(i) ? ' turn' : ''}">
+    <div class="who"><span class="av" style="background:${p.av}">${p.name[0]}</span>${p.name}${modo === 'duplas' && i === 2 ? '<small>dupla</small>' : ''}<span class="n">${p.hand.length}</span></div>
+    <div class="mini">${p.hand.map(t => over ? tileHTML(t.a, t.b, false) : '<div class="ped v back"></div>').join('')}</div>
+    ${p.passou && !over ? '<span class="balao">Passou</span>' : ''}</div>`).join('');
+  const me = players[0];
+  $('#mebar').className = 'mebar' + (on(0) ? ' turn' : '');
+  $('#mebar').innerHTML = `<span class="av" style="background:${me.av}">V</span>Você <span class="n">${me.hand.length}</span>${me.passou && !over ? '<span class="balao">Passou</span>' : ''}`;
+  $('#hand').innerHTML = me.hand.map(t => {
+    const ok = phase === 'play' && sides(t).length > 0, c = phase === 'play' ? (ok ? 'ok' : 'no') : phase === 'draw' ? 'no' : '';
+    return `<button class="slot ${c}${t === sel ? ' sel' : ''}" data-id="${t.id}" aria-label="Peça ${t.a}-${t.b}${ok ? ', pode jogar' : ''}"${ok ? '' : ' tabindex="-1"'}>${tileHTML(t.a, t.b, false)}</button>`;
+  }).join('');
+  $('#bDraw').hidden = phase !== 'draw';
+  $('#bDraw').textContent = `Comprar (${stock.length} no monte)`;
+  $('#stBig').textContent = over ? (matchOver ? 'Fim da partida' : 'Fim da rodada') : phase === 'idle' ? 'Embaralhando…' : turn === 0 ? 'Sua vez' : `Vez de ${players[turn].name}`;
+  $('#stSmall').textContent = `Rodada ${rodada}` + (chain.length ? ` · Pontas: ${ends().join(' e ')}` : '') + (modo === 'duelo' ? ` · Monte: ${stock.length}` : '');
+  $('#next').textContent = $('#cont').textContent = matchOver ? 'Nova partida' : 'Próxima rodada';
+  $('#contBox').hidden = !(over && $('#over').dataset.look === '1' && $('#over').hidden);
+  $('#placarT').textContent = `Placar até ${alvo}`;
+  $('#placar').innerHTML = scoreHTML(-1);
+  $('#sW').textContent = S.store.get(ID + ':vitorias', 0); $('#sL').textContent = S.store.get(ID + ':derrotas', 0);
+  for (const [q, k] of [['#mSeg', 'modo'], ['#lSeg', 'nivel'], ['#aSeg', 'alvo']])
+    document.querySelectorAll(q + ' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(cfg[k]))));
+  renderBoard();
+}
+addEventListener('resize', renderBoard);
+
+/* ===== Ações ===== */
+function human(t, lado){ if (phase === 'play' && turn === 0){ phase = 'anim'; go(() => play(t, lado)); } }
+$('#hand').addEventListener('click', e => {
+  const b = e.target.closest('.slot');
+  if (!b || phase !== 'play') return;
+  const t = players[0].hand.find(x => x.id === +b.dataset.id), s = t ? sides(t) : [];
+  if (!s.length){ S.sfx('error'); return; }
+  // pontas iguais ou só um lado: joga direto, no braço mais curto
+  if (s.length === 1) return human(t, s[0]);
+  const [L, R] = ends();
+  if (L === R) return human(t, LADOS[startIdx <= chain.length - 1 - startIdx ? 0 : 1]);
+  sel = sel === t ? null : t;
+  S.sfx('tick');
+  setMsg(sel ? 'Escolha a ponta na mesa' : 'Sua vez');
+  render();
+});
+$('#board').addEventListener('click', e => { const b = e.target.closest('.alvo'); if (b && sel) human(sel, b.dataset.lado); });
+function drawAction(){
+  if (phase !== 'draw') return;
+  phase = 'anim';
+  drawOne(players[0]);
+  render();
+  go(async () => { await wait(250); await beginTurn(); });
+}
+$('#bDraw').onclick = drawAction;
+$('#next').onclick = $('#cont').onclick = () => { proceed(); };
+$('#look').onclick = () => { $('#over').dataset.look = '1'; $('#over').hidden = true; render(); };
+$('#newBtn').onclick = newMatch;
+for (const [q, k] of [['#mSeg', 'modo'], ['#lSeg', 'nivel'], ['#aSeg', 'alvo']])
+  $(q).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = k === 'modo' ? b.dataset.v : +b.dataset.v;
+    if (v === cfg[k]) return;
+    cfg[k] = v; S.store.set(ID + ':' + k, v); S.sfx('tick');
+    if (k === 'modo') return newMatch();
+    if (k === 'alvo') S.toast('Vale a partir da próxima partida');
+    render();
+  });
+document.addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,button,summary,a')) return;
+  if (phase === 'draw' || phase === 'over'){ e.preventDefault(); phase === 'draw' ? drawAction() : proceed(); }
+});
+
+newMatch();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quem Sou Eu? · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;overflow:hidden;border-radius:26px;min-height:560px;padding:18px clamp(14px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
+  background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}
+.chip small{color:var(--muted);font-weight:700;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
+.chip b{font-family:var(--mono);font-weight:600}
+
+/* Pistas */
+.pplay{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:620px){.pplay{grid-template-columns:minmax(0,1fr)}.who{max-width:170px;margin:0 auto}}
+.who{position:relative;aspect-ratio:3/4;width:100%;border-radius:20px;border:2px solid var(--brand);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(233,183,95,.16),transparent 60%),linear-gradient(160deg,var(--surface-2),var(--bg));box-shadow:0 18px 40px -20px rgba(0,0,0,.9);transition:border-color .3s}
+.who .q{font-family:var(--display);font-weight:800;font-size:clamp(4rem,12vw,6rem);line-height:1;color:var(--brand)}
+.who .name{font-family:var(--display);font-weight:800;font-size:clamp(1.15rem,3.4vw,1.5rem);line-height:1.1;text-wrap:balance}
+.who .cat{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.who .val{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--brand);color:var(--on-brand);border-radius:999px;padding:3px 12px;font-weight:800;font-size:.78rem;white-space:nowrap}
+.who.ok{border-color:var(--good)} .who.ok .val{background:var(--good)}
+.who.bad{border-color:var(--alert)} .who.bad .val{background:var(--alert)}
+.who.flip{animation:flip .5s var(--ease)}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+
+.clues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.clues li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);font-size:.95rem;line-height:1.35}
+.clues li i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:.78rem;font-weight:600;background:var(--brand);color:var(--on-brand)}
+.clues li.lock{color:var(--faint);border-style:dashed;background:transparent}
+.clues li.lock i{background:var(--line-2);color:var(--muted)}
+.clues li.late{color:var(--muted)}
+.clues li.late i{background:var(--line-2);color:var(--ink)}
+.clues li.new{animation:slide .4s var(--ease)}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}}
+
+.guess{display:flex;gap:8px;margin-top:auto}
+.input{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;color:var(--ink);font:inherit;font-size:1.05rem}
+.input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.pacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pacts .btn{flex:1 1 160px}
+.verdict{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.verdict p{margin:0;font-weight:700}
+.verdict p span{color:var(--muted);font-weight:500}
+.verdict.ok{border-color:var(--good)} .verdict.ok b{color:var(--good)}
+.verdict.bad{border-color:var(--alert)} .verdict.bad b{color:var(--alert)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* Na testa */
+.tsetup{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;max-width:460px;margin:0 auto}
+.tsetup h2{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,4.5vw,2.1rem);margin:0;line-height:1.1;text-wrap:balance}
+.tsetup p{margin:0;color:var(--muted)}
+.tsetup .seg{width:100%;max-width:300px}
+.tsetup .btn.primary{padding:14px 28px;font-size:1rem}
+.tplay{flex:1;display:flex;flex-direction:column;gap:14px}
+.tbar{height:8px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--brand);transform-origin:left;transition:background .3s}
+.tbar.low i{background:var(--alert)}
+.tinfo{display:flex;justify-content:space-between;font-family:var(--mono);font-weight:600;color:var(--muted)}
+.tinfo b{color:var(--ink)}
+.tcard{flex:1;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:22px;border:2px solid var(--brand);padding:20px;text-align:center;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(233,183,95,.14),transparent 60%),rgba(0,0,0,.2);transition:border-color .2s,background .2s}
+.tcard .tw{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,8vw,4.4rem);line-height:1.05;text-wrap:balance;word-break:break-word}
+.tcard .tc{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.tcard.count .tw{font-size:clamp(4rem,16vw,7rem);color:var(--brand)}
+.tcard.hit{border-color:var(--good);background:rgba(143,224,168,.12)}
+.tcard.pass{border-color:var(--alert);background:rgba(255,138,122,.1)}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbtns .btn{padding:18px 10px;font-size:1.05rem;border-radius:16px}
+.tbtns .hitb{background:var(--good);border-color:var(--good);color:var(--on-brand)}
+.tbtns .passb{border-color:var(--alert);color:var(--alert)}
+
+/* Resumo */
+.sumlist{list-style:none;margin:0 0 18px;padding:0;max-height:180px;overflow:auto;text-align:left;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.sumlist li{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-radius:8px;background:rgba(0,0,0,.25)}
+.sumlist li b{font-family:var(--mono);font-weight:600}
+.sumlist li.ok b{color:var(--good)} .sumlist li.bad b{color:var(--alert)}
+.result .score-out{font-family:var(--display);font-weight:800;font-size:2.6rem;color:var(--brand-hi);margin:0 0 4px;line-height:1}
+
+/* Painel */
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cats button{border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:9px;padding:7px 4px;cursor:pointer;font-weight:600;font-size:.78rem;color:var(--muted);transition:background .2s,color .2s,border-color .2s}
+.cats button:hover{color:var(--ink)}
+.cats button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+</style>
+</head>
+<body data-game="quem-sou-eu">
+<div class="app">
+  <header data-header data-title="Quem" data-em="Sou Eu?" data-sub="Descubra o personagem, o bicho ou o lugar com o mínimo de pistas">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M10 40c0-8 5-13 12-13s12 5 12 13" fill="#8f9aa9"/>
+      <circle cx="22" cy="17" r="9" fill="#8f9aa9"/>
+      <rect x="11" y="3" width="22" height="13" rx="3" fill="#e9b75f"/>
+      <text x="22" y="14" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="12" fill="#0b0d11">?</text>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <!-- Modo Pistas -->
+      <div class="hud" id="pHud">
+        <span class="chip"><small>Carta</small><b id="hCard">1/8</b></span>
+        <span class="chip"><small>Pontos</small><b id="hPts">0</b></span>
+      </div>
+      <div class="pplay" id="vPistas">
+        <div class="who" id="who" aria-live="polite"></div>
+        <ol class="clues" id="clues"></ol>
+      </div>
+      <form class="guess" id="guessForm" autocomplete="off">
+        <input class="input" id="inGuess" type="text" maxlength="40" spellcheck="false" placeholder="Eu sou…" aria-label="Seu palpite">
+        <button class="btn primary" type="submit">Chutar</button>
+      </form>
+      <div class="pacts" id="pActs">
+        <button class="btn" id="btnMore">Mais uma pista</button>
+        <button class="btn" id="btnSkip">Pular carta</button>
+      </div>
+      <div class="verdict" id="verdict" hidden>
+        <p id="vText"></p>
+        <button class="btn primary" id="btnNextCard">Próxima carta</button>
+      </div>
+
+      <!-- Modo Na testa -->
+      <div class="tsetup" id="tSetup" hidden>
+        <h2>Celular na testa!</h2>
+        <p>Segure o aparelho virado para os amigos. Eles dão dicas sem falar a palavra e você tenta adivinhar.</p>
+        <div class="seg" id="tTimes">
+          <button data-t="60">60 s</button>
+          <button data-t="90">90 s</button>
+          <button data-t="120">2 min</button>
+        </div>
+        <button class="btn primary" id="btnTStart">Começar</button>
+        <p>No computador: <span class="kbd">→</span> acertou · <span class="kbd">←</span> passou</p>
+      </div>
+      <div class="tplay" id="tPlay" hidden>
+        <div class="tbar" id="tBar"><i id="tFill"></i></div>
+        <div class="tinfo"><span>Tempo <b id="tLeft">60</b></span><span>Acertos <b id="tHits">0</b></span></div>
+        <div class="tcard" id="tCard"><span class="tc" id="tCat"></span><span class="tw" id="tWord"></span></div>
+        <div class="tbtns">
+          <button class="btn passb" id="btnTPass">Passou</button>
+          <button class="btn hitb" id="btnTHit">Acertou!</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <p class="score-out" id="oScore"></p>
+          <p id="oText"></p>
+          <ul class="sumlist" id="oList"></ul>
+          <div class="row"><button class="btn primary" id="oAgain">Jogar de novo</button><a class="btn" href="../">Duotri</a></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Quem sou eu?</p>
+        <p class="small" id="stSmall"></p>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Modo</p>
+          <div class="seg" id="modes">
+            <button data-mode="pistas">Pistas</button>
+            <button data-mode="testa">Na testa</button>
+          </div>
+        </div>
+        <div class="group">
+          <p class="label">Categoria</p>
+          <div class="cats" id="cats"></div>
+        </div>
+        <div class="actions">
+          <button class="btn wide" id="btnNew">Nova partida</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Seus números</p>
+        <div class="stats">
+          <div class="stat"><span>Recorde</span><b id="sBest">0</b></div>
+          <div class="stat"><span>Partidas</span><b id="sGames">0</b></div>
+          <div class="stat"><span>Na testa</span><b id="sTesta">0</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li><b>Pistas:</b> cada partida tem 8 cartas. Cada carta é um bicho, objeto, profissão, lugar, comida ou personagem do folclore, com até 6 pistas da mais difícil para a mais fácil.</li>
+          <li>Acertar com 1 pista vale <b>6 pontos</b>; cada pista a mais tira 1 ponto. Chute errado abre a próxima pista; errar depois da última perde a carta.</li>
+          <li>Acentos, artigos e um errinho de digitação não atrapalham: “a capivara” e “capivra” valem.</li>
+          <li><b>Na testa:</b> para jogar em grupo. Quem adivinha segura o celular na testa, virado para os outros, que dão dicas sem dizer a palavra. Toque em <b>Acertou</b> ou <b>Passou</b> antes que o tempo acabe.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const ID = 'quem-sou-eu';
+const NCLUES = 6, PER = 8;
+const $ = id => document.getElementById(id);
+
+/* Cartas: [nome, apelidos aceitos separados por |, 6 pistas da mais difícil à mais fácil] */
+const DATA = {
+  'Animais': { cards: [
+    ['Capivara', '', 'Sou o maior da minha ordem no mundo inteiro.', 'Tenho membranas entre os dedos e mergulho para fugir do perigo.', 'Vivo em bando perto de rios, lagos e até em parques de cidade.', 'Como capim e plantas aquáticas.', 'Sou famosa na internet por parecer sempre calma, às vezes com aves nas costas.', 'Sou o maior roedor do mundo.'],
+    ['Polvo', '', 'Tenho três corações e sangue azulado.', 'Mudo de cor e de textura para me camuflar.', 'Solto tinta para escapar de predadores.', 'Não tenho ossos e passo por buracos minúsculos.', 'Vivo no mar e sou parente da lula.', 'Tenho oito braços cheios de ventosas.'],
+    ['Beija-flor', 'beija flor|colibri', 'Meu coração pode bater mais de mil vezes por minuto.', 'Sou a única ave capaz de voar de ré.', 'Minhas asas batem tão rápido que fazem zumbido.', 'Tenho bico longo e fino e uma língua comprida.', 'Fico parado no ar enquanto me alimento.', 'Bebo o néctar das flores.'],
+    ['Camaleão', '', 'Cada um dos meus olhos se move para um lado, sozinho.', 'Meus dedos são unidos em forma de pinça para agarrar galhos.', 'Caço com uma língua que pode ser maior que meu corpo.', 'Sou um réptil, e muitos de nós vivem em Madagascar.', 'Ando devagar, balançando como uma folha ao vento.', 'Sou famoso por mudar de cor.'],
+    ['Pinguim', '', 'Alguns de nós dão pedrinhas de presente para conquistar o par.', 'Em uma das minhas espécies, o pai choca o ovo em cima dos pés.', 'Minhas asas viraram nadadeiras.', 'Vivo quase todo no hemisfério sul.', 'Ando desajeitado e escorrego de barriga no gelo.', 'Sou uma ave preta e branca que não voa.'],
+    ['Morcego', '', 'Muitos de nós espalham sementes e polinizam flores à noite.', 'Enxergo com sons: uso ecolocalização.', 'Durmo de cabeça para baixo.', 'Saio para comer quando escurece.', 'Sou o único mamífero que voa de verdade.', 'Inspirei as lendas de vampiros.'],
+    ['Tamanduá-bandeira', 'tamandua|tamandua bandeira', 'Não tenho dentes.', 'Minha língua pode passar de 60 centímetros.', 'Ando apoiado nos nós dos dedos para proteger as garras.', 'Minha cauda enorme e peluda vira cobertor.', 'Vivo no cerrado e no Pantanal.', 'Como milhares de formigas e cupins por dia.'],
+    ['Tartaruga-marinha', 'tartaruga|tartaruga marinha', 'Volto à mesma praia onde nasci para pôr ovos.', 'A temperatura da areia decide se meus filhotes serão machos ou fêmeas.', 'Posso viver mais de 50 anos e cruzar oceanos.', 'Sacolas plásticas no mar parecem águas-vivas para mim.', 'Projetos de conservação protegem meus ninhos nas praias do Brasil.', 'Tenho casco e nadadeiras.'],
+  ], extra: 'Girafa,Elefante,Jacaré,Tucano,Coruja,Canguru,Tubarão,Onça-pintada,Bicho-preguiça,Golfinho,Papagaio,Zebra,Leão,Cavalo-marinho,Formiga,Abelha' },
+  'Objetos': { cards: [
+    ['Guarda-chuva', 'guarda chuva|sombrinha', 'Tenho varetas de metal.', 'Muita gente me esquece no ônibus ou no restaurante.', 'Dizem que me abrir dentro de casa dá azar.', 'Viro do avesso com vento forte.', 'Passo a maior parte do tempo fechado.', 'Sou aberto quando começa a chover.'],
+    ['Relógio', '', 'Posso ser de sol, de areia ou de pêndulo.', 'Muitos de mim usam um cristal de quartzo que vibra.', 'Tenho um mostrador.', 'Faço tique-taque.', 'Fico na parede ou no pulso.', 'Mostro as horas.'],
+    ['Geladeira', 'refrigerador', 'Minha porta tem uma borracha com ímã para fechar bem.', 'Atrás de mim há uma grade que esquenta.', 'Uma luz acende quando me abrem.', 'Fico na cozinha, ligada dia e noite.', 'Muita gente me enfeita com ímãs.', 'Mantenho a comida gelada.'],
+    ['Escova de dentes', 'escova|escova de dente', 'Devo ser trocada a cada três meses.', 'Tenho cabo e cerdas.', 'Moro em um copinho no banheiro.', 'Trabalho junto com a pasta.', 'Sou usada depois das refeições.', 'Limpo os dentes.'],
+    ['Vela', '', 'Sou feita de parafina ou cera.', 'Tenho um pavio.', 'Choro gotas enquanto trabalho.', 'Lembram de mim quando falta luz.', 'Fico em cima do bolo de aniversário.', 'Me acendem e eu vou derretendo.'],
+    ['Espelho', '', 'Troco a direita pela esquerda.', 'Dizem que me quebrar dá sete anos de azar.', 'Sou feito de vidro com uma camada de metal atrás.', 'Fico no banheiro e na porta do guarda-roupa.', 'Ajudo você a se arrumar.', 'Mostro o seu reflexo.'],
+    ['Tesoura', '', 'Tenho um parafuso bem no meio.', 'Existe uma versão sem ponta para crianças.', 'Num jogo de mão, eu perco para a pedra.', 'Tenho dois buracos para os dedos.', 'Tenho duas lâminas.', 'Sirvo para cortar papel e tecido.'],
+    ['Mochila', '', 'Tenho alças acolchoadas.', 'Algumas de mim têm rodinhas.', 'Viajo nas costas dos estudantes.', 'Tenho zíper e bolsos.', 'Carrego cadernos, livros e lanche.', 'Sou uma bolsa que se usa nas costas.'],
+  ], extra: 'Ventilador,Liquidificador,Travesseiro,Controle remoto,Lanterna,Vassoura,Chaveiro,Óculos,Bicicleta,Panela,Cadeira,Martelo,Pente,Telefone,Balão,Escada' },
+  'Profissões': { cards: [
+    ['Bombeiro', 'bombeira', 'Minha profissão é comemorada em 2 de julho.', 'Uso roupa especial que resiste ao calor.', 'Resgato gatos de árvores e pessoas em enchentes.', 'Ando num caminhão vermelho com escada.', 'Meu telefone de emergência é 193.', 'Apago incêndios.'],
+    ['Astronauta', '', 'Treino em piscinas enormes para simular a falta de peso.', 'Como comida em tubos e saquinhos.', 'Uso um traje com capacete e oxigênio.', 'Posso morar meses na Estação Espacial Internacional.', 'Viajo num foguete.', 'Vou para o espaço.'],
+    ['Padeiro', 'padeira', 'Começo a trabalhar de madrugada.', 'Uso fermento e farinha todos os dias.', 'Trabalho perto de um forno muito quente.', 'Faço sonho, mas não durmo.', 'Preparo o pão francês do café da manhã.', 'Trabalho em uma padaria.'],
+    ['Dentista', '', 'Estudei odontologia.', 'Uso um espelhinho com cabo.', 'Meu motorzinho assusta muita gente.', 'Sempre recomendo usar fio dental.', 'Coloco aparelho e faço obturação.', 'Cuido dos dentes.'],
+    ['Carteiro', 'carteira', 'Cachorros não costumam gostar de mim.', 'Ando muito, a pé, de bicicleta ou de moto.', 'Uso uniforme amarelo e azul.', 'Leio endereços e CEPs o dia inteiro.', 'Trabalho nos Correios.', 'Entrego cartas e encomendas.'],
+    ['Veterinário', 'veterinaria', 'Às vezes trabalho em fazendas, com bois e cavalos.', 'Aplico vacinas, inclusive contra a raiva.', 'Meus pacientes chegam em caixinhas de transporte.', 'Meus pacientes não conseguem dizer o que sentem.', 'Cuido de cães e gatos.', 'Sou o médico dos animais.'],
+    ['Professor', 'professora', 'Tenho um dia só meu: 15 de outubro.', 'Corrijo provas no fim de semana.', 'Passo lição de casa.', 'Escrevo no quadro.', 'Faço a chamada no começo da aula.', 'Ensino os alunos na escola.'],
+    ['Pescador', 'pescadora', 'Acordo antes do sol para olhar o tempo e a maré.', 'Passo horas consertando redes.', 'Conto a história do peixe enorme que escapou.', 'Uso anzol, isca e vara.', 'Trabalho em barcos.', 'Pego peixes.'],
+  ], extra: 'Médico,Cozinheiro,Policial,Jardineiro,Motorista,Piloto,Mágico,Palhaço,Fotógrafo,Cabeleireiro,Pedreiro,Garçom,Cantor,Jogador de futebol,Enfermeiro,Detetive' },
+  'Lugares': { cards: [
+    ['Cristo Redentor', 'cristo|cristo redentor|corcovado', 'Fui inaugurado em 1931.', 'Sou de concreto revestido de pedra-sabão.', 'Fui eleito uma das Novas Sete Maravilhas do Mundo.', 'Fico no alto do morro do Corcovado.', 'Estou de braços abertos sobre a cidade.', 'Sou o grande símbolo do Rio de Janeiro.'],
+    ['Amazônia', 'floresta amazonica|selva amazonica|amazonia', 'Me espalho por nove países.', 'Sou casa do boto-cor-de-rosa.', 'Meu rio principal leva mais água que qualquer outro do mundo.', 'Manaus fica no meu coração.', 'Me chamam de pulmão do mundo.', 'Sou a maior floresta tropical do planeta.'],
+    ['Pantanal', '', 'Fico principalmente em Mato Grosso e Mato Grosso do Sul.', 'Na época das cheias, boa parte de mim fica debaixo d’água.', 'O tuiuiú é a minha ave-símbolo.', 'Abrigo muitas onças-pintadas e jacarés.', 'Não sou floresta, sou planície.', 'Sou a maior planície alagável do mundo.'],
+    ['Torre Eiffel', 'torre eifel|torre eiffel', 'Fui construída para uma exposição em 1889.', 'Muita gente me achou feia quando nasci.', 'Sou de ferro e tenho mais de 300 metros.', 'À noite, eu pisco com milhares de luzes.', 'Fico às margens do rio Sena.', 'Sou o símbolo de Paris.'],
+    ['Cataratas do Iguaçu', 'cataratas|iguacu|foz do iguacu|cataratas do iguacu', 'Fico na fronteira entre dois países.', 'Minha parte mais famosa se chama Garganta do Diabo.', 'Sou formada por cerca de 275 quedas.', 'Em dia de sol, quase sempre tenho arco-íris.', 'Fico no Paraná, coladinha na Argentina.', 'Sou um conjunto gigante de cachoeiras.'],
+    ['Pirâmides do Egito', 'piramides|piramide|piramides de gize|piramides de giza', 'Uma de nós foi a construção mais alta do mundo por quase 4 mil anos.', 'A Esfinge fica de guarda perto de nós.', 'Estamos pertinho do Cairo.', 'Guardamos faraós e seus tesouros.', 'Estamos no deserto há mais de 4.500 anos.', 'Temos base quadrada e terminamos em ponta.'],
+    ['Muralha da China', 'muralha|grande muralha|grande muralha da china', 'Comecei a ser erguida há mais de 2 mil anos.', 'Tenho torres de vigia ao longo do caminho.', 'Ao contrário da lenda, não dá para me ver a olho nu do espaço.', 'Somando todos os trechos, tenho milhares de quilômetros.', 'Fui feita para proteger um império de invasões do norte.', 'Sou a muralha mais famosa da Ásia.'],
+    ['Lençóis Maranhenses', 'lencois|lencois maranhenses', 'Sou um parque nacional criado em 1981.', 'Pareço um deserto, mas chove muito em mim.', 'Entre minhas dunas surgem lagoas azuis e verdes.', 'Minhas lagoas enchem na época das chuvas.', 'Fico no Maranhão.', 'Meu nome lembra roupa de cama.'],
+  ], extra: 'Praia,Escola,Hospital,Aeroporto,Biblioteca,Cinema,Zoológico,Supermercado,Pão de Açúcar,Fernando de Noronha,Estádio,Circo,Farmácia,Castelo,Vulcão,Polo Norte' },
+  'Comidas': { cards: [
+    ['Brigadeiro', '', 'Meu nome surgiu numa campanha eleitoral nos anos 1940.', 'Sou feito com leite condensado.', 'Também levo cacau e manteiga.', 'Fico em forminhas de papel.', 'Sou coberto de granulado.', 'Sou o docinho de chocolate de toda festa de aniversário.'],
+    ['Pão de queijo', 'pao de queijo', 'Não levo farinha de trigo.', 'Sou feito com polvilho.', 'Sou crocante por fora e puxa-puxa por dentro.', 'Combino com um cafezinho.', 'Sou orgulho de Minas Gerais.', 'Sou uma bolinha assada com queijo.'],
+    ['Feijoada', '', 'Costumo ser servida com fatias de laranja.', 'Também chego com couve e farofa.', 'Muitos restaurantes me servem às quartas e aos sábados.', 'Levo carnes de porco, linguiça e paio.', 'Sou escura e cozinho por horas.', 'Sou um prato feito com feijão preto.'],
+    ['Pipoca', '', 'Já fui usada como enfeite de festa junina.', 'Sou um grão com água dentro que estoura no calor.', 'Posso ser doce ou salgada.', 'Faço barulho na panela.', 'Sou a companheira do cinema.', 'Sou milho estourado.'],
+    ['Açaí', 'acai', 'Venho de uma palmeira.', 'No Pará, me comem com peixe frito e farinha.', 'Sou um fruto roxo-escuro, quase preto.', 'No resto do Brasil, viro creme gelado.', 'Me servem na tigela com granola e banana.', 'Sou o creme roxo mais famoso do país.'],
+    ['Pizza', '', 'Uma das minhas versões mais famosas homenageia uma rainha.', 'Tenho massa redonda e fina.', 'Vou ao forno, às vezes a lenha.', 'Chego em uma caixa de papelão quadrada.', 'Sou cortada em fatias triangulares.', 'Sou a comida italiana com queijo e molho de tomate.'],
+    ['Coxinha', '', 'Dizem que fui inventada para um menino que só comia coxa de frango.', 'Sou empanada na farinha de rosca.', 'Sou frita.', 'Tenho recheio de frango desfiado, às vezes com requeijão.', 'Tenho formato de gota.', 'Sou o salgado mais famoso das lanchonetes.'],
+    ['Sorvete', '', 'Posso ser de massa ou de palito.', 'Me servem na casquinha.', 'Se você me come rápido demais, a cabeça dói.', 'Derreto se você demorar.', 'Sou o doce do verão.', 'Sou uma sobremesa gelada e cremosa.'],
+  ], extra: 'Pastel,Tapioca,Churrasco,Lasanha,Hambúrguer,Cachorro-quente,Acarajé,Pamonha,Bolo de cenoura,Paçoca,Macarrão,Pudim,Banana,Melancia,Chocolate quente,Batata frita' },
+  'Folclore': { cards: [
+    ['Saci', 'saci perere|saci-perere', 'Tenho um dia só meu: 31 de outubro.', 'Dizem que, se me prenderem numa garrafa, tenho que obedecer.', 'Faço tranças na crina dos cavalos.', 'Apareço dentro de redemoinhos de vento.', 'Uso gorro vermelho e fumo cachimbo.', 'Tenho uma perna só.'],
+    ['Curupira', '', 'Faço os caçadores se perderem na mata.', 'Assobio para confundir quem invade a floresta.', 'Protejo os animais e as árvores.', 'Tenho cabelos vermelhos como fogo.', 'Meus pés são virados para trás.', 'Sou o guardião das florestas do folclore.'],
+    ['Iara', 'mae dagua|mae d agua|uiara', 'Também me chamam de Mãe-d’Água.', 'Vivo nos rios da Amazônia.', 'Encanto os homens com o meu canto.', 'Levo quem me segue para o fundo do rio.', 'Tenho cabelos longos e muito bonitos.', 'Sou metade mulher, metade peixe.'],
+    ['Boto-cor-de-rosa', 'boto|boto cor de rosa|boto rosa', 'Sou um animal de verdade, mas também viro lenda.', 'Uso chapéu para esconder um furo no alto da cabeça.', 'Apareço nas festas da beira do rio.', 'Me transformo num rapaz de branco muito charmoso.', 'Vivo nos rios da Amazônia.', 'Sou um golfinho de água doce, rosado.'],
+    ['Mula sem cabeça', 'mula|mula sem cabeca|mula-sem-cabeca', 'Dizem que fui castigada por um amor proibido.', 'Saio na noite de quinta para sexta-feira.', 'Meus cascos ferem quem cruza meu caminho.', 'Solto fogo no lugar do pescoço.', 'Galopo pelos campos assustando todo mundo.', 'Sou uma mula que perdeu a cabeça.'],
+    ['Boitatá', 'boitata', 'Meu nome vem do tupi e quer dizer “coisa de fogo”.', 'Protejo os campos de quem quer queimá-los.', 'Sobrevivi a um grande dilúvio.', 'Tenho olhos enormes e brilhantes.', 'Rastejo pelo chão.', 'Sou uma serpente de fogo.'],
+    ['Cuca', '', 'Minha lenda veio de Portugal.', 'Tenho fama de pegar crianças que não querem dormir.', 'Uma cantiga de ninar avisa que eu “vem pegar”.', 'Faço poções no meu caldeirão.', 'Sou uma bruxa.', 'Tenho cabeça de jacaré.'],
+    ['Lobisomem', 'lobis homem|lobishomem', 'Dizem que sou o sétimo filho depois de seis filhas.', 'Me transformo numa encruzilhada.', 'Só bala de prata me derrota.', 'Pelos crescem pelo meu corpo inteiro.', 'Uivo para a lua cheia.', 'Sou metade homem, metade lobo.'],
+  ], extra: 'Negrinho do Pastoreio,Caipora,Bumba meu boi,Corpo-seco,Papa-figo,Vitória-régia,Fada,Bruxa,Dragão,Sereia,Fantasma,Vampiro,Duende,Gigante,Princesa,Pirata' },
+};
+const CATS = Object.keys(DATA);
+const CARDS = CATS.flatMap(c => DATA[c].cards.map(([n, alias, ...clues]) => ({ cat: c, n, alias: alias ? alias.split('|') : [], clues })));
+
+/* ---------- Conferir o palpite (sem acento, sem artigo, tolera um erro de digitação) ---------- */
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function norm(s){
+  return fold(s).replace(/[^a-z0-9]+/g, ' ').trim()
+    .replace(/^(eu sou|sou|e)\s+/, '').replace(/^(o|a|os|as|um|uma)\s+/, '').replace(/ /g, '');
+}
+function lev(a, b){
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++){
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function isRight(guess, card){
+  const g = norm(guess); if (!g) return false;
+  return [card.n, ...card.alias].map(norm).some(n => n === g || (n.length >= 5 && lev(n, g) <= (n.length >= 9 ? 2 : 1)));
+}
+
+/* ---------- Estado ---------- */
+let mode = S.store.get(ID + ':modo', 'pistas') === 'testa' ? 'testa' : 'pistas';
+let cat = S.store.get(ID + ':tema', 'todos');
+if (cat !== 'todos' && !DATA[cat]) cat = 'todos';
+let tTime = [60, 90, 120].includes(S.store.get(ID + ':tempo', 60)) ? S.store.get(ID + ':tempo', 60) : 60;
+
+const P = { deck: [], i: 0, shown: 1, pts: 0, hits: 0, done: false, over: true, started: false, log: [] };
+const seen = new Set();
+const T = { phase: 'setup', words: [], i: 0, log: [], end: 0, timer: 0, lastTick: 0 };
+
+const pool = () => cat === 'todos' ? CARDS : CARDS.filter(c => c.cat === cat);
+const card = () => P.deck[P.i];
+const value = () => NCLUES + 1 - P.shown;
+const st = n => S.store.get(ID + ':' + n, 0);
+
+/* ---------- Pistas ---------- */
+function newPistas(){
+  const all = pool();
+  let fresh = all.filter(c => !seen.has(c));
+  if (fresh.length < PER){ all.forEach(c => seen.delete(c)); fresh = all; }
+  P.deck = S.shuffle(fresh.slice()).slice(0, PER);
+  P.deck.forEach(c => seen.add(c));
+  Object.assign(P, { i: 0, shown: 1, pts: 0, hits: 0, done: false, over: false, started: false, log: [] });
+  $('over').hidden = true;
+  renderPistas(true);
+  S.sfx('shuffle');
+  focusGuess();
+}
+function focusGuess(){ if (matchMedia('(pointer:fine)').matches) setTimeout(() => $('inGuess').focus(), 30); }
+
+function moreClue(){
+  if (P.done || P.over || P.shown >= NCLUES) return;
+  P.shown++; P.started = true;
+  S.sfx('card');
+  renderPistas();
+}
+function resolve(ok){
+  const c = card(), v = ok ? value() : 0;
+  P.done = true; P.started = true; P.pts += v; if (ok) P.hits++;
+  P.log.push({ n: c.n, ok, v });
+  S.sfx(ok ? 'power' : 'lose');
+  renderPistas();
+  const w = $('who'); w.classList.remove('flip'); void w.offsetWidth; w.classList.add('flip');
+  $('vText').innerHTML = ok
+    ? `<b>Acertou! +${v}</b> <span>${v === NCLUES ? 'de primeira!' : `com ${P.shown} pistas`}</span>`
+    : `<b>Era ${c.n}.</b> <span>Sem pontos nesta carta.</span>`;
+  $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad');
+  $('btnNextCard').textContent = P.i + 1 >= P.deck.length ? 'Ver resultado' : 'Próxima carta';
+  setTimeout(() => $('btnNextCard').focus(), 30);
+}
+$('guessForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (P.done || P.over) return;
+  const g = $('inGuess').value.trim(); if (!g) return;
+  $('inGuess').value = '';
+  if (isRight(g, card())){ resolve(true); return; }
+  P.started = true;
+  S.sfx('error');
+  const s = $('stage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+  if (P.shown >= NCLUES){ resolve(false); return; }
+  S.toast(`Não sou “${g}”. Lá vai mais uma pista!`);
+  P.shown++;
+  renderPistas();
+  focusGuess();
+});
+$('btnMore').addEventListener('click', () => { moreClue(); focusGuess(); });
+$('btnSkip').addEventListener('click', () => { if (!P.done && !P.over) resolve(false); });
+$('btnNextCard').addEventListener('click', nextCard);
+
+function nextCard(){
+  if (!P.done) return;
+  if (P.i + 1 >= P.deck.length){ endPistas(); return; }
+  P.i++; P.shown = 1; P.done = false;
+  S.sfx('card');
+  renderPistas(true);
+  focusGuess();
+}
+function endPistas(){
+  P.over = true;
+  S.store.set(ID + ':partidas', st('partidas') + 1);
+  const best = st('recorde'), rec = P.pts > best;
+  if (rec) S.store.set(ID + ':recorde', P.pts);
+  renderStats();
+  const max = P.deck.length * NCLUES, pct = P.pts / max;
+  showOver({
+    eye: rec ? 'Novo recorde!' : `${P.hits} de ${P.deck.length} cartas`,
+    title: pct >= .75 ? 'Mente brilhante!' : pct >= .5 ? 'Mandou bem!' : pct >= .25 ? 'Boa tentativa' : 'Faltou pista…',
+    score: `${P.pts} pts`,
+    text: rec ? `Superou seu recorde de ${best} pontos.` : `Máximo possível: ${max}. Seu recorde: ${Math.max(best, P.pts)}.`,
+    list: P.log.map(l => [l.n, l.ok ? '+' + l.v : '—', l.ok]),
+  });
+  S.sfx(pct >= .5 ? 'win' : 'lose');
+}
+
+function renderPistas(fresh){
+  const c = card(); if (!c) return;
+  $('hCard').textContent = `${P.i + 1}/${P.deck.length}`;
+  $('hPts').textContent = P.pts;
+  const w = $('who');
+  w.className = 'who' + (P.done ? (P.log[P.log.length - 1].ok ? ' ok' : ' bad') : '');
+  w.innerHTML = P.done
+    ? `<span class="val">${P.log[P.log.length - 1].ok ? '+' + P.log[P.log.length - 1].v : '0'} pts</span><span class="cat">${c.cat}</span><span class="name">${c.n}</span>`
+    : `<span class="val">vale ${value()}</span><span class="q">?</span><span class="cat">${c.cat}</span>`;
+  const prev = fresh ? 0 : (renderPistas.prev || 0);
+  $('clues').innerHTML = c.clues.map((txt, k) => {
+    if (k < P.shown) return `<li class="${k >= prev && k > 0 ? 'new' : ''}"><i>${k + 1}</i><span>${txt}</span></li>`;
+    if (P.done) return `<li class="late"><i>${k + 1}</i><span>${txt}</span></li>`;
+    return `<li class="lock"><i>${k + 1}</i><span>Pista ${k + 1} · a carta passa a valer ${NCLUES - k}</span></li>`;
+  }).join('');
+  renderPistas.prev = P.shown;
+  $('guessForm').hidden = P.done;
+  $('pActs').hidden = P.done;
+  $('verdict').hidden = !P.done;
+  $('btnMore').disabled = P.shown >= NCLUES;
+  $('btnMore').textContent = P.shown >= NCLUES ? 'Sem mais pistas' : `Mais uma pista (−1)`;
+  if (!P.done){
+    setStatus('Quem sou eu?', `Pista ${P.shown} de ${NCLUES} · vale ${value()} ${value() === 1 ? 'ponto' : 'pontos'}`, P.shown >= NCLUES);
+  } else {
+    setStatus(P.log[P.log.length - 1].ok ? 'Acertou!' : 'Não foi dessa vez', `${P.pts} pontos em ${P.i + 1} ${P.i ? 'cartas' : 'carta'}`);
+  }
+}
+
+/* ---------- Na testa ---------- */
+function testaPool(){
+  const cats = cat === 'todos' ? CATS : [cat];
+  return cats.flatMap(c => [...DATA[c].cards.map(x => x[0]), ...DATA[c].extra.split(',')].map(w => ({ w, c })));
+}
+function testaSetup(){
+  stopTimer();
+  T.phase = 'setup';
+  $('over').hidden = true;
+  $('tSetup').hidden = false; $('tPlay').hidden = true;
+  $('tTimes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.t === tTime)));
+  setStatus('Na testa', 'Junte a turma: quem adivinha segura o celular na testa.');
+}
+$('tTimes').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  tTime = +b.dataset.t; S.store.set(ID + ':tempo', tTime); S.sfx('tick');
+  $('tTimes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+async function testaStart(){
+  T.words = S.shuffle(testaPool()); T.i = 0; T.log = [];
+  T.phase = 'count';
+  $('over').hidden = true;
+  $('tSetup').hidden = true; $('tPlay').hidden = false;
+  $('tHits').textContent = '0'; $('tLeft').textContent = tTime;
+  $('tFill').style.transform = 'scaleX(1)'; $('tBar').classList.remove('low');
+  const tc = $('tCard');
+  setStatus('Prepare-se!', 'Coloque o celular na testa.');
+  for (const n of [3, 2, 1]){
+    if (T.phase !== 'count') return;
+    tc.className = 'tcard count'; $('tCat').textContent = 'Começa em'; $('tWord').textContent = n;
+    S.sfx('tick');
+    await S.sleep(800);
+  }
+  if (T.phase !== 'count') return;
+  T.phase = 'play';
+  T.end = Date.now() + tTime * 1000; T.lastTick = tTime;
+  S.sfx('launch');
+  showWord();
+  T.timer = setInterval(tick, 100);
+}
+function showWord(){
+  if (T.i >= T.words.length){ T.words = S.shuffle(T.words); T.i = 0; }
+  const x = T.words[T.i];
+  $('tCard').className = 'tcard'; $('tCat').textContent = x.c; $('tWord').textContent = x.w;
+  setStatus('Valendo!', `${T.log.filter(l => l.ok).length} acertos até agora`);
+}
+function tAnswer(ok){
+  if (T.phase !== 'play') return;
+  T.log.push({ w: T.words[T.i].w, ok });
+  T.i++;
+  S.sfx(ok ? 'coin' : 'flip');
+  $('tHits').textContent = T.log.filter(l => l.ok).length;
+  const tc = $('tCard'); tc.className = 'tcard ' + (ok ? 'hit' : 'pass');
+  $('tWord').textContent = ok ? 'Acertou!' : 'Passou';
+  T.phase = 'flash';
+  setTimeout(() => { if (T.phase === 'flash'){ T.phase = 'play'; showWord(); } }, 550);
+}
+function tick(){
+  const left = Math.max(0, (T.end - Date.now()) / 1000);
+  $('tFill').style.transform = `scaleX(${left / tTime})`;
+  const s = Math.ceil(left);
+  $('tLeft').textContent = s;
+  $('tBar').classList.toggle('low', s <= 10);
+  if (s < T.lastTick){ T.lastTick = s; if (s <= 5 && s > 0) S.sfx('tick'); }
+  if (left <= 0) testaEnd();
+}
+function stopTimer(){ clearInterval(T.timer); T.timer = 0; }
+function testaEnd(){
+  stopTimer();
+  T.phase = 'end';
+  const hits = T.log.filter(l => l.ok).length;
+  const best = st('testa:recorde'), rec = hits > best;
+  if (rec) S.store.set(ID + ':testa:recorde', hits);
+  S.store.set(ID + ':partidas', st('partidas') + 1);
+  renderStats();
+  $('tCard').className = 'tcard count'; $('tCat').textContent = 'Fim de jogo'; $('tWord').textContent = hits;
+  setStatus('Tempo esgotado!', `${hits} ${hits === 1 ? 'acerto' : 'acertos'} em ${tTime} segundos`);
+  S.sfx('win');
+  showOver({
+    eye: rec ? 'Novo recorde na testa!' : 'Tempo esgotado',
+    title: hits >= 12 ? 'Que time!' : hits >= 7 ? 'Boa rodada!' : hits ? 'Valeu a tentativa' : 'Ninguém acertou…',
+    score: `${hits} ${hits === 1 ? 'acerto' : 'acertos'}`,
+    text: rec ? `Melhor marca até agora (antes: ${best}). Passe o celular para o próximo!` : `Recorde: ${Math.max(best, hits)}. Passe o celular para o próximo!`,
+    list: T.log.map(l => [l.w, l.ok ? '✓' : '✗', l.ok]),
+  });
+}
+$('btnTStart').addEventListener('click', testaStart);
+$('btnTHit').addEventListener('click', () => tAnswer(true));
+$('btnTPass').addEventListener('click', () => tAnswer(false));
+
+/* ---------- Comum ---------- */
+function showOver(o){
+  $('oEye').textContent = o.eye; $('oTitle').textContent = o.title;
+  $('oScore').textContent = o.score; $('oText').textContent = o.text;
+  $('oList').innerHTML = o.list.map(([n, v, ok]) => `<li class="${ok ? 'ok' : 'bad'}"><span>${n}</span><b>${v}</b></li>`).join('');
+  $('oList').hidden = !o.list.length;
+  setTimeout(() => { $('over').hidden = false; $('oAgain').focus(); }, 700);
+}
+$('oAgain').addEventListener('click', () => { mode === 'pistas' ? newPistas() : testaStart(); });
+
+function setStatus(big, small, alert){
+  $('stBig').textContent = big;
+  const s = $('stSmall'); s.textContent = small || ''; s.classList.toggle('alert', !!alert);
+}
+function renderStats(){
+  $('sBest').textContent = st('recorde'); $('sGames').textContent = st('partidas'); $('sTesta').textContent = st('testa:recorde');
+}
+function renderCats(){
+  $('cats').innerHTML = [['todos', 'Todas'], ...CATS.map(c => [c, c])].map(([v, t]) => `<button data-cat="${v}" aria-pressed="${v === cat}">${t}</button>`).join('');
+}
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  cat = b.dataset.cat; S.store.set(ID + ':tema', cat); renderCats(); S.sfx('tick');
+  if (mode === 'pistas'){
+    if (P.over || !P.started) newPistas(); else S.toast('A categoria muda na próxima partida');
+  } else if (T.phase === 'play' || T.phase === 'flash' || T.phase === 'count') S.toast('A categoria muda na próxima rodada');
+});
+
+function setMode(m, init){
+  if (m === mode && !init) return;
+  mode = m; S.store.set(ID + ':modo', m);
+  $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  const pist = m === 'pistas';
+  ['pHud', 'vPistas', 'guessForm', 'pActs'].forEach(id => { $(id).hidden = !pist; });
+  $('verdict').hidden = true;
+  $('tSetup').hidden = true; $('tPlay').hidden = true;
+  $('btnNew').textContent = pist ? 'Nova partida' : 'Nova rodada';
+  if (pist){ stopTimer(); T.phase = 'setup'; newPistas(); } else testaSetup();
+}
+$('modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('btnNew').addEventListener('click', () => { mode === 'pistas' ? newPistas() : testaSetup(); });
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('over').hidden) return;
+  if (mode === 'testa'){
+    if (e.key === 'ArrowRight'){ e.preventDefault(); tAnswer(true); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); tAnswer(false); }
+  }
+});
+
+renderCats(); renderStats();
+setMode(mode, true);
+})();
+</script>
+</body>
+</html>

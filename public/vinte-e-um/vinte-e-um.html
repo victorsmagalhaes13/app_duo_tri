@@ -24,8 +24,6 @@
 .hand{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4)}
 .hand .pcard + .pcard{margin-left:calc(var(--cw)*-.58)}
 .hand .pcard{transition:transform .3s}
-.flip{animation:flip .35s ease-in-out}
-@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
 .hands{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
 .phand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;border:2px solid transparent;transition:border-color .2s,background .2s}
 .phand.active{border-color:var(--brass-hi);background:rgba(245,209,143,.08)}
@@ -103,6 +101,8 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
 <script>
 (() => {
 'use strict';
@@ -212,7 +212,7 @@ async function dealTo(box, card, faceUp){
   const sr = $('#shoe').getBoundingClientRect(), er = el.getBoundingClientRect();
   const fromX = (sr.width ? sr.left + sr.width / 2 : innerWidth) - (er.left + er.width / 2);
   const fromY = (sr.width ? sr.top + sr.height / 2 : -200) - (er.top + er.height / 2);
-  el.animate([{transform:`translate(${fromX}px,${fromY}px) rotate(-20deg) scale(.6)`, opacity:.4},{transform:'none', opacity:1}], {duration: 330, easing:'cubic-bezier(.2,.8,.3,1)'});
+  S.cartas.voar(el, {left: er.left + fromX, top: er.top + fromY, width: er.width * .6, height: er.height * .6}, {ms: 380, virar: faceUp});
   S.sfx('card');
   await S.sleep(260);
   return el;
@@ -222,7 +222,9 @@ const draw = () => { if (!shoe.length) newShoe(); return shoe.pop(); };
 /* ===== Fluxo ===== */
 function addBet(v){
   if (phase !== 'bet' || bank < v) return;
-  bank -= v; bet += v; S.sfx('chip'); refresh();
+  bank -= v; bet += v; S.sfx('chip'); S.fx.vibrar(12);
+  S.cartas.fichas(document.querySelector(`#chips [data-v="${v}"]`), $('#betspot'), 1, CHIPS.find(c => c[0] === v)[1]);
+  refresh();
 }
 function clearBet(){ if (phase !== 'bet' || !bet) return; bank += bet; bet = 0; S.sfx('chip'); refresh(); }
 $('#betspot').onclick = clearBet;
@@ -315,7 +317,7 @@ async function reveal(){
   const old = box.children[1];
   if (old){
     old.outerHTML = S.cardHTML(dealer[1], true);
-    box.children[1].classList.add('flip');
+    S.cartas.virar(box.children[1], 420);
     S.sfx('card');
   }
   renderTotals();
@@ -357,6 +359,8 @@ function settle(){
   $('#msg').textContent = net > 0 ? `Você ganhou ${net} fichas!` : net < 0 ? `Você perdeu ${-net} fichas` : 'Empate — aposta devolvida';
   S.sfx(net > 0 ? 'win' : net < 0 ? 'lose' : 'chip');
   renderHands(); refresh();
+  if (net > 0){ S.cartas.fichas($('#dealer'), $('#betspot'), 4 + wins * 2, '#1f8a4c'); S.fx.vibrar([30, 30, 50]); }
+  else if (net < 0) S.cartas.fichas($('#betspot'), $('#dealer'), 5, '#c0392b');
 }
 function nextRound(){
   phase = 'bet'; hands = []; dealer = []; holeHidden = true;
@@ -368,7 +372,7 @@ $('#refill').onclick = () => { bank += 1000; save(); S.sfx('chip'); $('#msg').te
 
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) return;
-  const k = e.key.toLowerCase();
+  const k = (e.key || '').toLowerCase();
   if (k === 'p' && phase === 'play') hit();
   else if (k === 's' && phase === 'play') stand();
   else if (k === 'd' && phase === 'play') doubleDown();

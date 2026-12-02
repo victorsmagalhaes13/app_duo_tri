@@ -188,10 +188,6 @@
   }
 
   /* ---------------- API pública ---------------- */
-  C.entrarGoogle = async function(){
-    exigir();
-    falhou(await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: inicio() } }));
-  };
   /** Envia um e-mail com link e código de 6 dígitos (o código funciona também no app). */
   C.enviarCodigo = async function(email){
     exigir();

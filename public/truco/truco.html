@@ -201,12 +201,19 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
 <script>
 (() => {
 'use strict';
 const S = window.Salao;
 const $ = s => document.querySelector(s);
 
+const nivel = S.cartas.nivel('truco', document.querySelector('#mode').closest('.card').querySelector('.stats'), 'Tonho blefa muito. Bento só pede truco com mão boa. Lia é equilibrada.');
+/* estilo: blefe (chance de pedir sem mão) e medo (soma ao que exige para pedir ou aceitar) */
+const ESTILO = [null, {blefe: .13, medo: -.08}, {blefe: .05, medo: 0}, {blefe: .015, medo: .12}];
+const nvDe = p => p === 2 ? 1 : nivel(); // a parceira joga sempre no médio
+const ruido = p => (Math.random() - .5) * [.8, .12, 0][nvDe(p)];
 const ORDER = [4, 5, 6, 7, 12, 11, 13, 1, 2, 3];
 const SUITP = {'♦': 0, '♠': 1, '♥': 2, '♣': 3};
 const MANI = {'♣': 'Zap', '♥': 'Copas', '♠': 'Espadilha', '♦': 'Pica-fumo'};
@@ -337,24 +344,28 @@ function strength(p){
 }
 function aiWantsTruco(p){
   if (!canRaise(team(p))) return false;
-  const s = strength(p);
-  const need = 1.2 + (value - 1) * .04;
-  if (s >= need) return Math.random() < .85;
-  return Math.random() < .05 && hands[p].length < 3; // blefe ocasional
+  const e = ESTILO[p], nv = nvDe(p), s = strength(p) + ruido(p);
+  const need = 1.2 + (value - 1) * .04 + e.medo;
+  if (s >= need) return Math.random() < (nv === 2 && !results.length && s > 1.7 ? .45 : .85); // difícil às vezes esconde o jogo
+  // blefe: no difícil, mais quando já ganhou a primeira
+  return hands[p].length < 3 && Math.random() < e.blefe * (nv === 2 ? (results[0] === team(p) ? 1.8 : .7) : 1);
 }
 function aiRespond(p, proposed){
-  const s = strength(p);
+  const e = ESTILO[p], s = strength(p) + ruido(p) - e.medo * .6;
   const t = team(p);
   if (proposed < 12 && s >= 1.55 + proposed * .02 && Math.random() < .6) return 'aumenta';
   if (s >= .85 + proposed * .015) return 'quero';
   if (score[1 - t] + value >= 12 && s >= .5) return 'quero'; // correr perderia o jogo de qualquer jeito
-  if (Math.random() < .1) return 'quero';
+  if (Math.random() < [.28, .1, .06][nvDe(p)]) return 'quero';
   return 'corro';
 }
 function aiChoose(p){
   const h = hands[p], t = team(p);
   const idx = h.map((_, i) => i).sort((a, b) => power(h[a]) - power(h[b]));
   const lowest = idx[0], highest = idx[idx.length - 1];
+  if (nvDe(p) === 0 && Math.random() < .35) return idx[Math.floor(Math.random() * idx.length)];
+  // difícil: com duas manilhas, abre com carta fraca para atrair o rival
+  if (nvDe(p) === 2 && !table.length && !results.length && idx.filter(i => power(h[i]) >= 10).length === 2) return lowest;
   if (!table.length){
     if (results.length === 0){ const nm = idx.filter(i => power(h[i]) < 10); return nm.length ? nm[nm.length - 1] : lowest; }
     if (results.length === 1 && results[0] === t) return lowest;
@@ -378,7 +389,8 @@ function aiChoose(p){
 async function playCard(p, i){
   const src = p === 0 ? $(`#myHand [data-i="${i}"]`) : seatEl(p).querySelector('.mini .pcard:last-child');
   const from = src ? src.getBoundingClientRect() : null;
-  const card = hands[p].splice(i, 1)[0];
+  const deFora = p !== 0 && !revealPartner, card = hands[p].splice(i, 1)[0];
+  if (card.rank === manilha) S.fx.vibrar(35);
   table.push({p, card, pow: power(card)});
   if (p === 0) renderHuman(); else renderSeat(p);
   const slot = slotEl(p);
@@ -389,6 +401,7 @@ async function playCard(p, i){
     const to = el.getBoundingClientRect();
     el.animate([{transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`}, {transform: 'none'}],
       {duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)'});
+    if (deFora) S.cartas.virar(el, 320);
   }
   S.sfx('card');
   await wait(380);
@@ -425,7 +438,7 @@ async function raise(t, callerSeat){
     if (resp === 'quero'){
       bubble(rseat, 'Quero!'); S.sfx('chip');
       value = proposed; lastRaiser = asker;
-      renderScore(); bumpValue(); renderHuman();
+      renderScore(); bumpValue(); renderHuman(); S.cartas.fichas(seatEl(asker === 0 ? 0 : 1).querySelector('.tag'), $('#valchip'), value / 2, '#e2574a'); S.fx.vibrar([30, 30, 50]);
       msg(`Valendo ${value}!`);
       await wait(800);
       return 'ok';
@@ -506,13 +519,14 @@ async function playHand(){
     const p = (dealer + i) % N;
     hands[p].push(deck.pop());
     renderSeat(p); if (p === 0) renderHuman();
+    { const el = p === 0 ? $('#myHand .hc:last-child .pcard') : seatEl(p).querySelector('.mini .pcard:last-child'); S.cartas.voar(el, $('.vira-cards .pcard'), {ms: 260, virar: p === 0}); }
     S.sfx('card');
     await wait(90);
   }
   vira = deck.pop();
   manilha = ORDER[(ORDER.indexOf(vira.rank) + 1) % 10];
   renderVira(); renderHuman(); S.sfx('flip');
-  const vc = $('#viraCard .pcard'); if (vc) vc.animate([{transform: 'rotate(8deg) rotateY(90deg)'}, {transform: 'rotate(8deg)'}], {duration: 300});
+  const vc = $('#viraCard .pcard'); S.cartas.virar(vc, 420);
   await wait(500);
 
   // Mão de onze / mão de ferro
@@ -619,7 +633,7 @@ $('#ovAgain').onclick = () => newGame();
 
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
+  const k = (e.key || '').toLowerCase();
   if (['1', '2', '3'].includes(k)){ const i = +k - 1; if (humanResolve && hands[0][i]) humanPick({type: 'play', i}); }
   else if (k === 't') humanPick({type: 'truco'});
 });

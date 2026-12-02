@@ -309,8 +309,6 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 .btn.wide { width: 100%; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .link-btn { background: none; border: 0; color: var(--muted); font-size: 0.85rem; text-decoration: underline; justify-self: start; padding: 0; }
-.conta-or { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 0.78rem; font-weight: 600; }
-.conta-or::before, .conta-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .conta-err { margin: 0; color: var(--cards); font-size: 0.86rem; }
 .conta-ok { margin: 0; color: #9fe58a; font-size: 0.86rem; }
 .conta-info { display: grid; gap: 10px; margin: 0; }

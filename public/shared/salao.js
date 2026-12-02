@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   const S = {};
-  let ctx = null, on = true;
+  let ctx = null, on = true, bus = null, tom = 1, ecoVol = 0;
 
   S.store = {
     get(k, d){ try { const v = localStorage.getItem('salao:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
@@ -18,14 +18,30 @@
   document.addEventListener('pointerdown', S.unlock, true);
   document.addEventListener('keydown', S.unlock, true);
 
+  /* Saída única dos sons; o eco só entra se o jogo pedir com Salao.eco(v) */
+  function saida(){
+    if (bus) return bus;
+    bus = ctx.createGain(); bus.connect(ctx.destination);
+    if (ecoVol > 0){
+      const d = ctx.createDelay(.5), r = ctx.createGain(), w = ctx.createGain();
+      d.delayTime.value = .13; r.gain.value = .3; w.gain.value = ecoVol;
+      bus.connect(d); d.connect(r).connect(d); d.connect(w).connect(ctx.destination);
+    }
+    return bus;
+  }
+  S.eco = function(v){ ecoVol = v; if (bus){ bus.disconnect(); bus = null; } };
+  S.audio = () => on ? ctx : null;
+  S.nota = function(f, dur, type, vol, delay){ if (on && ctx) try { tone(f, dur, type, vol, delay); } catch(e){} };
+
   function tone(f, dur, type, vol, delay, slide){
+    f *= tom; if (slide) slide *= tom;
     const t = ctx.currentTime + (delay || 0);
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012);
     g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
+    o.connect(g).connect(saida()); o.start(t); o.stop(t + dur + .02);
   }
   function noise(dur, freq, q, vol, delay){
     const t = ctx.currentTime + (delay || 0);
@@ -34,14 +50,16 @@
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq * tom; f.Q.value = q;
     const g = ctx.createGain(); g.gain.value = vol;
-    src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+    src.connect(f).connect(g).connect(saida()); src.start(t);
   }
 
-  S.sfx = function(kind, strength){
+  /* tomRel: 1 = normal, 1.5 = mais agudo, .7 = mais grave */
+  S.sfx = function(kind, strength, tomRel){
     if (!on) return;
     S.unlock(); if (!ctx) return;
+    tom = tomRel || 1;
     const k = strength == null ? 1 : Math.max(.05, Math.min(1, strength));
     try {
       switch (kind){
@@ -84,6 +102,7 @@
         case 'oneup':   [660, 784, 1319, 1047, 1175, 1568].forEach((f, i) => tone(f, .1, 'square', .035, i * .08)); break;
       }
     } catch(e){}
+    tom = 1;
   };
 
   S.isSoundOn = () => on;

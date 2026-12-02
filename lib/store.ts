@@ -39,7 +39,6 @@ export type ContaAPI = {
   state: () => ContaState;
   onChange: (fn: (s: ContaState) => void) => () => void;
   sync: () => Promise<boolean>;
-  entrarGoogle: () => Promise<void>;
   enviarCodigo: (email: string) => Promise<void>;
   confirmarCodigo: (email: string, codigo: string) => Promise<void>;
   sair: () => Promise<void>;

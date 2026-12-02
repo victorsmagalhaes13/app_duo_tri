@@ -112,6 +112,51 @@
 #board tr.me td{color:var(--brass-hi)}
 #board .sep td{border:0;padding:8px 0 2px;font-family:var(--body);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
 
+/* Toque */
+#toq{position:absolute;inset:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:none}
+.stage.toque.jogando #toq{display:block}
+#toq .tb{position:absolute;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,22,.5);color:#fff;font:700 .7rem var(--body);touch-action:none}
+#toq .tb.on{background:rgba(233,183,95,.6);border-color:var(--brand-hi)}
+#toq .fogo{width:86px;height:86px;right:24px;bottom:52px;background:rgba(255,90,70,.45);border-color:#ff9a8a;font-size:.85rem}
+#toq .mirar{width:60px;height:60px;right:122px;bottom:40px}
+#toq .pular{width:60px;height:60px;right:30px;bottom:150px}
+#toq .recarga{width:56px;height:56px;right:112px;bottom:114px;font-size:.6rem}
+#toq .troca{width:56px;height:56px;right:194px;bottom:40px;font-size:.64rem}
+#toq .topo{position:absolute;top:8px;right:10px;display:flex;gap:6px}
+#toq .topo .tb{position:static;border-radius:10px;border-width:1px;min-width:44px;height:38px;padding:0 10px}
+#base{position:absolute;left:40px;bottom:54px;width:116px;height:116px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,12,22,.28);pointer-events:none}
+#base i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4)}
+.stage.cheio{position:fixed;inset:0;z-index:1000;padding:0;border:0;border-radius:0;background:#000}
+.stage.cheio .view{height:100%;border-radius:0}
+.stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
+.stage.cheio .fx,.stage.cheio #scope{inset:-60px}
+html.semrolar,html.semrolar body{overflow:hidden}
+html.semrolar #salaoToast{z-index:1100}
+.so-toque{display:none}
+.toque .so-toque,.so-toque.sim{display:initial}
+.toque .so-mouse{display:none}
+.stage.toque #mini{width:96px;height:96px}
+.stage.toque .topbar{top:8px;gap:6px}
+.stage.toque .dots{gap:3px}.stage.toque .dots i{width:10px;height:10px;border-width:1px}
+.stage.toque .scorebox{padding:1px 8px;gap:8px}.stage.toque .scorebox b{font-size:1.1rem}.stage.toque #timer{font-size:.95rem}
+.stage.toque #feed{top:52px;font-size:.68rem}
+.stage.toque .hpbox{left:12px;bottom:6px;align-items:baseline}
+.stage.toque .hpbox small,.stage.toque #agentTag,.stage.toque .ab kbd{display:none}
+.stage.toque .hpbox .big,.stage.toque #mag{font-size:1.5rem}
+.stage.toque #shield{font-size:.72rem}
+.stage.toque .ammo{right:auto;left:150px;bottom:6px;text-align:left;display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.stage.toque #wname{display:none}
+.stage.toque .abil{bottom:44px;gap:6px}
+.stage.toque .ab{width:76px;min-height:48px;pointer-events:auto;touch-action:none}
+.stage.toque #spec{bottom:104px}
+@media (orientation:landscape){.stage.toque #buy{width:min(560px,calc(100% - 32px));padding:10px}.stage.toque #buyList{display:grid;grid-template-columns:1fr 1fr}}
+@media (orientation:portrait){
+  .stage.toque #mini,.stage.toque #feed{top:58px}
+  .stage.toque #toq .topo{top:54px}.stage.toque #feed{top:104px}
+  #base{left:14px}
+  .stage.toque .abil{bottom:230px}.stage.toque #spec{bottom:296px}
+}
+
 /* Menu */
 .menu-ov{overflow:auto;place-items:start center;background:linear-gradient(180deg,rgba(8,12,22,.35),rgba(8,12,22,.82));backdrop-filter:none}
 .menu{width:min(920px,100%);margin:auto;background:rgba(16,23,37,.93);border:1px solid rgba(233,183,95,.45);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 60px rgba(0,0,0,.5);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
@@ -166,6 +211,16 @@
     <div class="view" id="view">
       <canvas id="c" aria-label="Arena 3D do jogo de tiro"></canvas>
 
+      <div id="toq">
+        <div id="base"><i id="pino"></i></div>
+        <div class="topo"><button class="tb" data-b="loja">Loja</button><button class="tb" data-b="placar">Placar</button><button class="tb" data-b="pausa" aria-label="Pausar">II</button></div>
+        <button class="tb troca" data-b="troca">Trocar</button>
+        <button class="tb mirar" data-b="mira">Mira</button>
+        <button class="tb recarga" data-b="recarga">Recarga</button>
+        <button class="tb pular" data-b="pular">Pular</button>
+        <button class="tb fogo" data-b="fogo">Atirar</button>
+      </div>
+
       <div class="hud" id="hud" hidden>
         <div class="fx" id="fxEclipse"></div>
         <div class="fx" id="fxSmoke"></div>
@@ -193,7 +248,7 @@
         <div id="buy" hidden>
           <div class="bh"><b>Loja</b><span id="buyCred"></span></div>
           <div id="buyList"></div>
-          <p><span class="kbd">1</span>–<span class="kbd">6</span> compram · <span class="kbd">B</span> fecha. A pistola é sempre sua.</p>
+          <p><span class="so-mouse"><span class="kbd">1</span>–<span class="kbd">6</span> compram · <span class="kbd">B</span> fecha.</span><span class="so-toque">Toque para comprar. O botão Loja fecha.</span> A pistola é sempre sua.</p>
         </div>
         <div id="board" hidden></div>
         <div class="fx" id="fxFlash"></div>
@@ -213,7 +268,8 @@
           <div class="opts">
             <div><p class="label">Dificuldade dos bots</p><div class="seg" id="diffSeg"></div></div>
             <div><p class="label">Formato</p><div class="seg" id="sizeSeg"></div></div>
-            <div><p class="label">Sensibilidade do mouse · <span id="sensVal"></span></p><input type="range" id="sens" min="0.3" max="2.5" step="0.05" aria-label="Sensibilidade do mouse"></div>
+            <div><p class="label">Sensibilidade · <span id="sensVal"></span></p><input type="range" id="sens" min="0.3" max="2.5" step="0.05" aria-label="Sensibilidade da mira"></div>
+            <div id="ajudaBox" hidden><p class="label">Ajuda de mira</p><div class="seg" id="ajudaSeg"></div></div>
           </div>
           <div class="menu-foot">
             <p id="note">Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. Clique na arena para travar o mouse; Esc pausa.</p>
@@ -226,7 +282,7 @@
         <div class="result">
           <div class="eyebrow">Pausado</div>
           <h2>Partida em pausa</h2>
-          <p>Clique em continuar para voltar a mirar. <span class="kbd">Esc</span> libera o mouse.</p>
+          <p><span class="so-mouse">Clique em continuar para voltar a mirar. <span class="kbd">Esc</span> libera o mouse.</span><span class="so-toque">Toque em continuar para voltar ao jogo.</span></p>
           <div class="row"><button class="btn primary" id="resumeBtn">Continuar</button><button class="btn" id="quitBtn">Sair da partida</button></div>
         </div>
       </div>
@@ -257,6 +313,16 @@
       </div>
     </section>
     <section class="card">
+      <p class="label">No celular</p>
+      <ul>
+        <li>Jogue com o celular <b>deitado</b> para enxergar mais.</li>
+        <li><b>Lado esquerdo</b>: arraste para andar. Arraste pouco para andar em silêncio.</li>
+        <li><b>Lado direito</b>: arraste para mirar. Dá para mirar com o dedo no botão <b>Atirar</b>.</li>
+        <li>Toque nas <b>habilidades</b> para usá-las. <b>Mira</b> liga e desliga o zoom.</li>
+        <li>A <b>ajuda de mira</b> pode ser mudada no menu do jogo.</li>
+      </ul>
+    </section>
+    <section class="card">
       <p class="label">Como funciona</p>
       <ul>
         <li>Rodadas por <b>eliminação</b>: derrube o time inteiro adversário. Tempo esgotado: vence quem tiver mais gente de pé.</li>
@@ -269,8 +335,9 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
 <script>
 (() => {
 'use strict';
@@ -328,7 +395,7 @@ const WEAPONS = {
   smg:      {name:'Submetralhadora', price:1600, slot:1, dmg:22, head:3, rate:.075, auto:true, mag:30, reserve:90, reload:2.0, spread:.012, moveSpread:.016, kick:.008, pellets:1, range:50, zoom:1.15, note:'boa correndo'},
   escopeta: {name:'Escopeta', price:1800, slot:1, dmg:15, head:2, rate:.85, auto:false, mag:6, reserve:18, reload:2.4, spread:.075, moveSpread:.02, kick:.05, pellets:10, range:24, zoom:1.1, note:'curta distância'},
   fuzil:    {name:'Fuzil', price:2900, slot:1, dmg:39, head:4, rate:.105, auto:true, mag:25, reserve:75, reload:2.3, spread:.005, moveSpread:.06, kick:.014, pellets:1, range:130, zoom:1.3, note:'cabeça = abate'},
-  precisao: {name:'Precisão', price:4500, slot:1, dmg:150, head:1.7, rate:1.3, auto:false, mag:5, reserve:15, reload:3, spread:.06, scoped:.0012, moveSpread:.12, kick:.06, pellets:1, range:220, zoom:3.6, note:'luneta no botão direito'},
+  precisao: {name:'Precisão', price:4500, slot:1, dmg:150, head:1.7, rate:1.3, auto:false, mag:5, reserve:15, reload:3, spread:.06, scoped:.0012, moveSpread:.12, kick:.06, pellets:1, range:220, zoom:3.6, note:'luneta ao mirar'},
 };
 const ARMOR = {colete25:{name:'Colete leve', price:400, v:25, note:'+25 escudo'}, colete50:{name:'Colete pesado', price:1000, v:50, note:'+50 escudo'}};
 const SHOP = ['smg', 'escopeta', 'fuzil', 'precisao', 'colete25', 'colete50'];
@@ -493,6 +560,19 @@ if (!DIFF[sel.diff]) sel.diff = 'veterano';
 if (sel.size !== 3 && sel.size !== 5) sel.size = 3;
 
 const cv = $('c');
+
+/* Toque: ligado em aparelhos sem mouse; o último ponteiro usado decide nos híbridos */
+let toque = !matchMedia('(any-pointer:fine)').matches;
+const AJUDA = {desligada: {label: 'Desligada', cone: 0, ima: 0, freio: 1}, leve: {label: 'Leve', cone: .07, ima: 1.6, freio: .7}, forte: {label: 'Forte', cone: .13, ima: 3.6, freio: .5}};
+sel.ajuda = S.store.get(ID + ':ajuda', 'leve'); if (!AJUDA[sel.ajuda]) sel.ajuda = 'leve';
+sel.sensToque = S.store.get(ID + ':sensToque', 1);
+const stick = {x: 0, y: 0}, dedos = new Map();
+let alvoAjuda = null, alvoT = 0, quadroMs = 16, quadroN = 0, escala = 0;
+// entrada de movimento (teclado ou analógico): frente, lado e força de 0 a 1
+function movIn(){
+  if (toque) return {f: -stick.y, s: stick.x, m: Math.min(1, Math.hypot(stick.x, stick.y))};
+  return {f: (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s: (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), m: 1};
+}
 
 /* ================= Geometria do mundo ================= */
 function hAt(cx, cz){ return (cx < 0 || cz < 0 || cx >= W || cz >= H) ? 99 : M.h[cz * W + cx]; }
@@ -781,7 +861,7 @@ function damage(b, dmg, src, head, wname){
   b.hp -= d; b.hurtT = game.t;
   if (b.isPlayer){
     hurtFx = Math.min(1, hurtFx + dmg / 50);
-    if (game.t - b.hurtSnd > .25){ b.hurtSnd = game.t; S.sfx('hurt'); }
+    if (game.t - b.hurtSnd > .25){ b.hurtSnd = game.t; S.sfx('hurt'); S.fx.vibrar(40); }
     if (src && src !== b){ const dx = src.pos.x - b.pos.x, dz = src.pos.z - b.pos.z; const rel = angDiff(Math.atan2(-dx, -dz), b.yaw); $('dmgDir').style.transform = `rotate(${-rel}rad)`; dmgT = 1; }
   }
   if (src && src.isPlayer && src !== b && wname !== 'Coquetel'){
@@ -797,7 +877,7 @@ function kill(b, src, head, wname){
   b.alive = false; b.hp = 0; b.deaths++; b.diedT = game.t; b.healT = 0; b.zoom = 1;
   if (src && src !== b){
     src.kills++; src.ult = Math.min(src.agent.x.cost, src.ult + 1); src.credits = Math.min(9000, src.credits + 200);
-    if (src.isPlayer){ game.matchKills++; S.sfx('capture'); }
+    if (src.isPlayer){ game.matchKills++; S.sfx('capture'); S.fx.vibrar([30, 30, 50]); }
   }
   feed(src, b, head, wname);
   if (b.isPlayer){
@@ -850,7 +930,7 @@ const ABIL = {
     e: (a) => {
       let dx, dz;
       if (a.isPlayer){
-        const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+        const {f, s} = movIn();
         dx = -Math.sin(a.yaw) * f + Math.cos(a.yaw) * s; dz = -Math.cos(a.yaw) * f - Math.sin(a.yaw) * s;
         if (!f && !s){ dx = -Math.sin(a.yaw); dz = -Math.cos(a.yaw); }
       } else {
@@ -1311,6 +1391,8 @@ function startMatch(){
   $('menuOv').hidden = true; $('endOv').hidden = true; $('pauseOv').hidden = true; $('hud').hidden = false;
   $('feed').innerHTML = '';
   paused = false;
+  $('stage').classList.toggle('toque', toque);
+  if (toque) telaCheia(true);
   startRound();
   lock();
 }
@@ -1347,8 +1429,9 @@ function startRound(){
   buildVM(G.player.cur);
   camera.position.set(G.player.pos.x, EYE, G.player.pos.z);
   specTarget = null; $('spec').hidden = true;
-  const sub = G.round === HALF + 1 ? 'Troca de lado! Economia zerada' : 'Fase de compra · B abre a loja';
+  const sub = G.round === HALF + 1 ? 'Troca de lado! Economia zerada' : (toque ? 'Fase de compra · toque para comprar' : 'Fase de compra · B abre a loja');
   banner('Rodada ' + G.round, sub, 2.6);
+  if (toque) rightDown = false;
   showBuy(true);
 }
 function checkRoundEnd(){
@@ -1384,7 +1467,7 @@ function matchOver(){
   if (won) S.store.set(ID + ':vitorias', S.store.get(ID + ':vitorias', 0) + 1);
   S.sfx(won ? 'win' : 'lose');
   showBuy(false); showBoard(false);
-  if (document.pointerLockElement) document.exitPointerLock();
+  soltar();
   $('endEy').textContent = `${mapById(sel.map).name} · ${DIFF[G.diff].label}`;
   $('endTitle').textContent = won ? 'Vitória!' : 'Derrota';
   $('endText').textContent = `Placar ${G.score[0]} a ${G.score[1]}. Você jogou de ${p.agent.name}: ${p.kills} abate${p.kills === 1 ? '' : 's'} e ${p.deaths} morte${p.deaths === 1 ? '' : 's'}.`;
@@ -1393,7 +1476,7 @@ function matchOver(){
 }
 function quitToMenu(){
   game = null; paused = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+  soltar(); telaCheia(false);
   clearDyn();
   $('hud').hidden = true; $('pauseOv').hidden = true; $('endOv').hidden = true; $('menuOv').hidden = false;
   showBuy(false); showBoard(false);
@@ -1643,11 +1726,13 @@ function botUpdate(a, dt){
 function updatePlayer(dt){
   const p = game.player; if (!p.alive) return;
   let f = 0, s = 0;
-  if (locked){ if (keys.KeyW) f++; if (keys.KeyS) f--; if (keys.KeyD) s++; if (keys.KeyA) s--; }
+  let forca = 1;
+  if (locked){ const m = movIn(); f = m.f; s = m.s; forca = m.m; }
+  if (toque && locked) ajudaMira(p, dt);
   let wx = -Math.sin(p.yaw) * f + Math.cos(p.yaw) * s, wz = -Math.cos(p.yaw) * f - Math.sin(p.yaw) * s;
   const l = Math.hypot(wx, wz); if (l > 0){ wx /= l; wz /= l; }
   const walk = keys.ShiftLeft || keys.ShiftRight;
-  const sp = speedOf(p) * (walk ? .5 : 1);
+  const sp = speedOf(p) * (walk ? .5 : 1) * forca;
   const acc = p.onGround ? 12 : 2.5;
   const vx = p.vx + (wx * sp - p.vx) * Math.min(1, acc * dt), vz = p.vz + (wz * sp - p.vz) * Math.min(1, acc * dt);
   if (keys.Space && p.onGround && locked){ p.vy = JUMP; p.onGround = false; }
@@ -1657,10 +1742,41 @@ function updatePlayer(dt){
     if (p.stepT <= 0){ p.stepT = .36; if (p.sprintT <= 0){ S.sfx('step', .45); alertNoise(p, 15); } }
   }
   const w = WEAPONS[p.cur];
-  if (locked && (w.auto ? mouseDown : p.queued > 0)){ if (tryFire(p)) p.queued = 0; }
+  if (locked && (toque ? mouseDown || p.queued > 0 : w.auto ? mouseDown : p.queued > 0)){ if (tryFire(p)) p.queued = 0; }
   const want = rightDown && locked && p.reloadT <= 0 && game.phase !== 'buy' ? w.zoom : 1;
   p.zoom += (want - p.zoom) * Math.min(1, dt * 14);
   if (Math.abs(want - p.zoom) < .01) p.zoom = want;
+}
+/* Ajuda de mira (só no toque): perto de um inimigo visível a mira freia e é puxada de leve.
+   Nunca atravessa parede, fumaça nem cegueira, e só age enquanto o jogador se move, mira ou atira. */
+function ajudaMira(p, dt){
+  const A = AJUDA[sel.ajuda], G = game;
+  alvoT -= dt;
+  if (alvoT <= 0){
+    alvoT = .08; alvoAjuda = null;
+    if (A.cone && G.phase === 'live' && p.blindT <= .2){
+      const e = eyeOf(p), lim = G.eclipse && G.t < G.eclipse.until && G.eclipse.team !== 0 ? 10 : Math.min(60, WEAPONS[p.cur].range);
+      let melhor = A.cone;
+      for (const b of G.actors){
+        if (!b.alive || b.team === 0) continue;
+        const dx = b.pos.x - e.x, dz = b.pos.z - e.z, d = Math.hypot(dx, dz);
+        if (d > lim || d < .3) continue;
+        const ang = Math.abs(angDiff(Math.atan2(-dx, -dz), p.yaw)), v = Math.abs(Math.atan2(b.pos.y + 1.1 - e.y, d) - p.pitch);
+        const folga = Math.atan(.5 / d);
+        if (v > A.cone + Math.atan(.9 / d)) continue;
+        const nota = Math.max(0, ang - folga);
+        if (nota < melhor && (los(e, aimPoint(b, false)) || los(e, aimPoint(b, true)))){ melhor = nota; alvoAjuda = b; }
+      }
+    }
+  }
+  const b = alvoAjuda;
+  if (!b || !b.alive) { alvoAjuda = null; return; }
+  if (!mouseDown && !dedos.size) return;
+  const e = eyeOf(p), dx = b.pos.x - e.x, dz = b.pos.z - e.z, d = Math.hypot(dx, dz) || 1, k = 1 - Math.exp(-A.ima * dt);
+  p.yaw += clamp(angDiff(Math.atan2(-dx, -dz), p.yaw) * k, -1.2 * dt, 1.2 * dt);
+  // na vertical só traz a mira até o corpo: acertar a cabeça continua por conta do jogador
+  const alt = e.y + Math.tan(p.pitch) * d, quer = clamp(alt, b.pos.y + .6, b.pos.y + 1.62);
+  p.pitch += clamp((Math.atan2(quer - e.y, d) - p.pitch) * k, -.8 * dt, .8 * dt);
 }
 function playerAbility(slot){
   const p = game.player;
@@ -1820,7 +1936,7 @@ function updateCamera(dt){
     }
   } else specTarget = null;
   const spec = $('spec');
-  if (specTarget){ spec.hidden = false; setT(spec, `Assistindo ${specTarget.name} (${specTarget.agent.name}) · clique troca`); }
+  if (specTarget){ spec.hidden = false; setT(spec, `Assistindo ${specTarget.name} (${specTarget.agent.name}) · ${toque ? 'Atirar' : 'clique'} troca`); }
   else spec.hidden = true;
   let y = src.pos.y + EYE;
   if (src === p && !p.alive) y = p.pos.y + .5;
@@ -1831,7 +1947,7 @@ function updateCamera(dt){
   if (src === p){ camera.rotation.set(p.pitch + p.recoil, p.yaw, p.alive ? 0 : .3); }
   else { camera.rotation.set(src.pitch, src.yaw, 0); }
   const zoom = src === p ? p.zoom : 1;
-  const fov = 2 * Math.atan(Math.tan(74 / 2 * Math.PI / 180) / zoom) * 180 / Math.PI;
+  const fov = 2 * Math.atan(Math.tan((camera.aspect < 1 ? 92 : 74) / 2 * Math.PI / 180) / zoom) * 180 / Math.PI;
   if (Math.abs(camera.fov - fov) > .01){ camera.fov = fov; camera.updateProjectionMatrix(); }
   // arma
   if (vmGun && p.alive){
@@ -1876,10 +1992,21 @@ function menuOrbit(dt){
 let last = performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const bruto = now - last, dt = Math.min(.05, bruto / 1000); last = now;
+  if (game && !paused && !document.hidden) ajustaQualidade(bruto);
   if (game && !paused && !game.over) update(dt);
   else if (!game) menuOrbit(dt);
   render();
+}
+
+/* Celular lento: baixa a resolução aos poucos até o jogo ficar fluido */
+function ajustaQualidade(ms){
+  if (!toque || ms > 250) return;
+  quadroMs += (ms - quadroMs) * .05;
+  if (++quadroN > 120 && quadroMs > 24 && escala > .6){
+    escala = Math.max(.6, escala - .2); quadroN = 0;
+    renderer.setPixelRatio(escala);
+  }
 }
 
 /* ================= HUD ================= */
@@ -1936,6 +2063,11 @@ function hud(){
   const dots = (team, el) => { const arr = G.actors.filter(a => a.team === team); [...el.children].forEach((d, i) => d.classList.toggle('dead', !arr[i].alive)); };
   dots(0, $('usDots')); dots(1, $('themDots'));
   setT($('warn'), p.alive && p.revealT > G.t ? 'Você está revelado' : (p.slowT > 0 ? 'Lento!' : ''));
+  if (toque){
+    bt.mira.classList.toggle('on', rightDown);
+    bt.loja.style.display = G.phase === 'buy' && p.alive ? '' : 'none';
+    bt.placar.classList.toggle('on', !$('board').hidden);
+  }
   drawMini();
   if (buyOpen) renderBuy();
   if (!$('board').hidden) renderBoard();
@@ -1998,16 +2130,42 @@ function renderBoard(){
 }
 
 /* ================= Entrada ================= */
+const bt = {};
+document.querySelectorAll('#toq [data-b]').forEach(b => bt[b.dataset.b] = b);
+function setLocked(v){
+  locked = v;
+  $('stage').classList.toggle('jogando', v);
+  if (v){ paused = false; $('pauseOv').hidden = true; return; }
+  mouseDown = rightDown = false; for (const k in keys) keys[k] = false;
+  dedos.clear(); soltaStick(); alvoAjuda = null;
+  Object.values(bt).forEach(b => b.classList.remove('on'));
+  if (game && !game.over){ paused = true; $('pauseOv').hidden = false; showBoard(false); }
+}
+function soltar(){
+  if (document.pointerLockElement) document.exitPointerLock();
+  else if (locked) setLocked(false);
+}
+function telaCheia(on){
+  $('stage').classList.toggle('cheio', on);
+  document.documentElement.classList.toggle('semrolar', on);
+  try {
+    const raiz = document.documentElement, giro = screen.orientation;
+    if (on){
+      // sem suporte (iPhone, app), o modo "cheio" em CSS já ocupa a tela toda
+      if (!document.fullscreenElement && raiz.requestFullscreen) raiz.requestFullscreen().then(() => giro && giro.lock && giro.lock('landscape')).catch(() => {});
+    } else if (toque && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e){}
+}
 function lock(){
+  if (toque){
+    if (escala === 0) escala = renderer.getPixelRatio();
+    quadroMs = 16; quadroN = 0;
+    setLocked(true); return;
+  }
   try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => S.toast('Clique na arena para travar o mouse')); } catch (e){}
 }
 document.addEventListener('pointerlockchange', () => {
-  locked = document.pointerLockElement === cv;
-  if (locked){ paused = false; $('pauseOv').hidden = true; }
-  else {
-    mouseDown = rightDown = false; for (const k in keys) keys[k] = false;
-    if (game && !game.over){ paused = true; $('pauseOv').hidden = false; showBoard(false); }
-  }
+  if (!toque) setLocked(document.pointerLockElement === cv);
 });
 document.addEventListener('keydown', e => {
   if (!game || !locked) return;
@@ -2029,7 +2187,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Tab' && game) showBoard(false); });
 cv.addEventListener('mousedown', e => {
-  if (!game || game.over) return;
+  if (!game || game.over || toque) return;
   if (!locked){ lock(); return; }
   if (e.button === 0){
     mouseDown = true;
@@ -2038,10 +2196,10 @@ cv.addEventListener('mousedown', e => {
   }
   if (e.button === 2) rightDown = true;
 });
-document.addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; if (e.button === 2) rightDown = false; });
+document.addEventListener('mouseup', e => { if (toque) return; if (e.button === 0) mouseDown = false; if (e.button === 2) rightDown = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousemove', e => {
-  if (!locked || !game) return;
+  if (!locked || !game || toque) return;
   const p = game.player; if (!p.alive) return;
   const s = .0022 * sel.sens / (p.zoom || 1);
   p.yaw -= clamp(e.movementX, -300, 300) * s;
@@ -2052,7 +2210,90 @@ document.addEventListener('wheel', e => {
   const p = game.player; if (p.primary) switchTo(p, p.cur === 'pistola' ? p.primary : 'pistola');
 }, {passive: true});
 $('buyList').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && game) playerBuy(b.dataset.k); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.over && document.pointerLockElement) document.exitPointerLock(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.over) soltar(); });
+
+/* ================= Toque ================= */
+// nos aparelhos com mouse e tela de toque, vale o ponteiro usado fora da partida
+document.addEventListener('pointerdown', e => {
+  if (game && !game.over) return;
+  const v = e.pointerType !== 'mouse';
+  if (v !== toque){ toque = v; modoEntrada(); }
+}, true);
+function modoEntrada(){
+  $('stage').classList.toggle('toque', toque);
+  $('ajudaBox').hidden = !toque;
+  $('sens').value = toque ? sel.sensToque : sel.sens;
+  setT($('sensVal'), (toque ? sel.sensToque : sel.sens).toFixed(2) + '×');
+  if (T3) $('note').textContent = 'Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. ' + (toque ? 'Deite o celular: esquerda anda, direita mira.' : 'Clique na arena para travar o mouse; Esc pausa.');
+}
+function soltaStick(){
+  stick.x = stick.y = 0;
+  const b = $('base'); b.style.left = b.style.top = b.style.bottom = ''; $('pino').style.transform = '';
+}
+const RAIO = 54;
+function moveStick(d, x, y){
+  let dx = (x - d.x0) / RAIO, dy = (y - d.y0) / RAIO;
+  const l = Math.hypot(dx, dy); if (l > 1){ dx /= l; dy /= l; }
+  $('pino').style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
+  if (l < .14) dx = dy = 0;
+  stick.x = dx; stick.y = dy;
+}
+function girar(dx, dy){
+  const p = game.player; if (!p.alive) return;
+  const s = .0052 * sel.sensToque / (p.zoom || 1) * (alvoAjuda ? AJUDA[sel.ajuda].freio : 1);
+  p.yaw -= clamp(dx, -200, 200) * s;
+  p.pitch = clamp(p.pitch - clamp(dy, -200, 200) * s, -1.45, 1.45);
+}
+function botao(b){
+  const p = game.player;
+  if (b === 'pausa') return soltar();
+  if (b === 'placar') return showBoard($('board').hidden);
+  if (b === 'loja') return showBuy(!buyOpen);
+  if (b === 'fogo'){ mouseDown = true; if (!p.alive) game.specIdx++; else p.queued = .2; return; }
+  if (!p.alive) return;
+  if (b === 'mira') rightDown = !rightDown;
+  if (b === 'pular') keys.Space = true;
+  if (b === 'recarga') startReload(p);
+  if (b === 'troca'){ if (p.primary) switchTo(p, p.cur === 'pistola' ? p.primary : 'pistola'); else S.toast('Sem arma principal: compre na loja'); }
+}
+const toq = $('toq');
+toq.addEventListener('pointerdown', e => {
+  if (!game || !locked) return;
+  e.preventDefault();
+  const el = e.target.closest('[data-b]'), b = el && el.dataset.b;
+  // um botão comum só age no toque; Atirar e Pular também valem enquanto o dedo fica, e dá para mirar arrastando
+  if (b){
+    if (b !== 'mira') el.classList.add('on');
+    botao(b);
+    if (!locked) return;
+    if (b === 'loja' || b === 'placar'){ el.classList.remove('on'); return; }
+  }
+  const r = toq.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const anda = !b && x < r.width * .45 && ![...dedos.values()].some(d => d.anda);
+  dedos.set(e.pointerId, {anda, b, el, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY});
+  try { toq.setPointerCapture(e.pointerId); } catch (_){}
+  if (anda){ const g = $('base'); g.style.left = x - 58 + 'px'; g.style.top = y - 58 + 'px'; g.style.bottom = 'auto'; }
+});
+toq.addEventListener('pointermove', e => {
+  const d = dedos.get(e.pointerId); if (!d || !game || !locked) return;
+  if (d.anda) moveStick(d, e.clientX, e.clientY);
+  else girar(e.clientX - d.x, e.clientY - d.y);
+  d.x = e.clientX; d.y = e.clientY;
+});
+function tiraDedo(e){
+  const d = dedos.get(e.pointerId); if (!d) return;
+  dedos.delete(e.pointerId);
+  if (d.anda) soltaStick();
+  if (d.b === 'fogo') mouseDown = false;
+  if (d.b === 'pular') keys.Space = false;
+  if (d.b && d.b !== 'mira') d.el.classList.remove('on');
+}
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => toq.addEventListener(n, tiraDedo));
+$('stage').addEventListener('contextmenu', e => { if (toque) e.preventDefault(); });
+$('abil').addEventListener('pointerdown', e => {
+  const a = e.target.closest('.ab'); if (!a || !toque || !game || !locked || !game.player.alive) return;
+  e.preventDefault(); playerAbility(a.dataset.s);
+});
 
 /* ================= Menu ================= */
 function mapThumb(def){
@@ -2087,13 +2328,15 @@ function renderMenu(){
   $('diffSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sel.diff = b.dataset.k; S.store.set(ID + ':dif', sel.diff); S.sfx('tick'); renderMenu(); }));
   $('sizeSeg').innerHTML = [3, 5].map(n => `<button data-n="${n}" aria-pressed="${n === sel.size}">${n} contra ${n}</button>`).join('');
   $('sizeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sel.size = +b.dataset.n; S.store.set(ID + ':formato', sel.size); S.sfx('tick'); renderMenu(); }));
-  $('sens').value = sel.sens; setT($('sensVal'), sel.sens.toFixed(2) + '×');
+  $('ajudaSeg').innerHTML = Object.entries(AJUDA).map(([k, d]) => `<button data-k="${k}" aria-pressed="${k === sel.ajuda}">${d.label}</button>`).join('');
+  $('ajudaSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { sel.ajuda = b.dataset.k; S.store.set(ID + ':ajuda', sel.ajuda); S.sfx('tick'); renderMenu(); }));
+  modoEntrada();
 }
 function renderRecs(){
   const v = S.store.get(ID + ':vitorias', 0), pt = S.store.get(ID + ':partidas', 0), ab = S.store.get(ID + ':abates', 0), rc = S.store.get(ID + ':recorde', 0);
   $('recs').innerHTML = [['Vitórias', v], ['Partidas', pt], ['Abates', ab], ['Melhor', rc]].map(([l, n]) => `<div class="stat"><span>${l}</span><b>${n}</b></div>`).join('');
 }
-$('sens').addEventListener('input', e => { sel.sens = +e.target.value; S.store.set(ID + ':sens', sel.sens); setT($('sensVal'), sel.sens.toFixed(2) + '×'); });
+$('sens').addEventListener('input', e => { const v = +e.target.value; if (toque){ sel.sensToque = v; S.store.set(ID + ':sensToque', v); } else { sel.sens = v; S.store.set(ID + ':sens', v); } setT($('sensVal'), v.toFixed(2) + '×'); });
 $('startBtn').addEventListener('click', startMatch);
 $('againBtn').addEventListener('click', startMatch);
 $('menuBtn').addEventListener('click', quitToMenu);
@@ -2107,15 +2350,12 @@ $('fsBtn').addEventListener('click', () => {
 
 /* ================= Início ================= */
 renderMenu(); renderRecs();
-if (!matchMedia('(pointer:fine)').matches){
-  const n = $('note'); n.textContent = 'Este jogo precisa de teclado e mouse para mirar. Em tela de toque ele não é jogável.'; n.classList.add('note-warn');
-}
 if (!T3){
-  const n = $('note'); n.textContent = 'Não foi possível carregar o motor 3D (sem internet?). Recarregue a página para tentar de novo.'; n.classList.add('note-warn');
+  const n = $('note'); n.textContent = 'Não foi possível carregar o motor 3D. Recarregue a página para tentar de novo.'; n.classList.add('note-warn');
   $('startBtn').disabled = true;
 } else {
   glowTex = makeGlow();
-  renderer = new T3.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
+  renderer = new T3.WebGLRenderer({canvas: cv, antialias: !toque, powerPreference: 'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.autoClear = false;
   camera = new T3.PerspectiveCamera(60, 1, .05, 400); camera.rotation.order = 'YXZ';

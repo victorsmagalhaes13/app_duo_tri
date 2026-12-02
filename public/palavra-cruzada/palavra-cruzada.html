@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palavra Cruzada · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;overflow:hidden;border-radius:26px;padding:18px clamp(12px,3vw,26px) 22px;display:flex;flex-direction:column;gap:16px;container:stage/inline-size;
+  background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}
+.chip small{color:var(--muted);font-weight:700;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
+.chip b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+
+.play{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+@container stage (min-width:760px){
+  .play{grid-template-columns:minmax(0,1.3fr) minmax(220px,1fr);align-items:start}
+  .clues{grid-template-columns:minmax(0,1fr) !important;max-height:min(78vh,640px);overflow:auto;padding-right:4px}
+}
+
+/* Grade */
+.board{container-type:inline-size;width:100%;max-width:600px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:calc(100cqi / var(--w) * .07)}
+.cell{aspect-ratio:1;position:relative;border-radius:calc(100cqi / var(--w) * .14);display:grid;place-items:center;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  background:color-mix(in srgb,var(--ink) 8%,var(--surface));border:1px solid var(--line-2);transition:background .15s,border-color .15s}
+.cell.blk{background:transparent;border-color:transparent;cursor:default}
+.cell .n{position:absolute;top:6%;left:9%;font-family:var(--mono);font-weight:600;font-size:calc(100cqi / var(--w) * .24);line-height:1;color:var(--muted)}
+.cell .ch{font-family:var(--display);font-weight:800;font-size:calc(100cqi / var(--w) * .5);line-height:1;color:var(--ink);margin-top:8%}
+.cell.word{background:color-mix(in srgb,var(--brand) 20%,var(--surface));border-color:color-mix(in srgb,var(--brand) 45%,var(--line-2))}
+.cell.rev .ch{color:var(--brand-hi)}
+.cell.bad{border-color:var(--alert)}
+.cell.bad .ch{color:var(--alert)}
+.cell.sel{background:var(--brand);border-color:var(--brand-hi)}
+.cell.sel .ch,.cell.sel .n{color:var(--on-brand)}
+.cell.pop .ch{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.grid.done .cell:not(.blk){background:color-mix(in srgb,var(--good) 24%,var(--surface));border-color:var(--good);animation:wave .6s calc(var(--i) * 18ms) both}
+.grid.done .cell:not(.blk) .ch{color:var(--ink)}
+@keyframes wave{40%{transform:scale(1.12)}}
+
+/* Dica atual */
+.cluebar{display:flex;align-items:stretch;gap:6px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:5px}
+.cluebar button{flex:none;width:40px;border:0;border-radius:10px;background:rgba(255,255,255,.05);color:var(--ink);font-size:1.2rem;cursor:pointer;touch-action:manipulation}
+.cluebar button:hover{background:rgba(255,255,255,.1)}
+.cluebar .txt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 4px;cursor:pointer;font-weight:600;font-size:.95rem;line-height:1.3}
+.cluebar .txt b{flex:none;font-family:var(--mono);font-size:.78rem;color:var(--on-brand);background:var(--brand);border-radius:7px;padding:3px 7px}
+
+/* Teclado (só em telas de toque) */
+.kb{display:flex;flex-direction:column;gap:6px}
+.kb .row{display:flex;gap:5px;justify-content:center}
+.key{flex:1 1 0;max-width:46px;min-width:0;height:46px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.05);cursor:pointer;
+  font-family:var(--display);font-weight:800;font-size:1rem;color:var(--ink);touch-action:manipulation}
+.key:active{background:var(--brand);color:var(--on-brand)}
+.key.wide{max-width:66px;flex-grow:1.5;font-family:var(--body);font-size:1.1rem}
+@media (max-width:420px){.kb .row{gap:4px}.key{height:44px;font-size:.92rem;border-radius:8px}}
+@media (hover:hover) and (pointer:fine){.kb{display:none}}
+.kbhint{margin:0;text-align:center;color:var(--muted);font-size:.8rem}
+@media (hover:none),(pointer:coarse){.kbhint{display:none}}
+
+/* Listas de dicas */
+.clues{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-content:start}
+.clues h3{margin:0 0 6px;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.clues ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.clues li{display:flex;gap:8px;padding:6px 8px;border-radius:9px;cursor:pointer;font-size:.88rem;line-height:1.35;transition:background .15s,opacity .2s}
+.clues li:hover{background:rgba(255,255,255,.05)}
+.clues li b{flex:none;min-width:1.7em;font-family:var(--mono);font-weight:600;color:var(--muted)}
+.clues li.cross{box-shadow:inset 3px 0 0 var(--brand)}
+.clues li.cur{background:color-mix(in srgb,var(--brand) 24%,transparent)}
+.clues li.cur b{color:var(--brand-hi)}
+.clues li.ok{opacity:.5}
+.clues li.ok span{text-decoration:line-through}
+
+.result .time{font-family:var(--mono);font-size:1.6rem;color:var(--brand-hi);margin:0 0 6px}
+</style>
+</head>
+<body data-game="palavra-cruzada">
+<div class="app">
+  <header data-header data-title="Palavra" data-em="Cruzada" data-sub="Leia as dicas e preencha a grade: cada letra serve a duas palavras">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <g fill="#eef1f5"><rect x="4" y="16" width="11" height="11" rx="2"/><rect x="16.5" y="16" width="11" height="11" rx="2"/><rect x="29" y="16" width="11" height="11" rx="2"/>
+        <rect x="16.5" y="3.5" width="11" height="11" rx="2"/><rect x="16.5" y="28.5" width="11" height="11" rx="2"/></g>
+      <rect x="16.5" y="16" width="11" height="11" rx="2" fill="#e9b75f"/>
+      <g font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="8.5" text-anchor="middle" fill="#0b0d11">
+        <text x="9.5" y="24.5">S</text><text x="22" y="24.5">O</text><text x="34.5" y="24.5">L</text><text x="22" y="12">L</text><text x="22" y="37">A</text></g>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="hud">
+        <span class="chip"><small>Tempo</small><b id="hTime">0:00</b></span>
+        <span class="chip"><small>Palavras</small><b id="hWords">0/0</b></span>
+        <span class="chip"><small>Ajudas</small><b id="hHelps">0</b></span>
+      </div>
+
+      <div class="play">
+        <div class="left">
+          <div class="board"><div class="grid" id="grid" role="grid" aria-label="Grade da palavra cruzada"></div></div>
+          <div class="cluebar">
+            <button id="cPrev" aria-label="Dica anterior">‹</button>
+            <div class="txt" id="cTxt" title="Toque para trocar a direção"><b id="cNum">1H</b><span id="cClue" aria-live="polite"></span></div>
+            <button id="cNext" aria-label="Próxima dica">›</button>
+          </div>
+          <div class="kb" id="kb"></div>
+          <p class="kbhint">Digite as letras. <span class="kbd">Espaço</span> troca a direção, setas andam pela grade, <span class="kbd">Tab</span> pula de dica.</p>
+        </div>
+        <div class="clues" id="clues">
+          <div><h3>Horizontais</h3><ol id="lH"></ol></div>
+          <div><h3>Verticais</h3><ol id="lV"></ol></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <p class="time" id="oTime"></p>
+          <p id="oText"></p>
+          <div class="row"><button class="btn primary" id="oNext">Nova cruzada</button><button class="btn" id="oClose">Ver grade</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Preencha a cruzada</p>
+        <p class="small" id="stSmall"></p>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Tamanho</p>
+          <div class="seg" id="sizes">
+            <button data-size="pequena">Pequena</button>
+            <button data-size="media">Média</button>
+            <button data-size="grande">Grande</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnCheck" title="Marca em vermelho as letras erradas">Verificar</button>
+          <button class="btn" id="btnLetter" title="Revela a letra selecionada">Revelar letra</button>
+          <button class="btn" id="btnWord" title="Revela a palavra selecionada">Revelar palavra</button>
+          <button class="btn" id="btnNew">Nova cruzada</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Seus números</p>
+        <div class="stats">
+          <div class="stat"><span>Resolvidas</span><b id="sWins">0</b></div>
+          <div class="stat"><span>Melhor tempo</span><b id="sBest">—</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Toque numa casa para escolher a palavra. Toque de novo (ou na dica) para trocar entre <b>horizontal</b> e <b>vertical</b>.</li>
+          <li>As palavras não têm acento nem cedilha: <b>AÇAÍ</b> vira <b>ACAI</b>.</li>
+          <li><b>Verificar</b> marca em vermelho as letras erradas. <b>Revelar</b> mostra a letra ou a palavra selecionada. Cada uma conta como ajuda.</li>
+          <li>Cada cruzada é montada na hora, com palavras sorteadas. O <b>melhor tempo</b> de cada tamanho só vale sem ajudas.</li>
+          <li>O progresso fica salvo: pode fechar e continuar depois.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const ID = 'palavra-cruzada';
+const $ = id => document.getElementById(id);
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const rnd = n => Math.floor(Math.random() * n);
+
+/* ---------- Banco de palavras ---------- */
+const RAW = `
+Abacaxi=Fruta com coroa de folhas espinhosas
+Abelha=Inseto que produz mel
+Açúcar=Adoça o cafezinho
+Agulha=Tem um furinho por onde passa a linha
+Âncora=Mantém o navio parado
+Anel=Joia usada no dedo
+Aranha=Tece teias e tem oito patas
+Árvore=Tem tronco, galhos e folhas
+Avião=Meio de transporte que voa
+Azeite=Óleo extraído da azeitona
+Balão=Sobe cheio de ar quente ou gás
+Baleia=Maior mamífero do oceano
+Banana=Fruta amarela que vem em cachos
+Barco=Embarcação pequena
+Batata=Tubérculo da fritura mais famosa
+Bicicleta=Veículo de duas rodas movido a pedal
+Biblioteca=Lugar cheio de livros para emprestar
+Bigode=Pelos acima do lábio superior
+Bola=Redonda, essencial no futebol
+Bolo=Doce de aniversário com velas
+Bombeiro=Profissional que apaga incêndios
+Borboleta=Inseto colorido que já foi lagarta
+Brasil=País do samba e do pentacampeonato
+Cabelo=Cresce na cabeça
+Cacau=Fruto de onde vem o chocolate
+Cadeira=Móvel para sentar
+Café=Bebida preta que espanta o sono
+Caju=Fruta cuja castanha fica do lado de fora
+Cama=Móvel onde se dorme
+Camelo=Animal do deserto com corcovas
+Caneta=Escreve com tinta
+Capivara=Maior roedor do mundo
+Carta=Mensagem enviada pelo correio
+Casa=Lar, moradia
+Castelo=Moradia de reis, com torres e muralhas
+Cavalo=Animal montado pelo jóquei
+Cebola=Faz chorar quando cortada
+Cenoura=Raiz laranja que o coelho adora
+Chave=Abre a fechadura
+Chuva=Água que cai das nuvens
+Cinema=Lugar para ver filmes na telona
+Circo=Tem palhaço, trapezista e lona
+Cobra=Réptil sem patas
+Coelho=Orelhudo da Páscoa
+Coração=Órgão que bombeia o sangue
+Coruja=Ave noturna de olhos grandes
+Dado=Cubo com seis faces numeradas
+Dente=Fica na boca e deve ser escovado
+Deserto=Região seca com dunas de areia
+Diamante=Pedra preciosa mais dura que existe
+Dinheiro=Notas e moedas
+Domingo=Primeiro dia da semana
+Dragão=Criatura lendária que cospe fogo
+Escada=Tem degraus
+Escola=Lugar onde se estuda
+Espelho=Reflete a sua imagem
+Estrela=Brilha no céu à noite
+Faca=Talher que corta
+Farol=Torre que guia navios à noite
+Feijão=Grão que acompanha o arroz
+Festa=Comemoração com música e dança
+Floresta=Mata fechada com muitas árvores
+Flor=Rosa, margarida ou violeta
+Fogo=Queima e aquece
+Foguete=Leva astronautas ao espaço
+Formiga=Inseto trabalhador que vive em colônia
+Futebol=Esporte mais popular do Brasil
+Gaivota=Ave que voa sobre o mar
+Garfo=Talher de dentes
+Gato=Bichano que mia
+Gelo=Água congelada
+Girafa=Animal de pescoço muito longo
+Girassol=Flor que acompanha o sol
+Golfinho=Mamífero marinho brincalhão
+Guitarra=Instrumento de cordas do rock
+Hipopótamo=Mamífero enorme que vive em rios africanos
+Hospital=Lugar onde médicos atendem doentes
+Ilha=Porção de terra cercada de água
+Inverno=Estação mais fria do ano
+Janela=Abertura na parede para luz e ar
+Jacaré=Réptil de boca enorme dos rios brasileiros
+Jardim=Lugar com plantas e flores
+Joelho=Articulação no meio da perna
+Lago=Água parada cercada de terra
+Lápis=Escreve com grafite
+Laranja=Fruta cítrica e também uma cor
+Leão=Rei da selva
+Leite=Bebida branca que vem da vaca
+Limão=Fruta azeda da limonada
+Livro=Tem capa, páginas e uma história
+Lobo=Uiva para a lua
+Lua=Satélite natural da Terra
+Macaco=Primata que adora banana
+Maçã=Fruta vermelha da Branca de Neve
+Mala=Leva as roupas na viagem
+Manga=Fruta tropical e também parte da camisa
+Mapa=Representa um lugar no papel
+Mar=Imensidão de água salgada
+Martelo=Ferramenta para bater pregos
+Mel=Doce feito pelas abelhas
+Mesa=Móvel onde se fazem as refeições
+Montanha=Grande elevação de terra
+Música=Arte dos sons
+Navio=Embarcação grande
+Neve=Flocos brancos que caem no frio
+Ninho=Casa do passarinho
+Nuvem=Fica no céu e pode trazer chuva
+Oceano=Atlântico ou Pacífico
+Olho=Órgão da visão
+Onça=Felino pintado do Pantanal
+Orelha=Parte externa do ouvido
+Osso=Forma o esqueleto
+Ovo=Posto pela galinha
+Padeiro=Faz o pão de cada dia
+Palhaço=Artista de nariz vermelho
+Pão=Feito com farinha e assado no forno
+Papagaio=Ave que imita a fala humana
+Pato=Ave que faz quá-quá
+Peixe=Vive na água e respira por guelras
+Pente=Ajeita o cabelo
+Pinguim=Ave que não voa e vive no frio
+Pipa=Brinquedo que voa preso a uma linha
+Pirata=Navegador que busca tesouros
+Planeta=Marte ou Júpiter, por exemplo
+Polvo=Animal marinho de oito tentáculos
+Ponte=Liga as duas margens do rio
+Porta=Abre e fecha para entrar
+Praia=Areia, sol e mar
+Presente=Embrulhado e dado no aniversário
+Queijo=Feito de leite; o rato adora
+Rádio=Aparelho que toca música e notícias
+Raposa=Animal astuto de cauda peluda
+Rato=Roedor que o gato persegue
+Relógio=Marca as horas
+Rio=Curso de água que corre para o mar
+Robô=Máquina que imita ações humanas
+Roda=Gira no carro e na bicicleta
+Sapato=Calçado social
+Sapo=Anfíbio que coaxa
+Selva=Floresta tropical densa
+Semana=Período de sete dias
+Sereia=Metade mulher, metade peixe
+Sino=Toca na torre da igreja
+Sol=Estrela do nosso sistema
+Sopa=Servida quente no prato fundo
+Tartaruga=Réptil que carrega o casco
+Teatro=Palco onde atores se apresentam
+Telefone=Aparelho para fazer ligações
+Tesoura=Corta papel e tecido
+Tigre=Felino listrado
+Tomate=Fruto vermelho do molho
+Trem=Anda sobre trilhos
+Tubarão=Peixe predador de dentes afiados
+Tucano=Ave de bico grande e colorido
+Uva=Fruta do vinho
+Vaca=Dá leite e faz mu
+Vela=Ilumina com chama; também move o barco
+Vento=Ar em movimento
+Verão=Estação mais quente do ano
+Vulcão=Montanha que expele lava
+Xadrez=Jogo de rei, rainha e peões
+Zebra=Animal de listras pretas e brancas
+Abacate=Fruta verde de caroço grande
+Abraço=Gesto de carinho com os braços
+Aluno=Quem estuda na escola
+Amigo=Companheiro de confiança
+Arco=Lança a flecha
+Areia=Cobre o chão da praia
+Asa=Permite que a ave voe
+Bota=Calçado de cano alto
+Cabra=Animal de chifres que dá leite
+Carro=Veículo de quatro rodas
+Chapéu=Cobre a cabeça
+Cometa=Astro com cauda luminosa
+Cozinha=Cômodo onde se preparam as refeições
+Gaveta=Compartimento que abre e fecha no móvel
+Garrafa=Recipiente de vidro ou plástico com gargalo
+Ímã=Atrai objetos de ferro
+Lâmpada=Ilumina o cômodo
+Luva=Veste a mão
+Mochila=Bolsa carregada nas costas
+Nariz=Órgão do olfato
+Ouro=Metal precioso amarelo
+Palavra=Conjunto de letras com significado
+Pirâmide=Monumento do Egito antigo
+Quadro=Pintura pendurada na parede
+Rainha=Esposa do rei
+Rede=Para deitar na varanda ou pescar
+Samba=Ritmo do carnaval
+Saci=Personagem do folclore de uma perna só
+Sorvete=Doce gelado servido na casquinha
+Tapete=Cobre o chão da sala
+Tambor=Instrumento de percussão
+Tesouro=Baú cheio de riquezas
+Torre=Construção alta e estreita
+Trovão=Estrondo que vem depois do relâmpago
+Unha=Cresce na ponta dos dedos
+Violão=Instrumento de seis cordas
+Abóbora=Legume laranja do Dia das Bruxas
+Alface=Folha verde da salada
+Arroz=Grão branco do prato brasileiro
+Biscoito=Bolacha
+Canela=Especiaria; também parte da perna
+Coxinha=Salgado de frango em forma de gota
+Pipoca=Milho que estoura na panela
+Paçoca=Doce de amendoim
+Pudim=Sobremesa com calda de caramelo
+Tapioca=Feita com goma de mandioca
+Mandioca=Aipim ou macaxeira
+Moqueca=Prato de peixe com dendê
+Elefante=Mamífero de tromba
+Esquilo=Roedor que guarda nozes
+Morcego=Mamífero que voa
+Camaleão=Lagarto que muda de cor
+Canguru=Marsupial que anda aos pulos
+Lagarta=Vira borboleta
+Minhoca=Vive na terra e ajuda o solo
+Galinha=Põe ovos
+Ovelha=Dá lã
+Urso=Grande mamífero que hiberna
+Foca=Mamífero marinho de bigodes que vive no gelo
+Piano=Instrumento de teclas pretas e brancas
+Flauta=Instrumento de sopro
+Pincel=Usado para pintar
+Tinta=Dá cor à parede
+Novela=Folhetim da TV
+Carnaval=Festa de fevereiro com fantasias
+Galáxia=A Via Láctea é uma
+Astronauta=Viaja ao espaço
+Eclipse=Quando a Lua encobre o Sol
+Terra=Nosso planeta
+Marte=Planeta vermelho
+Saturno=Planeta dos anéis
+Outono=Estação em que as folhas caem
+Primavera=Estação das flores
+Janeiro=Primeiro mês do ano
+Dezembro=Mês do Natal
+Natal=Festa de 25 de dezembro
+Páscoa=Festa dos ovos de chocolate
+Sorriso=Expressão de alegria
+Sono=Vontade de dormir
+Sonho=Acontece enquanto dormimos
+Medo=Sentimento diante do perigo
+Alegria=Sentimento de felicidade
+Saudade=Falta de alguém querido
+Vizinho=Mora ao lado
+Bebê=Recém-nascido
+Avó=Mãe da mãe ou do pai
+Irmão=Filho dos mesmos pais
+Médico=Profissional que cuida da saúde
+Piloto=Conduz avião ou carro de corrida
+Juiz=Apita a partida ou julga no tribunal
+Gol=O grito mais esperado do futebol
+Goleiro=Defende o gol
+Vôlei=Esporte de rede com saque e cortada
+Skate=Prancha com rodinhas
+Surfe=Esporte de pegar ondas
+Judô=Arte marcial japonesa de quimono
+Xícara=Recipiente com asa para o café
+Panela=Usada para cozinhar no fogão
+Colher=Talher para tomar sopa
+Prato=Onde se serve a comida
+Copo=Recipiente para beber
+Sofá=Assento estofado da sala
+Cobertor=Esquenta na cama no frio
+Chinelo=Calçado de dedo
+Camisa=Peça de roupa com botões
+Meia=Vai dentro do sapato
+Vestido=Roupa de peça única
+Óculos=Corrige a visão
+Bruxa=Voa de vassoura
+Fada=Tem varinha mágica e asas
+Gigante=Enorme, colossal
+Vassoura=Varre o chão
+Balde=Recipiente com alça para carregar água
+Sabão=Usado para lavar
+Toalha=Seca o corpo depois do banho
+Escova=Usada nos dentes ou no cabelo
+Cidade=Área urbana com muitos moradores
+Rua=Via pública com casas
+Parque=Área verde para passear
+Museu=Guarda obras de arte e história
+Igreja=Templo cristão
+Mercado=Onde se compram alimentos
+Fazenda=Propriedade rural com gado e plantações
+Moinho=Gira com o vento para moer grãos
+Túnel=Passagem por baixo da terra
+Estrada=Caminho para carros entre cidades
+Ônibus=Transporte coletivo
+Metrô=Trem subterrâneo da cidade
+Moto=Veículo de duas rodas a motor
+Caminhão=Transporta cargas pesadas
+Computador=Máquina com tela, teclado e mouse
+Teclado=Tem letras para digitar
+Internet=Rede mundial de computadores
+Câmera=Tira fotos
+Jogo=Partida com regras e vencedor
+Dama=Jogo de tabuleiro em que as peças pulam
+Baralho=Conjunto de cartas
+Truco=Jogo de cartas em que se grita seis
+Enigma=Mistério a ser desvendado
+Segredo=Não se pode contar a ninguém
+Pergunta=Termina com ponto de interrogação
+Resposta=Vem depois da pergunta
+Verdade=O contrário de mentira
+Ontem=O dia antes de hoje
+Amanhã=O dia depois de hoje
+Hoje=Este dia
+Noite=Quando escurece
+Manhã=Começo do dia
+Tarde=Entre a manhã e a noite
+Chocolate=Doce feito de cacau
+Pizza=Redonda, assada no forno e fatiada
+Sanduíche=Recheio entre duas fatias de pão
+Brigadeiro=Docinho de festa com granulado
+Melancia=Fruta grande, verde por fora e vermelha por dentro
+Morango=Fruta vermelha de sementes por fora
+Cereja=Enfeita o topo do bolo
+Lagosta=Crustáceo de carne nobre
+Caranguejo=Anda de lado na praia
+`;
+const BANK = [];
+{
+  const seen = new Set();
+  for (const line of RAW.split('\n')){
+    const i = line.indexOf('=');
+    if (i < 0) continue;
+    const a = fold(line.slice(0, i).trim()).replace(/[^A-Z]/g, '');
+    const clue = line.slice(i + 1).trim();
+    if (a.length < 3 || a.length > 10 || clue.length < 3 || seen.has(a)) continue;
+    seen.add(a); BANK.push({ a, clue });
+  }
+}
+
+const SIZES = {
+  pequena: { n: 9, t: 8, label: 'Pequena' },
+  media: { n: 11, t: 12, label: 'Média' },
+  grande: { n: 13, t: 17, label: 'Grande' },
+};
+
+/* ---------- Gerador ---------- */
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const step = d => d === 'h' ? [0, 1] : [1, 0];
+
+function build(N, target){
+  const g = Array.from({ length: N }, () => Array(N).fill(null));
+  const byLetter = {};
+  const words = [];
+  let box;
+  const at = (r, c) => r < 0 || c < 0 || r >= N || c >= N ? null : g[r][c];
+
+  function put(w, r, c, d){
+    const [dr, dc] = step(d), L = w.a.length;
+    for (let i = 0; i < L; i++){
+      const rr = r + dr * i, cc = c + dc * i;
+      let cell = g[rr][cc];
+      if (!cell){ cell = g[rr][cc] = { ch: w.a[i], r: rr, c: cc, h: false, v: false }; (byLetter[cell.ch] = byLetter[cell.ch] || []).push(cell); }
+      cell[d] = true;
+    }
+    words.push({ a: w.a, clue: w.clue, r, c, d });
+    const r2 = r + dr * (L - 1), c2 = c + dc * (L - 1);
+    box = box ? [Math.min(box[0], r), Math.min(box[1], c), Math.max(box[2], r2), Math.max(box[3], c2)] : [r, c, r2, c2];
+  }
+
+  // devolve quantas letras cruza (>= 1) ou -1 se não cabe
+  function fit(a, r, c, d){
+    const [dr, dc] = step(d), L = a.length;
+    if (r < 0 || c < 0 || r + dr * (L - 1) >= N || c + dc * (L - 1) >= N) return -1;
+    if (at(r - dr, c - dc) || at(r + dr * L, c + dc * L)) return -1;
+    let cross = 0;
+    for (let i = 0; i < L; i++){
+      const rr = r + dr * i, cc = c + dc * i, cell = g[rr][cc];
+      if (cell){ if (cell.ch !== a[i] || cell[d]) return -1; cross++; }
+      else if (at(rr + dc, cc + dr) || at(rr - dc, cc - dr)) return -1;
+    }
+    return cross;
+  }
+
+  const pool = shuffle(BANK.filter(w => w.a.length <= N));
+  const fi = pool.findIndex(w => w.a.length >= Math.min(7, N - 2));
+  const first = pool.splice(Math.max(0, fi), 1)[0];
+  put(first, N >> 1, (N - first.a.length) >> 1, 'h');
+
+  for (const w of pool){
+    if (words.length >= target) break;
+    let best = null, bs = -Infinity;
+    const L = w.a.length;
+    for (let i = 0; i < L; i++){
+      for (const cell of byLetter[w.a[i]] || []){
+        for (const d of ['h', 'v']){
+          if (cell[d]) continue;
+          const r = d === 'v' ? cell.r - i : cell.r, c = d === 'h' ? cell.c - i : cell.c;
+          const x = fit(w.a, r, c, d);
+          if (x < 1) continue;
+          const r2 = r + (d === 'v' ? L - 1 : 0), c2 = c + (d === 'h' ? L - 1 : 0);
+          const area = (Math.max(box[2], r2) - Math.min(box[0], r) + 1) * (Math.max(box[3], c2) - Math.min(box[1], c) + 1);
+          const s = x * 12 - area / N + Math.random() * 4;
+          if (s > bs){ bs = s; best = [r, c, d]; }
+        }
+      }
+    }
+    if (best) put(w, ...best);
+  }
+  return words;
+}
+
+function makePuzzle(size){
+  const { n, t } = SIZES[size];
+  let best = null;
+  for (let k = 0; k < 60; k++){
+    const w = build(n, t);
+    if (!best || w.length > best.length) best = w;
+    if (best.length >= t) break;
+  }
+  let r0 = 1e9, c0 = 1e9, r1 = 0, c1 = 0;
+  for (const w of best){
+    const L = w.a.length - 1;
+    r0 = Math.min(r0, w.r); c0 = Math.min(c0, w.c);
+    r1 = Math.max(r1, w.r + (w.d === 'v' ? L : 0)); c1 = Math.max(c1, w.c + (w.d === 'h' ? L : 0));
+  }
+  const words = best.map(w => ({ a: w.a, clue: w.clue, d: w.d, r: w.r - r0, c: w.c - c0 }));
+  const starts = [...new Set(words.map(w => w.r * 100 + w.c))].sort((a, b) => a - b);
+  words.forEach(w => { w.n = starts.indexOf(w.r * 100 + w.c) + 1; });
+  words.sort((a, b) => a.d === b.d ? a.n - b.n : a.d === 'h' ? -1 : 1);
+  return { size, w: c1 - c0 + 1, h: r1 - r0 + 1, words };
+}
+
+/* ---------- Estado ---------- */
+let G = null;        // { p, ent[][], rev:Set, bad:Set, time, helps, done }
+let sol = [], owner = [], cellEls = [];
+let sel = { r: 0, c: 0, d: 'h' };
+let size = S.store.get(ID + ':tamanho', 'media');
+if (!SIZES[size]) size = 'media';
+const key = (r, c) => r + ',' + c;
+
+function cellsOf(w){
+  const [dr, dc] = step(w.d);
+  return Array.from({ length: w.a.length }, (_, i) => [w.r + dr * i, w.c + dc * i]);
+}
+
+function prepare(){
+  const { w, h, words } = G.p;
+  sol = Array.from({ length: h }, () => Array(w).fill(null));
+  owner = Array.from({ length: h }, () => Array.from({ length: w }, () => ({ h: -1, v: -1 })));
+  words.forEach((wd, i) => cellsOf(wd).forEach(([r, c], k) => { sol[r][c] = wd.a[k]; owner[r][c][wd.d] = i; }));
+}
+
+function save(){
+  if (!G) return;
+  S.store.set(ID + ':atual', {
+    p: G.p, ent: G.ent.map(row => row.map(x => x || '.').join('')),
+    rev: [...G.rev], time: G.time, helps: G.helps, done: G.done,
+  });
+}
+
+function load(){
+  const s = S.store.get(ID + ':atual', null);
+  if (!s || !s.p || !Array.isArray(s.p.words) || !s.p.words.length || !SIZES[s.p.size]) return false;
+  try {
+    G = { p: s.p, ent: s.ent.map(row => [...row].map(x => x === '.' ? '' : x)), rev: new Set(s.rev || []), bad: new Set(),
+      time: s.time | 0, helps: s.helps | 0, done: !!s.done };
+    if (G.ent.length !== s.p.h) throw 0;
+  } catch (e){ G = null; return false; }
+  size = s.p.size;
+  return true;
+}
+
+function newGame(){
+  const p = makePuzzle(size);
+  G = { p, ent: Array.from({ length: p.h }, () => Array(p.w).fill('')), rev: new Set(), bad: new Set(), time: 0, helps: 0, done: false };
+  start();
+  S.sfx('shuffle');
+  save();
+}
+
+function start(){
+  prepare();
+  $('over').hidden = true;
+  buildBoard(); buildClues();
+  renderSizes();
+  warnedFull = false;
+  const wi = firstEmptyWord(0);
+  goWord(wi < 0 ? 0 : wi);
+}
+
+/* ---------- Navegação ---------- */
+const isWhite = (r, c) => r >= 0 && c >= 0 && r < G.p.h && c < G.p.w && sol[r][c] != null;
+const wordAt = (r, c, d) => isWhite(r, c) ? owner[r][c][d] : -1;
+const curWord = () => { const i = wordAt(sel.r, sel.c, sel.d); return i >= 0 ? i : wordAt(sel.r, sel.c, sel.d === 'h' ? 'v' : 'h'); };
+const filledWord = i => cellsOf(G.p.words[i]).every(([r, c]) => G.ent[r][c]);
+const correctWord = i => cellsOf(G.p.words[i]).every(([r, c]) => G.ent[r][c] === sol[r][c]);
+
+function firstEmptyWord(from){
+  const n = G.p.words.length;
+  for (let k = 0; k < n; k++){ const i = (from + k) % n; if (!filledWord(i)) return i; }
+  return -1;
+}
+
+function select(r, c, d){
+  if (!isWhite(r, c)) return;
+  if (wordAt(r, c, d) < 0) d = d === 'h' ? 'v' : 'h';
+  sel = { r, c, d };
+  render();
+}
+
+function goWord(i){
+  const w = G.p.words[i];
+  const cells = cellsOf(w);
+  const e = cells.find(([r, c]) => !G.ent[r][c]) || cells[0];
+  select(e[0], e[1], w.d);
+}
+function nextWord(dir){
+  const n = G.p.words.length, i = curWord();
+  goWord((i + dir + n) % n);
+}
+
+function advance(){
+  const i = curWord(), cells = cellsOf(G.p.words[i]);
+  const k = cells.findIndex(([r, c]) => r === sel.r && c === sel.c);
+  const after = cells.slice(k + 1).find(([r, c]) => !G.ent[r][c]);
+  if (after){ sel.r = after[0]; sel.c = after[1]; return; }
+  const any = cells.find(([r, c]) => !G.ent[r][c]);
+  if (any){ sel.r = any[0]; sel.c = any[1]; return; }
+  const wi = firstEmptyWord((i + 1) % G.p.words.length);
+  if (wi >= 0){ const w = G.p.words[wi]; const e = cellsOf(w).find(([r, c]) => !G.ent[r][c]); sel = { r: e[0], c: e[1], d: w.d }; }
+}
+
+function move(dr, dc){
+  const want = dc ? 'h' : 'v';
+  if (sel.d !== want && wordAt(sel.r, sel.c, want) >= 0){ sel.d = want; render(); return; }
+  let r = sel.r + dr, c = sel.c + dc;
+  while (r >= 0 && c >= 0 && r < G.p.h && c < G.p.w){
+    if (isWhite(r, c)){ select(r, c, want); return; }
+    r += dr; c += dc;
+  }
+}
+
+function toggleDir(){
+  const o = sel.d === 'h' ? 'v' : 'h';
+  if (wordAt(sel.r, sel.c, o) >= 0){ sel.d = o; S.sfx('tick'); render(); }
+}
+
+/* ---------- Jogada ---------- */
+function type(l){
+  if (!G || G.done) return;
+  const k = key(sel.r, sel.c);
+  if (!G.rev.has(k)){
+    G.ent[sel.r][sel.c] = l; G.bad.delete(k);
+    flash = k;
+    S.sfx('tick');
+  }
+  advance();
+  afterChange();
+}
+
+function erase(){
+  if (!G || G.done) return;
+  const k = key(sel.r, sel.c);
+  if (G.ent[sel.r][sel.c] && !G.rev.has(k)){ G.ent[sel.r][sel.c] = ''; G.bad.delete(k); }
+  else {
+    const cells = cellsOf(G.p.words[curWord()]);
+    const i = cells.findIndex(([r, c]) => r === sel.r && c === sel.c);
+    if (i > 0){
+      const [r, c] = cells[i - 1];
+      sel.r = r; sel.c = c;
+      if (!G.rev.has(key(r, c))){ G.ent[r][c] = ''; G.bad.delete(key(r, c)); }
+    }
+  }
+  S.sfx('flip');
+  afterChange();
+}
+
+let warnedFull = false;
+function afterChange(){
+  const full = G.p.words.every((_, i) => filledWord(i));
+  if (full && G.p.words.every((_, i) => correctWord(i))){ finish(); return; }
+  if (full && !warnedFull){ warnedFull = true; S.toast('Grade cheia, mas tem letra errada em algum lugar'); S.sfx('error'); }
+  if (!full) warnedFull = false;
+  render();
+  save();
+}
+
+function help(kind){
+  if (!G || G.done) return;
+  if (kind === 'check'){
+    let wrong = 0;
+    for (let r = 0; r < G.p.h; r++) for (let c = 0; c < G.p.w; c++){
+      if (G.ent[r][c] && G.ent[r][c] !== sol[r][c]){ G.bad.add(key(r, c)); wrong++; }
+    }
+    G.helps++;
+    if (wrong){ S.sfx('error'); S.toast(`${wrong} ${wrong === 1 ? 'letra errada' : 'letras erradas'}`); }
+    else { S.sfx('coin'); S.toast('Tudo certo até aqui!'); }
+    render(); save(); return;
+  }
+  const cells = kind === 'word' ? cellsOf(G.p.words[curWord()]) : [[sel.r, sel.c]];
+  const todo = cells.filter(([r, c]) => G.ent[r][c] !== sol[r][c]);
+  if (!todo.length){ S.toast(kind === 'word' ? 'Essa palavra já está certa' : 'Essa letra já está certa'); return; }
+  todo.forEach(([r, c]) => { G.ent[r][c] = sol[r][c]; G.rev.add(key(r, c)); G.bad.delete(key(r, c)); });
+  G.helps++;
+  S.sfx('power');
+  if (kind === 'letter') advance();
+  afterChange();
+}
+
+function finish(){
+  G.done = true;
+  S.store.set(ID + ':vitorias', S.store.get(ID + ':vitorias', 0) + 1);
+  const bk = ID + ':' + G.p.size + ':melhor';
+  const prev = S.store.get(bk, null);
+  let rec = false;
+  if (!G.helps && (prev == null || G.time < prev)){ S.store.set(bk, G.time); rec = true; }
+  save(); render(); renderStats();
+  $('grid').classList.add('done');
+  S.sfx('win');
+  $('oEye').textContent = 'Cruzada ' + SIZES[G.p.size].label.toLowerCase();
+  $('oTitle').textContent = rec ? 'Novo recorde!' : 'Cruzada completa!';
+  $('oTime').textContent = fmt(G.time);
+  $('oText').textContent = G.helps
+    ? `Com ${G.helps} ${G.helps === 1 ? 'ajuda' : 'ajudas'}. Resolva sem ajuda para valer no melhor tempo.`
+    : rec ? 'Seu melhor tempo neste tamanho.' : `Sem ajudas. Seu melhor: ${fmt(prev)}.`;
+  setTimeout(() => { if (G.done){ $('over').hidden = false; $('oNext').focus(); } }, 1100);
+}
+
+/* ---------- Desenho ---------- */
+let flash = null;
+function buildBoard(){
+  const { w, h } = G.p;
+  const grid = $('grid');
+  grid.classList.remove('done');
+  grid.style.setProperty('--w', w);
+  const nums = {};
+  G.p.words.forEach(wd => { nums[key(wd.r, wd.c)] = wd.n; });
+  let html = '';
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++){
+    if (sol[r][c] == null){ html += '<div class="cell blk"></div>'; continue; }
+    const n = nums[key(r, c)];
+    html += `<div class="cell" role="gridcell" data-r="${r}" data-c="${c}" style="--i:${r + c}">${n ? `<span class="n">${n}</span>` : ''}<span class="ch"></span></div>`;
+  }
+  grid.innerHTML = html;
+  cellEls = Array.from({ length: h }, () => Array(w).fill(null));
+  grid.querySelectorAll('[data-r]').forEach(el => { cellEls[+el.dataset.r][+el.dataset.c] = el; });
+}
+
+function buildClues(){
+  const li = (wd, i) => `<li data-i="${i}"><b>${wd.n}</b><span>${wd.clue}</span></li>`;
+  $('lH').innerHTML = G.p.words.map((wd, i) => wd.d === 'h' ? li(wd, i) : '').join('');
+  $('lV').innerHTML = G.p.words.map((wd, i) => wd.d === 'v' ? li(wd, i) : '').join('');
+}
+
+function render(){
+  const wi = curWord();
+  if (wi < 0) return;
+  sel.d = G.p.words[wi].d;
+  const inWord = new Set(cellsOf(G.p.words[wi]).map(([r, c]) => key(r, c)));
+  const other = wordAt(sel.r, sel.c, sel.d === 'h' ? 'v' : 'h');
+  for (let r = 0; r < G.p.h; r++) for (let c = 0; c < G.p.w; c++){
+    const el = cellEls[r][c]; if (!el) continue;
+    const k = key(r, c);
+    el.className = 'cell'
+      + (!G.done && inWord.has(k) ? ' word' : '')
+      + (!G.done && r === sel.r && c === sel.c ? ' sel' : '')
+      + (G.rev.has(k) ? ' rev' : '')
+      + (G.bad.has(k) ? ' bad' : '')
+      + (flash === k ? ' pop' : '');
+    el.lastChild.textContent = G.ent[r][c];
+  }
+  flash = null;
+
+  let done = 0;
+  document.querySelectorAll('#clues li').forEach(el => {
+    const i = +el.dataset.i, ok = filledWord(i);
+    if (ok) done++;
+    el.className = (i === wi ? 'cur' : i === other ? 'cross' : '') + (ok ? ' ok' : '');
+  });
+  const cur = document.querySelector('#clues li.cur');
+  const box = $('clues');
+  if (cur && box.scrollHeight > box.clientHeight + 4){
+    const top = cur.offsetTop - box.offsetTop, bottom = top + cur.offsetHeight;
+    if (top < box.scrollTop + 30) box.scrollTop = top - 30;
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight + 8;
+  }
+
+  const w = G.p.words[wi];
+  $('cNum').textContent = w.n + (w.d === 'h' ? 'H' : 'V');
+  $('cClue').textContent = w.clue + ` (${w.a.length})`;
+  $('hWords').textContent = `${done}/${G.p.words.length}`;
+  $('hHelps').textContent = G.helps;
+  $('hTime').textContent = fmt(G.time);
+  ['btnCheck', 'btnLetter', 'btnWord'].forEach(id => { $(id).disabled = G.done; });
+
+  if (G.done) setStatus('Cruzada completa!', `${fmt(G.time)} · ${G.helps ? G.helps + (G.helps === 1 ? ' ajuda' : ' ajudas') : 'sem ajudas'}`);
+  else {
+    const full = done === G.p.words.length;
+    setStatus(`${w.n} ${w.d === 'h' ? 'Horizontal' : 'Vertical'}`,
+      full ? 'A grade está cheia, mas algo não bate. Use Verificar.' : `${G.p.words.length - done} ${G.p.words.length - done === 1 ? 'palavra falta' : 'palavras faltam'}`, full);
+  }
+}
+
+function setStatus(big, small, alert){
+  $('stBig').textContent = big;
+  const s = $('stSmall'); s.textContent = small || ''; s.classList.toggle('alert', !!alert);
+}
+function renderStats(){
+  $('sWins').textContent = S.store.get(ID + ':vitorias', 0);
+  const b = S.store.get(ID + ':' + size + ':melhor', null);
+  $('sBest').textContent = b == null ? '—' : fmt(b);
+}
+function renderSizes(){
+  $('sizes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === size)));
+  renderStats();
+}
+
+/* ---------- Teclado na tela ---------- */
+$('kb').innerHTML = ['QWERTYUIOP', 'ASDFGHJKL', '⇄ZXCVBNM⌫'].map(row => `<div class="row">${[...row].map(l =>
+  l === '⌫' ? '<button class="key wide" data-k="back" aria-label="Apagar">⌫</button>'
+  : l === '⇄' ? '<button class="key wide" data-k="dir" aria-label="Trocar direção">⇄</button>'
+  : `<button class="key" data-k="${l}">${l}</button>`).join('')}</div>`).join('');
+$('kb').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'back') erase(); else if (k === 'dir') toggleDir(); else type(k);
+});
+
+/* ---------- Eventos ---------- */
+$('grid').addEventListener('click', e => {
+  const el = e.target.closest('[data-r]'); if (!el || !G) return;
+  const r = +el.dataset.r, c = +el.dataset.c;
+  if (r === sel.r && c === sel.c) toggleDir();
+  else select(r, c, sel.d);
+});
+$('clues').addEventListener('click', e => {
+  const li = e.target.closest('li[data-i]'); if (li){ goWord(+li.dataset.i); S.sfx('tick'); }
+});
+$('cTxt').addEventListener('click', toggleDir);
+$('cPrev').addEventListener('click', () => nextWord(-1));
+$('cNext').addEventListener('click', () => nextWord(1));
+
+document.addEventListener('keydown', e => {
+  if (!G || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (!$('over').hidden){
+    if (e.key === 'Enter'){ e.preventDefault(); newGame(); }
+    else if (e.key === 'Escape') $('over').hidden = true;
+    return;
+  }
+  const k = e.key;
+  if (k === 'Tab'){ e.preventDefault(); nextWord(e.shiftKey ? -1 : 1); return; }
+  if (G.done) return;
+  if (k === 'ArrowLeft'){ e.preventDefault(); move(0, -1); }
+  else if (k === 'ArrowRight'){ e.preventDefault(); move(0, 1); }
+  else if (k === 'ArrowUp'){ e.preventDefault(); move(-1, 0); }
+  else if (k === 'ArrowDown'){ e.preventDefault(); move(1, 0); }
+  else if (k === 'Backspace'){ e.preventDefault(); erase(); }
+  else if (k === 'Delete'){ e.preventDefault(); const kk = key(sel.r, sel.c); if (!G.rev.has(kk)){ G.ent[sel.r][sel.c] = ''; G.bad.delete(kk); afterChange(); } }
+  else if (k === ' '){ e.preventDefault(); toggleDir(); }
+  else if (k.length === 1){
+    const l = fold(k);
+    if (/^[A-Z]$/.test(l)){ e.preventDefault(); type(l); }
+  }
+});
+
+$('sizes').addEventListener('click', e => {
+  const b = e.target.closest('[data-size]'); if (!b || b.dataset.size === size) return;
+  size = b.dataset.size; S.store.set(ID + ':tamanho', size);
+  newGame();
+});
+$('btnCheck').addEventListener('click', () => help('check'));
+$('btnLetter').addEventListener('click', () => help('letter'));
+$('btnWord').addEventListener('click', () => help('word'));
+$('btnNew').addEventListener('click', newGame);
+$('oNext').addEventListener('click', newGame);
+$('oClose').addEventListener('click', () => { $('over').hidden = true; });
+
+/* ---------- Relógio ---------- */
+setInterval(() => {
+  if (!G || G.done || document.hidden) return;
+  G.time++;
+  $('hTime').textContent = fmt(G.time);
+  if (G.time % 5 === 0) save();
+}, 1000);
+window.addEventListener('pagehide', save);
+
+if (load()){ start(); if (G.done) $('grid').classList.add('done'); }
+else newGame();
+})();
+</script>
+</body>
+</html>

@@ -20,13 +20,25 @@ if not exist "node_modules" (
   )
 )
 
+set "PORT=3002"
+
+rem Se a porta ja estiver em uso, o Duotri provavelmente ja esta rodando: so abre o navegador
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue) { exit 1 }"
+if errorlevel 1 (
+  echo A porta %PORT% ja esta em uso - abrindo http://localhost:%PORT%
+  echo Se aparecer outro projeto, feche o programa que esta usando a porta %PORT% e rode de novo.
+  start http://localhost:%PORT%
+  timeout /t 5 >nul
+  exit /b 0
+)
+
 echo.
-echo Iniciando o Duotri em http://localhost:3000
+echo Iniciando o Duotri em http://localhost:%PORT%
 echo Feche esta janela (ou Ctrl+C) para encerrar.
 echo.
 
 rem Abre o navegador alguns segundos depois, enquanto o servidor sobe
-start "" /b cmd /c "timeout /t 6 /nobreak >nul & start http://localhost:3000"
+start "" /b cmd /c "timeout /t 6 /nobreak >nul & start http://localhost:%PORT%"
 
-call npm run dev
+call npm run dev -- -p %PORT%
 pause

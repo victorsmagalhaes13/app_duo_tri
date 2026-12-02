@@ -29,6 +29,10 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
 .bar{position:relative;flex:1;height:30px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid var(--line);cursor:pointer;touch-action:none;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#7fd1a0,#f5d18f 60%,#e8866a);border-radius:999px}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.75);pointer-events:none}
+.efeito{display:flex;align-items:center;gap:10px}
+.efeito svg{width:64px;height:64px;flex:none;touch-action:none;cursor:pointer;border-radius:50%}
+.efeito .lbl{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.efeito b{display:block;font-size:.85rem;min-width:118px}
 .msgline{font-family:var(--display);font-weight:700;font-size:1.05rem;min-height:1.5em}
 .cfg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .cfg .seg{min-width:200px}
@@ -61,6 +65,10 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
       <span class="lbl">Força</span>
       <div class="bar" id="bar"><i id="barFill"></i><span id="barTxt">Arraste aqui e solte para tacar</span></div>
     </div>
+    <div class="efeito">
+      <svg id="spin" viewBox="-50 -50 100 100" role="img" aria-label="Onde o taco acerta a bola branca"><circle r="48" fill="#fbf6ea"/><path d="M-34 0H34M0-34V34" stroke="#00000022" stroke-width="2"/><circle r="34" fill="none" stroke="#00000022" stroke-width="2"/><circle id="spinDot" r="9" fill="#c0392b"/></svg>
+      <div><span class="lbl">Efeito</span><b id="spinTxt">Sem efeito</b></div>
+    </div>
     <div class="cfg">
       <div class="seg" id="modeSeg"><button data-m="ai">Contra a IA</button><button data-m="pvp">2 jogadores</button></div>
       <div class="seg" id="lvlSeg"><button data-l="facil">Fácil</button><button data-l="medio">Médio</button><button data-l="dificil">Difícil</button></div>
@@ -72,6 +80,7 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
     <ul>
       <li><b>Mirar:</b> mova o mouse (ou arraste o dedo) sobre a mesa. A linha mostra onde a branca vai bater.</li>
       <li><b>Tacar:</b> com o mouse, segure o botão, puxe para trás e solte. No celular, use a barra de força. Ou segure <span class="kbd">Espaço</span>. Setas <span class="kbd">←</span><span class="kbd">→</span> ajustam a mira fina.</li>
+      <li><b>Efeito:</b> arraste o ponto vermelho na bola branca, ou use <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>. Em cima, a branca segue em frente depois de bater. Embaixo, ela volta. Nos lados, muda o ângulo ao bater na tabela. Um clique duplo zera.</li>
       <li>A primeira bola encaçapada (após a saída) define seu grupo: <b>lisas</b> (1–7) ou <b>listradas</b> (9–15).</li>
       <li><b>Falta:</b> branca na caçapa, não acertar nenhuma bola ou acertar primeiro a bola errada. O adversário ganha a <b>bola na mão</b> e posiciona a branca onde quiser.</li>
       <li>Encaçapar a 8 antes de limpar seu grupo, ou com falta, perde a partida.</li>
@@ -80,12 +89,14 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
 <script>
 (() => {
 'use strict';
 const S = window.Salao;
 const $ = s => document.querySelector(s);
-const cv = $('#c'), ctx = cv.getContext('2d');
+const cv = $('#c'), tela = cv.getContext('2d');
+let ctx = tela;
 
 const TW = 1000, TH = 500, RAIL = 50, R = 13.5;
 const POCKETS = [[0,0,30],[TW/2,-6,27],[TW,0,30],[0,TH,30],[TW/2,TH+6,27],[TW,TH,30]];
@@ -97,7 +108,7 @@ const LEVELS = {facil: 3.2, medio: 1.3, dificil: .35};
 
 let cfg = S.store.get('sinuca:cfg', {mode: 'ai', level: 'medio'});
 let balls, players, turn, phase, ballInHand, handZone, aim = 0, power = 0, charging = null, shot, over, breakShot, token = 0;
-let pointer = {x: TW * .75, y: TH / 2, on: false};
+let efX = 0, efY = 0; // efeito escolhido: lado (-1..1) e altura (-1 embaixo, 1 em cima)
 
 function rack(){
   const list = [];
@@ -116,7 +127,26 @@ function rack(){
     list.push({n, x, y, vx: 0, vy: 0, on: true, sink: 0});
   });
   list.unshift({n: 0, x: TW * .25, y: TH / 2, vx: 0, vy: 0, on: true, sink: 0});
+  list.forEach(b => { b.m = orienta(); b.lado = 0; b.fx = b.fy = b.ex = b.ey = 0; b.sujo = true; });
   return list;
+}
+/* orientação da bola: três eixos locais em coordenadas da tela (z para quem olha) */
+function orienta(){
+  const b = {m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]};
+  rola(b, Math.random() * 6, Math.random() - .5, Math.random() - .5);
+  return b.m;
+}
+function rola(b, ang, dx, dy){
+  const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, c = Math.cos(ang), s = Math.sin(ang);
+  for (const e of b.m){
+    const al = e[0] * ux + e[1] * uy, na = al * c + e[2] * s;
+    e[2] = e[2] * c - al * s; e[0] += (na - al) * ux; e[1] += (na - al) * uy;
+  }
+}
+function gira(b, ang){ const c = Math.cos(ang), s = Math.sin(ang); for (const e of b.m){ const x = e[0]; e[0] = x * c - e[1] * s; e[1] = x * s + e[1] * c; } }
+function ladoTabela(b, nx, ny, sp){ // efeito lateral: a tabela empurra a bola para o lado
+  if (!b.lado) return;
+  b.vx += ny * b.lado * sp * .42; b.vy -= nx * b.lado * sp * .42; b.lado *= .55;
 }
 
 function newGame(){
@@ -125,7 +155,7 @@ function newGame(){
   players = cfg.mode === 'ai'
     ? [{name: 'Você', human: true, group: null}, {name: 'IA', human: false, group: null}]
     : [{name: 'Jogador 1', human: true, group: null}, {name: 'Jogador 2', human: true, group: null}];
-  turn = 0; over = null; breakShot = true;
+  turn = 0; over = null; breakShot = true; setEfeito(0, 0);
   ballInHand = true; handZone = 'kitchen';
   phase = 'aim'; power = 0; charging = null; aim = 0;
   $('#overlay').hidden = true;
@@ -139,7 +169,7 @@ const cue = () => balls[0];
 function setMsg(t){ $('#msg').textContent = t; }
 
 /* ===== Física ===== */
-function moving(){ return balls.some(b => b.on && (Math.abs(b.vx) > .01 || Math.abs(b.vy) > .01)) || balls.some(b => b.sink > 0); }
+function moving(){ return balls.some(b => b.on && (Math.abs(b.vx) > .01 || Math.abs(b.vy) > .01 || b.fx || b.fy)) || balls.some(b => b.sink > 0); }
 
 function physicsFrame(){
   const SUB = 8;
@@ -159,10 +189,10 @@ function physicsFrame(){
       if (b.sink) continue;
       // tabelas
       const sp = Math.hypot(b.vx, b.vy);
-      if (b.x < R){ b.x = R; b.vx = -b.vx * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
-      else if (b.x > TW - R){ b.x = TW - R; b.vx = -b.vx * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
-      if (b.y < R){ b.y = R; b.vy = -b.vy * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
-      else if (b.y > TH - R){ b.y = TH - R; b.vy = -b.vy * .78; S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      if (b.x < R){ b.x = R; b.vx = -b.vx * .78; ladoTabela(b, 1, 0, sp); S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      else if (b.x > TW - R){ b.x = TW - R; b.vx = -b.vx * .78; ladoTabela(b, -1, 0, sp); S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      if (b.y < R){ b.y = R; b.vy = -b.vy * .78; ladoTabela(b, 0, 1, sp); S.sfx('cushion', sp / 30); shot && shot.rails++; }
+      else if (b.y > TH - R){ b.y = TH - R; b.vy = -b.vy * .78; ladoTabela(b, 0, -1, sp); S.sfx('cushion', sp / 30); shot && shot.rails++; }
     }
     // colisões
     for (let i = 0; i < balls.length; i++){
@@ -179,8 +209,10 @@ function physicsFrame(){
         if (rel <= 0) continue;
         const jmp = rel * (1 + .95) / 2;
         a.vx -= jmp * nx; a.vy -= jmp * ny; b.vx += jmp * nx; b.vy += jmp * ny;
+        for (const q of [a, b]) if (q.n === 0 && (q.ex || q.ey)){ q.fx = q.ex; q.fy = q.ey; q.ex = q.ey = 0; }
         if (shot && shot.firstHit == null){ if (a.n === 0) shot.firstHit = b.n; else if (b.n === 0) shot.firstHit = a.n; }
         S.sfx('clack', rel / 25);
+        if (rel > 6) S.fx.vibrar(Math.min(30, rel));
       }
     }
   }
@@ -193,8 +225,17 @@ function physicsFrame(){
       if (b.sink <= 0){ b.sink = 0; b.on = false; b.vx = b.vy = 0; }
       continue;
     }
+    // efeito puxando a branca depois da batida, e a bola girando na tela
+    if (b.fx || b.fy){
+      b.vx += b.fx * .06; b.vy += b.fy * .06; b.fx *= .94; b.fy *= .94;
+      if (Math.hypot(b.fx, b.fy) < .1) b.fx = b.fy = 0;
+    }
+    b.ex *= .995; b.ey *= .995; b.lado *= .995;
     const sp = Math.hypot(b.vx, b.vy);
-    if (sp < .05){ b.vx = b.vy = 0; continue; }
+    if (sp < .05 && !b.fx && !b.fy){ b.vx = b.vy = 0; b.lado = b.ex = b.ey = 0; continue; }
+    if (sp > .001){ rola(b, sp / R, b.vx, b.vy); b.sujo = true; }
+    if (Math.abs(b.lado) > .02) gira(b, -b.lado * .25);
+    if (sp < .001) continue;
     const ns = Math.max(0, sp * .986 - .012);
     b.vx *= ns / sp; b.vy *= ns / sp;
   }
@@ -206,6 +247,8 @@ function shoot(pw){
   pw = Math.max(.04, Math.min(1, pw));
   const v = 3 + pw * 35;
   cue().vx = Math.cos(aim) * v; cue().vy = Math.sin(aim) * v;
+  cue().lado = efX; cue().ex = Math.cos(aim) * v * efY * .5; cue().ey = Math.sin(aim) * v * efY * .5; cue().fx = cue().fy = 0;
+  setEfeito(0, 0); S.fx.vibrar(15 + pw * 25);
   shot = {firstHit: null, pocketed: [], rails: 0};
   phase = 'moving'; ballInHand = false; power = 0; charging = null;
   S.sfx('clack', pw);
@@ -253,7 +296,7 @@ function resolveShot(){
     if (p.group) keep = objIn.some(n => kind(n) === p.group);
     else keep = objIn.length > 0;
   }
-  if (cueIn){ const c = cue(); c.on = true; c.sink = 0; c.vx = c.vy = 0; }
+  if (cueIn){ const c = cue(); c.lado = c.fx = c.fy = c.ex = c.ey = 0; c.on = true; c.sink = 0; c.vx = c.vy = 0; }
   if (foul){
     turn = 1 - turn; ballInHand = true; handZone = 'all';
     placeCueSafely();
@@ -323,7 +366,7 @@ function planShots(cx, cy){
       if (!pathClear(b.x, b.y, px, py, [0, b.n])) continue;
       const score = cosCut * 3 - (al + tl) / 900;
       const speed = Math.min(36, Math.max(6, ((tl / 70) + 3.5) / Math.max(cosCut, .35) + al / 70));
-      out.push({angle: Math.atan2(ay, ax), speed, score, ball: b, gx, gy, px, py});
+      out.push({angle: Math.atan2(ay, ax), speed, score, cosCut, ball: b, gx, gy, px, py});
     }
   }
   return out.sort((a, b) => b.score - a.score);
@@ -366,6 +409,7 @@ async function aiTurn(){
   let diff = ((ang - a0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
   for (let i = 1; i <= steps; i++){ aim = a0 + diff * (i / steps); await S.sleep(16); if (tk !== token) return; }
   aim = ang;
+  if (cfg.level === 'dificil' && plan && !breakShot) setEfeito(0, plan.cosCut > .97 ? -.45 : 0); // tacada reta: puxa para não cair junto
   const pw = (spd - 3) / 35;
   for (let i = 0; i <= 20; i++){ power = pw * i / 20; await S.sleep(18); if (tk !== token) return; }
   phase = 'aim';
@@ -373,8 +417,20 @@ async function aiTurn(){
 }
 
 /* ===== Desenho ===== */
-let woodPattern = null;
+let mesaCache = null;
 function drawTable(){
+  if (!mesaCache || mesaCache.width !== cv.width){
+    const vivo = ctx;
+    mesaCache = document.createElement('canvas'); mesaCache.width = cv.width; mesaCache.height = cv.height;
+    ctx = mesaCache.getContext('2d');
+    const s = cv.width / (TW + RAIL * 2);
+    ctx.setTransform(s, 0, 0, s, RAIL * s, RAIL * s);
+    pintaMesa();
+    ctx = vivo;
+  }
+  ctx.drawImage(mesaCache, -RAIL, -RAIL, TW + RAIL * 2, TH + RAIL * 2);
+}
+function pintaMesa(){
   // moldura
   const g = ctx.createLinearGradient(0, -RAIL, 0, TH + RAIL);
   g.addColorStop(0, '#6b4024'); g.addColorStop(.5, '#4a2a16'); g.addColorStop(1, '#3a2010');
@@ -389,6 +445,17 @@ function drawTable(){
   const cg = ctx.createRadialGradient(TW / 2, TH / 2, 40, TW / 2, TH / 2, TW * .65);
   cg.addColorStop(0, '#1d9a6a'); cg.addColorStop(1, '#127a55');
   ctx.fillStyle = cg; ctx.fillRect(0, 0, TW, TH);
+  // trama do pano, luz das luminárias e sombra das tabelas
+  for (let i = 0; i < 9000; i++){ ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.035)'; ctx.fillRect(Math.random() * TW, Math.random() * TH, 2, 1); }
+  for (const lx of [.25, .5, .75]){
+    const lg = ctx.createRadialGradient(TW * lx, TH / 2, 10, TW * lx, TH / 2, 260);
+    lg.addColorStop(0, 'rgba(255,250,220,.13)'); lg.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, TW, TH);
+  }
+  for (const [x, y, w, h, x2, y2] of [[0, 0, TW, 22, 0, 22], [0, 0, 22, TH, 22, 0]]){
+    const sg = ctx.createLinearGradient(0, 0, x2, y2); sg.addColorStop(0, 'rgba(0,0,0,.4)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
+  }
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, TW, TH);
   // diamantes
   ctx.fillStyle = 'rgba(242,230,200,.85)';
@@ -411,6 +478,42 @@ function drawTable(){
 function diamond(x, y){ ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.fill(); }
 function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
+/* Bola 3D: cada ponto visível é levado para o eixo local da bola para achar a cor */
+const NB = 60, numTex = {};
+function texNumero(n){
+  if (numTex[n]) return numTex[n];
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'); x.font = '800 ' + (n > 9 ? 19 : 23) + 'px Manrope, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 16, 17);
+  const d = x.getImageData(0, 0, 32, 32).data, a = new Uint8Array(1024);
+  for (let i = 0; i < 1024; i++) a[i] = d[i * 4 + 3];
+  return numTex[n] = a;
+}
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function pintaBola(b){
+  if (!b.cv){ b.cv = document.createElement('canvas'); b.cv.width = b.cv.height = NB; b.cx = b.cv.getContext('2d'); b.im = b.cx.createImageData(NB, NB); }
+  const d = b.im.data, k = kind(b.n), cor = rgb(colorOf(b.n)), claro = [251, 246, 234], tex = b.n ? texNumero(b.n) : null, [ex, ey, ez] = b.m, rr = NB / 2;
+  let o = 0;
+  for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++, o += 4){
+    const x = (i + .5 - rr) / rr, y = (j + .5 - rr) / rr, r2 = x * x + y * y;
+    if (r2 >= 1){ d[o + 3] = 0; continue; }
+    const z = Math.sqrt(1 - r2);
+    const lx = ex[0] * x + ex[1] * y + ex[2] * z, ly = ey[0] * x + ey[1] * y + ey[2] * z, lz = ez[0] * x + ez[1] * y + ez[2] * z;
+    let c = k === 'stripe' && Math.abs(ly) > .52 ? claro : cor;
+    if (b.n){
+      if (Math.abs(lz) > .88){
+        c = claro;
+        const u = Math.round((lz > 0 ? lx : -lx) / .46 * 15 + 16), v = Math.round(ly / .46 * 15 + 16);
+        if (u >= 0 && v >= 0 && u < 32 && v < 32 && tex[v * 32 + u] > 110) c = [17, 17, 17];
+      }
+    } else if (Math.max(Math.abs(lx), Math.abs(ly), Math.abs(lz)) > .985) c = [192, 57, 43];
+    const luz = Math.max(0, -x * .38 - y * .48 + z * .79), f = .42 + .66 * luz;
+    const hx = -x * .2 - y * .26 + z * .945, br = hx > .9 ? Math.pow((hx - .9) * 10, 4) * 190 : 0;
+    const borda = r2 > .8 ? (r2 - .8) * 60 : 0; // reflexo do pano
+    d[o] = Math.min(255, c[0] * f + br); d[o + 1] = Math.min(255, c[1] * f + br + borda); d[o + 2] = Math.min(255, c[2] * f + br + borda * .5);
+    d[o + 3] = Math.min(255, (1 - Math.sqrt(r2)) * rr * 255);
+  }
+  b.cx.putImageData(b.im, 0, 0); b.sujo = false;
+}
 function drawBall(b, alpha){
   const sc = b.sink ? Math.max(.2, b.sink) : 1;
   ctx.save();
@@ -418,22 +521,9 @@ function drawBall(b, alpha){
   if (alpha != null) ctx.globalAlpha = alpha;
   // sombra
   ctx.fillStyle = 'rgba(0,0,0,.3)';
-  ctx.beginPath(); ctx.ellipse(3, 4, R, R * .9, 0, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7);
-  const k = kind(b.n);
-  if (k === 'stripe'){
-    ctx.fillStyle = '#f8f3e6'; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.fillStyle = colorOf(b.n); ctx.fillRect(-R, -R * .55, 2 * R, R * 1.1); ctx.restore();
-  } else { ctx.fillStyle = colorOf(b.n); ctx.fill(); }
-  if (b.n){
-    ctx.fillStyle = '#fbf6ea';
-    ctx.beginPath(); ctx.arc(0, 0, R * .5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#111'; ctx.font = `800 ${R * .62}px Manrope, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(b.n, 0, .5);
-  }
-  const sh = ctx.createRadialGradient(-R * .35, -R * .4, R * .1, 0, 0, R);
-  sh.addColorStop(0, 'rgba(255,255,255,.55)'); sh.addColorStop(.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)');
-  ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4, 6, R * 1.02, R * .92, 0, 0, 7); ctx.fill();
+  if (b.sujo || !b.cv) pintaBola(b);
+  ctx.drawImage(b.cv, -R, -R, R * 2, R * 2);
   ctx.restore();
 }
 
@@ -475,6 +565,13 @@ function drawAim(){
     const nx = tr.hit.x - tr.gx, ny = tr.hit.y - tr.gy, nl = Math.hypot(nx, ny);
     ctx.strokeStyle = 'rgba(245,209,143,.85)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(tr.hit.x, tr.hit.y); ctx.lineTo(tr.hit.x + nx / nl * 90, tr.hit.y + ny / nl * 90); ctx.stroke();
+    // para onde a branca vai depois da batida, já com o efeito
+    const ux = nx / nl, uy = ny / nl, ca = Math.cos(aim), sa = Math.sin(aim), vn = ca * ux + sa * uy;
+    const bx = ca - vn * ux * .975 + ca * efY * .5, by = sa - vn * uy * .975 + sa * efY * .5;
+    if (cur().human && Math.hypot(bx, by) > .06){
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(tr.gx, tr.gy); ctx.lineTo(tr.gx + bx * 90, tr.gy + by * 90); ctx.stroke(); ctx.setLineDash([]);
+    }
     const legal = legalTarget(cur()).includes(kind(tr.hit.n)) || breakShot;
     if (!legal){ ctx.strokeStyle = 'rgba(232,134,106,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tr.hit.x, tr.hit.y, R + 4, 0, 7); ctx.stroke(); }
   }
@@ -518,15 +615,21 @@ function draw(){
 }
 
 /* ===== Laço ===== */
-function loop(){
-  if (phase === 'moving'){
-    physicsFrame();
-    if (!moving()) resolveShot();
-  }
-  if (charging && charging.key){
-    charging.t += 1 / 60;
-    power = Math.min(1, charging.t / 1.2);
-    updateBar(power);
+let ant = performance.now(), acc = 0;
+function loop(now){
+  // passo fixo de 60 por segundo: mesma velocidade em qualquer tela
+  acc += Math.min(100, Math.max(0, now - ant)); ant = now;
+  while (acc >= 1000 / 60){
+    acc -= 1000 / 60;
+    if (phase === 'moving'){
+      physicsFrame();
+      if (!moving()) resolveShot();
+    }
+    if (charging && charging.key){
+      charging.t += 1 / 60;
+      power = Math.min(1, charging.t / 1.2);
+      updateBar(power);
+    }
   }
   draw();
   requestAnimationFrame(loop);
@@ -581,6 +684,28 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => {
   if (e.code === 'Space' && charging && charging.key){ const pw = power; charging = null; shoot(pw); }
 });
+/* Efeito */
+function setEfeito(x, y){
+  const l = Math.hypot(x, y); if (l > 1){ x /= l; y /= l; }
+  efX = Math.abs(x) < .06 ? 0 : x; efY = Math.abs(y) < .06 ? 0 : y;
+  $('#spinDot').setAttribute('cx', efX * 34); $('#spinDot').setAttribute('cy', -efY * 34);
+  const t = [];
+  if (efY) t.push(efY > 0 ? 'segue' : 'volta');
+  if (efX) t.push(efX > 0 ? 'direita' : 'esquerda');
+  $('#spinTxt').textContent = t.length ? t.join(' + ').replace(/^./, c => c.toUpperCase()) : 'Sem efeito';
+}
+const spin = $('#spin'); let spinDrag = false;
+const spinEm = e => { const r = spin.getBoundingClientRect(); setEfeito((e.clientX - r.left - r.width / 2) / (r.width * .34), -(e.clientY - r.top - r.height / 2) / (r.height * .34)); };
+spin.addEventListener('pointerdown', e => { if (!humanAim()) return; spinDrag = true; spin.setPointerCapture(e.pointerId); spinEm(e); });
+spin.addEventListener('pointermove', e => { if (spinDrag) spinEm(e); });
+['pointerup', 'pointercancel'].forEach(n => spin.addEventListener(n, () => { spinDrag = false; }));
+spin.addEventListener('dblclick', () => { if (humanAim()) setEfeito(0, 0); });
+document.addEventListener('keydown', e => {
+  const k = {KeyW: [0, .15], KeyS: [0, -.15], KeyA: [-.15, 0], KeyD: [.15, 0]}[e.code];
+  if (k && humanAim()) setEfeito(efX + k[0], efY + k[1]);
+});
+cv.addEventListener('pointercancel', () => { placing = false; if (charging && charging.mouse){ charging = null; power = 0; updateBar(0); } });
+
 // barra de força
 const bar = $('#bar');
 function updateBar(p){ $('#barFill').style.width = (p * 100).toFixed(1) + '%'; $('#barTxt').textContent = p > 0 ? Math.round(p * 100) + '%' : 'Arraste aqui e solte para tacar'; }
@@ -588,6 +713,7 @@ function barVal(e){ const r = bar.getBoundingClientRect(); return Math.max(0, Ma
 let barDrag = false;
 bar.addEventListener('pointerdown', e => { if (!humanAim()) return; barDrag = true; bar.setPointerCapture(e.pointerId); power = barVal(e); updateBar(power); });
 bar.addEventListener('pointermove', e => { if (!barDrag) return; power = barVal(e); updateBar(power); });
+bar.addEventListener('pointercancel', () => { barDrag = false; power = 0; updateBar(0); });
 bar.addEventListener('pointerup', () => { if (!barDrag) return; barDrag = false; const pw = power; if (pw > .03) shoot(pw); else { power = 0; updateBar(0); } });
 
 function fitCanvas(){

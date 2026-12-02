@@ -57,6 +57,8 @@ export default function Dashboard() {
   // "/" ou Ctrl+K focam a busca; Esc limpa.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Autofill do navegador dispara keydown sem `key` — ignora.
+      if (typeof e.key !== 'string') return;
       const typing = document.activeElement instanceof HTMLInputElement;
       if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
         e.preventDefault();

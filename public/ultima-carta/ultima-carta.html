@@ -210,12 +210,15 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
 <script>
 (() => {
 'use strict';
 const S = window.Salao;
 const $ = s => document.querySelector(s);
 const ID = 'ultima-carta';
+const nivel = S.cartas.nivel(ID, $('#newBtn').parentElement);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CANCEL = Symbol('cancel');
 const COL = {r:['Vermelho','#d9483b'], y:['Amarelo','#e3a21f'], g:['Verde','#2e9d62'], b:['Azul','#2f6fd0']};
@@ -395,7 +398,9 @@ async function beginTurn(){
 function cpuPick(p){
   const opts = p.hand.filter(canPlay);
   if (!opts.length) return null;
-  const threat = players[nextIdx(1)].hand.length <= 2;
+  const nv = nivel(), prox = players[nextIdx(1)];
+  if (nv === 0 && Math.random() < .5) return opts[Math.floor(Math.random() * opts.length)];
+  const threat = prox.hand.length <= (nv === 2 ? 3 : 2);
   const cnt = {};
   p.hand.forEach(c => { cnt[c.c] = (cnt[c.c] || 0) + 1; });
   let best = null, bs = -Infinity;
@@ -407,6 +412,7 @@ function cpuPick(p){
       s += isNum(c) ? +c.v * .6 : (threat ? 25 : 6);
     }
     if (p.hand.length <= 2 && c.c === 'w') s += 12;
+    if (nv === 2 && c.c === prox.semCor) s += threat ? 18 : 7; // cor que o próximo não tinha
     if (s > bs){ bs = s; best = c; }
   }
   return best;
@@ -414,11 +420,13 @@ function cpuPick(p){
 function cpuColor(p, played){
   const cnt = {r:0, y:0, g:0, b:0};
   p.hand.forEach(c => { if (c !== played && c.c !== 'w') cnt[c.c]++; });
+  if (nivel() === 2){ const sc = players[nextIdx(1)].semCor; if (sc && cnt[sc]) cnt[sc] += 2; }
   return CK.reduce((a, b) => cnt[b] > cnt[a] ? b : a, CK[Math.floor(Math.random() * 4)]);
 }
 async function cpuTurn(p){
   const c = cpuPick(p);
   if (c) return play(turn, c, c.c === 'w' ? cpuColor(p, c) : null);
+  p.semCor = color;
   const [d] = await drawCards(turn, 1);
   if (d && canPlay(d)){
     await wait(450);
@@ -440,6 +448,8 @@ async function play(pi, c, chosen){
   c.rot = Math.round(Math.random() * 16 - 8);
   pile.push(c);
   color = c.c === 'w' ? chosen : c.c;
+  if (p.semCor === color && c.c !== 'w') p.semCor = null;
+  if (c.v === '+2' || c.v === '+4') S.fx.vibrar(pi !== 0 && players[nextIdx(1)] === players[0] ? [60, 30, 60] : 25);
   drawn = null;
   renderAll();
   S.sfx('card');
@@ -461,7 +471,7 @@ async function play(pi, c, chosen){
         await wait(700);
         await drawCards(0, 2);
       }
-    } else if (Math.random() < .2){
+    } else if (Math.random() < [.45, .2, .06][nivel()]){
       p.forgot = true;
     } else {
       p.said = true;
@@ -620,6 +630,7 @@ function drawAction(){
       advance(1);
       return beginTurn();
     }
+    players[0].semCor = players[0].hand.some(x => x.c === color) ? null : color;
     const [c] = await drawCards(0, 1);
     if (c && canPlay(c)){
       drawn = c; phase = 'drawn'; busy = false;
@@ -677,7 +688,7 @@ document.querySelectorAll('#kSeg button').forEach(b => b.onclick = () => {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('#pick').hidden){ if (e.key === 'Escape') closePicker(null); return; }
-  const k = e.key.toLowerCase();
+  const k = (e.key || '').toLowerCase();
   if (k === 'u') sayUltima();
   else if (k === ' ' || k === 'enter'){
     if (e.target.closest('button')) return;

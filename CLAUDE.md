@@ -12,6 +12,8 @@ Estrutura:
 - `lib/games.ts` — catálogo (`CATEGORIES`, `GAMES`), busca sem acento e recordes
 - `lib/art.js` — arte SVG de cada card
 - `public/shared/` — `salao.css` / `salao.js` compartilhados pelos jogos
+- `public/shared/efeitos.js` — opcional, depois de `salao.js`: `Salao.fx` (vibração, controle de videogame, partículas, tremor, pausa de impacto, música)
+- `public/shared/cartas.js` — opcional, depois de `efeitos.js`: `Salao.cartas` (voo, virada, fichas e seletor de nível dos jogos de cartas)
 - `public/<id>/` — cada jogo
 - `components/Conta.tsx` — botão/painel de conta, sincronização e ranking no dashboard
 
@@ -20,7 +22,7 @@ Estrutura:
 - Os jogos só usam `Salao.store` (localStorage). `public/shared/conta.js` (carregado pelo `salao.js`) espelha as chaves na tabela `user_kv` do Supabase quando há conta e internet; sem internet, acumula e envia depois.
 - Configuração em `public/shared/config.js` (`supabaseUrl`, `supabaseAnonKey`). Vazio = modo só-local, sem botão de conta.
 - Esquema/RLS/ranking: `supabase/migrations/`. Passo a passo em [supabase/README.md](supabase/README.md).
-- `public/shared/vendor/supabase.js` é copiado de `node_modules` no `postinstall` (não versionado).
+- `public/shared/vendor/` (`supabase.js`, `three.min.js`) é copiado de `node_modules` no `postinstall` (não versionado).
 - `public/sw.js` + `manifest.webmanifest`: PWA, funciona offline no navegador.
 - App nativo: Capacitor (`capacitor.config.ts`, pasta `android/`). `npm run app:android` gera o build e abre o Android Studio.
 - Mesclagem quando o mesmo dado muda em dois aparelhos é decidida pelo **sufixo da chave**: `:vitorias|derrotas|partidas|titulos|gols|aparos` somam; `:recorde|torre` maior vence; `:melhor` menor vence; o resto, o mais recente vence. `som` e `hub:filtro` nunca sobem.

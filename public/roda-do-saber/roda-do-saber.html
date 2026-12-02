@@ -796,7 +796,7 @@ document.addEventListener('keydown', e => {
   if (!G || e.ctrlKey || e.metaKey || e.altKey) return;
   const onBtn = e.target.tagName === 'BUTTON' || e.target.tagName === 'A';
   if (G.phase === 'question' && !G.q.done){
-    let i = '1234'.indexOf(e.key); if (i < 0) i = 'abcd'.indexOf(e.key.toLowerCase());
+    let i = '1234'.indexOf(e.key); if (i < 0) i = 'abcd'.indexOf((e.key || '').toLowerCase());
     if (i >= 0 && e.key.length === 1){ const b = $('opts').children[i]; if (b && !b.disabled){ e.preventDefault(); answer(i); } }
     return;
   }

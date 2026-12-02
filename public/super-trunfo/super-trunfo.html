@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Super Trunfo · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;min-width:0;border:1px solid var(--line);border-radius:20px;padding:18px;background:linear-gradient(180deg,var(--surface-2),var(--surface));overflow:hidden}
+.table{display:grid;gap:18px;justify-content:center;grid-template-columns:repeat(2,minmax(0,250px))}
+.table[data-n="4"],.table[data-n="3"]{grid-template-columns:repeat(2,minmax(0,220px))}
+@media (min-width:640px){.table[data-n="3"]{grid-template-columns:repeat(3,minmax(0,230px))}}
+@media (max-width:520px){.stage{padding:10px}.table,.table[data-n]{gap:10px}}
+.seat{display:flex;flex-direction:column;gap:8px;min-width:0;transition:opacity .3s}
+.seat.out{opacity:.35}
+.seat-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:.9rem}
+.seat-top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.turn .seat-top span:first-child{color:var(--brand-hi)}
+.seat.turn .seat-top span:first-child::before{content:"▸ "}
+.count{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted);flex:none}
+.slot{position:relative}
+
+/* Cartas */
+.tc{--a:#888;--b:#333;position:relative;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#f6efdf;color:#241c12;border:3px solid var(--a);box-shadow:0 10px 24px -10px rgba(0,0,0,.8);min-height:296px}
+.tc.flip{animation:flip .45s var(--ease)}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.tc.win{box-shadow:0 0 0 3px var(--brand-hi),0 0 34px rgba(245,209,143,.55)}
+.tc.lose{filter:grayscale(.65) brightness(.65)}
+.tc-head{display:flex;align-items:center;gap:7px;background:linear-gradient(90deg,var(--b),var(--a));color:#fff;padding:5px 8px;font-family:var(--display);font-weight:800;font-size:.95rem;line-height:1.1;min-height:36px}
+.tc-code{background:rgba(0,0,0,.4);border-radius:6px;padding:2px 6px;font-family:var(--mono);font-size:.76rem;flex:none}
+.tc-art{position:relative;aspect-ratio:160/110}
+.tc-art svg{display:block;width:100%;height:100%}
+.tc-race{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:1px 8px;font-size:.68rem;font-weight:700}
+.tc-super{position:absolute;inset:0 0 auto;text-align:center;background:linear-gradient(90deg,#f2c14e,#fff0b8,#f2c14e);color:#3a2600;font-family:var(--display);font-weight:800;font-size:.72rem;letter-spacing:.1em;padding:2px;text-transform:uppercase}
+.tc.super{border-color:#f2c14e}
+.tc-attrs{display:flex;flex-direction:column;flex:1}
+.at{flex:1;position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px;border:0;border-top:1px solid rgba(60,40,10,.16);background:transparent;padding:3px 10px;font:600 .85rem var(--body);color:inherit;text-align:left;width:100%}
+.at::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*1%);background:var(--a);opacity:.16}
+.at > *{position:relative}
+.at b{font-family:var(--mono);font-size:.95rem}
+button.at{cursor:pointer;min-height:36px}
+button.at:hover{background:rgba(233,183,95,.45)}
+button.at:focus-visible{outline-offset:-3px;outline-color:#241c12}
+.at.sel{background:var(--a);color:#fff}
+.tc.backc{background:repeating-linear-gradient(45deg,rgba(245,209,143,.10) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(245,209,143,.10) 0 2px,transparent 2px 10px),linear-gradient(160deg,#2a2148,#140f26);border-color:#f2c14e;display:grid;place-items:center;height:100%}
+.backc svg{width:60%;max-width:110px}
+.empty{min-height:296px;border:2px dashed var(--line-2);border-radius:14px;display:grid;place-items:center;color:var(--muted);font-weight:600;height:100%}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:16px;min-height:44px}
+.pot{font-weight:700;color:var(--brand-hi);font-size:.9rem}
+@media (max-width:900px){.layout{gap:14px}.panel{display:contents}.status{order:-1}}
+
+dialog{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);color:var(--ink);width:min(1000px,calc(100% - 24px));max-height:88vh;padding:0}
+dialog::backdrop{background:rgba(6,8,11,.75)}
+.dlg-top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.dlg-top h2{margin:0;font-family:var(--display);font-size:1.2rem}
+.album{padding:16px}
+.album h3{font-family:var(--display);margin:14px 0 10px}
+.album .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+</style>
+</head>
+<body data-game="super-trunfo">
+<div class="app">
+  <header data-header data-title="Super" data-em="Trunfo" data-sub="Homens, anões, elfos e orcs · escolha o melhor atributo · fique com todas as cartas">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="22" height="31" rx="4" fill="#2f9468" transform="rotate(-12 17 24)"/><rect x="18" y="8" width="23" height="32" rx="4" fill="#a83a33" stroke="#f2c14e" stroke-width="2" transform="rotate(7 29 24)"/><path d="M22 29V18l4 4 4-7 4 7 4-4v11z" fill="#f2c14e"/></svg>
+  </header>
+  <main class="layout">
+    <section class="stage" aria-label="Mesa">
+      <div class="table" id="table"></div>
+      <div class="bar" id="bar"></div>
+      <div class="overlay" id="over" hidden></div>
+    </section>
+    <aside class="panel">
+      <div class="card status" aria-live="polite"><p class="big" id="big"></p><p class="small" id="small"></p></div>
+      <div class="card">
+        <div class="group"><p class="label">Rivais</p><div class="seg" data-cfg="cpus"><button data-v="1">1 CPU</button><button data-v="2">2 CPU</button><button data-v="3">3 CPU</button></div></div>
+        <div class="group"><p class="label">Dificuldade</p><div class="seg" data-cfg="nivel"><button data-v="0">Fácil</button><button data-v="1">Média</button><button data-v="2">Difícil</button></div></div>
+        <div class="group"><p class="label">Duração</p><div class="seg" data-cfg="rodadas"><button data-v="20">20 rodadas</button><button data-v="0">Até o fim</button></div></div>
+        <div class="actions"><button class="btn primary" id="novo">Nova partida</button><button class="btn" id="ver">Ver cartas</button></div>
+      </div>
+      <div class="card"><p class="label">Seu placar</p><div class="stats" id="stats"></div></div>
+      <details class="card"><summary>Como jogar</summary><ul>
+        <li>As cartas são divididas entre todos. Você só vê a <b>primeira carta</b> do seu monte.</li>
+        <li>Na sua vez, escolha um atributo. O <b>maior valor</b> leva as cartas da rodada e escolhe na próxima.</li>
+        <li><b>Empate:</b> as cartas ficam na mesa e vão para quem vencer a rodada seguinte. Quem escolheu escolhe de novo, se ainda tiver cartas.</li>
+        <li><b>Super Trunfo:</b> a cada partida, um dos quatro líderes (cartas 1) é sorteado. Ele vence qualquer carta comum, em qualquer atributo.</li>
+        <li>Só os <b>outros líderes</b> derrotam o Super Trunfo. Se houver mais de um, o atributo decide entre eles.</li>
+        <li>Com 2 rivais, duas cartas comuns ficam fora para todos começarem com 10.</li>
+        <li>Quem fica sem cartas sai. Vence quem eliminar todos ou, no modo de 20 rodadas, quem tiver mais cartas no fim.</li>
+        <li>Teclado: <span class="kbd">1</span> a <span class="kbd">5</span> escolhem o atributo; <span class="kbd">Enter</span> continua.</li>
+      </ul></details>
+    </aside>
+  </main>
+</div>
+<dialog id="album" aria-label="Todas as cartas"><div class="dlg-top"><h2>As 32 cartas</h2><button class="btn" id="fechar">Fechar</button></div><div class="album" id="albumBody"></div></dialog>
+
+<script src="../shared/salao.js"></script>
+<script src="cartas.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { ATTRS, RACES, CARDS, portrait } = Trunfo;
+  const K = 'super-trunfo:', $ = id => document.getElementById(id);
+  const NAMES = ['Você', 'Brunhild', 'Eldrin', 'Grosh'];
+  const cfg = Object.assign({ cpus: 1, nivel: 1, rodadas: 20 }, Salao.store.get(K + 'cfg', {}));
+  let G = null, serial = 0;
+
+  const BACK = '<div class="tc backc"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#f2c14e" stroke-width="2"/><path d="M24 64V36l13 12 13-22 13 22 13-12v28z" fill="#f2c14e"/><g><circle cx="32" cy="74" r="4" fill="#2f6fb0"/><circle cx="44" cy="74" r="4" fill="#b9772a"/><circle cx="56" cy="74" r="4" fill="#2f9468"/><circle cx="68" cy="74" r="4" fill="#a83a33"/></g></svg></div>';
+
+  function cardHTML(c, o){
+    o = o || {};
+    const R = RACES[c.race], sup = o.superId === c.id;
+    const rows = ATTRS.map((a, i) => {
+      const cls = 'at' + (o.attr === i ? ' sel' : ''), inner = `<span>${a.name}</span><b>${c.v[i]}</b>`;
+      return o.pick ? `<button class="${cls}" data-at="${i}" style="--v:${c.v[i]}">${inner}</button>` : `<div class="${cls}" style="--v:${c.v[i]}">${inner}</div>`;
+    }).join('');
+    return `<div class="tc ${sup ? 'super ' : ''}${o.cls || ''}" style="--a:${R.c1};--b:${R.c2}">
+      <div class="tc-head"><span class="tc-code">${c.id}</span>${c.name}</div>
+      <div class="tc-art">${portrait(c)}${sup ? '<div class="tc-super">★ Super Trunfo ★</div>' : ''}<span class="tc-race">${R.name}${c.leader ? ' · Líder' : ''}</span></div>
+      <div class="tc-attrs">${rows}</div></div>`;
+  }
+
+  const top = p => p.deck[0];
+  const alive = () => G.players.filter(p => p.deck.length);
+  const qtd = n => n + (n === 1 ? ' carta' : ' cartas');
+  function say(big, small){ $('big').textContent = big; $('small').textContent = small || ''; }
+
+  function newGame(){
+    const n = cfg.cpus + 1;
+    const leaders = CARDS.filter(c => c.leader);
+    const superId = leaders[Math.floor(Math.random() * 4)].id;
+    let deck = CARDS.slice();
+    const commons = Salao.shuffle(CARDS.filter(c => !c.leader));
+    const cut = new Set(commons.slice(0, CARDS.length % n));
+    deck = Salao.shuffle(deck.filter(c => !cut.has(c)));
+    const players = Array.from({ length: n }, (_, i) => ({ i, name: NAMES[i], deck: [] }));
+    deck.forEach((c, i) => players[i % n].deck.push(c));
+    G = { id: ++serial, players, superId, deck, limit: cfg.rodadas, turn: Math.floor(Math.random() * n), round: 1, pot: [], phase: 'pick', attr: null, win: null, inPlay: [], fresh: true };
+    $('over').hidden = true;
+    Salao.sfx('shuffle');
+    startRound();
+  }
+
+  function startRound(){
+    G.phase = 'pick'; G.attr = null; G.win = null; G.inPlay = []; G.fresh = true;
+    render(); G.fresh = false;
+    const rd = cfgRound();
+    if (G.turn === 0){
+      say('Sua vez', rd + (top(G.players[0]).id === G.superId ? 'Você está com o Super Trunfo! Escolha qualquer atributo.' : 'Escolha um atributo da sua carta.'));
+    } else {
+      const p = G.players[G.turn], id = G.id;
+      say('Vez de ' + p.name, rd + 'Escolhendo o atributo…');
+      setTimeout(() => { if (G.id === id && G.phase === 'pick') play(cpuPick(p)); }, 1300);
+    }
+  }
+  const cfgRound = () => 'Rodada ' + G.round + (G.limit ? ' de ' + G.limit : '') + '. ';
+
+  /* A CPU só conhece a própria carta e o conjunto de cartas da partida. */
+  function cpuPick(p){
+    const c = top(p);
+    if (cfg.nivel === 0 && Math.random() < .6) return Math.floor(Math.random() * 5);
+    const score = i => cfg.nivel === 2
+      ? G.deck.filter(o => o !== c && o.v[i] < c.v[i]).length
+      : c.v[i] + (Math.random() - .5) * 30;
+    return ATTRS.map((_, i) => [score(i), i]).sort((a, b) => b[0] - a[0])[0][1];
+  }
+
+  /** Devolve os vencedores da rodada (mais de um = empate). */
+  function judge(entries, attr, superId){
+    let pool = entries;
+    if (entries.some(e => e.card.id === superId)){
+      const rivals = entries.filter(e => e.card.leader && e.card.id !== superId);
+      pool = rivals.length ? rivals : entries.filter(e => e.card.id === superId);
+    }
+    const max = Math.max(...pool.map(e => e.card.v[attr]));
+    return pool.filter(e => e.card.v[attr] === max);
+  }
+
+  function play(attr){
+    if (G.phase !== 'pick') return;
+    G.phase = 'reveal'; G.attr = attr;
+    const chooser = G.players[G.turn];
+    G.inPlay = alive().map(p => ({ p, card: p.deck.shift() }));
+    const wins = judge(G.inPlay, attr, G.superId);
+    G.win = wins;
+    const hasSuper = G.inPlay.some(e => e.card.id === G.superId);
+    const bag = G.inPlay.map(e => e.card);
+    const head = (chooser.i === 0 ? 'Você escolheu ' : chooser.name + ' escolheu ') + ATTRS[attr].name + '. ';
+    if (wins.length > 1){
+      G.pot.push(...bag);
+      say('Empate!', head + 'As cartas ficam na mesa para a próxima rodada.');
+      Salao.sfx('thud');
+    } else {
+      const w = wins[0], total = bag.length + G.pot.length;
+      w.p.deck.push(...Salao.shuffle(bag.concat(G.pot)));
+      G.pot = []; G.turn = w.p.i;
+      const how = hasSuper ? (w.card.id === G.superId ? 'Super Trunfo! ' : 'Um líder derrubou o Super Trunfo! ') : '';
+      say(w.p.i === 0 ? 'Você venceu a rodada!' : w.p.name + ' venceu a rodada', head + how + w.card.name + ' leva ' + qtd(total) + '.');
+      Salao.sfx(w.p.i === 0 ? (hasSuper ? 'power' : 'score') : 'card');
+    }
+    render();
+  }
+
+  function next(){
+    if (G.phase !== 'reveal') return;
+    const live = alive();
+    const last = G.limit && G.round >= G.limit;
+    if (!G.players[0].deck.length || live.length <= 1 || last) return finish(live);
+    if (!G.players[G.turn].deck.length){
+      do G.turn = (G.turn + 1) % G.players.length; while (!G.players[G.turn].deck.length);
+    }
+    G.round++;
+    Salao.sfx('card');
+    startRound();
+  }
+
+  function finish(live){
+    G.phase = 'end';
+    const mine = G.players[0].deck.length;
+    const best = Math.max(...G.players.map(p => p.deck.length));
+    const tops = G.players.filter(p => p.deck.length === best);
+    const res = !live.length ? 'draw' : mine < best ? 'lose' : tops.length > 1 ? 'draw' : 'win';
+    const add = k => Salao.store.set(K + k, Salao.store.get(K + k, 0) + 1);
+    add('partidas');
+    if (res === 'win') add('vitorias'); else if (res === 'lose') add('derrotas');
+    Salao.sfx(res === 'win' ? 'win' : res === 'lose' ? 'lose' : 'thud');
+    const title = { win: 'Você venceu!', lose: 'Você perdeu', draw: 'Empate' }[res];
+    const placar = G.players.map(p => p.name + ': ' + p.deck.length).join(' · ');
+    say(title, placar);
+    render(); stats();
+    $('over').innerHTML = `<div class="result"><div class="eyebrow">Fim da partida · rodada ${G.round}</div><h2>${title}</h2><p>${!mine ? 'Suas cartas acabaram.<br>' : ''}${placar}</p><div class="row"><button class="btn primary" id="again">Jogar de novo</button></div></div>`;
+    $('over').hidden = false;
+    $('again').onclick = newGame; $('again').focus({ preventScroll: true });
+  }
+
+  function render(){
+    const show = G.phase === 'reveal' || G.phase === 'end';
+    $('table').dataset.n = G.players.length;
+    $('table').innerHTML = G.players.map(p => {
+      const e = G.inPlay.find(x => x.p === p);
+      let body;
+      if (show) {
+        const won = e && G.win.length === 1 && G.win[0].p === p, tie = e && G.win.length > 1 && G.win.includes(e);
+        body = e ? cardHTML(e.card, { superId: G.superId, attr: G.attr, cls: (p.i ? 'flip ' : '') + (won || tie ? 'win' : 'lose') }) : '<div class="empty">Fora</div>';
+      } else if (!p.deck.length) body = '<div class="empty">Fora</div>';
+      else if (p.i === 0) body = cardHTML(top(p), { superId: G.superId, pick: G.turn === 0, cls: G.fresh ? 'flip' : '' });
+      else body = BACK;
+      return `<div class="seat${p.i === G.turn && G.phase === 'pick' ? ' turn' : ''}${!p.deck.length && !e ? ' out' : ''}"><div class="seat-top"><span>${p.name}</span><span class="count" aria-label="${qtd(p.deck.length)}">${p.deck.length}</span></div><div class="slot" style="flex:1">${body}</div></div>`;
+    }).join('');
+    const sup = CARDS.find(c => c.id === G.superId);
+    $('bar').innerHTML = (G.pot.length ? `<span class="pot">Na mesa: ${qtd(G.pot.length)}</span>` : '')
+      + (G.phase === 'reveal' ? '<button class="btn primary" id="cont">Continuar</button>' : `<span class="sub" style="margin:0">Super Trunfo desta partida: <b>${sup.name}</b> (${sup.id})</span>`);
+    const b = $('cont');
+    if (b){ b.onclick = next; b.focus({ preventScroll: true }); }
+  }
+
+  function stats(){
+    const g = k => Salao.store.get(K + k, 0);
+    $('stats').innerHTML = [['Vitórias', 'vitorias'], ['Derrotas', 'derrotas'], ['Partidas', 'partidas']].map(([l, k]) => `<div class="stat"><span>${l}</span><b>${g(k)}</b></div>`).join('');
+  }
+  function syncCfg(){
+    document.querySelectorAll('[data-cfg]').forEach(s => s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === cfg[s.dataset.cfg]))));
+  }
+
+  $('table').addEventListener('click', e => {
+    const b = e.target.closest('button[data-at]');
+    if (b && G.turn === 0) play(+b.dataset.at);
+  });
+  document.querySelectorAll('[data-cfg]').forEach(s => s.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = s.dataset.cfg, v = +b.dataset.v;
+    if (cfg[k] === v) return;
+    cfg[k] = v; Salao.store.set(K + 'cfg', cfg); syncCfg();
+    // a dificuldade vale na hora; rivais e duração só na próxima partida, se esta já começou
+    if (k === 'nivel') return;
+    if ((G.round === 1 && G.phase === 'pick') || G.phase === 'end') newGame();
+    else Salao.toast('Vale a partir da próxima partida');
+  }));
+  $('novo').onclick = () => newGame();
+  $('ver').onclick = () => {
+    $('albumBody').innerHTML = Object.keys(RACES).map(r => `<h3>${RACES[r].name}</h3><div class="grid">${CARDS.filter(c => c.race === r).map(c => cardHTML(c, { superId: G.superId })).join('')}</div>`).join('');
+    $('album').showModal();
+  };
+  $('fechar').onclick = () => $('album').close();
+  $('album').addEventListener('close', () => { $('albumBody').innerHTML = ''; });
+  document.addEventListener('keydown', e => {
+    if ($('album').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (G.phase === 'pick' && G.turn === 0 && e.key >= '1' && e.key <= '5' && e.key.length === 1) play(+e.key - 1);
+    else if (G.phase === 'reveal' && e.key === 'Enter' && !e.target.closest('button,a,summary')){ e.preventDefault(); next(); }
+  });
+
+  syncCfg(); stats(); newGame();
+})();
+</script>
+</body>
+</html>

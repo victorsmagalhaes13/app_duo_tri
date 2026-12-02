@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapa Quente · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}
+@media (max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),640px);min-height:420px;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--bg);cursor:pointer}
+@media (max-width:700px){canvas#c{height:min(calc(100svh - 120px),166vw);min-height:360px}}
+.stage .overlay{border-radius:22px}
+.result.shop{max-width:540px;width:100%;max-height:100%;overflow:auto}
+.sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;text-align:left;font-size:.9rem;margin:4px 0 16px;color:var(--muted)}
+.sum b{color:var(--ink);font-family:var(--mono);font-weight:600;text-align:right}
+.sum .tot{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;color:var(--ink);font-weight:700}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 16px;text-align:left}
+.up{border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;transition:border-color .2s}
+.up:hover:not(:disabled){border-color:var(--brand)}
+.up:disabled{opacity:.45;cursor:not-allowed}
+.up b{font-size:.9rem}
+.up span{font-size:.78rem;color:var(--muted)}
+.up i{font-style:normal;font-family:var(--mono);font-size:.82rem;color:var(--brand-hi);margin-top:4px}
+.big{font-family:var(--mono);font-size:2rem;font-weight:600;color:var(--brand-hi);line-height:1.1;font-variant-numeric:tabular-nums}
+.big.neg{color:var(--alert)}
+.metabar{height:8px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;margin-top:12px}
+.metabar i{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
+.metabar.ok i{background:var(--good)}
+.ctl{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.ctl b{color:var(--ink)}
+</style>
+</head>
+<body data-game="chapa-quente">
+<div class="app">
+  <header data-header data-title="Chapa" data-em="Quente" data-sub="Monte, sirva e venda hambúrgueres antes que a fila perca a paciência">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#3a1f14"/><path d="M8 21C8 9 36 9 36 21Z" fill="#f0b45e"/><ellipse cx="17" cy="14" rx="1.4" ry=".8" fill="#fff3d0"/><ellipse cx="24" cy="12.5" rx="1.4" ry=".8" fill="#fff3d0"/><ellipse cx="29" cy="16" rx="1.4" ry=".8" fill="#fff3d0"/><path d="M6.5 22.5q3.5-2 7 0t7 0 7 0 7 0 3 0v2h-31z" fill="#5fb53b"/><rect x="7.5" y="24.5" width="29" height="5.5" rx="2.7" fill="#5a2f19"/><path d="M7 29.5h30v2H30l-1.5 3-1.5-3H13l-1.5 2.5-1.5-2.5H7z" fill="#f7c531"/><path d="M8.5 31.5h27v2.5a4 4 0 0 1-4 4h-19a4 4 0 0 1-4-4z" fill="#d9954a"/></svg>
+  </header>
+  <div class="wrap">
+    <div class="stage">
+      <canvas id="c" aria-label="Lanchonete: chapa, bandeja, ingredientes e clientes no balcão"></canvas>
+      <div class="overlay" id="overlay"><div class="result" id="ovBox"></div></div>
+    </div>
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Caixa</p>
+        <div class="big" id="cash">R$ 0,00</div>
+        <div class="metabar" id="metaBar"><i></i></div>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Dia</span><b id="day">1</b></div>
+          <div class="stat"><span>Lucro hoje</span><b id="profit">0</b></div>
+          <div class="stat"><span>Meta</span><b id="meta">0</b></div>
+          <div class="stat"><span>Servidos</span><b id="served">0</b></div>
+          <div class="stat"><span>Recorde</span><b id="hi">–</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="newBtn">Menu</button>
+          <button class="btn" id="pauseBtn">Pausar</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">Como montar</p>
+        <ul class="ctl">
+          <li>Toque numa boca vazia da <b>chapa</b> para pôr carne. Quando aparecer <b>VIRAR</b>, toque para virar; quando ficar <b>PRONTO</b>, toque para pôr no lanche</li>
+          <li>Toque no <b>pão</b> para abrir o lanche, empilhe os ingredientes e toque no pão de novo para fechar</li>
+          <li>Pegue <b>fritas</b> e <b>refri</b> se o pedido tiver, e toque no <b>cliente</b> para entregar</li>
+          <li>Teclas <span class="kbd">1</span>–<span class="kbd">9</span> pegam ingredientes, <span class="kbd">Del</span> descarta, <span class="kbd">P</span> pausa</li>
+        </ul>
+      </section>
+      <details class="card">
+        <summary>Regras e vendas</summary>
+        <ul>
+          <li>Cada ingrediente usado sai do caixa: carne <b>R$ 2</b>, pão <b>R$ 0,50</b> cada metade, fritas <b>R$ 1,50</b> por cesto e copo de refri <b>R$ 0,60</b>.</li>
+          <li>O lanche vale <b>R$ 9</b> mais <b>R$ 1,50</b> por recheio (carne extra: <b>R$ 6</b>). Fritas: <b>R$ 6</b>. Refri: <b>R$ 5</b>.</li>
+          <li>Quem é atendido rápido deixa <b>gorjeta</b>. Montar na <b>mesma ordem do pedido</b> rende mais <b>R$ 2</b> de capricho.</li>
+          <li>Carne que passa do ponto <b>queima</b>, e o dinheiro dela vai para o lixo junto.</li>
+          <li>O dia dura 2 minutos (das 11h às 15h). Feche o dia com o <b>lucro acima da meta</b> para continuar. Se não bater, a lanchonete fecha.</li>
+          <li>Entre um dia e outro, use o caixa para comprar <b>melhorias</b>. O recorde é o lucro total da lanchonete.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d');
+const ID = 'chapa-quente';
+const TAU = Math.PI * 2;
+const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+const money = v => (v < -0.004 ? '−' : '') + 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',');
+const sig = a => a.slice().sort().join(',');
+
+const DAYLEN = 120;
+const MAX_LAYERS = 14;
+
+/* ===== Ingredientes (h = altura da camada vista de lado, numa largura de 150) ===== */
+const ING = {
+  paoBase: {h: 16, cost: .5},
+  paoTopo: {h: 30, cost: .5},
+  carne:   {h: 14, cost: 2},
+  queijo:  {h: 6,  cost: .8, name: 'Queijo'},
+  alface:  {h: 9,  cost: .3, name: 'Alface'},
+  tomate:  {h: 7,  cost: .4, name: 'Tomate'},
+  cebola:  {h: 6,  cost: .3, name: 'Cebola', day: 2},
+  molho:   {h: 5,  cost: .2, name: 'Molho',  day: 2},
+  bacon:   {h: 7,  cost: 1.5, name: 'Bacon', day: 3},
+  picles:  {h: 6,  cost: .3, name: 'Picles', day: 4},
+  ovo:     {h: 9,  cost: 1,  name: 'Ovo',    day: 4}
+};
+const BINS = ['pao', 'queijo', 'alface', 'tomate', 'cebola', 'molho', 'bacon', 'picles', 'ovo'];
+const binDay = k => k === 'pao' ? 1 : (ING[k].day || 1);
+const FRIES_DAY = 2, SODA_DAY = 3;
+const FRY_COST = 1.5, CUP_COST = .6;
+
+const UPS = [
+  {id: 'grill',   name: 'Boca extra na chapa', desc: 'Mais um hambúrguer assando ao mesmo tempo', price: [60, 120]},
+  {id: 'turbo',   name: 'Chapa turbo',         desc: 'A carne fica pronta 35% mais rápido',       price: [90]},
+  {id: 'fryer',   name: 'Cesto grande',        desc: 'Cada fritura rende 5 porções em vez de 3',  price: [70]},
+  {id: 'soda',    name: 'Refri rápido',        desc: 'O copo enche na metade do tempo',           price: [50]},
+  {id: 'bench',   name: 'Banquinhos',          desc: 'Clientes esperam 30% mais',                 price: [70, 140]},
+  {id: 'slots',   name: 'Balcão maior',        desc: 'Atenda 4 clientes de uma vez',              price: [130]},
+  {id: 'gourmet', name: 'Cardápio gourmet',    desc: 'Todos os preços 20% mais altos',            price: [110, 220]}
+];
+
+const SKINS = ['#f6d0ae', '#e8b48a', '#c98b5a', '#9a6440', '#6b4428', '#f1c09a'];
+const HAIRS = ['#2b1d14', '#4a2c17', '#121214', '#8a4a22', '#d9a441', '#8b8b8b', '#b8362a', '#3b2a5c'];
+const SHIRTS = ['#e0503f', '#3a8fd6', '#36b56a', '#9a5cc6', '#ee9b2b', '#1fae9c', '#e2508e', '#40546a', '#f2c94c'];
+
+/* ===== Estado ===== */
+let LW = 1000, LH = 620, L = null, land = true;
+let sc = 1, ox = 0, oy = 0, dpr = 1;
+let state = 'menu', clock = 0;
+let run = newRunData(), D = makeDay();
+let pops = [], smoke = [];
+
+function newRunData(){ return {day: 1, cash: 20, total: 0, up: {grill: 0, turbo: 0, fryer: 0, soda: 0, bench: 0, slots: 0, gourmet: 0}}; }
+function makeDay(){
+  return {
+    time: 0, spawnT: 1.2, rev: 0, tips: 0, cost: 0, served: 0, lost: 0, closedMsg: false,
+    cust: Array(3 + run.up.slots).fill(null),
+    grill: Array(2 + run.up.grill).fill(null),
+    tray: {stack: [], fries: false, drink: false},
+    fryer: {st: 'idle', t: 0, n: 0},
+    soda: {st: 'idle', t: 0},
+    binFlash: {}
+  };
+}
+const meta = d => 50 + 40 * (d - 1);
+const profit = () => D.rev + D.tips - D.cost;
+const COOK = () => 5 / (1 + .55 * run.up.turbo);
+const FLIPWIN = 4, READYWIN = 7, FRYT = 6;
+const FILLT = () => 3 / (1 + run.up.soda);
+
+/* ===== Layout (coordenadas lógicas) ===== */
+function setLayout(isLand){
+  land = isLand;
+  if (land){
+    LW = 1000; LH = 620;
+    L = {counterY: 214, kitchenY: 258,
+      grill: {x: 16, y: 266, w: 330, h: 212}, tray: {x: 358, y: 266, w: 290, h: 212},
+      fryer: {x: 660, y: 266, w: 158, h: 212}, soda: {x: 830, y: 266, w: 154, h: 212},
+      bins: {x: 16, y: 490, w: 844, h: 118}, trash: {x: 872, y: 490, w: 112, h: 118},
+      binCols: 9, binRows: 1, ticketH: 108, ticketW: 170, cs: 1};
+  } else {
+    LW = 620; LH = 1000;
+    L = {counterY: 262, kitchenY: 306,
+      grill: {x: 12, y: 314, w: 300, h: 214}, fryer: {x: 322, y: 314, w: 138, h: 214}, soda: {x: 470, y: 314, w: 138, h: 214},
+      tray: {x: 12, y: 538, w: 470, h: 216}, trash: {x: 492, y: 538, w: 116, h: 216},
+      bins: {x: 12, y: 764, w: 596, h: 226},
+      binCols: 5, binRows: 2, ticketH: 150, ticketW: 150, cs: 1.04};
+  }
+}
+function resize(){
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.max(1, Math.round(r.width * dpr));
+  cv.height = Math.max(1, Math.round(r.height * dpr));
+  setLayout(r.width / Math.max(1, r.height) >= .95);
+  sc = Math.min(r.width / LW, r.height / LH);
+  ox = (r.width - LW * sc) / 2; oy = (r.height - LH * sc) / 2;
+}
+const slotW = () => LW / D.cust.length;
+function grillCells(){
+  const g = L.grill, n = D.grill.length;
+  const ix = g.x + 10, iy = g.y + 30, iw = g.w - 20, ih = g.h - 38;
+  const cols = n <= 2 ? n : 2, rows = Math.ceil(n / cols);
+  const w = iw / cols, h = ih / rows;
+  return D.grill.map((_, i) => {
+    const c = i % cols, r = Math.floor(i / cols);
+    const x = ix + c * w, y = iy + r * h;
+    return {x, y, w, h, cx: x + w / 2, cy: y + h / 2 - 8, r: Math.min(w, h) * .3};
+  });
+}
+function fryerRects(){
+  const f = L.fryer, ih = f.h - 38;
+  const vat = {x: f.x + 10, y: f.y + 30, w: f.w - 20, h: ih * .56};
+  return {vat, bin: {x: f.x + 10, y: vat.y + vat.h + 8, w: f.w - 20, h: ih - vat.h - 8}};
+}
+function binRect(i){
+  const b = L.bins, gap = 8;
+  const w = (b.w - gap * (L.binCols - 1)) / L.binCols, h = (b.h - gap * (L.binRows - 1)) / L.binRows;
+  const c = i % L.binCols, r = Math.floor(i / L.binCols);
+  return {x: b.x + c * (w + gap), y: b.y + r * (h + gap), w, h};
+}
+const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+/* ===== Pedidos e clientes ===== */
+function makeOrder(day){
+  const avail = BINS.slice(1).filter(k => binDay(k) <= day);
+  const maxF = Math.min(avail.length, 2 + Math.floor(day / 2));
+  const fills = S.shuffle(avail.slice()).slice(0, 1 + Math.floor(Math.random() * maxF));
+  const stack = ['paoBase', 'carne'];
+  const qi = fills.indexOf('queijo');
+  if (qi >= 0){ fills.splice(qi, 1); stack.push('queijo'); }
+  if (day >= 4 && Math.random() < .25){ stack.push('carne'); if (qi >= 0) stack.push('queijo'); }
+  stack.push(...fills, 'paoTopo');
+  return {stack, fries: day >= FRIES_DAY && Math.random() < .45, drink: day >= SODA_DAY && Math.random() < .5};
+}
+function priceOf(o){
+  const meats = o.stack.filter(k => k === 'carne').length;
+  const fills = o.stack.length - 2 - meats;
+  let p = 9 + fills * 1.5 + (meats - 1) * 6;
+  if (o.fries) p += 6;
+  if (o.drink) p += 5;
+  return Math.round(p * (1 + .2 * run.up.gourmet) * 2) / 2;
+}
+function spawnCustomer(){
+  const free = D.cust.map((c, i) => c ? -1 : i).filter(i => i >= 0);
+  if (!free.length) return false;
+  const order = makeOrder(run.day);
+  const items = order.stack.length + (order.fries ? 2 : 0) + (order.drink ? 2 : 0);
+  const pat = (22 + 3.2 * items) * (1 + .3 * run.up.bench) * Math.max(.7, 1 - .04 * (run.day - 1));
+  D.cust[pick(free)] = {
+    order, pat, p: pat, k: 0, state: 'in', shake: 0, mood: '',
+    skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS), cap: pick(SHIRTS), style: Math.floor(Math.random() * 4),
+    blink: rand(1, 4)
+  };
+  S.sfx('tick');
+  return true;
+}
+
+/* ===== Ações ===== */
+function pay(v){ D.cost += v; run.cash -= v; }
+function pop(x, y, text, col){ pops.push({x, y, text, col: col || '#fff3dc', t: 0}); }
+const trayOpen = () => D.tray.stack.length > 0 && D.tray.stack[D.tray.stack.length - 1] !== 'paoTopo';
+const trayClosed = () => D.tray.stack.length > 1 && D.tray.stack[D.tray.stack.length - 1] === 'paoTopo';
+const trayCenter = () => ({x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h / 2});
+
+function takeBin(i){
+  const k = BINS[i];
+  if (!k) return;
+  if (binDay(k) > run.day){ S.sfx('error'); S.toast(`${k === 'pao' ? 'Pão' : ING[k].name} chega no dia ${binDay(k)}`); return; }
+  const t = D.tray;
+  if (k === 'pao'){
+    if (trayClosed()){ S.sfx('error'); S.toast('O lanche já está fechado: entregue a um cliente'); return; }
+    const part = t.stack.length ? 'paoTopo' : 'paoBase';
+    t.stack.push(part); pay(ING[part].cost);
+  } else {
+    if (!t.stack.length){ S.sfx('error'); S.toast('Comece pelo pão'); return; }
+    if (trayClosed()){ S.sfx('error'); S.toast('O lanche já está fechado'); return; }
+    if (t.stack.length >= MAX_LAYERS){ S.sfx('error'); S.toast('Não cabe mais nada nesse lanche'); return; }
+    t.stack.push(k); pay(ING[k].cost);
+  }
+  D.binFlash[i] = .18;
+  S.sfx('card');
+}
+function clickGrill(i){
+  const p = D.grill[i], cell = grillCells()[i];
+  if (!p){
+    D.grill[i] = {ph: 0, t: 0, seed: Math.random() * 1000};
+    pay(ING.carne.cost); S.sfx('whoosh', .6);
+    return;
+  }
+  switch (p.ph){
+    case 0: S.toast('Ainda selando: espere a hora de virar'); break;
+    case 1: p.ph = 2; p.t = 0; S.sfx('flip'); break;
+    case 2: S.toast('Quase lá…'); break;
+    case 3:
+      if (!trayOpen()){ S.sfx('error'); S.toast(trayClosed() ? 'O lanche na bandeja já está fechado' : 'Ponha o pão na bandeja primeiro'); return; }
+      if (D.tray.stack.length >= MAX_LAYERS){ S.sfx('error'); S.toast('Não cabe mais nada nesse lanche'); return; }
+      D.tray.stack.push('carne'); D.grill[i] = null; S.sfx('move');
+      break;
+    case 4:
+      D.grill[i] = null; S.sfx('break'); pop(cell.cx, cell.cy, 'Lixo −' + money(ING.carne.cost), '#ff8a7a');
+      break;
+  }
+}
+function clickFryerVat(){
+  if (run.day < FRIES_DAY){ S.sfx('error'); S.toast(`Batata frita entra no cardápio no dia ${FRIES_DAY}`); return; }
+  const f = D.fryer;
+  if (f.st === 'fry'){ S.toast('Fritando…'); return; }
+  if (f.n >= 8){ S.toast('Já tem batata de sobra'); return; }
+  f.st = 'fry'; f.t = 0; pay(FRY_COST); S.sfx('whoosh', 1);
+}
+function clickFryerBin(){
+  if (run.day < FRIES_DAY){ clickFryerVat(); return; }
+  const f = D.fryer;
+  if (!f.n){ if (f.st === 'idle') clickFryerVat(); else S.toast('Fritando…'); return; }
+  if (D.tray.fries){ S.toast('Já tem fritas na bandeja'); return; }
+  f.n--; D.tray.fries = true; S.sfx('card');
+}
+function clickSoda(){
+  if (run.day < SODA_DAY){ S.sfx('error'); S.toast(`Refrigerante entra no cardápio no dia ${SODA_DAY}`); return; }
+  const s = D.soda;
+  if (s.st === 'idle'){ s.st = 'fill'; s.t = 0; pay(CUP_COST); S.sfx('move'); }
+  else if (s.st === 'fill') S.toast('Enchendo o copo…');
+  else {
+    if (D.tray.drink){ S.toast('Já tem refri na bandeja'); return; }
+    s.st = 'idle'; D.tray.drink = true; S.sfx('card');
+  }
+}
+function trash(){
+  const t = D.tray;
+  if (!t.stack.length && !t.fries && !t.drink) return;
+  t.stack = []; t.fries = false; t.drink = false;
+  S.sfx('break'); S.toast('Bandeja descartada');
+}
+function serve(i){
+  const c = D.cust[i];
+  if (!c || c.state === 'out') return;
+  const t = D.tray, cx = (i + .5) * slotW(), cy = L.counterY - 60;
+  if (!trayClosed()){
+    S.sfx('error');
+    S.toast(t.stack.length ? 'Feche o lanche com o pão de cima' : 'Monte o lanche antes de entregar');
+    return;
+  }
+  if (sig(t.stack) !== sig(c.order.stack)){
+    c.p -= c.pat * .2; c.shake = .45;
+    S.sfx('error'); S.toast('"Não foi isso que eu pedi!"');
+    return;
+  }
+  if (c.order.fries && !t.fries){ S.sfx('error'); S.toast('Faltou a batata frita'); c.shake = .3; return; }
+  if (c.order.drink && !t.drink){ S.sfx('error'); S.toast('Faltou o refri'); c.shake = .3; return; }
+  const exact = t.stack.join() === c.order.stack.join();
+  const price = priceOf(c.order);
+  const frac = clamp(c.p / c.pat, 0, 1);
+  const tip = Math.round((price * .3 * frac + (exact ? 2 : 0)) * 2) / 2;
+  D.rev += price; D.tips += tip; run.cash += price + tip; D.served++;
+  pop(cx, cy, '+' + money(price + tip), '#8fe0a8');
+  if (exact) pop(cx, cy - 26, 'Capricho!', '#f5d18f');
+  if ((t.fries && !c.order.fries) || (t.drink && !c.order.drink)) pop(cx, cy + 24, 'Brinde', '#c7d0dc');
+  c.state = 'out'; c.mood = 'happy';
+  t.stack = []; t.fries = false; t.drink = false;
+  S.sfx('coin');
+}
+
+function handleClick(x, y){
+  if (y < L.kitchenY){
+    const i = Math.floor(x / slotW());
+    if (i >= 0 && i < D.cust.length) serve(i);
+    return;
+  }
+  const cells = grillCells();
+  for (let i = 0; i < cells.length; i++){
+    const c = cells[i];
+    if (Math.hypot(x - c.cx, y - c.cy) < c.r + 18 || inR(x, y, c)){ clickGrill(i); return; }
+  }
+  if (inR(x, y, L.grill)) return;
+  const fr = fryerRects();
+  if (inR(x, y, fr.vat)){ clickFryerVat(); return; }
+  if (inR(x, y, L.fryer)){ clickFryerBin(); return; }
+  if (inR(x, y, L.soda)){ clickSoda(); return; }
+  if (inR(x, y, L.trash)){ trash(); return; }
+  for (let i = 0; i < BINS.length; i++) if (inR(x, y, binRect(i))){ takeBin(i); return; }
+}
+
+/* ===== Simulação ===== */
+function update(dt){
+  D.time += dt;
+  if (D.time < DAYLEN){
+    D.spawnT -= dt;
+    if (D.spawnT <= 0){
+      const ok = spawnCustomer();
+      D.spawnT = ok ? Math.max(3.4, 9.5 - run.day * .9) * rand(.75, 1.25) : 1;
+    }
+  } else if (!D.closedMsg){
+    D.closedMsg = true;
+    S.toast('Lanchonete fechada! Atenda quem ainda está no balcão', 2800);
+  }
+
+  D.cust.forEach((c, i) => {
+    if (!c) return;
+    c.shake = Math.max(0, c.shake - dt);
+    c.blink -= dt; if (c.blink < -.12) c.blink = rand(2, 5);
+    if (c.state === 'in'){ c.k += dt * 3; if (c.k >= 1){ c.k = 1; c.state = 'wait'; } }
+    if (c.state !== 'out'){
+      c.p -= dt;
+      if (c.p <= 0){
+        c.p = 0; c.state = 'out'; c.mood = 'angry'; D.lost++;
+        S.sfx('drain'); pop((i + .5) * slotW(), L.counterY - 60, 'Desistiu', '#ff8a7a');
+      }
+    } else {
+      c.k -= dt * 2.2;
+      if (c.k <= 0) D.cust[i] = null;
+    }
+  });
+
+  const cook = COOK(), cells = grillCells();
+  D.grill.forEach((p, i) => {
+    if (!p) return;
+    p.t += dt;
+    if (p.ph === 0 && p.t >= cook){ p.ph = 1; p.t = 0; S.sfx('tick'); }
+    else if (p.ph === 1 && p.t >= FLIPWIN){ p.ph = 4; p.t = 0; S.sfx('error'); S.toast('Queimou! Esqueceu de virar'); }
+    else if (p.ph === 2 && p.t >= cook){ p.ph = 3; p.t = 0; S.sfx('score'); }
+    else if (p.ph === 3 && p.t >= READYWIN){ p.ph = 4; p.t = 0; S.sfx('error'); S.toast('Queimou! Passou do ponto'); }
+    const c = cells[i];
+    const smoky = p.ph === 4 || (p.ph === 1 && p.t > FLIPWIN * .45) || (p.ph === 3 && p.t > READYWIN * .5);
+    const rate = p.ph === 4 ? 9 : smoky ? 6 : 1.2;
+    if (c && Math.random() < rate * dt) smoke.push({x: c.cx + rand(-c.r, c.r) * .6, y: c.cy, vx: rand(-6, 6), vy: rand(-34, -22), t: 0, life: rand(1, 1.8), r: rand(5, 9), dark: p.ph === 4 || smoky});
+  });
+
+  const f = D.fryer;
+  if (f.st === 'fry'){ f.t += dt; if (f.t >= FRYT){ f.st = 'idle'; f.n += run.up.fryer ? 5 : 3; S.sfx('score'); } }
+  const s = D.soda;
+  if (s.st === 'fill'){ s.t += dt; if (s.t >= FILLT()){ s.st = 'ready'; S.sfx('tick'); } }
+  for (const k in D.binFlash) D.binFlash[k] = Math.max(0, D.binFlash[k] - dt);
+
+  if (D.time >= DAYLEN && D.cust.every(c => !c)) endDay();
+}
+function updateFx(dt){
+  smoke = smoke.filter(p => (p.t += dt) < p.life);
+  for (const p of smoke){ p.x += p.vx * dt; p.y += p.vy * dt; p.r += 6 * dt; }
+  pops = pops.filter(p => (p.t += dt) < 1.5);
+  for (const p of pops) p.y -= 30 * dt;
+}
+
+/* ===== Desenho: utilidades ===== */
+function rr(x, y, w, h, r){
+  let tl, tr, br, bl;
+  if (Array.isArray(r)) [tl, tr, br, bl] = r; else tl = tr = br = bl = r;
+  const m = Math.min(w, h) / 2;
+  tl = Math.min(tl, m); tr = Math.min(tr, m); br = Math.min(br, m); bl = Math.min(bl, m);
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y); ctx.lineTo(x + w - tr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br); ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl); ctx.quadraticCurveTo(x, y, x + tl, y); ctx.closePath();
+}
+function circ(x, y, r){ ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+function ell(x, y, rx, ry, a){ ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), a || 0, 0, TAU); ctx.fill(); }
+function lg(y0, y1, c0, c1){ const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+function txt(s, x, y, size, col, align, weight, font){
+  ctx.font = `${weight || 700} ${size}px ${font || FONT}`;
+  ctx.fillStyle = col; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+function wavePath(x0, x1, yTop, yBot, amp, n, ph){
+  const steps = 28;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++){ const x = x0 + (x1 - x0) * i / steps, y = yTop + Math.sin(i / steps * n * TAU + ph) * amp; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  for (let i = steps; i >= 0; i--){ const x = x0 + (x1 - x0) * i / steps, y = yBot + Math.sin(i / steps * n * TAU + ph + 1) * amp; ctx.lineTo(x, y); }
+  ctx.closePath();
+}
+
+/* Camada de ingrediente vista de lado: base em by, altura h, largura w */
+const SESAME = [[-.3, .5], [-.12, .72], [.1, .74], [.3, .52], [-.02, .48], [-.22, .3], [.2, .3], [.38, .26], [-.4, .24]];
+function drawIng(k, cx, by, w, h){
+  const x0 = cx - w / 2, top = by - h, u = w / 150;
+  switch (k){
+    case 'paoBase':
+      ctx.fillStyle = lg(top, by, '#f1b862', '#b56d27'); rr(x0, top, w, h, [h * .25, h * .25, h * .7, h * .7]); ctx.fill();
+      ctx.fillStyle = 'rgba(255,236,190,.45)'; ctx.fillRect(x0 + w * .05, top + .5, w * .9, Math.max(1, h * .16));
+      break;
+    case 'paoTopo': {
+      ctx.fillStyle = lg(top, by, '#f7c46f', '#c2772b');
+      ctx.beginPath(); ctx.moveTo(x0, by); ctx.bezierCurveTo(x0, by - h * 1.333, x0 + w, by - h * 1.333, x0 + w, by); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(120,60,20,.25)'; ctx.fillRect(x0 + 1, by - Math.max(1, h * .08), w - 2, Math.max(1, h * .08));
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ell(cx - w * .18, by - h * .72, w * .14, h * .1, -.2);
+      ctx.fillStyle = '#fff1cc';
+      for (const [dx, f] of SESAME) ell(cx + dx * w, by - h * f, Math.max(.8, 2.6 * u), Math.max(.5, 1.4 * u), dx * .8);
+      break;
+    }
+    case 'carne':
+      ctx.fillStyle = lg(top, by, '#7b4526', '#4a2512'); rr(x0 + w * .02, top, w * .96, h, h / 2); ctx.fill();
+      ctx.fillStyle = 'rgba(30,12,4,.5)';
+      for (let i = 0; i < 7; i++) ell(x0 + w * (.1 + i * .13), top + h * (i % 2 ? .62 : .38), w * .025, h * .1);
+      ctx.fillStyle = 'rgba(255,190,140,.18)'; ctx.fillRect(x0 + w * .1, top + 1, w * .8, Math.max(1, h * .14));
+      break;
+    case 'queijo': {
+      ctx.fillStyle = '#f7c531';
+      const xa = x0 - w * .03, wa = w * 1.06;
+      ctx.fillRect(xa, top, wa, h);
+      ctx.beginPath();
+      ctx.moveTo(xa + wa * .1, by); ctx.lineTo(xa + wa * .2, by); ctx.lineTo(xa + wa * .15, by + h * 1.4);
+      ctx.moveTo(xa + wa * .72, by); ctx.lineTo(xa + wa * .84, by); ctx.lineTo(xa + wa * .78, by + h * 1.6);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(xa, top, wa, Math.max(.6, h * .25));
+      break;
+    }
+    case 'alface':
+      ctx.fillStyle = '#62b83c'; wavePath(x0 - w * .05, x0 + w * 1.05, top + h * .3, by - h * .2, h * .3, 5, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(200,240,150,.45)'; ctx.fillRect(x0 + w * .05, top + h * .45, w * .9, Math.max(.6, h * .12));
+      break;
+    case 'tomate':
+      ctx.fillStyle = '#df3a2c'; rr(x0 + w * .02, top, w * .47, h, h / 2); ctx.fill(); rr(x0 + w * .51, top, w * .47, h, h / 2); ctx.fill();
+      ctx.fillStyle = '#ff8466'; rr(x0 + w * .08, top + h * .35, w * .35, h * .3, h * .15); ctx.fill(); rr(x0 + w * .57, top + h * .35, w * .35, h * .3, h * .15); ctx.fill();
+      break;
+    case 'cebola':
+      ctx.fillStyle = '#f3e4f4'; rr(x0 + w * .03, top, w * .94, h, h / 2); ctx.fill();
+      ctx.strokeStyle = '#a564c2'; ctx.lineWidth = Math.max(.8, 1.6 * u);
+      for (let i = 0; i < 5; i++){ ctx.beginPath(); ctx.ellipse(x0 + w * (.14 + i * .18), top + h / 2, w * .08, h * .42, 0, 0, TAU); ctx.stroke(); }
+      break;
+    case 'molho':
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#d22f2a'; ctx.lineWidth = Math.max(1, h * .6);
+      ctx.beginPath(); for (let i = 0; i <= 20; i++){ const x = x0 + w * (.06 + .88 * i / 20), y = top + h * .45 + Math.sin(i * .9) * h * .25; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      ctx.strokeStyle = '#f2c200'; ctx.lineWidth = Math.max(.8, h * .35);
+      ctx.beginPath(); for (let i = 0; i <= 20; i++){ const x = x0 + w * (.1 + .8 * i / 20), y = top + h * .6 + Math.sin(i * .9 + 2) * h * .25; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      ctx.lineCap = 'butt';
+      break;
+    case 'bacon':
+      ctx.fillStyle = '#b5402e'; wavePath(x0, x0 + w, top + h * .25, by - h * .25, h * .25, 4, .5); ctx.fill();
+      ctx.fillStyle = '#f2a38f'; wavePath(x0 + w * .02, x0 + w * .98, top + h * .42, by - h * .45, h * .22, 4, .5); ctx.fill();
+      break;
+    case 'picles':
+      for (let i = 0; i < 6; i++){
+        const px = x0 + w * (.1 + i * .16);
+        ctx.fillStyle = '#5c8f2b'; ell(px, top + h / 2, w * .075, h / 2);
+        ctx.fillStyle = '#a8d06a'; ell(px, top + h / 2, w * .045, h * .26);
+      }
+      break;
+    case 'ovo':
+      ctx.fillStyle = '#fbfaf3'; ell(cx, top + h * .6, w * .47, h * .42);
+      ctx.fillStyle = '#ffb51c'; ell(cx + w * .04, top + h * .45, w * .15, h * .45);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ell(cx - w * .01, top + h * .28, w * .05, h * .12);
+      break;
+  }
+}
+function stackHeights(stack, w, availH, gap, boost){
+  const u = w / 150 * (boost || 1);
+  let hs = stack.map(k => Math.max(ING[k].h * u, gap ? 4 : 1.5));
+  let total = hs.reduce((a, b) => a + b, 0) + gap * Math.max(0, stack.length - 1);
+  let g = gap;
+  if (total > availH){ const f = availH / total; hs = hs.map(h => h * f); g *= f; total = availH; }
+  return {hs, gap: g, total};
+}
+function drawStack(stack, cx, by, w, availH, gap, boost){
+  const {hs, gap: g} = stackHeights(stack, w, availH, gap, boost);
+  let y = by;
+  stack.forEach((k, i) => { drawIng(k, cx, y, w, hs[i]); y -= hs[i] + g; });
+}
+function drawFries(cx, by, s){
+  const sticks = [[-9, -34], [-5, -38], [-1, -35], [3, -39], [7, -34], [10, -31], [-11, -30]];
+  for (const [dx, top] of sticks){
+    ctx.fillStyle = '#f5c842'; ctx.fillRect(cx + (dx - 2) * s, by + top * s, 4 * s, 22 * s);
+    ctx.fillStyle = '#e0a52a'; ctx.fillRect(cx + (dx - 2) * s, by + top * s, 4 * s, 2.5 * s);
+  }
+  ctx.fillStyle = '#d93a2b';
+  ctx.beginPath(); ctx.moveTo(cx - 15 * s, by - 22 * s); ctx.lineTo(cx + 15 * s, by - 22 * s); ctx.lineTo(cx + 11 * s, by); ctx.lineTo(cx - 11 * s, by); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f7c531'; ctx.beginPath(); ctx.arc(cx, by - 11 * s, 5 * s, Math.PI, 0); ctx.lineTo(cx + 5 * s, by - 9 * s); ctx.lineTo(cx - 5 * s, by - 9 * s); ctx.fill();
+}
+function drawCup(cx, by, s, level){
+  const tw = 13 * s, bw = 10 * s, h = 34 * s, top = by - h;
+  const lid = level == null || level >= 1;
+  if (lid){
+    ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + 2 * s, top - 2 * s); ctx.lineTo(cx + 8 * s, top - 14 * s); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  ctx.fillStyle = '#f4f2ee';
+  ctx.beginPath(); ctx.moveTo(cx - tw, top); ctx.lineTo(cx + tw, top); ctx.lineTo(cx + bw, by); ctx.lineTo(cx - bw, by); ctx.closePath(); ctx.fill();
+  if (level != null && level < 1){
+    const lh = h * clamp(level, 0, 1), ly = by - lh, k = lh / h;
+    ctx.fillStyle = '#5a2a12';
+    ctx.beginPath(); ctx.moveTo(cx - bw - (tw - bw) * k + 1, ly); ctx.lineTo(cx + bw + (tw - bw) * k - 1, ly); ctx.lineTo(cx + bw - 1, by - 1); ctx.lineTo(cx - bw + 1, by - 1); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#d93a2b';
+  const y1 = top + h * .38, y2 = top + h * .62, w1 = tw - (tw - bw) * .38, w2 = tw - (tw - bw) * .62;
+  ctx.beginPath(); ctx.moveTo(cx - w1, y1); ctx.lineTo(cx + w1, y1); ctx.lineTo(cx + w2, y2); ctx.lineTo(cx - w2, y2); ctx.closePath(); ctx.fill();
+  if (lid){ ctx.fillStyle = '#dcd8d2'; rr(cx - tw - 1.5 * s, top - 3 * s, tw * 2 + 3 * s, 4 * s, 2 * s); ctx.fill(); }
+}
+function panel(r, title, sub){
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(r.x, r.y + 4, r.w, r.h, 14); ctx.fill();
+  ctx.fillStyle = lg(r.y, r.y + r.h, '#1e252f', '#161b22'); rr(r.x, r.y, r.w, r.h, 14); ctx.fill();
+  ctx.strokeStyle = '#2c3542'; ctx.lineWidth = 1; rr(r.x + .5, r.y + .5, r.w - 1, r.h - 1, 14); ctx.stroke();
+  txt(title.toUpperCase(), r.x + 12, r.y + 15, 11, '#8f9aa9', 'left', 800);
+  if (sub) txt(sub, r.x + r.w - 12, r.y + 15, 11, '#5d6877', 'right', 600, MONO);
+}
+function lockOver(r, msg){
+  ctx.fillStyle = 'rgba(10,12,16,.72)'; rr(r.x, r.y, r.w, r.h, 14); ctx.fill();
+  ctx.strokeStyle = '#8f9aa9'; ctx.lineWidth = 2.2;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 10;
+  ctx.beginPath(); ctx.arc(cx, cy - 6, 6, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#8f9aa9'; rr(cx - 9, cy - 6, 18, 14, 3); ctx.fill();
+  txt(msg, cx, cy + 22, 12, '#c7d0dc', 'center', 700);
+}
+
+/* ===== Cena ===== */
+function drawWall(){
+  const cy = L.counterY;
+  ctx.fillStyle = lg(0, cy, '#4a2f27', '#2c1c18'); ctx.fillRect(0, 0, LW, cy);
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  for (let y = 0, r = 0; y < cy; y += 26, r++){
+    ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(LW, y + .5); ctx.stroke();
+    for (let x = (r % 2) * 26; x < LW; x += 52){ ctx.beginPath(); ctx.moveTo(x + .5, y); ctx.lineTo(x + .5, y + 26); ctx.stroke(); }
+  }
+  const g = ctx.createRadialGradient(LW / 2, cy * .3, 10, LW / 2, cy * .3, LW * .6);
+  g.addColorStop(0, 'rgba(255,190,110,.12)'); g.addColorStop(1, 'rgba(255,190,110,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, LW, cy);
+  for (let i = 0; i < D.cust.length; i++){
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ell((i + .5) * slotW(), cy - 2, 46, 8);
+  }
+}
+function drawCustomer(c, cx, baseY, s){
+  const frac = c.state === 'out' ? (c.mood === 'happy' ? 1 : 0) : clamp(c.p / c.pat, 0, 1);
+  const k = easeOut(c.k);
+  const sx = c.shake > 0 ? Math.sin(clock * 70) * 5 * (c.shake / .45) : 0;
+  ctx.save();
+  ctx.translate(cx + sx, baseY + (1 - k) * 120 * s);
+  ctx.scale(s, s);
+  const st = c.style;
+  if (st === 1){ ctx.fillStyle = c.hair; rr(-28, -112, 56, 64, 22); ctx.fill(); }
+  if (st === 3){ ctx.fillStyle = c.hair; circ(0, -96, 31); }
+  ctx.fillStyle = c.shirt; rr(-38, -62, 76, 96, [24, 24, 6, 6]); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; rr(-38, -20, 76, 54, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(-10, -62); ctx.lineTo(0, -48); ctx.lineTo(10, -62); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.skin; ctx.fillRect(-8, -70, 16, 12);
+  circ(0, -88, 24);
+  ell(-24, -86, 4, 6); ell(24, -86, 4, 6);
+  ctx.fillStyle = c.hair;
+  if (st === 0 || st === 1){
+    ctx.beginPath(); ctx.arc(0, -90, 25.5, Math.PI + .12, -.12); ctx.closePath(); ctx.fill();
+    ell(-10, -104, 12, 6, -.4);
+  } else if (st === 2){
+    ctx.beginPath(); ctx.arc(0, -90, 25.5, Math.PI + .2, -.2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c.cap; ctx.beginPath(); ctx.arc(0, -96, 25, Math.PI, 0); ctx.closePath(); ctx.fill();
+    rr(-4, -100, 40, 7, 3.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; circ(0, -118, 3);
+  } else {
+    ctx.beginPath(); ctx.arc(0, -92, 26, Math.PI + .25, -.25); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#1d1a17';
+  if (c.blink > 0){ circ(-8.5, -86, 2.8); circ(8.5, -86, 2.8); }
+  else { ctx.fillRect(-11.5, -86.5, 6, 1.6); ctx.fillRect(5.5, -86.5, 6, 1.6); }
+  ctx.strokeStyle = '#1d1a17'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  if (frac < .3){
+    ctx.beginPath(); ctx.moveTo(-13, -95); ctx.lineTo(-4, -92); ctx.moveTo(13, -95); ctx.lineTo(4, -92); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -68, 7, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+    ctx.fillStyle = 'rgba(230,60,50,.35)'; circ(-14, -79, 5); circ(14, -79, 5);
+  } else if (frac < .6){
+    ctx.beginPath(); ctx.moveTo(-6, -75); ctx.lineTo(6, -75); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -80, 7.5, .2 * Math.PI, .8 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,120,120,.22)'; circ(-14, -79, 4.5); circ(14, -79, 4.5);
+  }
+  ctx.lineCap = 'butt';
+  ctx.restore();
+}
+function drawCustomers(){
+  const baseY = L.counterY + 20;
+  D.cust.forEach((c, i) => { if (c) drawCustomer(c, (i + .5) * slotW(), baseY, L.cs); });
+}
+function drawCounter(){
+  const cy = L.counterY, ky = L.kitchenY;
+  ctx.fillStyle = lg(cy, ky, '#7d4b27', '#55311a'); ctx.fillRect(0, cy, LW, ky - cy);
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
+  for (let x = 40; x < LW; x += 80){ ctx.beginPath(); ctx.moveTo(x + .5, cy + 8); ctx.lineTo(x + .5, ky); ctx.stroke(); }
+  ctx.fillStyle = lg(cy - 9, cy + 3, '#e3a866', '#b97a3d'); ctx.fillRect(0, cy - 9, LW, 12);
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, cy - 9, LW, 2);
+  const my = (cy + 3 + ky) / 2 + 1;
+  const hrs = 11 + 4 * Math.min(1, D.time / DAYLEN);
+  const hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60);
+  const closed = D.time >= DAYLEN;
+  txt('DIA ' + run.day, 16, my, 15, '#fff3dc', 'left', 800);
+  txt(closed ? 'FECHADO' : `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, LW / 2, my, 15, closed ? '#ff9b8a' : '#fff3dc', 'center', 700, MONO);
+  const pr = profit(), mt = meta(run.day);
+  txt(`${money(pr)} / ${money(mt)}`, LW - 16, my, land ? 14 : 13, pr >= mt ? '#8fe0a8' : '#fff3dc', 'right', 700, MONO);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, ky - 4, LW, 4);
+  ctx.fillStyle = 'rgba(245,209,143,.75)'; ctx.fillRect(0, ky - 4, LW * Math.min(1, D.time / DAYLEN), 4);
+}
+function drawTicket(c, i){
+  const sw = slotW(), cx = (i + .5) * sw;
+  const w = Math.min(sw - 14, L.ticketW), h = L.ticketH, x = cx - w / 2, y = 8;
+  const a = c.state === 'out' ? clamp(c.k * 2 - .6, 0, 1) : clamp(c.k * 2 - .5, 0, 1);
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(x + 2, y + 4, w, h, 8); ctx.fill();
+  ctx.fillStyle = '#fff8e8'; rr(x, y, w, h, 8); ctx.fill();
+  ctx.fillStyle = '#d93a2b'; circ(cx, y + 2, 3.5);
+  const pad = 8, barH = 7;
+  const side = c.order.fries || c.order.drink;
+  const sideW = side ? 30 : 0;
+  const aw = w - pad * 2 - sideW, ah = h - pad * 2 - barH - 10;
+  const bw = Math.min(aw * .9, 118);
+  drawStack(c.order.stack, x + pad + aw / 2, y + pad + 6 + ah, bw, ah, 2, 1.25);
+  if (side){
+    const scx = x + w - pad - sideW / 2 + 2, s = .62;
+    const items = [c.order.fries && 'f', c.order.drink && 'd'].filter(Boolean);
+    items.forEach((it, j) => {
+      const by = y + pad + 6 + ah * (items.length === 1 ? .75 : (j ? 1 : .48));
+      if (it === 'f') drawFries(scx, by, s); else drawCup(scx, by, s);
+    });
+  }
+  const frac = clamp(c.p / c.pat, 0, 1);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; rr(x + pad, y + h - pad - barH, w - pad * 2, barH, 3.5); ctx.fill();
+  ctx.fillStyle = frac > .5 ? '#3fbf62' : frac > .25 ? '#e8b021' : '#e8483c';
+  if (frac > 0){ rr(x + pad, y + h - pad - barH, (w - pad * 2) * frac, barH, 3.5); ctx.fill(); }
+  txt(money(priceOf(c.order)), x + w - pad, y + 12, 10, '#7a5a3a', 'right', 700, MONO);
+  ctx.restore();
+}
+function drawPatty(cell, p){
+  const {cx, cy, r} = cell;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ell(cx, cy + 4, r * 1.04, r * .9);
+  if (!p){
+    ctx.setLineDash([5, 6]); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    txt('+ carne', cx, cy - 4, 13, 'rgba(255,255,255,.5)', 'center', 700);
+    txt(money(ING.carne.cost), cx, cy + 13, 11, 'rgba(255,255,255,.3)', 'center', 600, MONO);
+    return;
+  }
+  const cook = COOK();
+  let top, rim;
+  if (p.ph === 0){ top = '#d77a7e'; rim = mix('#d77a7e', '#7a4524', p.t / cook); }
+  else if (p.ph === 1){ top = '#d77a7e'; rim = mix('#7a4524', '#2a1610', p.t / FLIPWIN * .7); }
+  else if (p.ph === 2){ top = mix('#9a5a30', '#7a4524', p.t / cook); rim = '#5a3018'; }
+  else if (p.ph === 3){ top = mix('#7a4524', '#3a2012', p.t / READYWIN * .8); rim = '#4a2814'; }
+  else { top = '#22140e'; rim = '#130b07'; }
+  ctx.fillStyle = rim; circ(cx, cy, r);
+  ctx.fillStyle = top; circ(cx, cy, r * .86);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r * .86, 0, TAU); ctx.clip();
+  ctx.fillStyle = p.ph < 2 ? 'rgba(255,220,220,.35)' : 'rgba(20,8,2,.35)';
+  for (let i = 0; i < 9; i++){ const a = p.seed + i * 2.4, d = (i * 37 % 10) / 10 * r * .7; circ(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * .06); }
+  if (p.ph >= 2 && p.ph < 4){
+    ctx.strokeStyle = 'rgba(25,10,4,.55)'; ctx.lineWidth = r * .1;
+    for (let j = -2; j <= 2; j++){ ctx.beginPath(); ctx.moveTo(cx + j * r * .38 - r, cy - r); ctx.lineTo(cx + j * r * .38 + r * .3, cy + r); ctx.stroke(); }
+  }
+  ctx.restore();
+  const R = r + 8;
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+  let prog = 0, col = '#f2c230', label = '', lcol = '#c7d0dc';
+  if (p.ph === 0){ prog = p.t / cook; label = 'Selando'; }
+  else if (p.ph === 1){ prog = 1 - p.t / FLIPWIN; col = '#ff8a3c'; label = 'VIRAR!'; lcol = '#ffb27a'; }
+  else if (p.ph === 2){ prog = p.t / cook; label = 'Assando'; }
+  else if (p.ph === 3){ prog = 1 - p.t / READYWIN; col = '#5fd17a'; label = 'PRONTO'; lcol = '#8fe0a8'; }
+  else { label = 'Queimou · jogar fora'; lcol = '#ff8a7a'; }
+  if (prog > 0){ ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(prog, 0, 1)); ctx.stroke(); ctx.lineCap = 'butt'; }
+  const pulse = 1 + Math.sin(clock * 10) * .08;
+  if (p.ph === 1){
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(pulse, pulse);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, r * .45, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * .45, Math.PI * .1, Math.PI * .9); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    const ah = (a, dir) => { const ax = Math.cos(a) * r * .45, ay = Math.sin(a) * r * .45; ctx.beginPath(); ctx.moveTo(ax + 6, ay); ctx.lineTo(ax - 6, ay); ctx.lineTo(ax, ay + dir * 7); ctx.closePath(); ctx.fill(); };
+    ah(Math.PI * 1.9, 1); ah(Math.PI * .9, -1);
+    ctx.restore();
+  } else if (p.ph === 3){
+    ctx.strokeStyle = '#eafff0'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - r * .3, cy); ctx.lineTo(cx - r * .06, cy + r * .24); ctx.lineTo(cx + r * .34, cy - r * .22); ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else if (p.ph === 4){
+    ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - r * .25, cy - r * .25); ctx.lineTo(cx + r * .25, cy + r * .25); ctx.moveTo(cx + r * .25, cy - r * .25); ctx.lineTo(cx - r * .25, cy + r * .25); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  txt(label, cx, cy + R + 13, p.ph === 4 ? 11 : 12, lcol, 'center', 800);
+}
+function mix(a, b, k){
+  k = clamp(k, 0, 1);
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+function drawGrill(){
+  const g = L.grill;
+  panel(g, 'Chapa', `${D.grill.length} bocas`);
+  const ix = g.x + 8, iy = g.y + 26, iw = g.w - 16, ih = g.h - 34;
+  ctx.fillStyle = lg(iy, iy + ih, '#353a42', '#24282e'); rr(ix, iy, iw, ih, 10); ctx.fill();
+  ctx.save(); rr(ix, iy, iw, ih, 10); ctx.clip();
+  const heat = ctx.createRadialGradient(ix + iw / 2, iy + ih / 2, 10, ix + iw / 2, iy + ih / 2, iw * .7);
+  heat.addColorStop(0, `rgba(255,120,40,${.1 + Math.sin(clock * 2) * .03})`); heat.addColorStop(1, 'rgba(255,120,40,0)');
+  ctx.fillStyle = heat; ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2;
+  for (let x = ix + 12; x < ix + iw; x += 16){ ctx.beginPath(); ctx.moveTo(x, iy); ctx.lineTo(x, iy + ih); ctx.stroke(); }
+  ctx.restore();
+  grillCells().forEach((c, i) => drawPatty(c, D.grill[i]));
+}
+function drawFryer(){
+  const f = L.fryer, {vat, bin} = fryerRects(), F = D.fryer;
+  panel(f, 'Fritas');
+  ctx.fillStyle = '#3b414b'; rr(vat.x, vat.y, vat.w, vat.h, 10); ctx.fill();
+  const oil = {x: vat.x + 6, y: vat.y + 6, w: vat.w - 12, h: vat.h - 12};
+  ctx.fillStyle = lg(oil.y, oil.y + oil.h, '#e6b043', '#9a6417'); rr(oil.x, oil.y, oil.w, oil.h, 7); ctx.fill();
+  ctx.save(); rr(oil.x, oil.y, oil.w, oil.h, 7); ctx.clip();
+  if (F.st === 'fry'){
+    for (let i = 0; i < 14; i++){
+      const bx = oil.x + ((i * 53 + clock * 20 * (i % 3 + 1)) % oil.w);
+      const by = oil.y + oil.h - ((clock * 40 + i * 31) % oil.h);
+      ctx.fillStyle = 'rgba(255,245,200,.55)'; circ(bx, by, 1.5 + (i % 3));
+    }
+    ctx.fillStyle = 'rgba(40,40,40,.5)'; rr(oil.x + oil.w * .18, oil.y + oil.h * .25, oil.w * .64, oil.h * .6, 5); ctx.fill();
+    ctx.fillStyle = mix('#f7e39a', '#e5a52a', F.t / FRYT);
+    for (let j = 0; j < 7; j++) ctx.fillRect(oil.x + oil.w * (.24 + j * .08), oil.y + oil.h * (.32 + (j % 2) * .1), 4, oil.h * .4);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ell(oil.x + oil.w * .3, oil.y + oil.h * .3, oil.w * .2, 3);
+  }
+  ctx.restore();
+  if (F.st === 'fry'){
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(vat.x + 10, vat.y + vat.h - 14, vat.w - 20, 6, 3); ctx.fill();
+    ctx.fillStyle = '#f5d18f'; rr(vat.x + 10, vat.y + vat.h - 14, (vat.w - 20) * F.t / FRYT, 6, 3); ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(vat.x + vat.w / 2 - 44, vat.y + vat.h / 2 - 15, 88, 30, 9); ctx.fill();
+    txt('Fritar', vat.x + vat.w / 2, vat.y + vat.h / 2 - 5, 13, '#fff3dc', 'center', 800);
+    txt(money(FRY_COST), vat.x + vat.w / 2, vat.y + vat.h / 2 + 8, 10, '#f5d18f', 'center', 600, MONO);
+  }
+  ctx.fillStyle = '#262c35'; rr(bin.x, bin.y, bin.w, bin.h, 10); ctx.fill();
+  const n = F.n;
+  if (n){
+    const show = Math.min(n, 3);
+    for (let j = 0; j < show; j++) drawFries(bin.x + bin.w / 2 + (j - (show - 1) / 2) * 30, bin.y + bin.h - 18, .78);
+    txt(`${n} ${n === 1 ? 'porção' : 'porções'} · pegar`, bin.x + bin.w / 2, bin.y + bin.h - 8, 10, '#c7d0dc', 'center', 700);
+  } else txt('Sem porções', bin.x + bin.w / 2, bin.y + bin.h / 2, 11, '#5d6877', 'center', 700);
+  if (run.day < FRIES_DAY) lockOver(f, `Dia ${FRIES_DAY}`);
+}
+function drawSoda(){
+  const s = L.soda, Sd = D.soda;
+  panel(s, 'Refri');
+  const mx = s.x + 14, my = s.y + 28, mw = s.w - 28, mh = s.h - 40;
+  ctx.fillStyle = lg(my, my + mh, '#c8372b', '#8e2219'); rr(mx, my, mw, mh * .42, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; rr(mx + 12, my + 10, mw - 24, mh * .42 - 20, 6); ctx.fill();
+  txt('REFRI', mx + mw / 2, my + mh * .21, 15, '#c8372b', 'center', 800);
+  ctx.fillStyle = '#4a505a'; ctx.fillRect(mx + mw / 2 - 6, my + mh * .42, 12, 12);
+  ctx.fillStyle = '#2f343c'; rr(mx, my + mh - 14, mw, 14, 5); ctx.fill();
+  ctx.fillStyle = '#3d434d'; ctx.fillRect(mx + 6, my + mh * .42, 6, mh * .58 - 14); ctx.fillRect(mx + mw - 12, my + mh * .42, 6, mh * .58 - 14);
+  const cupBy = my + mh - 14, ccx = mx + mw / 2;
+  if (Sd.st === 'fill'){
+    ctx.strokeStyle = '#5a2a12'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ccx, my + mh * .42 + 12); ctx.lineTo(ccx, cupBy - 30); ctx.stroke();
+    drawCup(ccx, cupBy, 1.15, Sd.t / FILLT());
+  } else if (Sd.st === 'ready'){
+    drawCup(ccx, cupBy, 1.15);
+    txt('Pegar', ccx, my + mh * .42 + 22, 12, '#8fe0a8', 'center', 800);
+  } else {
+    txt('Encher', ccx, cupBy - 30, 13, '#fff3dc', 'center', 800);
+    txt(money(CUP_COST), ccx, cupBy - 14, 10, '#f5d18f', 'center', 600, MONO);
+  }
+  if (run.day < SODA_DAY) lockOver(s, `Dia ${SODA_DAY}`);
+}
+function drawTray(){
+  const t = L.tray, T = D.tray;
+  panel(t, 'Bandeja', T.stack.length ? money(T.stack.reduce((a, k) => a + ING[k].cost, 0)) + ' em ingredientes' : '');
+  const by = t.y + t.h - 26, cx = t.x + t.w / 2;
+  ctx.fillStyle = lg(by - 8, by + 14, '#a5703b', '#7c4f26'); rr(t.x + 12, by - 6, t.w - 24, 20, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(t.x + 20, by - 4, t.w - 40, 2);
+  ctx.fillStyle = '#eef0f2'; ell(cx, by - 4, 92, 10);
+  ctx.fillStyle = '#d6d9dd'; ell(cx, by - 5, 74, 6);
+  const w = land ? 150 : 170;
+  if (T.stack.length) drawStack(T.stack, cx, by - 6, w, t.h - 64, 0, 1.25);
+  else {
+    txt('Toque no pão', cx, t.y + t.h / 2 - 16, 15, '#c7d0dc', 'center', 800);
+    txt('para começar o lanche', cx, t.y + t.h / 2 + 4, 12, '#8f9aa9', 'center', 600);
+  }
+  if (T.drink) drawCup(t.x + 40, by - 4, 1.2);
+  if (T.fries) drawFries(t.x + t.w - 42, by - 4, 1.15);
+  if (trayClosed()){
+    const pulse = .7 + Math.sin(clock * 6) * .3;
+    ctx.fillStyle = `rgba(143,224,168,${.18 * pulse})`; rr(t.x + 2, t.y + 2, t.w - 4, t.h - 4, 13); ctx.fill();
+    txt('Pronto! Toque no cliente', cx, t.y + 36, 12, '#8fe0a8', 'center', 800);
+  }
+}
+function drawTrash(){
+  const r = L.trash, cx = r.x + r.w / 2, cy = r.y + r.h / 2 + 4;
+  panel(r, 'Lixo');
+  const has = D.tray.stack.length || D.tray.fries || D.tray.drink;
+  ctx.fillStyle = has ? '#6b7480' : '#454c57';
+  ctx.beginPath(); ctx.moveTo(cx - 18, cy - 14); ctx.lineTo(cx + 18, cy - 14); ctx.lineTo(cx + 14, cy + 20); ctx.lineTo(cx - 14, cy + 20); ctx.closePath(); ctx.fill();
+  rr(cx - 22, cy - 22, 44, 6, 3); ctx.fill(); rr(cx - 6, cy - 27, 12, 5, 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 2;
+  for (const dx of [-7, 0, 7]){ ctx.beginPath(); ctx.moveTo(cx + dx, cy - 8); ctx.lineTo(cx + dx * .85, cy + 15); ctx.stroke(); }
+  txt('Descartar', cx, r.y + r.h - 14, 11, has ? '#c7d0dc' : '#5d6877', 'center', 700);
+}
+function drawBins(){
+  BINS.forEach((k, i) => {
+    const r = binRect(i), cx = r.x + r.w / 2;
+    const locked = binDay(k) > run.day, fl = D.binFlash[i] || 0;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(r.x, r.y + 3, r.w, r.h, 12); ctx.fill();
+    ctx.fillStyle = fl > 0 ? '#2b3441' : lg(r.y, r.y + r.h, '#212833', '#191e26'); rr(r.x, r.y, r.w, r.h, 12); ctx.fill();
+    ctx.strokeStyle = fl > 0 ? '#e9b75f' : '#2f3846'; ctx.lineWidth = 1; rr(r.x + .5, r.y + .5, r.w - 1, r.h - 1, 12); ctx.stroke();
+    const iw = Math.min(r.w * .72, 70), icy = r.y + r.h * .5;
+    if (k === 'pao'){
+      drawIng('paoBase', cx, icy + 14, iw, 10);
+      drawIng('paoTopo', cx, icy + 1, iw, 20);
+    } else drawIng(k, cx, icy + 6, iw, Math.max(ING[k].h * 1.5, 9));
+    txt(k === 'pao' ? 'Pão' : ING[k].name, cx, r.y + r.h - 13, 12, '#eef1f5', 'center', 700);
+    txt(String(i + 1), r.x + 9, r.y + 11, 10, '#5d6877', 'left', 600, MONO);
+    if (locked){
+      ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(r.x, r.y, r.w, r.h, 12); ctx.fill();
+      txt('Dia ' + binDay(k), cx, r.y + r.h / 2, 12, '#8f9aa9', 'center', 700);
+    }
+  });
+}
+function drawFx(){
+  for (const p of smoke){
+    const a = (1 - p.t / p.life) * (p.dark ? .4 : .18);
+    ctx.fillStyle = p.dark ? `rgba(70,70,74,${a})` : `rgba(230,230,235,${a})`;
+    circ(p.x, p.y, p.r);
+  }
+  for (const p of pops){
+    const a = clamp(1.5 - p.t, 0, 1);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+function draw(){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0d1015'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
+  ctx.save(); rr(0, 0, LW, LH, 12); ctx.clip();
+  drawWall();
+  drawCustomers();
+  drawCounter();
+  ctx.fillStyle = '#13171d'; ctx.fillRect(0, L.kitchenY, LW, LH - L.kitchenY);
+  drawGrill(); drawTray(); drawFryer(); drawSoda(); drawTrash(); drawBins();
+  D.cust.forEach((c, i) => { if (c) drawTicket(c, i); });
+  drawFx();
+  ctx.restore();
+}
+
+/* ===== Fluxo de jogo ===== */
+const ov = $('#overlay'), ovBox = $('#ovBox');
+function showOverlay(html, wide){
+  ovBox.className = 'result' + (wide ? ' shop' : '');
+  ovBox.innerHTML = html;
+  ov.hidden = false;
+}
+function hideOverlay(){ ov.hidden = true; }
+
+function showMenu(){
+  if (state === 'play') state = 'pause';
+  const save = S.store.get(ID + ':save', null);
+  const cont = save && save.day > 1 ? `<button class="btn" id="contBtn">Continuar no dia ${save.day}</button>` : '';
+  showOverlay(`
+    <div class="eyebrow">Lanchonete</div>
+    <h2>Chapa Quente</h2>
+    <p>Asse a carne no ponto, monte o lanche do jeito que o cliente pediu e venda rápido. Bata a meta de lucro de cada dia para manter as portas abertas.</p>
+    <div class="row">${cont}<button class="btn primary" id="goBtn">${cont ? 'Nova lanchonete' : 'Abrir a lanchonete'}</button></div>`);
+  $('#goBtn').onclick = () => newRun(null);
+  if (cont) $('#contBtn').onclick = () => newRun(save);
+}
+function newRun(save){
+  if (save){
+    run = {day: save.day, cash: save.cash, total: save.total, up: Object.assign(newRunData().up, save.up)};
+  } else {
+    run = newRunData();
+    S.store.set(ID + ':partidas', S.store.get(ID + ':partidas', 0) + 1);
+  }
+  startDay();
+}
+function startDay(){
+  D = makeDay();
+  pops = []; smoke = [];
+  S.store.set(ID + ':save', {day: run.day, cash: run.cash, total: run.total, up: run.up});
+  state = 'play';
+  hideOverlay();
+  const news = {
+    1: 'Toque numa boca da chapa para assar a primeira carne',
+    2: 'Novidade: batata frita, cebola e molho no cardápio!',
+    3: 'Novidade: refrigerante e bacon no cardápio!',
+    4: 'Novidade: picles, ovo e lanche com carne dupla!'
+  };
+  S.toast(news[run.day] || `Dia ${run.day}: meta de ${money(meta(run.day))}`, 3200);
+  S.sfx('power');
+  refreshHud(true);
+}
+function sumHTML(lucro, mt){
+  return `<div class="sum">
+    <span>Vendas (${D.served} ${D.served === 1 ? 'lanche' : 'lanches'})</span><b>${money(D.rev)}</b>
+    <span>Gorjetas</span><b>${money(D.tips)}</b>
+    <span>Ingredientes</span><b>−${money(D.cost)}</b>
+    <span class="tot">Lucro do dia</span><b class="tot">${money(lucro)}</b>
+    <span>Meta do dia</span><b>${money(mt)}</b>
+    <span>Clientes que desistiram</span><b>${D.lost}</b>
+  </div>`;
+}
+function endDay(){
+  state = 'shop';
+  const lucro = profit(), mt = meta(run.day);
+  run.total += lucro;
+  const best = S.store.get(ID + ':recorde', 0);
+  const isRec = Math.round(run.total) > best;
+  if (isRec) S.store.set(ID + ':recorde', Math.round(run.total));
+  if (lucro >= mt){
+    S.sfx('win');
+    run.day++;
+    S.store.set(ID + ':save', {day: run.day, cash: run.cash, total: run.total, up: run.up});
+    renderShop(lucro, mt);
+  } else {
+    S.sfx('lose');
+    S.store.set(ID + ':save', null);
+    showOverlay(`
+      <div class="eyebrow">Fim do dia ${run.day}</div>
+      <h2>A lanchonete fechou</h2>
+      ${sumHTML(lucro, mt)}
+      <p>${run.day === 1 ? 'Não deu para bater a meta no primeiro dia.' : `Você bateu a meta por ${run.day - 1 === 1 ? '1 dia' : (run.day - 1) + ' dias'}.`} Lucro total: <b>${money(run.total)}</b>${isRec && run.total > 0 ? ' — <b>novo recorde!</b>' : '.'}</p>
+      <div class="row"><a class="btn" href="../">Todos os jogos</a><button class="btn primary" id="againBtn">Nova lanchonete</button></div>`, true);
+    $('#againBtn').onclick = () => newRun(null);
+  }
+  refreshHud(true);
+}
+function renderShop(lucro, mt){
+  const ups = UPS.map(u => {
+    const lvl = run.up[u.id], max = u.price.length;
+    const done = lvl >= max, price = done ? 0 : u.price[lvl];
+    const lv = max > 1 ? ` (${lvl}/${max})` : '';
+    return `<button class="up" data-up="${u.id}" ${done || run.cash < price ? 'disabled' : ''}>
+      <b>${u.name}${lv}</b><span>${u.desc}</span><i>${done ? 'Comprado' : money(price)}</i></button>`;
+  }).join('');
+  showOverlay(`
+    <div class="eyebrow">Fim do dia ${run.day - 1} · meta batida</div>
+    <h2>Caixa: ${money(run.cash)}</h2>
+    ${sumHTML(lucro, mt)}
+    <p class="label">Melhorias</p>
+    <div class="ups">${ups}</div>
+    <div class="row"><button class="btn primary" id="nextBtn">Abrir o dia ${run.day} · meta ${money(meta(run.day))}</button></div>`, true);
+  ovBox.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
+    const u = UPS.find(x => x.id === b.dataset.up), lvl = run.up[u.id];
+    if (lvl >= u.price.length || run.cash < u.price[lvl]) return;
+    run.cash -= u.price[lvl]; run.up[u.id]++;
+    S.store.set(ID + ':save', {day: run.day, cash: run.cash, total: run.total, up: run.up});
+    S.sfx('coin');
+    renderShop(lucro, mt);
+    refreshHud(true);
+  });
+  $('#nextBtn').onclick = startDay;
+}
+function togglePause(){
+  if (state === 'play'){
+    state = 'pause';
+    showOverlay(`<div class="eyebrow">Pausa</div><h2>Lanchonete em pausa</h2><p>Os clientes esperam e a chapa para de esquentar.</p>
+      <div class="row"><button class="btn" id="menuBtn2">Menu</button><button class="btn primary" id="resBtn">Continuar</button></div>`);
+    $('#resBtn').onclick = togglePause;
+    $('#menuBtn2').onclick = showMenu;
+  } else if (state === 'pause' && D.time > 0){
+    state = 'play'; hideOverlay();
+  }
+  refreshHud(true);
+}
+
+/* ===== Painel ===== */
+let hudT = 0;
+function refreshHud(force){
+  if (!force && (hudT -= 1 / 60) > 0) return;
+  hudT = .2;
+  const cash = $('#cash');
+  cash.textContent = money(run.cash); cash.classList.toggle('neg', run.cash < 0);
+  const pr = profit(), mt = meta(run.day);
+  $('#day').textContent = run.day;
+  $('#profit').textContent = money(pr).replace('R$ ', '');
+  $('#meta').textContent = money(mt).replace('R$ ', '');
+  $('#served').textContent = D.served;
+  const hi = S.store.get(ID + ':recorde', 0);
+  $('#hi').textContent = hi ? money(hi).replace('R$ ', '') : '–';
+  $('#metaBar').classList.toggle('ok', pr >= mt);
+  $('#metaBar i').style.width = clamp(pr / mt, 0, 1) * 100 + '%';
+  $('#pauseBtn').textContent = state === 'pause' ? 'Continuar' : 'Pausar';
+  $('#pauseBtn').disabled = !(state === 'play' || (state === 'pause' && D.time > 0));
+}
+
+/* ===== Entrada ===== */
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play') return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  handleClick((e.clientX - r.left - ox) / sc, (e.clientY - r.top - oy) / sc);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape'){ if (state === 'play' || state === 'pause'){ e.preventDefault(); togglePause(); } return; }
+  if (state !== 'play') return;
+  if (/^[1-9]$/.test(e.key)){ takeBin(+e.key - 1); e.preventDefault(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace'){ trash(); e.preventDefault(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+$('#newBtn').onclick = showMenu;
+$('#pauseBtn').onclick = togglePause;
+window.addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play'){ clock += dt; update(dt); updateFx(dt); }
+  else clock += dt * .25;
+  draw();
+  refreshHud(false);
+  requestAnimationFrame(frame);
+}
+resize();
+showMenu();
+refreshHud(true);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

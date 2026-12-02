@@ -45,7 +45,7 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-heig
           <div class="eyebrow" id="resEyebrow">Corrida livre</div>
           <h2 id="resTitle">Parkour</h2>
           <p id="resText">O corredor não para. Pule caixotes e vãos, deslize sob os canos e escale os muros — a cidade acelera a cada metro.</p>
-          <div class="row"><button class="btn primary" id="playBtn">Começar a correr</button></div>
+          <div class="row"><button class="btn primary" id="playBtn">Começar a correr</button><button class="btn" id="diaBtn">Desafio do dia</button></div>
         </div>
       </div>
     </div>
@@ -64,6 +64,11 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-heig
         </div>
       </section>
       <section class="card">
+        <p class="label">Missões da corrida</p>
+        <ul id="missoes" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:.88rem"></ul>
+        <p style="margin:12px 0 0;font-size:.85rem;color:var(--muted)">Desafio do dia: <b id="diaPts" style="color:var(--ink)">ainda não jogado</b></p>
+      </section>
+      <section class="card">
         <p class="label">Obstáculos</p>
         <ul class="legend">
           <li><svg viewBox="0 0 40 28"><rect x="13" y="10" width="15" height="14" fill="#b0773d"/><path d="M13 10l15 14M28 10L13 24" stroke="#7a4f24" stroke-width="2"/><rect x="0" y="24" width="40" height="4" fill="#4a3d5c"/></svg><span><b>Caixote, grade e vão</b> — pule com <span class="kbd">↑</span> <span class="kbd">W</span> <span class="kbd">Espaço</span></span></li>
@@ -78,6 +83,9 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-heig
           <li>No ar, <b>↓</b> faz uma descida rápida e emenda um deslize ao tocar o chão.</li>
           <li>Muros são altos demais para pular: chegue neles com <b>↑</b> apertado e você escala (+15).</li>
           <li>Cada moeda vale <b>5 pontos</b>; cada metro, 1 ponto.</li>
+          <li><b>Itens:</b> o <b>ímã</b> puxa moedas, o <b>escudo</b> salva de uma batida ou queda e o <b>×2</b> dobra o valor das moedas.</li>
+          <li>Cada <b>missão</b> cumprida vale 100 pontos.</li>
+          <li><b>Desafio do dia:</b> a mesma pista para todo mundo, com um recorde só daquele dia. Ele não muda o recorde normal.</li>
           <li>Bater de frente num obstáculo ou cair num vão encerra a corrida.</li>
           <li>No celular: toque ou deslize para cima para pular; deslize para baixo para deslizar.</li>
           <li><span class="kbd">P</span> ou <span class="kbd">Esc</span> pausa.</li>
@@ -88,6 +96,7 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-heig
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
 <script>
 (() => {
 'use strict';
@@ -98,7 +107,11 @@ const cv = $('#c'), ctx = cv.getContext('2d');
 /* Mundo em unidades lógicas: altura fixa H, largura conforme a tela */
 const H = 450, G = 360, GRAV = 2700, JUMP_V = 910, CUT_V = 600, PW = 22, PH = 60, SH = 26, PXM = 32, STEP = 1 / 120;
 const rand = (a, b) => a + Math.random() * (b - a);
-const pick = a => a[Math.floor(Math.random() * a.length)];
+let G_RNG = Math.random; // sorteio da pista: no desafio do dia segue uma semente
+const gr = (a, b) => a + G_RNG() * (b - a);
+const pick = a => a[Math.floor(G_RNG() * a.length)];
+const semente = n => () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hoje = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const speedAt = m => 400 + Math.min(480, m * 0.55);
@@ -108,6 +121,31 @@ let state = 'menu', dist = 0, speed = 400, t = 0, coins = 0, bonus = 0, climbs =
 let ground = [], solids = [], bars = [], coinList = [], parts = [], popups = [], genX = 0;
 let hi = S.store.get('parkour:recorde', 0);
 const P = {};
+const fx = S.fx, ITEM = {ima: {nome: 'Ímã', cor: '#ff8ac0', dur: 8, s: 'U'}, escudo: {nome: 'Escudo', cor: '#5fd3e6', dur: 999, s: 'O'}, dobro: {nome: 'Moedas ×2', cor: '#9be15d', dur: 10, s: '×2'}};
+const MISSOES = [['m', 300, 'Corra 300 m'], ['m', 700, 'Corra 700 m'], ['moedas', 40, 'Pegue 40 moedas'], ['moedas', 100, 'Pegue 100 moedas'], ['escaladas', 3, 'Escale 3 muros'],
+  ['pulos', 25, 'Pule 25 vezes'], ['deslizes', 10, 'Deslize 10 vezes'], ['itens', 2, 'Pegue 2 itens'], ['seguidas', 15, 'Pegue 15 moedas sem perder nenhuma']];
+let itens = [], pw = {}, inv = 0, diario = false, missoes = [], cont = {}, proxItem = 0;
+const tem = k => pw[k] > t;
+function sorteiaMissoes(){
+  const usados = new Set(); missoes = [];
+  const l = MISSOES.slice(); for (let i = l.length - 1; i > 0; i--){ const j = Math.floor(G_RNG() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  for (const m of l){ if (usados.has(m[0])) continue; usados.add(m[0]); missoes.push({k: m[0], n: m[1], txt: m[2], ok: false}); if (missoes.length === 3) break; }
+}
+const progresso = m => m.k === 'm' ? meters() : m.k === 'moedas' ? coins : m.k === 'escaladas' ? climbs : cont[m.k];
+function confereMissoes(){
+  for (const m of missoes) if (!m.ok && progresso(m) >= m.n){ m.ok = true; bonus += 100; popup('Missão! +100', '#7fd1a0'); S.sfx('power'); fx.vibrar([30, 30, 60]); burst(PX, P.y - 40, 24, '#7fd1a0', 420); }
+  const html = missoes.map(m => `<li style="color:${m.ok ? 'var(--good)' : 'var(--muted)'}">${m.ok ? '✓' : '○'} ${m.txt}${m.ok ? '' : ` <b style="color:var(--ink)">${Math.min(m.n, progresso(m))}/${m.n}</b>`}</li>`).join('');
+  if ($('#missoes')._h !== html) $('#missoes').innerHTML = $('#missoes')._h = html;
+}
+function mostraDia(){ const d = S.store.get('parkour:diario', null); $('#diaPts').textContent = d && d.dia === hoje() ? d.pontos.toLocaleString('pt-BR') + ' pontos' : 'ainda não jogado'; }
+/* escudo: segura uma batida (ou devolve da queda) e deixa intocável por um instante */
+function salvo(queda){
+  if (!tem('escudo')) return false;
+  pw.escudo = 0; inv = t + 1.3;
+  if (queda){ P.vy = -1250; P.mode = 'air'; P.noCut = true; P.slideQ = false; P.onGround = false; P.y = Math.min(P.y, H + 40); }
+  popup('Escudo!', '#5fd3e6'); S.sfx('zap'); fx.vibrar([60, 30, 60]); shake = 8; burst(PX, P.y - 30, 26, '#5fd3e6', 420);
+  return true;
+}
 const input = {up: false, down: false, upAt: -9, lastUp: -9, downAt: -9, tapJump: false};
 
 const meters = () => Math.floor(dist / PXM);
@@ -125,6 +163,8 @@ new ResizeObserver(resize).observe(cv);
 
 /* ===== Estado ===== */
 function reset(){
+  G_RNG = diario ? semente(hoje()) : Math.random;
+  itens = []; pw = {}; inv = 0; proxItem = 80; cont = {pulos: 0, deslizes: 0, itens: 0, seguidas: 0}; sorteiaMissoes();
   dist = 0; speed = speedAt(0); t = 0; coins = 0; bonus = 0; climbs = 0; shake = 0; milestone = 0;
   ground = [{x0: -3000, x1: 900}]; solids = []; bars = []; coinList = []; parts = []; popups = [];
   genX = 900;
@@ -142,15 +182,16 @@ function coinArc(cx, baseY, n, spread, hgt){
 }
 function coinLine(x0, x1, y){ const n = Math.max(1, Math.floor((x1 - x0) / 34)); for (let i = 0; i <= n; i++) coinList.push({x: x0 + (x1 - x0) * i / n, y, got: false}); }
 
-function crate(x){ const w = rand(40, 62), h = rand(38, 54); solids.push({type: 'crate', x, w, h}); coinArc(x + w / 2, G - h - 34, 3, 110, 46); return x + w; }
-function bar(x, w){ w = w || rand(70, 170); bars.push({x, w, bottom: G - 40}); coinLine(x + 8, x + w - 8, G - 14); return x + w; }
-function wall(x){ const w = rand(150, 320), h = rand(165, 205); solids.push({type: 'wall', x, w, h}); coinLine(x + 36, x + w - 18, G - h - 20); return x + w; }
-function gap(x, v){ const gw = clamp(v * rand(.32, .5), 90, 300); cutGap(x, gw); coinArc(x + gw / 2, G - 60, 4, gw, 70); return x + gw; }
+function crate(x){ const w = gr(40, 62), h = gr(38, 54); solids.push({type: 'crate', x, w, h}); coinArc(x + w / 2, G - h - 34, 3, 110, 46); return x + w; }
+function bar(x, w){ w = w || gr(70, 170); bars.push({x, w, bottom: G - 40}); coinLine(x + 8, x + w - 8, G - 14); return x + w; }
+function wall(x){ const w = gr(150, 320), h = gr(165, 205); solids.push({type: 'wall', x, w, h}); coinLine(x + 36, x + w - 18, G - h - 20); return x + w; }
+function gap(x, v){ const gw = clamp(v * gr(.32, .5), 90, 300); cutGap(x, gw); coinArc(x + gw / 2, G - 60, 4, gw, 70); return x + gw; }
 
 function addPattern(){
   const m = genX / PXM, v = speedAt(m);
-  const x = genX + v * rand(.7, 1.15) + 80;
+  const x = genX + v * gr(.7, 1.15) + 80;
   extendGround(x);
+  if (m > proxItem){ itens.push({x: genX + 70, y: G - 62, k: pick(Object.keys(ITEM))}); proxItem = m + gr(90, 170); }
   const pool = ['crate', 'crate', 'hurdle', 'bar', 'bar'];
   if (m > 50) pool.push('wall', 'wall');
   if (m > 110) pool.push('gap', 'gap', 'stack');
@@ -166,7 +207,7 @@ function addPattern(){
     case 'gap': end = gap(x, v); break;
     case 'crateBar': end = bar(crate(x) + v * .62); break;
     case 'barCrate': end = crate(bar(x) + v * .5); break;
-    case 'doubleBar': end = bar(bar(x, rand(60, 100)) + v * .5, rand(60, 100)); break;
+    case 'doubleBar': end = bar(bar(x, gr(60, 100)) + v * .5, gr(60, 100)); break;
     case 'gapCrate': end = crate(gap(x, v) + v * .62); break;
     case 'wallGap': {
       const we = wall(x), gs = we + v * .05, gw = clamp(v * .5, 170, 360);
@@ -180,6 +221,8 @@ function ensureWorld(){
   while (genX < dist + W + 500) addPattern();
   const cut = dist - 300;
   solids = solids.filter(s => s.x + s.w > cut); bars = bars.filter(b => b.x + b.w > cut);
+  itens = itens.filter(i => i.x > cut);
+  for (const c of coinList) if (!c.got && !c.perdida && c.x < dist + PX - 60){ c.perdida = true; if (!missoes.some(m => m.k === 'seguidas' && m.ok)) cont.seguidas = 0; }
   coinList = coinList.filter(c => c.x > cut); while (ground.length > 1 && ground[0].x1 < cut) ground.shift();
 }
 
@@ -195,7 +238,8 @@ function startClimb(s){
   S.sfx('clack');
 }
 function die(why){
-  if (P.mode === 'dead') return;
+  if (P.mode === 'dead' || salvo(why === 'fall')) return;
+  fx.vibrar([80, 40, 80]);
   P.mode = 'dead'; P.deadT = 0; P.vy = why === 'fall' ? 0 : -520; P.dx = why === 'fall' ? 0 : -140; P.rot = 0; P.why = why;
   shake = why === 'fall' ? 4 : 12;
   S.sfx('capture'); setTimeout(() => S.sfx('lose'), 180);
@@ -250,11 +294,11 @@ function update(dt){
   if (t - input.upAt < .13 && (P.onGround || t - P.lastGround < .09) && (P.mode !== 'slide' || canStand())){
     P.vy = -JUMP_V; P.onGround = false; P.mode = 'air'; P.lastGround = -9; input.upAt = -9;
     P.cut = false; P.noCut = input.tapJump; input.tapJump = false;
-    S.sfx('move'); dust(5, .7);
+    S.sfx('move'); dust(5, .7); cont.pulos++;
   }
   // deslizar / descida rápida
   if (t - input.downAt < .13){
-    if (P.onGround && P.mode !== 'slide'){ P.mode = 'slide'; P.slideT = .62; input.downAt = -9; S.sfx('card'); dust(6, 1); }
+    if (P.onGround && P.mode !== 'slide'){ P.mode = 'slide'; P.slideT = .62; input.downAt = -9; cont.deslizes++; S.sfx('card'); dust(6, 1); }
     else if (!P.onGround){ P.vy = Math.max(P.vy, 1100); P.slideQ = true; input.downAt = -9; }
   }
   // pulo variável
@@ -265,6 +309,7 @@ function update(dt){
 
   // colisões laterais
   for (const s of solids){
+    if (inv > t && !(s.type === 'wall' && (input.up || t - input.lastUp < .8))) continue;
     const top = G - s.h;
     if (R > s.x && L < s.x + s.w && P.y > top + 6 && P.y - h < G){
       if (s.type === 'wall' && (input.up || t - input.lastUp < .8)) startClimb(s);
@@ -272,8 +317,8 @@ function update(dt){
       return;
     }
   }
-  for (const b of bars) if (R > b.x + 2 && L < b.x + b.w - 2 && P.y - h < b.bottom){ die('hit'); return; }
-  if (P.y > G + 10) for (const g of ground) if (R > g.x0 && L < g.x1){ die('hit'); return; }
+  if (inv <= t) for (const b of bars) if (R > b.x + 2 && L < b.x + b.w - 2 && P.y - h < b.bottom){ die('hit'); return; }
+  if (inv <= t && P.y > G + 10) for (const g of ground) if (R > g.x0 && L < g.x1){ die('hit'); return; }
   if (P.y > H + 60){ die('fall'); return; }
 
   // vertical
@@ -285,7 +330,7 @@ function update(dt){
   if (P.vy >= 0 && ny >= best){
     if (!P.onGround){
       if (P.vy > 500){ dust(8, .8); S.sfx('tick'); }
-      if (P.slideQ){ P.mode = 'slide'; P.slideT = .62; S.sfx('card'); } else P.mode = P.mode === 'slide' ? 'slide' : 'run';
+      if (P.slideQ){ P.mode = 'slide'; P.slideT = .62; cont.deslizes++; S.sfx('card'); } else P.mode = P.mode === 'slide' ? 'slide' : 'run';
       P.slideQ = false;
     }
     P.y = best; P.vy = 0; P.onGround = true; P.lastGround = t;
@@ -296,12 +341,21 @@ function update(dt){
 
   // moedas
   const cx = dist + PX;
+  if (tem('ima')) for (const c of coinList) if (!c.got && c.x - cx < 210 && c.x - cx > -80 && Math.abs(c.y - P.y + 30) < 260){ c.x += (cx - c.x) * 10 * dt; c.y += (P.y - 30 - c.y) * 10 * dt; }
+  for (let i = itens.length - 1; i >= 0; i--){
+    const it = itens[i];
+    if (Math.abs(it.x - cx) < 28 && it.y > P.y - h - 24 && it.y < P.y + 20){
+      itens.splice(i, 1); pw[it.k] = t + ITEM[it.k].dur; cont.itens++;
+      popup(ITEM[it.k].nome + '!', ITEM[it.k].cor); S.sfx('oneup'); fx.vibrar(35); burst(it.x - dist, it.y, 18, ITEM[it.k].cor, 300);
+    }
+  }
   for (const c of coinList){
     if (!c.got && Math.abs(c.x - cx) < 18 && c.y > P.y - h - 12 && c.y < P.y + 10){
-      c.got = true; coins++; S.sfx('chip');
+      c.got = true; coins++; cont.seguidas++; if (tem('dobro')) bonus += 5; S.sfx('chip', 1, 1 + Math.min(cont.seguidas, 12) * .04);
       burst(c.x - dist, c.y, 6, '#f5d18f', 160);
     }
   }
+  confereMissoes();
   // marcos de distância
   const m = meters();
   if (m >= milestone + 100){ milestone = Math.floor(m / 100) * 100; popup(milestone + ' m!', '#7fd1a0'); S.sfx('score'); }
@@ -320,18 +374,70 @@ function updateFx(dt){
 
 /* ===== Desenho ===== */
 function drawSky(){
-  const g = ctx.createLinearGradient(0, 0, 0, G);
-  g.addColorStop(0, '#1b1033'); g.addColorStop(.5, '#4a2550'); g.addColorStop(.85, '#c4604f'); g.addColorStop(1, '#f2a15e');
+  const c = clima(), g = ctx.createLinearGradient(0, 0, 0, G);
+  [0, .5, .85, 1].forEach((p, i) => g.addColorStop(p, c.ceu[i]));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#f1e8d4';
   for (let i = 0; i < 40; i++){ const x = (hash(i) * W * 1.3 - dist * .01) % (W + 20), y = hash(i + 99) * G * .45;
-    ctx.globalAlpha = .15 + hash(i + 7) * .4; ctx.fillRect((x + W + 20) % (W + 20), y, 1.6, 1.6); }
-  ctx.globalAlpha = 1;
+    ctx.globalAlpha = (.15 + hash(i + 7) * .4) * c.estrela; ctx.fillRect((x + W + 20) % (W + 20), y, 1.6, 1.6); }
+  ctx.globalAlpha = c.sol;
   const sx = W * .72, sy = G - 70;
   const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 160);
   sg.addColorStop(0, 'rgba(255,214,140,.55)'); sg.addColorStop(1, 'rgba(255,214,140,0)');
   ctx.fillStyle = sg; ctx.fillRect(sx - 160, sy - 160, 320, 320);
   ctx.fillStyle = '#ffd18a'; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, Math.PI * 2); ctx.fill();
+  if (c.lua > .02){
+    ctx.globalAlpha = c.lua; ctx.fillStyle = '#e8eefc'; ctx.beginPath(); ctx.arc(W * .55, 80, 30, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(150,165,200,.4)'; for (const [dx, dy, r] of [[-8, -6, 7], [9, 5, 5], [-2, 12, 4]]){ ctx.beginPath(); ctx.arc(W * .55 + dx, 80 + dy, r, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+/* O clima muda a cada 250 m: entardecer, noite, chuva e amanhecer */
+const CLIMAS = [
+  {ceu: ['#1b1033', '#4a2550', '#c4604f', '#f2a15e'], longe: '#3a2347', perto: '#24182f', estrela: 1, sol: 1, lua: 0, chuva: 0},
+  {ceu: ['#050819', '#0c1534', '#1c2a5c', '#34457f'], longe: '#16204a', perto: '#0c1230', estrela: 1.6, sol: 0, lua: 1, chuva: 0},
+  {ceu: ['#141a24', '#232d3b', '#3a4757', '#566578'], longe: '#2a3645', perto: '#18212c', estrela: 0, sol: 0, lua: 0, chuva: 1},
+  {ceu: ['#2c3f74', '#7a6a9c', '#f0a58c', '#ffd9a0'], longe: '#5a4d7a', perto: '#33294d', estrela: .25, sol: .9, lua: 0, chuva: 0}
+];
+const misturaCor = (a, b, k) => { const n = [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)); return `rgb(${n})`; };
+let climaCache = null, climaEm = -9;
+function clima(){
+  const m = dist / PXM;
+  if (climaCache && Math.abs(m - climaEm) < 1) return climaCache;
+  climaEm = m;
+  const i = Math.floor(m / 250) % 4, A = CLIMAS[i], B = CLIMAS[(i + 1) % 4], k = clamp((m % 250 - 190) / 60, 0, 1), mx = p => A[p] + (B[p] - A[p]) * k;
+  return climaCache = {ceu: A.ceu.map((x, j) => misturaCor(x, B.ceu[j], k)), longe: misturaCor(A.longe, B.longe, k), perto: misturaCor(A.perto, B.perto, k), estrela: mx('estrela'), sol: mx('sol'), lua: mx('lua'), chuva: mx('chuva')};
+}
+/* Cenário do meio: caixas-d'água, guindastes e letreiros */
+const PLACAS = ['CAFÉ', 'HOTEL', 'CINE', 'DUO', 'BAR'];
+function cenario(){
+  const c = clima(), off = dist * .45, passo = 420, i0 = Math.floor(off / passo) - 1;
+  for (let i = i0; i < i0 + Math.ceil(W / passo) + 3; i++){
+    const x = i * passo - off + hash(i * 5) * 160, tipo = Math.floor(hash(i * 11) * 3), y = G - 60 - hash(i * 3) * 70;
+    ctx.fillStyle = ctx.strokeStyle = c.perto; ctx.lineWidth = 4;
+    if (tipo === 0){
+      ctx.fillRect(x, y, 54, 44); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 27, y - 20); ctx.lineTo(x + 58, y); ctx.fill();
+      ctx.beginPath(); for (const d of [6, 48]){ ctx.moveTo(x + d, y + 40); ctx.lineTo(x + d, G); } ctx.moveTo(x + 6, y + 50); ctx.lineTo(x + 48, G); ctx.stroke();
+    } else if (tipo === 1){
+      ctx.beginPath(); ctx.moveTo(x, G); ctx.lineTo(x, y - 120); ctx.moveTo(x - 46, y - 104); ctx.lineTo(x + 130, y - 104); ctx.moveTo(x, y - 122); ctx.lineTo(x + 120, y - 104); ctx.moveTo(x + 96, y - 104); ctx.lineTo(x + 96, y - 50); ctx.stroke(); ctx.fillRect(x + 84, y - 52, 24, 14);
+    } else {
+      const cor = ['#ff5fd2', '#38e1ff', '#ffd84a', '#7fe0a0'][Math.floor(hash(i * 17) * 4)], acesa = hash(i * 23 + Math.floor(t * 3)) > .08;
+      ctx.fillRect(x - 6, y - 8, 96, 40); ctx.fillRect(x + 8, y + 30, 5, G - y); ctx.fillRect(x + 70, y + 30, 5, G - y);
+      ctx.globalAlpha = acesa ? 1 : .3; ctx.font = '800 20px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6; ctx.strokeStyle = cor + '44'; const nome = PLACAS[Math.floor(hash(i * 29) * PLACAS.length)]; ctx.strokeText(nome, x + 42, y + 13); ctx.fillStyle = cor; ctx.fillText(nome, x + 42, y + 13); ctx.globalAlpha = 1;
+    }
+  }
+}
+function chuva(){
+  const k = clima().chuva; if (k < .02 || fx.menosMovimento()) return;
+  ctx.strokeStyle = `rgba(190,215,245,${.4 * k})`; ctx.lineWidth = 1.2; ctx.beginPath();
+  for (let i = 0; i < 110; i++){ const y = (hash(i) * H + t * (700 + hash(i + 50) * 300)) % H, x = ((hash(i + 9) * W * 1.3 - dist * .6 - t * 120) % (W + 40) + W + 40) % (W + 40); ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 18); }
+  ctx.stroke();
+}
+function drawItem(i){
+  const x = i.x - dist, y = i.y + Math.sin(t * 4 + i.x) * 4, I = ITEM[i.k]; if (x < -30 || x > W + 30) return;
+  ctx.globalAlpha = .25; ctx.fillStyle = I.cor; ctx.beginPath(); ctx.arc(x, y, 24, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#171021'; ctx.font = '800 15px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(I.s, x, y + 1);
 }
 function skyline(f, step, minH, maxH, base, col, win, seed){
   const off = dist * f;
@@ -485,6 +591,9 @@ function drawHUD(){
   ctx.fillText(meters() + ' m', 24, 49);
   ctx.fillStyle = '#e9b75f'; ctx.beginPath(); ctx.arc(102, 55, 5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#c9bedb'; ctx.fillText('× ' + coins, 112, 49);
+  let iy = 76; ctx.font = '700 12px Manrope, sans-serif';
+  for (const k in ITEM) if (tem(k)){ ctx.fillStyle = ITEM[k].cor; ctx.fillText(ITEM[k].nome + (k === 'escudo' ? '' : ' ' + Math.ceil(pw[k] - t) + ' s'), 16, iy); iy += 17; }
+  if (diario){ ctx.fillStyle = '#7fd1a0'; ctx.fillText('Desafio do dia', 16, iy); }
   if (state === 'pause'){
     ctx.fillStyle = 'rgba(15,10,22,.55)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#f1e8d4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -496,13 +605,19 @@ function draw(){
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   if (shake > 0) ctx.translate(rand(-shake, shake) * .5, rand(-shake, shake) * .5);
   drawSky();
-  skyline(.08, 90, 60, 170, G + 10, '#3a2347', false, 1);
-  skyline(.3, 120, 50, 210, H, '#24182f', true, 50);
+  skyline(.08, 90, 60, 170, G + 10, clima().longe, false, 1);
+  skyline(.3, 120, 50, 210, H, clima().perto, true, 50);
+  cenario();
   drawGround();
   for (const b of bars) drawBar(b);
   for (const s of solids) drawSolid(s);
   for (const c of coinList) drawCoin(c);
+  for (const i of itens) drawItem(i);
+  if (inv > t && Math.floor(t * 14) % 2) ctx.globalAlpha = .4;
   drawRunner();
+  ctx.globalAlpha = 1;
+  if (tem('escudo')){ ctx.strokeStyle = 'rgba(95,211,230,.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(PX + PXoff, P.y - 30, 30, 40, 0, 0, 7); ctx.stroke(); }
+  chuva();
   for (const p of parts){ ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 16px "Bricolage Grotesque", sans-serif';
@@ -524,7 +639,8 @@ function syncPanel(force){
 }
 
 /* ===== Fluxo ===== */
-function start(){
+function start(modo){
+  diario = modo === 'dia';
   reset(); PXoff = 0; state = 'play'; ensureWorld();
   $('#overlay').hidden = true; $('#pauseBtn').disabled = false; $('#pauseBtn').textContent = 'Pausar';
   S.unlock();
@@ -533,13 +649,14 @@ function start(){
 function gameOver(){
   if (state !== 'play') return;
   state = 'over';
-  const sc = score(), rec = sc > hi;
-  if (rec){ hi = sc; S.store.set('parkour:recorde', hi); setTimeout(() => S.sfx('win'), 300); }
+  const sc = score(), dAnt = S.store.get('parkour:diario', null), melhorDia = dAnt && dAnt.dia === hoje() ? dAnt.pontos : 0, rec = diario ? sc > melhorDia : sc > hi;
+  if (rec){ if (diario) S.store.set('parkour:diario', {dia: hoje(), pontos: sc}); else { hi = sc; S.store.set('parkour:recorde', hi); } setTimeout(() => S.sfx('win'), 300); }
+  mostraDia();
   syncPanel(true);
   $('#pauseBtn').disabled = true;
-  $('#resEyebrow').textContent = rec ? 'Novo recorde!' : (P.why === 'fall' ? 'Caiu no vão' : 'Fim da corrida');
+  $('#resEyebrow').textContent = rec ? (diario ? 'Melhor do dia!' : 'Novo recorde!') : (P.why === 'fall' ? 'Caiu no vão' : 'Fim da corrida');
   $('#resTitle').textContent = sc.toLocaleString('pt-BR') + ' pontos';
-  $('#resText').textContent = `${meters().toLocaleString('pt-BR')} m percorridos · ${coins} moeda${coins === 1 ? '' : 's'} · ${climbs} escalada${climbs === 1 ? '' : 's'}` + (rec ? '' : ` · recorde ${hi.toLocaleString('pt-BR')}`);
+  $('#resText').textContent = `${meters().toLocaleString('pt-BR')} m percorridos · ${coins} moeda${coins === 1 ? '' : 's'} · ${climbs} escalada${climbs === 1 ? '' : 's'}` + (rec ? '' : ` · ${diario ? 'melhor do dia ' + melhorDia.toLocaleString('pt-BR') : 'recorde ' + hi.toLocaleString('pt-BR')}`);
   $('#playBtn').textContent = 'Correr de novo';
   $('#overlay').hidden = false;
   setTimeout(() => $('#playBtn').focus(), 50);
@@ -591,8 +708,9 @@ function holdBtn(el, down, up){
 holdBtn($('#jumpBtn'), () => pressUp(false), releaseUp);
 holdBtn($('#slideBtn'), pressDown, releaseDown);
 
-$('#playBtn').addEventListener('click', start);
-$('#newBtn').addEventListener('click', start);
+$('#playBtn').addEventListener('click', () => start());
+$('#newBtn').addEventListener('click', () => start());
+$('#diaBtn').addEventListener('click', () => start('dia'));
 $('#pauseBtn').addEventListener('click', togglePause);
 
 /* ===== Laço ===== */
@@ -611,7 +729,7 @@ function frame(now){
   }
   draw();
 }
-reset();
+reset(); confereMissoes(); mostraDia();
 resize();
 requestAnimationFrame(frame);
 })();

@@ -81,6 +81,8 @@
 <canvas id="confetti"></canvas>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
 <script>
 (() => {
 'use strict';
@@ -169,8 +171,10 @@ function colOffsets(col){
 
 function setFace(id, up){
   if (shownUp[id] === up) return;
+  const vira = up && shownUp[id] === false;
   shownUp[id] = up;
   els[id].innerHTML = S.cardHTML(DECK[id], up);
+  if (vira) S.cartas.virar(els[id].firstElementChild, 320);
 }
 
 function layout(dealing){
@@ -424,7 +428,7 @@ function win(){
   const rec = !best || elapsed < best;
   if (rec) S.store.set('paciencia:melhor', elapsed);
   updateHud();
-  S.sfx('win');
+  S.sfx('win'); S.fx.vibrar([40, 40, 40, 40, 100]);
   $('#resText').textContent = `${fmt(elapsed)} · ${st.moves} jogadas${rec ? ' · novo recorde!' : ''}`;
   confetti();
   setTimeout(() => $('#overlay').hidden = false, 900);

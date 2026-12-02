@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forca · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;overflow:hidden;border-radius:26px;min-height:560px;padding:18px clamp(14px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
+  background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;max-width:100%}
+.chip small{color:var(--muted);font-weight:700;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
+.chip .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lives{display:flex;gap:4px}
+.lives i{width:11px;height:11px;border-radius:50%;background:var(--brand);transition:background .3s,transform .3s}
+.lives i.off{background:var(--line-2);transform:scale(.75)}
+
+/* Forca + palavra */
+.play{display:grid;grid-template-columns:minmax(170px,240px) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:620px){.play{grid-template-columns:minmax(0,1fr)}.gallows{max-width:190px;margin:0 auto}}
+.gallows{width:100%}
+.gallows svg{width:100%;height:auto;display:block;overflow:visible}
+.gallows .wood{stroke:var(--muted);stroke-width:6;stroke-linecap:round;fill:none}
+.gallows .rope{stroke:var(--brand);stroke-width:3;stroke-linecap:round;fill:none}
+.gallows .part{stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s var(--ease),stroke .4s}
+.gallows .part.on{stroke-dashoffset:0}
+.gallows .face{stroke:var(--alert);stroke-width:3;stroke-linecap:round;fill:none;opacity:0;transition:opacity .4s .3s}
+.gallows.dead .part{stroke:var(--alert);stroke-dashoffset:0}
+.gallows.dead .face{opacity:1}
+.gallows.dead .man{animation:sway 2.4s ease-in-out infinite;transform-origin:140px 22px}
+.gallows.saved .part{stroke:var(--good)}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.word{display:flex;flex-wrap:wrap;gap:12px 22px;justify-content:center;min-height:64px;align-content:center}
+.word .w{display:flex;gap:6px}
+.slot{width:clamp(26px,6vw,40px);height:clamp(40px,8vw,54px);display:grid;place-items:end center;border-bottom:3px solid var(--line-2);font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,4.4vw,2rem);line-height:1.2;color:var(--ink)}
+.slot.sym{border-bottom-color:transparent;color:var(--muted)}
+.slot.on{border-bottom-color:var(--brand)}
+.slot.on span{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.slot.miss{color:var(--alert);border-bottom-color:var(--alert)}
+.wrongs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;min-height:30px;color:var(--muted);font-size:.85rem}
+.wrongs b{font-family:var(--mono);font-weight:600;color:var(--alert);letter-spacing:.2em;font-size:1rem}
+
+/* Teclado */
+.kb{display:flex;flex-direction:column;gap:7px;margin-top:auto}
+.kb .row{display:flex;gap:6px;justify-content:center}
+.key{flex:1 1 0;max-width:48px;min-width:0;height:48px;border-radius:10px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);cursor:pointer;
+  font-family:var(--display);font-weight:800;font-size:1.05rem;color:var(--ink);transition:background .2s,border-color .2s,transform .1s,opacity .2s;touch-action:manipulation}
+.key:hover:not(:disabled){border-color:var(--brand);background:rgba(255,255,255,.08)}
+.key:active:not(:disabled){transform:translateY(1px)}
+.key:disabled{cursor:default}
+.key.ok{background:var(--good);border-color:var(--good);color:var(--on-brand)}
+.key.bad{background:transparent;color:var(--faint);border-color:var(--line);text-decoration:line-through}
+@media (max-width:420px){.kb .row{gap:4px}.key{height:44px;font-size:.95rem;border-radius:8px}}
+.kbhint{margin:0;text-align:center;color:var(--muted);font-size:.8rem}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* Duelo: escolher palavra */
+.setup{flex:1;display:flex;align-items:center;justify-content:center}
+.setup form{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}
+.setup h2{font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,4vw,1.8rem);margin:0;line-height:1.15;text-wrap:balance}
+.setup p{margin:0;color:var(--muted);font-size:.9rem}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.inrow{display:flex;gap:8px}
+.input{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:11px;padding:11px 12px;color:var(--ink);font:inherit;font-size:1rem}
+.input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.err{color:var(--alert);font-weight:600;font-size:.85rem;min-height:1.3em;margin:0}
+
+/* Painel */
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cats button{border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:9px;padding:7px 4px;cursor:pointer;font-weight:600;font-size:.78rem;color:var(--muted);transition:background .2s,color .2s,border-color .2s}
+.cats button:hover{color:var(--ink)}
+.cats button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.duel .p{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);font-weight:700;font-size:.9rem}
+.duel .p + .p{margin-top:6px}
+.duel .p b{font-family:var(--mono);font-size:1.1rem}
+.duel .p.turn{outline:1px solid var(--brand)}
+.duel .p em{font-style:normal;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-left:6px}
+.result .word-out{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--brand-hi);margin:0 0 6px;letter-spacing:.04em}
+</style>
+</head>
+<body data-game="forca">
+<div class="app">
+  <header data-header data-title="Jogo da" data-em="Forca" data-sub="Adivinhe a palavra letra por letra antes que o boneco seja enforcado">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M8 39H30M14 39V6H31V11" fill="none" stroke="#8f9aa9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 13L21 6" stroke="#8f9aa9" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="31" cy="16" r="5" fill="none" stroke="#eef1f5" stroke-width="2.5"/>
+      <path d="M31 21V30M31 24L26 28M31 24L36 28M31 30L27 36M31 30L35 36" stroke="#eef1f5" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="hud">
+        <span class="chip"><small id="hintLbl">Tema</small><span class="hint" id="hint">—</span></span>
+        <span class="chip"><small>Chances</small><span class="lives" id="lives"></span></span>
+      </div>
+
+      <div class="play" id="vPlay">
+        <div class="gallows" id="gallows">
+          <svg viewBox="0 0 200 230" aria-hidden="true">
+            <path class="wood" d="M18 222H132M48 222V18H140M48 56L86 18"/>
+            <path class="rope" d="M140 18V46"/>
+            <g class="man">
+              <path class="part" pathLength="1" d="M140 46a20 20 0 1 1 0 40a20 20 0 1 1 0-40"/>
+              <path class="part" pathLength="1" d="M140 86V150"/>
+              <path class="part" pathLength="1" d="M140 102L112 132"/>
+              <path class="part" pathLength="1" d="M140 102L168 132"/>
+              <path class="part" pathLength="1" d="M140 150L116 194"/>
+              <path class="part" pathLength="1" d="M140 150L164 194"/>
+              <path class="face" d="M128 58l7 7M135 58l-7 7M145 58l7 7M152 58l-7 7M132 77q8-5 16 0"/>
+            </g>
+          </svg>
+        </div>
+        <div class="side">
+          <div class="word" id="word" aria-live="polite"></div>
+          <div class="wrongs" id="wrongs"></div>
+        </div>
+      </div>
+
+      <div class="kb" id="kb"></div>
+      <p class="kbhint" id="kbhint">Use o teclado na tela ou o do computador. Acentos e ç contam junto: <span class="kbd">A</span> revela Á, Ã, Â…</p>
+
+      <div class="setup" id="vSetup" hidden>
+        <form id="setupForm" autocomplete="off">
+          <h2 id="setupTitle"></h2>
+          <p id="setupText"></p>
+          <div class="field">
+            <label for="inWord">Palavra secreta</label>
+            <div class="inrow">
+              <input class="input" id="inWord" type="password" maxlength="24" spellcheck="false" autocapitalize="characters">
+              <button class="btn" type="button" id="btnPeek" aria-pressed="false">Mostrar</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inHint">Dica (opcional)</label>
+            <input class="input" id="inHint" type="text" maxlength="30" placeholder="Ex.: fruta, filme, lugar…">
+          </div>
+          <p class="err" id="setupErr"></p>
+          <button class="btn primary" type="submit">Começar rodada</button>
+        </form>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <p class="word-out" id="oWord"></p>
+          <p id="oText"></p>
+          <div class="row"><button class="btn primary" id="oNext">Próxima palavra</button><a class="btn" href="../">Duotri</a></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Escolha uma letra</p>
+        <p class="small" id="stSmall"></p>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Modo</p>
+          <div class="seg" id="modes">
+            <button data-mode="solo">Solo</button>
+            <button data-mode="duelo">Duelo</button>
+          </div>
+        </div>
+        <div class="group" id="catGroup">
+          <p class="label">Tema</p>
+          <div class="cats" id="cats"></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnHint" title="Revela uma letra, mas custa uma chance">Revelar letra</button>
+          <button class="btn" id="btnNew">Nova palavra</button>
+        </div>
+      </section>
+
+      <section class="card" id="soloStats">
+        <p class="label">Seus números</p>
+        <div class="stats">
+          <div class="stat"><span>Vitórias</span><b id="sWins">0</b></div>
+          <div class="stat"><span>Derrotas</span><b id="sLoss">0</b></div>
+          <div class="stat"><span>Sequência</span><b id="sStreak">0</b></div>
+          <div class="stat"><span>Melhor</span><b id="sBest">0</b></div>
+        </div>
+      </section>
+
+      <section class="card duel" id="duelCard" hidden>
+        <p class="label">Placar do duelo</p>
+        <div id="duelScore"></div>
+        <div class="actions"><button class="btn wide" id="btnDuelReset">Zerar placar</button></div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Descubra a palavra escolhendo letras. Cada letra errada desenha uma parte do boneco: com <b>6 erros</b> ele é enforcado.</li>
+          <li>Acentos e cedilha não importam: <b>A</b> revela Á, Ã e Â; <b>C</b> revela Ç.</li>
+          <li><b>Revelar letra</b> mostra uma letra escondida, mas gasta uma chance. Só uma vez por palavra.</li>
+          <li><b>Solo:</b> escolha um tema ou jogue com todos. Vitórias seguidas formam sua sequência.</li>
+          <li><b>Duelo:</b> dois jogadores na mesma tela. Um escreve a palavra secreta (e uma dica, se quiser) e o outro tenta adivinhar. Acertou, ponto de quem adivinha; enforcou, ponto de quem escolheu. Depois os papéis trocam.</li>
+          <li>Trocar de palavra no meio da rodada conta como derrota.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const ID = 'forca';
+const MAX = 6;
+const $ = id => document.getElementById(id);
+
+const WORDS = {
+  'Animais': 'Elefante,Girafa,Jacaré,Tamanduá,Capivara,Onça-pintada,Beija-flor,Pinguim,Tartaruga,Borboleta,Camaleão,Golfinho,Hipopótamo,Rinoceronte,Coruja,Papagaio,Lagartixa,Morcego,Esquilo,Canguru,Tubarão,Caranguejo,Mico-leão-dourado,Formiga,Bicho-preguiça,Tucano',
+  'Frutas': 'Abacaxi,Melancia,Jabuticaba,Maracujá,Goiaba,Pitanga,Acerola,Morango,Framboesa,Tangerina,Carambola,Graviola,Cupuaçu,Açaí,Caju,Abacate,Mamão,Pêssego,Romã,Cereja,Jaca,Banana,Amora,Fruta-do-conde',
+  'Países': 'Brasil,Argentina,Portugal,Japão,Austrália,Canadá,Egito,Marrocos,Noruega,Islândia,Moçambique,Colômbia,Uruguai,Venezuela,Alemanha,Itália,Grécia,Tailândia,Nova Zelândia,Costa Rica,África do Sul,Indonésia,Finlândia,Equador,Paraguai,Angola',
+  'Profissões': 'Professor,Bombeiro,Enfermeira,Astronauta,Carpinteiro,Jornalista,Arquiteto,Veterinário,Cozinheiro,Eletricista,Fotógrafo,Advogado,Dentista,Padeiro,Encanador,Jardineiro,Programador,Piloto,Motorista,Costureira,Engenheiro,Bibliotecário,Salva-vidas',
+  'Objetos': 'Geladeira,Liquidificador,Travesseiro,Guarda-chuva,Tesoura,Ventilador,Escova de dentes,Cadeira,Espelho,Panela,Relógio,Abajur,Controle remoto,Chaveiro,Cobertor,Torradeira,Prateleira,Lanterna,Mochila,Fechadura,Vassoura,Saca-rolhas',
+  'Esportes': 'Futebol,Basquete,Vôlei,Natação,Ciclismo,Capoeira,Judô,Surfe,Skate,Atletismo,Handebol,Ginástica,Tênis de mesa,Xadrez,Boxe,Esgrima,Remo,Badminton,Hipismo,Escalada,Maratona,Polo aquático',
+  'Comidas': 'Feijoada,Coxinha,Brigadeiro,Pão de queijo,Moqueca,Acarajé,Tapioca,Pastel,Lasanha,Churrasco,Quindim,Pamonha,Cuscuz,Farofa,Empada,Vatapá,Paçoca,Canjica,Risoto,Panqueca,Estrogonofe,Baião de dois',
+  'Natureza': 'Cachoeira,Montanha,Arco-íris,Vulcão,Floresta,Relâmpago,Tempestade,Deserto,Oceano,Geleira,Manguezal,Furacão,Orvalho,Cerrado,Pantanal,Caatinga,Planície,Neblina,Correnteza,Terremoto,Pôr do sol,Lua cheia',
+};
+for (const k in WORDS) WORDS[k] = WORDS[k].split(',');
+const CATS = Object.keys(WORDS);
+const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+
+/** Letra base, sem acento: "Ã" → "A", "ç" → "C". */
+const fold = ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const isLetter = ch => /^[A-Z]$/.test(fold(ch));
+
+let mode = S.store.get(ID + ':modo', 'solo') === 'duelo' ? 'duelo' : 'solo';
+let cat = S.store.get(ID + ':tema', 'todos');
+if (cat !== 'todos' && !WORDS[cat]) cat = 'todos';
+
+const R = { word: '', hint: '', catName: '', guessed: new Set(), wrong: [], hintUsed: false, over: true, started: false };
+const duel = { score: [0, 0], setter: 0 };
+const used = new Set();
+
+/* ---------- Escolha da palavra ---------- */
+function pickWord(){
+  const pool = cat === 'todos' ? CATS.flatMap(c => WORDS[c].map(w => [c, w])) : WORDS[cat].map(w => [cat, w]);
+  let fresh = pool.filter(([, w]) => !used.has(w));
+  if (!fresh.length){ pool.forEach(([, w]) => used.delete(w)); fresh = pool; }
+  const [c, w] = fresh[Math.floor(Math.random() * fresh.length)];
+  used.add(w);
+  return [c, w];
+}
+
+function startRound(word, hint, label){
+  R.word = word.toUpperCase();
+  R.hint = hint; R.catName = label;
+  R.guessed = new Set(); R.wrong = []; R.hintUsed = false; R.over = false; R.started = false;
+  $('over').hidden = true;
+  $('vSetup').hidden = true;
+  $('vPlay').hidden = false; $('kb').hidden = false; $('kbhint').hidden = false;
+  $('gallows').className = 'gallows';
+  buildKeyboard();
+  render(true);
+}
+
+function newSolo(){
+  const [c, w] = pickWord();
+  startRound(w, c, 'Tema');
+  S.sfx('shuffle');
+}
+
+/* ---------- Duelo ---------- */
+const pname = i => 'Jogador ' + (i + 1);
+function showSetup(){
+  R.over = true;
+  $('over').hidden = true;
+  $('vPlay').hidden = true; $('kb').hidden = true; $('kbhint').hidden = true;
+  $('vSetup').hidden = false;
+  const s = duel.setter, g = 1 - s;
+  $('setupTitle').textContent = `${pname(s)}, escolha a palavra`;
+  $('setupText').textContent = `${pname(g)}, não olhe! Depois passe o aparelho para quem vai adivinhar.`;
+  $('inWord').value = ''; $('inHint').value = ''; $('setupErr').textContent = '';
+  setPeek(false);
+  $('hint').textContent = '—'; $('hintLbl').textContent = 'Dica';
+  renderLives(); renderDuel();
+  setStatus(`${pname(s)} escolhe`, 'Até 24 caracteres: letras, espaços e hífen.');
+  setTimeout(() => $('inWord').focus(), 50);
+}
+function setPeek(on){
+  $('inWord').type = on ? 'text' : 'password';
+  $('btnPeek').setAttribute('aria-pressed', String(on));
+  $('btnPeek').textContent = on ? 'Esconder' : 'Mostrar';
+}
+$('btnPeek').addEventListener('click', () => setPeek($('inWord').type === 'password'));
+$('setupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const w = $('inWord').value.trim().replace(/\s+/g, ' ').replace(/\s*-\s*/g, '-');
+  const err = $('setupErr');
+  if (!w){ err.textContent = 'Escreva uma palavra.'; return; }
+  if (![...w].every(ch => ch === ' ' || ch === '-' || isLetter(ch))){ err.textContent = 'Use só letras, espaços e hífen.'; return; }
+  if ([...w].filter(isLetter).length < 3){ err.textContent = 'A palavra precisa ter pelo menos 3 letras.'; return; }
+  const h = $('inHint').value.trim();
+  startRound(w, h || 'sem dica', 'Dica');
+  S.sfx('card');
+});
+$('btnDuelReset').addEventListener('click', () => { duel.score = [0, 0]; renderDuel(); S.toast('Placar zerado'); });
+
+/* ---------- Jogada ---------- */
+const letters = () => [...R.word].filter(isLetter);
+const hidden = () => [...new Set(letters().map(fold))].filter(l => !R.guessed.has(l));
+
+function guess(l){
+  if (R.over || R.guessed.has(l)) return;
+  R.guessed.add(l); R.started = true;
+  const hit = letters().some(ch => fold(ch) === l);
+  if (hit) S.sfx('coin');
+  else {
+    R.wrong.push(l); S.sfx('error');
+    const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+  }
+  render();
+  if (!hidden().length) finish(true);
+  else if (R.wrong.length >= MAX) finish(false);
+}
+
+function revealLetter(){
+  if (R.over) return;
+  const h = hidden();
+  if (R.hintUsed){ S.toast('Você já revelou uma letra nesta palavra'); return; }
+  if (h.length < 2){ S.toast('Falta só uma letra: essa é com você!'); return; }
+  if (R.wrong.length >= MAX - 1){ S.toast('Sem chances sobrando para revelar'); return; }
+  const l = h[Math.floor(Math.random() * h.length)];
+  R.hintUsed = true; R.started = true;
+  R.guessed.add(l); R.wrong.push('');
+  S.sfx('power');
+  render();
+  if (!hidden().length) finish(true);
+}
+
+function finish(won, gaveUp){
+  R.over = true;
+  $('gallows').classList.add(won ? 'saved' : 'dead');
+  render();
+  let eye, title, text;
+  if (mode === 'solo'){
+    const k = n => ID + ':' + n;
+    if (won){
+      S.store.set(k('vitorias'), S.store.get(k('vitorias'), 0) + 1);
+      const st = S.store.get(k('sequencia'), 0) + 1;
+      S.store.set(k('sequencia'), st);
+      if (st > S.store.get(k('recorde'), 0)) S.store.set(k('recorde'), st);
+      eye = R.hint; title = 'Salvou o boneco!';
+      text = R.wrong.length === 0 ? 'Sem errar nenhuma letra. Impecável!' : `Com ${R.wrong.length} ${R.wrong.length === 1 ? 'erro' : 'erros'}. Sequência: ${st}.`;
+    } else {
+      S.store.set(k('derrotas'), S.store.get(k('derrotas'), 0) + 1);
+      S.store.set(k('sequencia'), 0);
+      eye = R.hint; title = gaveUp ? 'Pulou a palavra' : 'Enforcado!';
+      text = 'A palavra era esta. Sua sequência voltou a zero.';
+    }
+    renderStats();
+  } else {
+    const s = duel.setter, g = 1 - s;
+    const pt = won ? g : s;
+    duel.score[pt]++;
+    eye = `Dica: ${R.hint}`;
+    title = won ? `${pname(g)} acertou!` : gaveUp ? `${pname(g)} desistiu` : `${pname(g)} foi enforcado`;
+    text = `Ponto para ${pname(pt)}. Placar ${duel.score[0]} × ${duel.score[1]}. Agora ${pname(g)} escolhe a palavra.`;
+    duel.setter = g;
+    renderDuel();
+  }
+  S.sfx(won ? 'win' : 'lose');
+  $('oEye').textContent = eye; $('oTitle').textContent = title; $('oText').textContent = text;
+  $('oWord').textContent = R.word;
+  $('oNext').textContent = mode === 'solo' ? 'Próxima palavra' : 'Próxima rodada';
+  setTimeout(() => { if (R.over && $('vSetup').hidden){ $('over').hidden = false; $('oNext').focus(); } }, 900);
+}
+
+function next(){ mode === 'solo' ? newSolo() : showSetup(); }
+
+/* ---------- Desenho ---------- */
+function buildKeyboard(){
+  $('kb').innerHTML = ROWS.map(r => `<div class="row">${[...r].map(l => `<button class="key" data-k="${l}" aria-label="Letra ${l}">${l}</button>`).join('')}</div>`).join('');
+}
+$('kb').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) guess(b.dataset.k); });
+
+function render(fresh){
+  // palavra (palavras inteiras não quebram no meio); só anima as letras recém-reveladas
+  const prev = fresh ? new Set() : (render.prev || new Set());
+  $('word').innerHTML = R.word.split(' ').map(part => `<span class="w">${[...part].map(ch => {
+    if (!isLetter(ch)) return `<span class="slot sym"><span>${ch}</span></span>`;
+    const l = fold(ch);
+    if (R.guessed.has(l)) return `<span class="slot on"><span${prev.has(l) ? ' style="animation:none"' : ''}>${ch}</span></span>`;
+    if (R.over) return `<span class="slot miss"><span>${ch}</span></span>`;
+    return '<span class="slot"></span>';
+  }).join('')}</span>`).join('');
+  render.prev = new Set(R.guessed);
+
+  // teclado
+  $('kb').querySelectorAll('.key').forEach(b => {
+    const l = b.dataset.k, g = R.guessed.has(l);
+    b.className = 'key' + (g ? (R.wrong.includes(l) ? ' bad' : ' ok') : '');
+    b.disabled = g || R.over;
+  });
+
+  // forca
+  const parts = $('gallows').querySelectorAll('.part');
+  parts.forEach((p, i) => p.classList.toggle('on', i < R.wrong.length));
+
+  const wl = R.wrong.filter(Boolean);
+  $('wrongs').innerHTML = wl.length ? `Letras erradas: <b>${wl.join('')}</b>` : '';
+  $('hintLbl').textContent = R.catName || 'Tema';
+  $('hint').textContent = R.hint || '—';
+  renderLives();
+  $('btnHint').disabled = R.over || R.hintUsed;
+
+  if (!R.over){
+    const left = MAX - R.wrong.length;
+    setStatus(mode === 'duelo' ? `${pname(1 - duel.setter)} adivinha` : 'Escolha uma letra',
+      `${hidden().length} ${hidden().length === 1 ? 'letra falta' : 'letras faltam'} · ${left} ${left === 1 ? 'chance' : 'chances'}`,
+      left <= 2);
+  } else if (R.word) {
+    const won = !hidden().length;
+    setStatus(won ? 'Boneco salvo!' : 'Enforcado!', `A palavra era ${R.word}.`);
+  }
+}
+function renderLives(){
+  $('lives').innerHTML = Array.from({ length: MAX }, (_, i) => `<i class="${i < MAX - R.wrong.length || $('vPlay').hidden ? '' : 'off'}"></i>`).join('');
+}
+function setStatus(big, small, alert){
+  $('stBig').textContent = big;
+  const s = $('stSmall'); s.textContent = small || ''; s.classList.toggle('alert', !!alert);
+}
+function renderStats(){
+  const g = n => S.store.get(ID + ':' + n, 0);
+  $('sWins').textContent = g('vitorias'); $('sLoss').textContent = g('derrotas');
+  $('sStreak').textContent = g('sequencia'); $('sBest').textContent = g('recorde');
+}
+function renderDuel(){
+  const guesser = 1 - duel.setter;
+  $('duelScore').innerHTML = [0, 1].map(i => `<div class="p${i === guesser && !$('vPlay').hidden && !R.over ? ' turn' : ''}"><span>${pname(i)}${i === duel.setter ? '<em>escolhe</em>' : '<em>adivinha</em>'}</span><b>${duel.score[i]}</b></div>`).join('');
+}
+function renderCats(){
+  $('cats').innerHTML = [['todos', 'Todos'], ...CATS.map(c => [c, c])].map(([v, t]) => `<button data-cat="${v}" aria-pressed="${v === cat}">${t}</button>`).join('');
+}
+
+/* ---------- Painel ---------- */
+function setMode(m, init){
+  if (m === mode && !init) return;
+  // sair do Solo no meio de uma palavra conta como derrota (não dá para fugir de palavra difícil)
+  if (!init && mode === 'solo' && !R.over && R.started){
+    R.over = true;
+    S.store.set(ID + ':derrotas', S.store.get(ID + ':derrotas', 0) + 1);
+    S.store.set(ID + ':sequencia', 0);
+    renderStats();
+  }
+  mode = m; S.store.set(ID + ':modo', m);
+  $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('catGroup').hidden = m !== 'solo';
+  $('soloStats').hidden = m !== 'solo';
+  $('duelCard').hidden = m !== 'duelo';
+  $('btnNew').textContent = m === 'solo' ? 'Nova palavra' : 'Nova rodada';
+  m === 'solo' ? newSolo() : showSetup();
+}
+$('modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  cat = b.dataset.cat; S.store.set(ID + ':tema', cat); renderCats();
+  S.sfx('tick');
+  if (R.over || !R.started) newSolo();
+  else S.toast('O tema muda na próxima palavra');
+});
+
+$('btnNew').addEventListener('click', () => {
+  if (!R.over && R.started){ finish(false, true); return; }
+  next();
+});
+$('btnHint').addEventListener('click', revealLetter);
+$('oNext').addEventListener('click', next);
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'Enter' && R.over && !$('over').hidden){ e.preventDefault(); next(); return; }
+  if (e.key.length !== 1) return;
+  const l = fold(e.key);
+  if (/^[A-Z]$/.test(l) && !R.over){ e.preventDefault(); guess(l); }
+});
+
+renderCats(); renderStats();
+setMode(mode, true);
+})();
+</script>
+</body>
+</html>

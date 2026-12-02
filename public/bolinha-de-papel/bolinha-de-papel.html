@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bolinha de Papel · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),720px);min-height:380px;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--surface);cursor:grab}
+canvas#c:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+@media (max-width:900px){canvas#c{height:min(calc(100vh - 200px),640px)}}
+.stage .overlay{border-radius:22px}
+.big{font-family:var(--mono);font-size:2.2rem;font-weight:600;color:var(--brand-hi);line-height:1.1;font-variant-numeric:tabular-nums}
+.ctl{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.ctl b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 11px;cursor:pointer;font-weight:600;font-size:.84rem;color:var(--muted)}
+.chips button:hover{color:var(--ink);border-color:var(--brand)}
+.chips button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.lvrow{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,36px);gap:5px;align-items:center;margin-bottom:5px;font-size:.84rem}
+.lvrow button{height:36px;border:1px solid var(--line);background:var(--surface);border-radius:9px;cursor:pointer;font-family:var(--mono);font-size:.82rem;padding:0}
+.lvrow button.done{color:var(--brand-hi);border-color:var(--brand)}
+.lvrow button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+.lvrow button:disabled{opacity:.35;cursor:not-allowed}
+</style>
+</head>
+<body data-game="bolinha-de-papel">
+<div class="app">
+  <header data-header data-title="Bolinha" data-em="de Papel" data-sub="Amasse, mire, desconte o vento e acerte a lixeira">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#2b4257"/><path d="M10 22h24l-3 18H13z" fill="#7f93a6"/><ellipse cx="22" cy="22" rx="12" ry="3.6" fill="#16222e"/><path d="M14 27h16M14.500 32h15M18 25l1 14M26 25l-1 14" stroke="#4b6075" stroke-width="1.200"/><path d="M21 5l6-1 4 4-1 6-5 3-6-2-2-6z" fill="#f7f4ea"/><path d="M21 5l3 5 7-2M24 10l-7-1M24 10l1 7" stroke="#b8b2a2" fill="none"/></svg>
+  </header>
+  <div class="layout">
+    <div class="stage">
+      <canvas id="c" tabindex="0" aria-label="Arremesso: use as setas para mirar e regular a força, e espaço para jogar"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="result">
+          <div class="eyebrow" id="ovEy"></div>
+          <h2 id="ovTitle"></h2>
+          <p id="ovText"></p>
+          <div class="row" id="ovRow"></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Pontos</p>
+        <div class="big" id="score">0</div>
+        <div class="stats" style="margin-top:14px">
+          <div class="stat"><span id="hiLbl">Recorde</span><b id="hi">0</b></div>
+          <div class="stat"><span>Seguidas</span><b id="streak">0</b></div>
+          <div class="stat"><span>Cestas</span><b id="hits">0</b></div>
+        </div>
+        <p class="label" style="margin-top:16px">Modo</p>
+        <div class="seg" id="modeSeg">
+          <button data-mode="fases">Fases</button>
+          <button data-mode="vidas">3 vidas</button>
+          <button data-mode="relampago">60 s</button>
+        </div>
+        <div id="lvBox" style="margin-top:16px"><p class="label">Fase</p><div id="levels"></div></div>
+        <div id="scBox" style="margin-top:16px"><p class="label">Cenário</p><div class="chips" id="scenes"></div></div>
+        <div class="actions">
+          <button class="btn primary" id="newBtn">Nova partida</button>
+          <button class="btn" id="pauseBtn">Pausar</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">Controles</p>
+        <ul class="ctl">
+          <li><b>Arraste para cima</b> e solte: a direção mira, o tamanho do arrasto dá a força</li>
+          <li>Volte ao ponto inicial antes de soltar para <b>cancelar</b></li>
+          <li>No teclado: <span class="kbd">←</span> <span class="kbd">→</span> miram, <span class="kbd">↑</span> <span class="kbd">↓</span> mudam a força, <span class="kbd">Espaço</span> joga</li>
+          <li><span class="kbd">Esc</span> ou <span class="kbd">P</span> pausam</li>
+        </ul>
+      </section>
+      <details class="card">
+        <summary>Regras</summary>
+        <ul>
+          <li>Cada cesta vale <b>10 pontos</b>, mais um bônus pela distância.</li>
+          <li><b>Limpa</b> (sem encostar em nada): +5. <b>De tabela</b> (batendo na parede ou num obstáculo): +10.</li>
+          <li>Cestas seguidas valem até <b>+25</b> a mais.</li>
+          <li>A linha pontilhada <b>não conta o vento</b>. Se ele sopra para a direita, mire mais à esquerda.</li>
+          <li>O risco claro na barra de força mostra o seu <b>último arremesso</b>.</li>
+          <li><b>Fases:</b> 8 bolinhas para cumprir a meta. São 25 fases em 5 cenários.</li>
+          <li><b>3 vidas:</b> cada erro tira uma. <b>60 s:</b> faça o máximo de pontos no tempo.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d'), bg = document.createElement('canvas');
+const ID = 'bolinha-de-papel';
+const KEY = {vidas: ID + ':recorde', relampago: ID + ':relampago:recorde'};
+const TAU = Math.PI * 2, FONT = '"Bricolage Grotesque", system-ui, sans-serif';
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+/* Mundo em metros: x para a direita, y para cima, z para o fundo. Câmera em (0, CAM, 0). */
+const CAM = 1.5, GRAV = 9.8, RB = .075, BIN_R = .23, ELEV = 52 * Math.PI / 180, COS = Math.cos(ELEV), TAN = Math.tan(ELEV);
+const START = {x: 0, y: 1.02, z: 1}, ROOM = {x: 3.2, y: 3.1, z: 6}, BALLS = 8, GOALS = [4, 4, 5, 5, 6];
+
+const SCENES = [
+  {id: 'escritorio', name: 'Escritório',   wind: 1,    wall: '#8fa5b5', side: '#7c93a4', floor: '#4d5a68', ceil: '#d5dde2', grid: 'rgba(255,255,255,.05)', bin: ['#8794a0', '#56626e', '#232a31']},
+  {id: 'sala',       name: 'Sala de aula', wind: .9,   wall: '#ecdcb4', side: '#d8c598', floor: '#a8743f', ceil: '#f4efe0', grid: 'rgba(70,35,10,.25)', bin: ['#3f86c9', '#28609a', '#12304f']},
+  {id: 'deposito',   name: 'Depósito',     wind: .8,   wall: '#77716a', side: '#68625c', floor: '#85817b', ceil: '#4d4a47', grid: 'rgba(0,0,0,.14)', bin: ['#e0a030', '#b0741a', '#48300c']},
+  {id: 'biblioteca', name: 'Biblioteca',   wind: .6,   wall: '#5e3a26', side: '#4d2f20', floor: '#743d33', ceil: '#cbb592', grid: 'rgba(0,0,0,.12)', bin: ['#4f9a6b', '#2f6e49', '#143322']},
+  {id: 'terraco',    name: 'Terraço',      wind: 1.45, open: true, wall: '#a8775f', side: '#966852', floor: '#9b8577', grid: 'rgba(60,30,20,.2)', bin: ['#c95346', '#93352c', '#42140f']}
+];
+
+let W = 1, H = 1, F = 1, HOR = 1, dpr = 1;
+let mode = S.store.get(ID + ':modo', 'fases'); if (!['fases', 'vidas', 'relampago'].includes(mode)) mode = 'fases';
+let sceneI = clamp(S.store.get(ID + ':cenario', 0) | 0, 0, SCENES.length - 1);
+const unlocked = () => clamp(S.store.get(ID + ':torre', 1) | 0, 1, 26);
+let levelI = Math.min(24, unlocked() - 1);
+let state = 'menu', clock = 0, acc = 0, sc = SCENES[0], cfg = null, obs = [], bin = null, game = null;
+let ball = null, litter = [], pops = [], confetti = [], wind = 0, gustT = 0;
+let drag = null, keyAim = {tan: 0, pow: .45, show: false}, lastPow = null, waitT = 0;
+const dust = Array.from({length: 16}, () => ({x: rand(-2.5, 2.5), y: rand(.3, 2.6), z: rand(2, 5.5)}));
+
+/* ===== Fases ===== */
+function buildCfg(s, k, free){
+  const c = {
+    s, k,
+    x: free ? rand(-.75, .75) : [0, .5, -.6, .65, -.4][k],
+    z: free ? rand(2.9, 3.4 + k * .4) : 3 + .4 * k,
+    wind: [.25, .6, .9, 1.15, 1.4][k] * SCENES[s].wind,
+    move: k >= 3 ? .3 + (k - 3) * .15 : 0, base: 0, obs: []
+  };
+  const id = SCENES[s].id, add = o => c.obs.push(Object.assign({amp: 0, sp: 1, y0: 0}, o));
+  if (id === 'escritorio'){
+    if (k >= 2) add({kind: 'divisoria', x: c.x, z: c.z - 1, w: 1.3, h: .5, d: .08});
+    if (k >= 4) add({kind: 'cadeira', x: 0, z: c.z - .6, w: .5, h: .85, d: .4, amp: 1.2, sp: 1.1});
+  } else if (id === 'sala'){
+    if (k >= 1) add({kind: 'carteira', x: c.x + (c.x > 0 ? -.75 : .75), z: c.z - .3, w: .7, h: .68, d: .5});
+    if (k >= 2) add({kind: 'professor', x: 0, z: c.z - .55, w: .42, h: 1.72, d: .26, amp: 1.25, sp: .8 + k * .12});
+  } else if (id === 'deposito'){
+    add({kind: 'caixa', x: c.x - .72, z: c.z + .1, w: .6, h: .6, d: .6});
+    if (k >= 1) add({kind: 'caixa', x: c.x + .75, z: c.z, w: .6, h: .95, d: .6});
+    if (k >= 2) add({kind: 'caixa', x: c.x, z: c.z - .95, w: .75, h: .48, d: .5});
+    if (k >= 3) add({kind: 'caixa', x: 0, z: c.z - .5, y0: 1.4, w: .4, h: .35, d: .35, amp: 1.2, sp: 1.1, hang: true});
+  } else if (id === 'biblioteca'){
+    c.base = .55;
+    add({kind: 'mesa', x: c.x, z: c.z, w: 1 + c.move * 2, h: .55, d: .75});
+    if (k >= 2) add({kind: 'carrinho', x: 0, z: c.z - .8, w: .7, h: 1.05, d: .35, amp: 1.3, sp: .8 + k * .1});
+  } else {
+    if (k >= 1) add({kind: 'ar', x: c.x + (c.x > 0 ? -.8 : .8), z: c.z, w: .8, h: .8, d: .6});
+    if (k >= 2) add({kind: 'ar', x: c.x, z: c.z - 1, w: .8, h: .48, d: .4});
+    if (k >= 4) add({kind: 'pombo', x: 0, z: c.z - .7, y0: 1.5, w: .4, h: .3, d: .2, amp: 1.3, sp: 1.3});
+  }
+  return c;
+}
+function newWind(){
+  const m = cfg.wind;
+  wind = Math.round(rand(m * .35, m) * (Math.random() < .5 ? -1 : 1) * 10) / 10;
+}
+function applyCfg(c){
+  cfg = c; sc = SCENES[c.s]; obs = c.obs;
+  bin = {x: c.x, z: c.z, y: c.base, h: c.base ? .36 : .48, vx: 0, fill: 0, shake: 0};
+  litter = []; ball = null; waitT = 0; newWind(); animObjs(); buildBg();
+}
+function animObjs(){
+  bin.px = bin.x;
+  bin.x = cfg.x + (cfg.move ? Math.sin(clock * 1.2) * cfg.move : 0);
+  for (const o of obs) o.cx = o.x + (o.amp ? Math.sin(clock * o.sp) * o.amp : 0);
+}
+
+/* ===== Arremesso e física ===== */
+function launchVel(tan, pow){
+  const D = lerp(1.2, 5.6, pow), v = Math.sqrt(GRAV * D * D / (2 * COS * COS * (D * TAN + START.y - .45)));
+  const az = Math.atan(tan * .3), h = v * COS;
+  return {x: h * Math.sin(az), y: v * Math.sin(ELEV), z: h * Math.cos(az)};
+}
+function throwBall(tan, pow){
+  if (state !== 'play' || ball || waitT > 0) return;
+  if (mode === 'relampago' && game.time <= 0) return;
+  const v = launchVel(tan, pow);
+  ball = {x: START.x, y: START.y, z: START.z, vx: v.x, vy: v.y, vz: v.z, rot: 0, vr: rand(-9, 9), t: 0, touch: 0, rim: false, done: false, inBin: false};
+  lastPow = pow;
+  S.sfx('whoosh', .7);
+}
+function reflect(b, nx, ny, nz, e, mvx){
+  const rvx = b.vx - (mvx || 0), vn = rvx * nx + b.vy * ny + b.vz * nz;
+  if (vn >= 0) return 0;
+  b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; b.vz -= (1 + e) * vn * nz;
+  b.vx *= .97; b.vz *= .97;
+  return -vn;
+}
+function bump(b, kind, power){ if (power > .5) S.sfx(kind, clamp(power / 6, .1, 1)); }
+function stepBall(b, dt){
+  b.t += dt;
+  if (!b.inBin && !b.floor) b.vx += wind * dt;
+  b.vy -= GRAV * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.vr * dt;
+  const rimY = bin.y + bin.h;
+  if (b.inBin){
+    b.x += bin.x - bin.px;
+    const dx = b.x - bin.x, dz = b.z - bin.z, r = Math.hypot(dx, dz), m = (BIN_R - RB) * .9;
+    if (r > m){ b.x = bin.x + dx / r * m; b.z = bin.z + dz / r * m; b.vx *= -.3; b.vz *= -.3; }
+    if (b.y < bin.y + RB + .06){ b.y = bin.y + RB + .06; b.vy = Math.abs(b.vy) > .6 ? -b.vy * .25 : 0; b.vx *= .8; b.vz *= .8; b.vr *= .8; }
+    return;
+  }
+  /* sala */
+  if (!sc.open){
+    if (b.z > ROOM.z - RB){ b.z = ROOM.z - RB; const p = reflect(b, 0, 0, -1, .5); if (p){ b.touch++; bump(b, 'thud', p); } }
+    if (Math.abs(b.x) > ROOM.x - RB){ const s = Math.sign(b.x); b.x = s * (ROOM.x - RB); const p = reflect(b, -s, 0, 0, .5); if (p){ b.touch++; bump(b, 'thud', p); } }
+    if (b.y > ROOM.y - RB){ b.y = ROOM.y - RB; if (reflect(b, 0, -1, 0, .4)) b.touch++; }
+  } else if (b.y < .95 && b.z > ROOM.z - RB && b.z < ROOM.z + .15){ b.z = ROOM.z - RB; const p = reflect(b, 0, 0, -1, .45); if (p){ b.touch++; bump(b, 'thud', p); } }
+  /* obstáculos */
+  for (const o of obs){
+    const nx = clamp(b.x, o.cx - o.w / 2, o.cx + o.w / 2), ny = clamp(b.y, o.y0, o.y0 + o.h), nz = clamp(b.z, o.z - o.d / 2, o.z + o.d / 2);
+    let dx = b.x - nx, dy = b.y - ny, dz = b.z - nz, d = Math.hypot(dx, dy, dz);
+    if (d >= RB) continue;
+    if (d < 1e-6){ dx = 0; dy = 0; dz = -1; b.z = o.z - o.d / 2 - RB; }
+    else { dx /= d; dy /= d; dz /= d; b.x = nx + dx * RB; b.y = ny + dy * RB; b.z = nz + dz * RB; }
+    const mv = o.amp ? Math.cos(clock * o.sp) * o.amp * o.sp : 0, p = reflect(b, dx, dy, dz, .4, mv);
+    if (p > .3){ b.touch++; bump(b, 'cushion', p); if (p > 1 && o.kind === 'professor') pop('Ei!', o.cx, o.h + .15, o.z, '#ffd9a0'); }
+  }
+  /* lixeira */
+  const dx = b.x - bin.x, dz = b.z - bin.z, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r;
+  if (b.y < rimY - RB * .5 && r < BIN_R && b.vy < 0 && b.y > bin.y){ b.inBin = true; scored(b); return; }
+  const ex = (r - BIN_R) * ux, ey = b.y - rimY, ez = (r - BIN_R) * uz, e = Math.hypot(ex, ey, ez);
+  if (e < RB && e > 1e-6){
+    const n = [ex / e, ey / e, ez / e];
+    b.x += n[0] * (RB - e); b.y += n[1] * (RB - e); b.z += n[2] * (RB - e);
+    const p = reflect(b, n[0], n[1], n[2], .38);
+    if (p){ b.rim = true; bin.shake = .25; bump(b, 'clack', p * .5); }
+  } else if (b.y < rimY && b.y > bin.y && r >= BIN_R && r < BIN_R + RB){
+    b.x = bin.x + ux * (BIN_R + RB); b.z = bin.z + uz * (BIN_R + RB);
+    const p = reflect(b, ux, 0, uz, .35); if (p){ b.rim = true; bump(b, 'cushion', p); }
+  }
+  /* chão */
+  if (b.y < RB && (!sc.open || b.z < ROOM.z)){
+    b.y = RB; const p = reflect(b, 0, 1, 0, .38);
+    b.vx *= .7; b.vz *= .7; b.vr *= .6; b.floor = true; bump(b, 'step', p);
+    if (!b.done) missed(b);
+  }
+  if (!b.done && (b.t > 4 || b.y < -3)) missed(b);
+}
+function pop(text, x, y, z, col, size){ pops.push({text, x, y, z, col, size: size || 22, life: 1.4}); }
+function scored(b){
+  b.done = true; waitT = .75; game.hits++; game.streak++; bin.fill = Math.min(6, bin.fill + 1);
+  const dist = Math.max(0, Math.round((bin.z - 3) * 5)), bank = b.touch > 0, clean = !bank && !b.rim;
+  const pts = 10 + dist + (bank ? 10 : clean ? 5 : 0) + Math.min(25, (game.streak - 1) * 5);
+  game.score += pts;
+  pop('+' + pts, bin.x, bin.y + bin.h + .35, bin.z, '#fff3d6', 34);
+  if (bank || clean) pop(bank ? 'De tabela!' : 'Limpa!', bin.x, bin.y + bin.h + .62, bin.z, '#ffd23f');
+  else if (game.streak >= 3) pop(game.streak + ' seguidas!', bin.x, bin.y + bin.h + .62, bin.z, '#8fe0a8');
+  for (let i = 0; i < 18; i++) confetti.push({x: bin.x, y: bin.y + bin.h, z: bin.z, vx: rand(-1, 1), vy: rand(1.2, 3), vz: rand(-.5, .5), life: rand(.6, 1.1), col: ['#ffd23f', '#5ad2e6', '#ff7f8e', '#8fe0a8'][i % 4]});
+  S.sfx('pocket'); S.sfx(bank ? 'power' : 'coin');
+  sync();
+}
+function missed(b){
+  b.done = true; waitT = .8; game.streak = 0;
+  if (mode === 'vidas') game.lives--;
+  pop('Errou', b.x, Math.max(.3, b.y + .25), Math.min(b.z, 6), '#ff9a8a');
+  S.sfx('error'); sync();
+}
+function afterThrow(){
+  const hit = ball.inBin;
+  if (!hit){ litter.push(ball); if (litter.length > 10) litter.shift(); }
+  ball = null;
+  if (mode === 'fases'){
+    game.left--;
+    const goal = GOALS[levelI % 5];
+    if (game.hits >= goal) return endLevel(true);
+    if (game.hits + game.left < goal) return endLevel(false);
+    newWind();
+  } else {
+    if (mode === 'vidas' && game.lives <= 0) return endFree();
+    if (mode === 'relampago' && game.time <= 0) return endFree();
+    if (hit) applyCfg(buildCfg(sceneI, Math.min(4, Math.floor(game.hits / 4)), true)); else newWind();
+  }
+  sync();
+}
+
+/* ===== Partida ===== */
+function reset(){
+  game = {score: 0, hits: 0, streak: 0, left: BALLS, lives: 3, time: 60};
+  pops = []; confetti = []; drag = null; lastPow = null; keyAim = {tan: 0, pow: .45, show: false};
+  if (mode === 'fases') applyCfg(buildCfg(Math.floor(levelI / 5), levelI % 5));
+  else applyCfg(buildCfg(sceneI, 0, true));
+  sync();
+}
+function start(){ reset(); state = 'play'; $('#overlay').hidden = true; last = performance.now(); cv.focus({preventScroll: true}); S.sfx('card'); sync(); }
+function overlay(ey, title, text, btns){
+  $('#ovEy').textContent = ey; $('#ovTitle').textContent = title; $('#ovText').textContent = text;
+  const row = $('#ovRow'); row.replaceChildren();
+  btns.forEach(([t, fn], i) => { const b = document.createElement('button'); b.className = 'btn' + (i ? '' : ' primary'); b.textContent = t; b.onclick = fn; row.append(b); });
+  $('#overlay').hidden = false;
+}
+function menu(){
+  state = 'menu'; reset();
+  if (mode === 'fases') overlay('Fase ' + (levelI + 1) + ' de 25', SCENES[Math.floor(levelI / 5)].name, `Acerte ${GOALS[levelI % 5]} de ${BALLS} bolinhas. Arraste para cima e solte para jogar.`, [['Jogar', start]]);
+  else overlay(mode === 'vidas' ? '3 vidas' : '60 segundos', SCENES[sceneI].name, mode === 'vidas' ? 'Cada erro tira uma vida. A cada cesta, a lixeira muda de lugar.' : 'Faça o máximo de pontos antes do tempo acabar.', [['Jogar', start]]);
+  sync();
+}
+function endLevel(ok){
+  state = 'over';
+  if (ok){
+    if (levelI + 2 > unlocked()) S.store.set(ID + ':torre', levelI + 2);
+    S.sfx('win');
+    if (levelI >= 24) overlay('Campanha completa', 'Mestre da lixeira!', `Você passou pelas 25 fases. Esta valeu ${game.score} pontos.`, [['Jogar de novo', start]]);
+    else overlay('Fase concluída', 'Na lixeira!', `${game.hits} cestas e ${game.score} pontos.`, [['Próxima fase', () => { levelI++; start(); }], ['Repetir', start]]);
+  } else {
+    S.sfx('lose');
+    overlay('Não deu', 'Faltou pontaria', `Você acertou ${game.hits} de ${GOALS[levelI % 5]}. Tente descontar o vento.`, [['Tentar de novo', start]]);
+  }
+  sync();
+}
+function endFree(){
+  state = 'over';
+  const old = S.store.get(KEY[mode], 0), rec = game.score > old;
+  if (rec) S.store.set(KEY[mode], game.score);
+  S.sfx(rec ? 'win' : 'lose');
+  overlay(rec ? 'Novo recorde!' : mode === 'vidas' ? 'Acabaram as vidas' : 'Tempo esgotado', game.score + ' pontos', `${game.hits} cestas. Recorde: ${Math.max(old, game.score)}.`, [['Jogar de novo', start]]);
+  sync();
+}
+function pause(on){
+  if (on && state === 'play'){ state = 'paused'; drag = null; overlay('Pausado', 'Intervalo', 'O papel espera por você.', [['Continuar', () => pause(false)], ['Recomeçar', start]]); }
+  else if (!on && state === 'paused'){ state = 'play'; $('#overlay').hidden = true; last = performance.now(); cv.focus({preventScroll: true}); }
+  sync();
+}
+function sync(){
+  $('#score').textContent = game.score.toLocaleString('pt-BR');
+  $('#streak').textContent = game.streak; $('#hits').textContent = game.hits;
+  $('#hiLbl').textContent = mode === 'fases' ? 'Meta' : 'Recorde';
+  $('#hi').textContent = mode === 'fases' ? GOALS[levelI % 5] : S.store.get(KEY[mode], 0).toLocaleString('pt-BR');
+  $('#lvBox').hidden = mode !== 'fases'; $('#scBox').hidden = mode === 'fases';
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  document.querySelectorAll('#scenes button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === sceneI)));
+  const u = unlocked();
+  document.querySelectorAll('#levels button').forEach((b, i) => { b.disabled = i >= u; b.className = i < u - 1 ? 'done' : ''; b.setAttribute('aria-pressed', String(i === levelI)); });
+  $('#pauseBtn').disabled = state !== 'play' && state !== 'paused';
+  $('#pauseBtn').textContent = state === 'paused' ? 'Continuar' : 'Pausar';
+}
+SCENES.forEach((s, i) => {
+  const b = document.createElement('button'); b.textContent = s.name;
+  b.onclick = () => { sceneI = i; S.store.set(ID + ':cenario', i); menu(); }; $('#scenes').append(b);
+  const row = document.createElement('div'); row.className = 'lvrow'; row.append(s.name);
+  for (let k = 0; k < 5; k++){ const l = document.createElement('button'); l.textContent = i * 5 + k + 1; l.setAttribute('aria-label', 'Fase ' + (i * 5 + k + 1)); l.onclick = () => { levelI = i * 5 + k; menu(); }; row.append(l); }
+  $('#levels').append(row);
+});
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { mode = b.dataset.mode; S.store.set(ID + ':modo', mode); menu(); });
+$('#newBtn').onclick = start;
+$('#pauseBtn').onclick = () => pause(state === 'play');
+
+/* ===== Entrada ===== */
+const pos = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr}; };
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play' || ball || drag || e.button) return;
+  const p = pos(e); drag = {id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y}; keyAim.show = false;
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+});
+cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) Object.assign(drag, pos(e)); });
+cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; Object.assign(drag, pos(e)); const a = aim(); drag = null; if (a) throwBall(a.tan, a.pow); });
+cv.addEventListener('pointercancel', () => drag = null);
+function aim(){
+  if (drag){
+    const dx = drag.x - drag.x0, up = drag.y0 - drag.y, len = Math.hypot(dx, up);
+    if (up < H * .04 || len < H * .05) return null;
+    return {tan: clamp(dx / up, -2.2, 2.2), pow: clamp(len / (H * .5), 0, 1)};
+  }
+  return keyAim.show ? keyAim : null;
+}
+const held = new Set();
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P'){ if (!e.repeat && (state === 'play' || state === 'paused')) pause(state === 'play'); return; }
+  if (state !== 'play' || e.target.closest('button,a,summary,input')) return;
+  if (e.key.startsWith('Arrow')){ e.preventDefault(); held.add(e.key); keyAim.show = true; }
+  else if (e.key === ' '){ e.preventDefault(); if (e.repeat) return; if (keyAim.show) throwBall(keyAim.tan, keyAim.pow); else keyAim.show = true; }
+});
+window.addEventListener('keyup', e => held.delete(e.key));
+window.addEventListener('blur', () => { held.clear(); pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+/* ===== Projeção e desenho ===== */
+const P = (x, y, z) => [W / 2 + F * x / z, HOR + F * (CAM - y) / z];
+function poly(c, col, ...pts){ c.fillStyle = col; c.beginPath(); for (const p of pts){ const q = P(p[0], p[1], p[2]); c.lineTo(q[0], q[1]); } c.closePath(); c.fill(); }
+const rectZ = (c, col, x0, y0, x1, y1, z) => poly(c, col, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]);
+const rectX = (c, col, x, z0, z1, y0, y1) => poly(c, col, [x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]);
+const rectY = (c, col, y, x0, x1, z0, z1) => poly(c, col, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]);
+function line(c, col, w, a, b){ const p = P(...a), q = P(...b); c.strokeStyle = col; c.lineWidth = w * dpr; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+function discZ(c, col, x, y, z, r){ const p = P(x, y, z); c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], r * F / z, 0, TAU); c.fill(); }
+function textZ(c, s, x, y, z, size, col){ const p = P(x, y, z); c.fillStyle = col; c.font = `800 ${size * F / z}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, p[0], p[1]); }
+function box(c, x, w, y0, h, z, d, front, side, top){
+  const x0 = x - w / 2, x1 = x + w / 2, zf = z - d / 2, zb = z + d / 2, y1 = y0 + h;
+  if (y1 < CAM) rectY(c, top, y1, x0, x1, zf, zb);
+  if (y0 > CAM) rectY(c, side, y0, x0, x1, zf, zb);
+  if (x0 > 0) rectX(c, side, x0, zf, zb, y0, y1);
+  if (x1 < 0) rectX(c, side, x1, zf, zb, y0, y1);
+  rectZ(c, front, x0, y0, x1, y1, zf);
+}
+const carton = (c, x, w, y, h, z, d, n) => {
+  const p = [['#c69a62', '#8f6a3c', '#dcb480'], ['#b98a52', '#7f5c32', '#cfa56e'], ['#d0a670', '#987244', '#e4c08e']][(n || 0) % 3];
+  box(c, x, w, y, h, z, d, p[0], p[1], p[2]);
+  const zf = z - d / 2; rectZ(c, 'rgba(240,222,180,.6)', x - w * .07, y, x + w * .07, y + h, zf);
+  rectZ(c, 'rgba(60,35,12,.4)', x + w * .18, y + h * .15, x + w * .38, y + h * .32, zf);
+};
+function books(c, x0, x1, y, h, z, seed){
+  const cols = ['#b5483c', '#3d6f9a', '#d3a441', '#4b8a5f', '#7d5592', '#c9c0a6', '#2f4858'];
+  let x = x0, i = seed;
+  while (x < x1 - .05){ const w = .05 + (i * 37 % 5) * .012, hh = h * (.72 + (i * 53 % 6) * .045); rectZ(c, cols[i * 5 % 7], x, y, Math.min(x + w - .006, x1), y + hh, z); x += w; i++; }
+}
+function buildBg(){
+  bg.width = W; bg.height = H;
+  const c = bg.getContext('2d'), R = ROOM, n = .7;
+  c.fillStyle = sc.floor; c.fillRect(0, 0, W, H);
+  if (sc.open){
+    const g = c.createLinearGradient(0, 0, 0, HOR + F * .2); g.addColorStop(0, '#4a5c9a'); g.addColorStop(.55, '#e89a7a'); g.addColorStop(1, '#ffd79a');
+    c.fillStyle = g; c.fillRect(0, 0, W, HOR + F * .25);
+    discZ(c, 'rgba(255,240,200,.9)', 1.1, 1.95, 6, .28);
+    for (let i = 0; i < 26; i++){ const x = -9 + i * .72, h = .9 + (i * 47 % 13) * .12; rectZ(c, i % 2 ? '#6d5272' : '#5b4565', x, -2, x + .62, h + .4, 8); for (let j = 0; j < 5; j++) if ((i * 7 + j * 3) % 4 < 2) rectZ(c, '#ffd98a', x + .12 + (j % 2) * .25, h - j * .17, x + .22 + (j % 2) * .25, h + .08 - j * .17, 8); }
+    rectY(c, sc.floor, 0, -14, 14, n, R.z);
+  } else {
+    rectY(c, sc.floor, 0, -R.x, R.x, n, R.z); rectY(c, sc.ceil, R.y, -R.x, R.x, n, R.z);
+    rectX(c, sc.side, -R.x, n, R.z, 0, R.y); rectX(c, sc.side, R.x, n, R.z, 0, R.y);
+    rectZ(c, sc.wall, -R.x, 0, R.x, R.y, R.z);
+  }
+  const ex = sc.open ? 14 : R.x;
+  for (let z = 1; z < R.z; z += .6) line(c, sc.grid, 1.5, [-ex, 0, z], [ex, 0, z]);
+  for (let x = -Math.floor(ex / .64) * .64; x <= ex; x += .64) line(c, sc.grid, 1.5, [x, 0, n], [x, 0, R.z]);
+  if (!sc.open){
+    rectZ(c, 'rgba(0,0,0,.28)', -R.x, 0, R.x, .12, R.z);
+    for (const s of [-1, 1]) rectX(c, 'rgba(0,0,0,.22)', s * R.x, n, R.z, 0, .12);
+    if (sc.id !== 'deposito') for (const z of [2.2, 4]) for (const x of [-1.2, 1.2]) rectY(c, 'rgba(255,253,235,.85)', R.y - .01, x - .5, x + .5, z, z + .8);
+  }
+  const Z = R.z - .01;
+  if (sc.id === 'escritorio'){
+    rectZ(c, '#e8eef2', -2.2, 1.15, .35, 2.75, Z); rectZ(c, '#a9d4ee', -2.12, 1.23, .27, 2.67, Z);
+    for (let i = 0; i < 8; i++) rectZ(c, i % 2 ? '#7fa2ba' : '#6c8fa8', -2.12 + i * .3, 1.23, -1.86 + i * .3, 1.5 + (i * 5 % 7) * .13, Z);
+    rectZ(c, '#e8eef2', -.97, 1.23, -.9, 2.67, Z);
+    rectZ(c, '#2d3d4a', .75, 1.55, 1.65, 2.5, Z); rectZ(c, '#f2c14e', .8, 1.6, 1.6, 2.45, Z);
+    textZ(c, 'FOCO', 1.2, 2.17, Z, .25, '#2d3d4a'); textZ(c, 'na lixeira', 1.2, 1.88, Z, .14, '#2d3d4a');
+    discZ(c, '#fff', 2.3, 2.45, Z, .25); discZ(c, '#39495a', 2.3, 2.45, Z, .02); line(c, '#39495a', 2.5, [2.3, 2.45, Z], [2.3, 2.62, Z]); line(c, '#39495a', 2.5, [2.3, 2.45, Z], [2.41, 2.4, Z]);
+    for (const s of [-1, 1]){
+      box(c, s * 2.4, 1.2, 0, .7, 5.3, .7, '#c9b08a', '#9c8562', '#e0cba8');
+      rectZ(c, '#1e2831', s * 2.4 - .32, .86, s * 2.4 + .32, 1.25, 5.2); rectZ(c, '#5fb8d8', s * 2.4 - .28, .9, s * 2.4 + .28, 1.21, 5.2); rectZ(c, '#1e2831', s * 2.4 - .04, .7, s * 2.4 + .04, .86, 5.2);
+    }
+    box(c, -2.8, .6, 0, 1.2, 4, .6, '#8d99a3', '#6c7882', '#a9b4bd');
+  } else if (sc.id === 'sala'){
+    rectZ(c, '#8a5a2c', -1.9, 1.05, 1.9, 2.55, Z); rectZ(c, '#2d5a45', -1.8, 1.15, 1.8, 2.45, Z);
+    textZ(c, '2 + 2 = 4', -1, 2.15, Z, .24, 'rgba(255,255,255,.8)'); textZ(c, 'Não jogar papel!', .65, 1.72, Z, .2, 'rgba(255,240,170,.85)');
+    rectZ(c, '#b17a42', -1.8, 1, 1.8, 1.06, Z - .05);
+    'ABCDEFGHIJ'.split('').forEach((l, i) => { rectZ(c, ['#e26d5c', '#4f9ac0', '#eab54c', '#68a868'][i % 4], -2 + i * .4, 2.65, -1.66 + i * .4, 2.95, Z); textZ(c, l, -1.83 + i * .4, 2.8, Z, .2, '#fff'); });
+    box(c, 2.2, 1.2, 0, .75, 5.4, .6, '#9a6330', '#75481f', '#bb8046'); discZ(c, '#4a98c8', 2.2, 1.06, 5.2, .18); discZ(c, '#6db26a', 2.15, 1.1, 5.2, .08); rectZ(c, '#54402a', 2.17, .75, 2.23, .9, 5.2);
+    for (const z of [4.7, 3.4]) for (const s of [-1, 1]){ box(c, s * 2.55, .7, .55, .07, z, .55, '#b9884e', '#8d6537', '#d9aa6b'); for (const x of [-.3, .3]) rectZ(c, '#4d565e', s * 2.55 + x - .02, 0, s * 2.55 + x + .02, .55, z - .25); }
+    for (const z of [2.2, 4]){ rectX(c, '#fff8e4', -R.x + .01, z, z + 1.3, 1.1, 2.5); rectX(c, '#b5dff0', -R.x + .02, z + .08, z + 1.22, 1.18, 2.42); }
+  } else if (sc.id === 'deposito'){
+    for (let x = -3.2; x < 3.2; x += .2) line(c, 'rgba(0,0,0,.14)', 2, [x, 0, Z], [x, R.y, Z]);
+    rectZ(c, '#3f4a52', -.85, 0, .85, 2.3, Z); for (let y = .15; y < 2.3; y += .23) line(c, '#5d6a73', 2.5, [-.85, y, Z], [.85, y, Z]);
+    for (let i = 0; i < 9; i++) rectZ(c, i % 2 ? '#1f1f1f' : '#efc03a', -.9 + i * .2, 2.3, -.7 + i * .2, 2.42, Z);
+    textZ(c, 'DOCA 3', 0, 2.65, Z, .26, '#efe6cf');
+    for (const s of [-1, 1]){
+      for (const y of [0, .95, 1.9]){ for (let i = 0; i < 3; i++) carton(c, s * (1.45 + i * .65), .55, y + .06, .45 + (i * 3 + y * 10 | 0) % 3 * .12, 5.6, .5, i + y * 4 | 0); box(c, s * 2.1, 2.1, y, .06, 5.6, .7, '#d0622c', '#a04a1f', '#e27a44'); }
+      for (const x of [1.08, 3.12]) rectZ(c, '#2f5f96', s * x - .04, 0, s * x + .04, 2.8, 5.24);
+      carton(c, s * 2.7, .75, 0, .7, 4.2, .7, 1); carton(c, s * 2.75, .55, .7, .45, 4.2, .55, 2); carton(c, s * 2.8, .6, 0, .55, 3.1, .6, 0);
+    }
+    for (const x of [-1.3, 1.3]){ line(c, '#222', 2, [x, R.y, 4], [x, 2.75, 4]); rectZ(c, '#fff0b8', x - .3, 2.68, x + .3, 2.76, 4); }
+  } else if (sc.id === 'biblioteca'){
+    for (let k = 0; k < 4; k++){ const x0 = -3 + k * 1.5; rectZ(c, '#2d1a10', x0 + .04, 0, x0 + 1.46, 2.75, Z); for (let j = 0; j < 5; j++){ books(c, x0 + .12, x0 + 1.4, .1 + j * .53, .44, Z, 3 + k * 11 + j * 5); rectZ(c, '#8a5a34', x0 + .04, .04 + j * .53, x0 + 1.46, .1 + j * .53, Z); } rectZ(c, '#8a5a34', x0, 0, x0 + .08, 2.8, Z); }
+    rectZ(c, '#8a5a34', -3, 2.72, 3, 2.85, Z); rectZ(c, '#f4ead0', -.75, 2.86, .75, 3.07, Z); textZ(c, 'SILÊNCIO', 0, 2.96, Z, .17, '#9a2f2a');
+    for (const s of [-1, 1]) for (let j = 0; j < 5; j++){ const x = s * (R.x - .02); for (let i = 0; i < 24; i++) rectX(c, ['#b5483c', '#3d6f9a', '#d3a441', '#4b8a5f', '#7d5592', '#c9c0a6'][(i * 5 + j) % 6], x, 2 + i * .15, 2.14 + i * .15, .1 + j * .53, .45 + j * .53 + (i * 7 % 4) * .03); rectX(c, '#8a5a34', x, 1.9, 5.7, .04 + j * .53, .1 + j * .53); }
+    const a = P(0, 0, 5.4), b = P(1.6, 0, 3.8); c.fillStyle = 'rgba(214,166,86,.2)'; c.beginPath(); c.ellipse(a[0], P(0, 0, 4)[1], b[0] - W / 2, F * .1, 0, 0, TAU); c.fill();
+  } else {
+    box(c, 0, 28, 0, .95, 6.1, .2, sc.wall, sc.side, '#c9977c');
+    for (let x = -9; x < 9; x += .5) line(c, 'rgba(70,30,20,.25)', 1.5, [x, 0, 6], [x, .95, 6]);
+    for (const y of [.32, .64]) line(c, 'rgba(70,30,20,.25)', 1.5, [-9, y, 6], [9, y, 6]);
+    box(c, -2.3, .9, 0, .9, 5, .7, '#c4cad0', '#939ba3', '#dfe4e8'); discZ(c, '#747c84', -2.3, .45, 4.65, .3); discZ(c, '#4c545c', -2.3, .45, 4.65, .07);
+    rectZ(c, '#4c3a34', 2.28, 0, 2.36, 2.3, 5.2); rectZ(c, '#5d4540', 1.8, 2.15, 2.85, 2.2, 5.2);
+    line(c, '#3a2f30', 1.5, [-9, 2.5, 5.4], [2.3, 2.2, 5.2]);
+    for (const x of [1.7, 2.8]){ box(c, x, .5, 0, .35, 5.5, .4, '#a9572f', '#7c3d1f', '#4d3020'); for (let i = -2; i <= 2; i++) discZ(c, i % 2 ? '#4d8a4f' : '#62a35d', x + i * .1, .48 + (2 - Math.abs(i)) * .08, 5.3, .13); }
+  }
+  const v = c.createRadialGradient(W / 2, H * .5, F * .25, W / 2, H * .5, Math.max(W, H) * .8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.4)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
+function shadow(x, z, r, a){ if (z < .7 || sc.open && z > ROOM.z) return; const p = P(x, 0, z); ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * F / z, r * F / z * Math.min(.4, CAM / z * .6), 0, 0, TAU); ctx.fill(); }
+const CR = [1, .9, 1.02, .88, .98, .92, 1.04, .9, 1, .93], CI = [[-.3, -.25], [.35, -.35], [.1, .3], [-.45, .35], [.5, .2]];
+function paper(sx, sy, r, rot){
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot); ctx.scale(r, r);
+  const pts = CR.map((q, i) => [Math.cos(i / 10 * TAU) * q, Math.sin(i / 10 * TAU) * q]);
+  ctx.fillStyle = '#f3efe3'; ctx.beginPath(); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.clip();
+  const tri = (col, a, b, d) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...d); ctx.fill(); };
+  tri('#fffdf6', pts[6], pts[8], CI[0]); tri('#d5cfbf', pts[1], pts[3], CI[4]); tri('#c7c0ae', pts[3], pts[5], CI[2]); tri('#e0dacb', CI[0], CI[1], CI[2]); tri('#fffdf6', CI[1], pts[9], pts[8]); tri('#cfc9b9', CI[3], pts[4], pts[6]);
+  ctx.strokeStyle = 'rgba(110,100,80,.35)'; ctx.lineWidth = .05; ctx.beginPath();
+  for (const [a, b] of [[CI[0], CI[2]], [CI[0], pts[7]], [CI[1], CI[4]], [CI[2], pts[3]], [CI[3], pts[5]], [CI[1], pts[8]]]){ ctx.moveTo(...a); ctx.lineTo(...b); }
+  ctx.stroke(); ctx.restore(); ctx.restore();
+}
+function drawBallAt(b){ if (b.z < .4) return; const p = P(b.x, b.y, b.z); paper(p[0], p[1], RB * F / b.z, b.rot); }
+function binPath(front){
+  const z = bin.z, sh = bin.shake > 0 ? Math.sin(bin.shake * 60) * bin.shake * .06 : 0, yT = bin.y + bin.h, x = bin.x + sh, rB = BIN_R * .78;
+  const ell = (y, r, z) => { const p = P(x, y, z); return {x: p[0], y: p[1], rx: r * F / z, ry: Math.abs(P(0, y, z - r)[1] - P(0, y, z + r)[1]) / 2}; };
+  const t = ell(yT, BIN_R, z), b = ell(bin.y, rB, z), [c1, c2, c3] = sc.bin;
+  if (!front){ ctx.fillStyle = c3; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.rx, t.ry, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < Math.min(5, bin.fill); i++) paper(t.x + (i - 2) * t.rx * .28, t.y + t.ry * .5, RB * .7 * F / z, i * 2);
+    return; }
+  const g = ctx.createLinearGradient(t.x - t.rx, 0, t.x + t.rx, 0); g.addColorStop(0, c2); g.addColorStop(.35, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.rx, t.ry, 0, Math.PI, 0, true); ctx.lineTo(b.x + b.rx, b.y); ctx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5 * dpr;
+  for (const k of [.3, .6]){ ctx.beginPath(); ctx.ellipse(t.x, lerp(t.y, b.y, k), lerp(t.rx, b.rx, k), lerp(t.ry, b.ry, k), 0, 0, Math.PI); ctx.stroke(); }
+  for (let a = .4; a < 3; a += .46){ ctx.beginPath(); ctx.moveTo(t.x + Math.cos(a) * t.rx, t.y + Math.sin(a) * t.ry); ctx.lineTo(b.x + Math.cos(a) * b.rx, b.y + Math.sin(a) * b.ry); ctx.stroke(); }
+  ctx.strokeStyle = c1; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.rx, t.ry, 0, Math.PI, 0, true); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+}
+function binBackRim(){ const t = P(bin.x, bin.y + bin.h, bin.z); ctx.strokeStyle = sc.bin[0]; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.ellipse(t[0], t[1], BIN_R * F / bin.z, Math.abs(P(0, bin.y + bin.h, bin.z - BIN_R)[1] - P(0, bin.y + bin.h, bin.z + BIN_R)[1]) / 2, 0, Math.PI, TAU); ctx.stroke(); }
+function drawObs(o){
+  const c = ctx, x = o.cx, zf = o.z - o.d / 2, w = o.w, h = o.h;
+  switch (o.kind){
+    case 'caixa':
+      if (o.hang) line(c, '#2b2b2b', 2.5, [x, o.y0 + h, o.z], [x, ROOM.y, o.z]);
+      carton(c, x, w, o.y0, h, o.z, o.d, w * 10 | 0); break;
+    case 'divisoria': box(c, x, w, 0, h, o.z, o.d, '#5f8f9c', '#446a75', '#dfe6ea'); rectZ(c, '#dfe6ea', x - w / 2, h - .04, x + w / 2, h, zf); rectZ(c, '#f7e58a', x - .4, .18, x - .22, .36, zf); rectZ(c, '#f4a6b4', x + .12, .2, x + .28, .36, zf); break;
+    case 'cadeira': rectZ(c, '#2b3239', x - .03, .1, x + .03, .42, o.z); box(c, x, w * .8, .03, .06, o.z, o.d, '#2b3239', '#1b2025', '#3a434b'); box(c, x, w, .4, .09, o.z, o.d, '#b64c3c', '#7f3027', '#cf6553'); box(c, x, w * .9, .5, h - .5, o.z, .1, '#c2594a', '#7f3027', '#d8705f'); break;
+    case 'carteira': box(c, x, w, h - .1, .1, o.z, o.d, '#b9884e', '#8d6537', '#d9aa6b'); for (const s of [-1, 1]) rectZ(c, '#4d565e', x + s * w * .44 - .02, 0, x + s * w * .44 + .02, h - .1, zf); box(c, x, w * .92, h - .28, .18, o.z, o.d * .9, '#93693a', '#6f4d28', '#93693a'); rectY(c, '#f4f4ee', h + .005, x - .15, x + .1, zf + .1, zf + .35); break;
+    case 'professor': {
+      const st = Math.sin(clock * 6) * .06, dir = Math.cos(clock * o.sp) > 0 ? 1 : -1;
+      rectZ(c, '#33415a', x - .15, 0, x - .02, .82 + st * .1, zf); rectZ(c, '#2c384e', x + .02, 0, x + .15, .82, zf);
+      rectZ(c, '#1d1a18', x - .16 + dir * .02 + st, 0, x - .01 + dir * .02 + st, .07, zf); rectZ(c, '#1d1a18', x + .01 + dir * .02 - st, 0, x + .16 + dir * .02 - st, .07, zf);
+      rectZ(c, '#7a9a6a', x - .21, .78, x + .21, 1.42, zf); rectZ(c, '#6a8a5b', x - .21, .85, x - .14, 1.38, zf); rectZ(c, '#6a8a5b', x + .14, .85, x + .21, 1.38, zf);
+      rectZ(c, '#f2eee2', x - .05, 1.2, x + .05, 1.42, zf); rectZ(c, '#c94f42', x - .02, 1.02, x + .02, 1.38, zf);
+      rectZ(c, '#d89a72', x - .05, 1.38, x + .05, 1.48, zf); discZ(c, '#5d4636', x, 1.62, zf, .135); discZ(c, '#e0a67e', x + dir * .015, 1.59, zf, .12);
+      for (const s of [-1, 1]){ discZ(c, '#fff', x + dir * .03 + s * .045, 1.61, zf, .036); discZ(c, '#222', x + dir * .045 + s * .045, 1.61, zf, .015); }
+      line(c, '#6a3a2c', 2, [x - .03 + dir * .03, 1.53, zf], [x + .04 + dir * .03, 1.53, zf]);
+      box(c, x + dir * .17, .16, .8, .22, o.z, .04, '#4b78a8', '#345a82', '#6d97c4'); break; }
+    case 'mesa': box(c, x, w, h - .08, .08, o.z, o.d, '#8f5f36', '#6a4323', '#b07c4b'); for (const s of [-1, 1]){ rectZ(c, '#5a391d', x + s * w * .45 - .03, 0, x + s * w * .45 + .03, h - .08, zf); } box(c, x, w * .88, h - .24, .16, o.z, o.d * .85, '#7a4e2b', '#59371c', '#7a4e2b'); break;
+    case 'carrinho': box(c, x, w, .12, h - .12, o.z, o.d, '#7d868c', '#5c646a', '#99a2a8'); for (const y of [.2, .62]){ rectZ(c, '#2b3034', x - w * .45, y, x + w * .45, y + .36, zf); books(c, x - w * .43, x + w * .43, y, .33, zf, y * 20 | 0); } for (const s of [-1, 1]) discZ(c, '#222', x + s * w * .38, .07, zf, .07); break;
+    case 'ar': box(c, x, w, 0, h, o.z, o.d, '#c4cad0', '#939ba3', '#dfe4e8'); { const r = Math.min(w, h) * .38; discZ(c, '#6b737b', x, h / 2, zf, r); for (let i = 0; i < 4; i++){ const a = clock * 5 + i * TAU / 4; line(c, '#b4bbc2', 4, [x, h / 2, zf], [x + Math.cos(a) * r * .85, h / 2 + Math.sin(a) * r * .85, zf]); } } break;
+    case 'pombo': { const f = Math.sin(clock * 14) * .18, d = Math.cos(clock * o.sp) > 0 ? 1 : -1, y = o.y0 + .15; poly(c, '#6f7a8c', [x - .08, y, zf], [x + .1, y, zf], [x - d * .1, y + .05 + f, zf]); const p = P(x, y, zf), k = F / zf; c.fillStyle = '#97a1b3'; c.beginPath(); c.ellipse(p[0], p[1], .18 * k, .09 * k, 0, 0, TAU); c.fill(); discZ(c, '#5f8f86', x + d * .16, y + .07, zf, .065); discZ(c, '#111', x + d * .18, y + .085, zf, .012); poly(c, '#e8a94a', [x + d * .21, y + .08, zf], [x + d * .28, y + .05, zf], [x + d * .21, y + .04, zf]); }
+  }
+}
+function drawFan(){ /* ventilador do lado de onde sopra o vento */
+  if (!wind || sc.open) return;
+  const s = wind > 0 ? -1 : 1, x = s * Math.min(1.75, W / 2 / F * 3.2 * .85), z = 3.4, r = .3, y = 1.15;
+  shadow(x, z, .25, .25);
+  rectZ(ctx, '#39424b', x - .03, 0, x + .03, y, z); rectZ(ctx, '#39424b', x - .2, 0, x + .2, .05, z);
+  discZ(ctx, 'rgba(20,28,36,.45)', x, y, z, r);
+  const p = P(x, y, z), k = F / z;
+  ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(.75, 1); ctx.rotate(clock * (4 + Math.abs(wind) * 9));
+  ctx.fillStyle = '#b9d6e2'; for (let i = 0; i < 3; i++){ ctx.rotate(TAU / 3); ctx.beginPath(); ctx.ellipse(r * k * .48, 0, r * k * .42, r * k * .17, .3, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = '#d9e3e8'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(p[0], p[1], r * k, 0, TAU); ctx.stroke(); discZ(ctx, '#e9b75f', x, y, z, .05);
+}
+function outlined(t, x, y, size, col, align){
+  ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, size * .16); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y);
+}
+function drawHud(){
+  if (state === 'menu') return;
+  const m = 14 * dpr, y = m + 18 * dpr;
+  outlined(String(game.score), m, y, 34 * dpr, '#fff3d6', 'left');
+  if (mode === 'fases'){
+    outlined(`${game.hits}/${GOALS[levelI % 5]}`, W - m, y, 28 * dpr, '#8fe0a8', 'right');
+    for (let i = 0; i < game.left; i++) paper(W - m - 7 * dpr - i * 17 * dpr, y + 48 * dpr, 7 * dpr, i);
+  } else if (mode === 'vidas'){ for (let i = 0; i < 3; i++){ ctx.globalAlpha = i < game.lives ? 1 : .22; paper(W - m - 12 * dpr - i * 30 * dpr, y, 12 * dpr, i); } ctx.globalAlpha = 1; }
+  else outlined(Math.ceil(game.time) + ' s', W - m, y, 30 * dpr, game.time <= 10 ? '#ff8a7a' : '#fff3d6', 'right');
+  /* vento */
+  const L = (18 + Math.min(2, Math.abs(wind)) * 24) * dpr, s = Math.sign(wind), cx = W / 2, cy = y - 4 * dpr;
+  ctx.fillStyle = 'rgba(8,12,18,.62)'; ctx.beginPath(); ctx.roundRect(cx - 78 * dpr, m - 6 * dpr, 156 * dpr, 52 * dpr, 14 * dpr); ctx.fill();
+  if (s){
+    const col = Math.abs(wind) > 1.1 ? '#ff8a7a' : Math.abs(wind) > .55 ? '#ffd23f' : '#8fe0a8';
+    ctx.strokeStyle = col; ctx.lineWidth = 5 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.moveTo(cx - s * L, cy); ctx.lineTo(cx + s * L, cy); ctx.moveTo(cx + s * (L - 10 * dpr), cy - 8 * dpr); ctx.lineTo(cx + s * L, cy); ctx.lineTo(cx + s * (L - 10 * dpr), cy + 8 * dpr); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  ctx.font = `700 ${12 * dpr}px Manrope, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#eef1f5';
+  ctx.fillText(s ? 'Vento ' + Math.abs(wind).toFixed(1).replace('.', ',') : 'Sem vento', cx, cy + 24 * dpr);
+}
+function drawAim(a){
+  const v = launchVel(a.tan, a.pow), T = .62 * lerp(.9, 1.25, a.pow);
+  ctx.fillStyle = '#fff';
+  for (let i = 1; i <= 12; i++){ const t = T * i / 12, z = START.z + v.z * t, p = P(v.x * t, START.y + v.y * t - GRAV * t * t / 2, z); ctx.globalAlpha = 1 - i / 14; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(2, .02 * F / z), 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+function drawPower(a){
+  if (state !== 'play') return;
+  const h = H * .42, w = 14 * dpr, x = W - 16 * dpr - w, y = H - 22 * dpr - h;
+  ctx.fillStyle = 'rgba(8,12,18,.62)'; ctx.beginPath(); ctx.roundRect(x - 4 * dpr, y - 4 * dpr, w + 8 * dpr, h + 8 * dpr, 10 * dpr); ctx.fill();
+  if (a){ const g = ctx.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, '#8fe0a8'); g.addColorStop(.55, '#ffd23f'); g.addColorStop(1, '#ff6b5a'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y + h * (1 - a.pow), w, h * a.pow, 5 * dpr); ctx.fill(); }
+  if (lastPow != null){ ctx.fillStyle = '#fff'; ctx.fillRect(x - 6 * dpr, y + h * (1 - lastPow) - 1.5 * dpr, w + 12 * dpr, 3 * dpr); }
+}
+function render(){
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0);
+  drawFan();
+  for (const d of dust){ const p = P(d.x, d.y, d.z); ctx.strokeStyle = `rgba(255,255,255,${Math.min(.3, Math.abs(wind) * .2)})`; ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] - wind * .16 * F / d.z, p[1]); ctx.stroke(); }
+  for (const o of obs) shadow(o.cx, o.z, o.w * .6, o.y0 ? .16 : .25);
+  if (!bin.y) shadow(bin.x, bin.z, BIN_R * 1.25, .32);
+  for (const b of litter) shadow(b.x, b.z, RB, .3);
+  if (ball && !ball.inBin) shadow(ball.x, ball.z, RB * 1.1, .35);
+  const list = [...obs.map(o => ({z: o.kind === 'mesa' ? o.z + .05 : o.z, o})), {z: bin.z, bin: true}].sort((a, b) => b.z - a.z);
+  const mine = [...litter, ...(ball ? [ball] : [])].map(b => ({b, at: -1}));
+  for (const m of mine){
+    const b = m.b;
+    m.at = list.length;
+    for (let i = 0; i < list.length; i++){
+      const e = list[i];
+      if (e.bin){
+        const near = Math.hypot(b.x - bin.x, b.z - bin.z) < BIN_R + RB * .3 && b.y > bin.y;
+        if (b.inBin || near){ m.at = i; m.inside = true; break; }
+        if (b.z > bin.z){ m.at = i; break; }
+      } else if (b.z > e.o.z && !(e.o.y0 + e.o.h <= CAM && b.y > e.o.y0 + e.o.h)){ m.at = i; break; }
+    }
+  }
+  for (let i = 0; i <= list.length; i++){
+    for (const m of mine) if (m.at === i && !m.inside) drawBallAt(m.b);
+    const e = list[i]; if (!e) break;
+    if (e.bin){ binPath(false); binBackRim(); for (const m of mine) if (m.inside) drawBallAt(m.b); binPath(true); }
+    else drawObs(e.o);
+  }
+  for (const p of confetti){ const q = P(p.x, p.y, p.z), r = .022 * F / p.z; ctx.globalAlpha = clamp(p.life * 2, 0, 1); ctx.fillStyle = p.col; ctx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); }
+  ctx.globalAlpha = 1;
+  const a = !ball && state === 'play' ? aim() : null;
+  if (a) drawAim(a);
+  if (!ball && waitT <= 0 && (state === 'play' || state === 'menu')){
+    const p = P(START.x, START.y, START.z), r = RB * F;
+    paper(p[0], p[1] + (a ? 0 : Math.sin(clock * 2.5) * 4 * dpr), r, a ? a.tan * .3 : .2);
+    if (state === 'play' && !a && lastPow == null) outlined('Arraste para cima e solte', W / 2, p[1] - r - 22 * dpr, 18 * dpr, '#fff');
+  }
+  for (const p of pops){ const q = P(p.x, p.y + (1.4 - p.life) * .2, Math.max(1.5, p.z)); ctx.globalAlpha = clamp(p.life * 2, 0, 1); outlined(p.text, clamp(q[0], 80 * dpr, W - 80 * dpr), Math.max(90 * dpr, q[1]), p.size * dpr, p.col); }
+  ctx.globalAlpha = 1;
+  drawPower(a); drawHud();
+}
+
+/* ===== Laço ===== */
+const STEP = 1 / 240;
+function update(dt){
+  if (state === 'play'){
+    const k = dt * .6;
+    if (held.has('ArrowLeft')) keyAim.tan = Math.max(-2.2, keyAim.tan - k);
+    if (held.has('ArrowRight')) keyAim.tan = Math.min(2.2, keyAim.tan + k);
+    if (held.has('ArrowUp')) keyAim.pow = Math.min(1, keyAim.pow + k * .6);
+    if (held.has('ArrowDown')) keyAim.pow = Math.max(0, keyAim.pow - k * .6);
+    if (mode === 'relampago'){
+      game.time = Math.max(0, game.time - dt);
+      if (game.time <= 0 && !ball){ endFree(); return; }
+    }
+  }
+  acc += dt;
+  while (acc >= STEP){
+    acc -= STEP; clock += STEP; animObjs();
+    if (ball) stepBall(ball, STEP);
+  }
+  if (waitT > 0){ waitT -= dt; if (waitT <= 0 && ball && state === 'play') afterThrow(); }
+  bin.shake = Math.max(0, bin.shake - dt);
+  for (const d of dust){ d.x += wind * 1.6 * dt; if (Math.abs(d.x) > 2.8) d.x = -Math.sign(d.x) * 2.7; }
+  for (const p of confetti){ p.vy -= 5 * dt; p.x += (p.vx + wind * .3) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.life -= dt; }
+  confetti = confetti.filter(p => p.life > 0);
+  for (const p of pops) p.life -= dt;
+  pops = pops.filter(p => p.life > 0);
+}
+function resize(){
+  const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.width = Math.max(1, Math.round(r.width * dpr)); H = cv.height = Math.max(1, Math.round(r.height * dpr));
+  F = Math.min(H, W * 1.5); HOR = H * .9 - F * .48; drag = null;
+  if (cfg) buildBg();
+}
+window.addEventListener('resize', resize);
+let last = performance.now();
+resize(); menu();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildBg());
+function frame(now){
+  const dt = clamp((now - last) / 1000, 0, .05); last = now;
+  if (state !== 'paused') update(dt);
+  render(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+/*TEST*/
+})();
+</script>
+</body>
+</html>

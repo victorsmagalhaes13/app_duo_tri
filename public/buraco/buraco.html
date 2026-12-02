@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buraco · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.game{display:flex;flex-direction:column;gap:14px;min-width:0}
+.seats{display:flex;gap:10px;flex-wrap:wrap}
+.seat{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);flex:1;min-width:150px;transition:border-color .2s}
+.seat.active{border-color:var(--brand)}
+.seat .nm{font-weight:800;font-family:var(--display);display:flex;gap:6px;align-items:center}
+.seat .role{font-family:var(--body);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;padding:1px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}
+.seat.ally .role{color:var(--good)}
+.seat .ct{font-family:var(--mono);color:var(--muted);font-size:.76rem}
+.seat .fan{display:flex;margin-left:auto;--cw:20px}
+.seat .fan .pcard + .pcard{margin-left:-14px}
+.seat .fan .pcard{box-shadow:0 1px 2px rgba(0,0,0,.4)}
+
+.mesa{position:relative;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;
+  background:radial-gradient(900px 420px at 50% 45%, #236346 0%, #1a4d37 55%, #123526 100%);
+  box-shadow:inset 0 0 0 1px rgba(245,209,143,.22), inset 0 0 70px rgba(0,0,0,.35)}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.zh .label{margin:0;color:rgba(255,255,255,.7)}
+.zh .info{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{font-size:.66rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.25);color:rgba(255,255,255,.6);white-space:nowrap}
+.chip.ok{color:#bff0cf;background:rgba(143,224,168,.16)}
+.chip.pts{font-family:var(--mono);color:rgba(255,255,255,.85)}
+.melds{display:flex;flex-wrap:wrap;gap:14px 12px;align-items:flex-start;min-height:74px;padding-top:4px}
+.meld{position:relative;display:flex;padding:7px;border-radius:12px;background:rgba(0,0,0,.18);border:2px solid transparent;--cw:40px;transition:border-color .2s,background .2s}
+.meld .pcard + .pcard{margin-left:calc(var(--cw)*-.58)}
+.meld .pcard{box-shadow:0 1px 0 rgba(0,0,0,.25),0 2px 5px rgba(0,0,0,.3)}
+.meld.limpa{border-color:rgba(143,224,168,.75)}
+.meld.suja{border-color:rgba(245,209,143,.6)}
+.meld .badge{position:absolute;top:-10px;left:8px;font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:999px;background:#f5d18f;color:#2a1a05;z-index:2}
+.meld.limpa .badge{background:#8fe0a8;color:#06260f}
+.meld.target{cursor:pointer;border-style:dashed;border-color:rgba(245,209,143,.85);background:rgba(245,209,143,.08)}
+.meld.target:hover{background:rgba(245,209,143,.2)}
+.meld.flash{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(245,209,143,.9)}100%{box-shadow:0 0 0 14px rgba(245,209,143,0)}}
+.empty{color:rgba(255,255,255,.42);font-size:.86rem;padding:14px 4px}
+.pcard.wild{box-shadow:0 0 0 2px #f5d18f,0 2px 6px rgba(0,0,0,.35) !important}
+.pcard.wild::after{content:"★";position:absolute;top:2%;right:6%;font-size:calc(var(--cw)*.2);color:#b8860b}
+
+.center{display:flex;gap:18px;align-items:flex-end;justify-content:center;flex-wrap:wrap;padding:12px;border-radius:16px;background:rgba(0,0,0,.16)}
+.pile{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:rgba(255,255,255,.75);font-family:var(--mono);font-size:.72rem;cursor:default}
+.pile .lbl{font-family:var(--body);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.62rem;color:rgba(255,255,255,.55)}
+.pile .stack{display:flex;--cw:50px;border-radius:7px;transition:box-shadow .2s,transform .15s}
+.pile.can{cursor:pointer}
+.pile.can .stack{box-shadow:0 0 0 3px var(--brand-hi)}
+.pile.can:hover .stack{transform:translateY(-3px)}
+.lixo .stack .pcard + .pcard{margin-left:calc(var(--cw)*-.66)}
+.slot{width:50px;aspect-ratio:5/7;border-radius:6px;border:2px dashed rgba(255,255,255,.25)}
+.mortos .stack{gap:6px;--cw:38px}
+
+.handbox{border-radius:18px;padding:14px;background:var(--surface);border:1px solid var(--line)}
+.handbox .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.hand{display:flex;flex-wrap:wrap;row-gap:8px;--cw:clamp(46px,7vw,62px);padding:12px calc(var(--cw)*.38) 0 0;min-height:calc(var(--cw)*1.4 + 12px)}
+.hand .pcard{margin-right:calc(var(--cw)*-.36);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.hand .pcard:hover:not(.sel){transform:translateY(-4px)}
+.hand .pcard.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--brand-hi),0 10px 18px rgba(0,0,0,.45);z-index:1}
+.hand .pcard.new:not(.sel){box-shadow:0 0 0 2px rgba(143,224,168,.85),0 4px 10px rgba(0,0,0,.35)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.bar .btn{flex:1 1 auto}
+.turnmsg{font-family:var(--display);font-weight:800;font-size:1.15rem}
+.tiny{font-size:.8rem;color:var(--muted)}
+.log{max-height:220px;overflow:auto;font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.log li b{color:var(--ink)}
+.rounds{margin:10px 0 0;padding:0;list-style:none;font-family:var(--mono);font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.rounds li{display:flex;justify-content:space-between}
+.note{font-size:.78rem;color:var(--muted);margin:10px 0 0}
+
+#overlay{position:fixed}
+.result{max-width:420px;width:100%}
+.breakdown{width:100%;border-collapse:collapse;font-size:.84rem;margin:4px 0 18px}
+.breakdown th,.breakdown td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.breakdown th:first-child,.breakdown td:first-child{text-align:left;color:var(--muted);font-weight:600}
+.breakdown thead th{font-family:var(--display);color:var(--ink)}
+.breakdown tr.tot td{font-weight:800;color:var(--ink)}
+.breakdown tr.sum td{font-family:var(--display);font-weight:800;font-size:1rem;color:var(--brand-hi);border-bottom:0}
+@media (max-width:520px){.seat,.seat .fan{min-width:0;overflow:hidden}.meld{--cw:34px}.pile .stack{--cw:44px}.slot{width:44px}}
+</style>
+</head>
+<body data-game="buraco">
+<div class="app">
+  <header data-header data-title="Buraco" data-sub="Sequências do mesmo naipe · o 2 é curinga · pegue o morto e bata com canastra">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="9" width="18" height="26" rx="3" fill="#fbf6ea" transform="rotate(-16 13 22)"/><rect x="13" y="8" width="18" height="26" rx="3" fill="#fbf6ea"/><rect x="22" y="9" width="18" height="26" rx="3" fill="#fbf6ea" transform="rotate(16 31 22)"/><text x="22" y="20" text-anchor="middle" font-size="9" font-weight="800" fill="#c0392b" font-family="sans-serif">2</text><text x="22" y="30" text-anchor="middle" font-size="10" fill="#c0392b" font-family="Segoe UI Symbol,sans-serif">♥&#xFE0E;</text></svg>
+  </header>
+  <main class="layout">
+    <section class="game">
+      <div class="seats" id="seats"></div>
+      <div class="mesa">
+        <div class="zone">
+          <div class="zh"><p class="label" id="nameThem">Jogos deles</p><div class="info" id="infoThem"></div></div>
+          <div class="melds" id="meldsThem"></div>
+        </div>
+        <div class="center">
+          <button class="pile monte" id="stockPile" aria-label="Monte"><span class="lbl">Monte</span><span class="stack"><span class="pcard back"></span></span><span id="stockCt"></span></button>
+          <button class="pile lixo" id="lixoPile" aria-label="Lixo"><span class="lbl">Lixo</span><span class="stack" id="lixoFan"></span><span id="lixoCt"></span></button>
+          <div class="pile mortos"><span class="lbl">Mortos</span><span class="stack" id="mortosFan"></span><span id="mortosCt"></span></div>
+        </div>
+        <div class="zone">
+          <div class="zh"><p class="label" id="nameUs">Seus jogos</p><div class="info" id="infoUs"></div></div>
+          <div class="melds" id="meldsUs"></div>
+        </div>
+      </div>
+      <div class="handbox">
+        <div class="hd">
+          <div><div class="turnmsg" id="turnMsg"></div><div class="tiny" id="hint"></div></div>
+          <button class="btn" id="sortBtn">Ordenar por número</button>
+        </div>
+        <div class="hand" id="hand"></div>
+        <div class="bar">
+          <button class="btn" id="drawBtn">Comprar do monte</button>
+          <button class="btn" id="lixoBtn">Pegar o lixo</button>
+          <button class="btn" id="meldBtn">Baixar jogo</button>
+          <button class="btn primary" id="discBtn">Descartar</button>
+        </div>
+      </div>
+    </section>
+    <aside class="panel">
+      <section class="card">
+        <p class="label">Placar</p>
+        <div class="stats">
+          <div class="stat"><span id="lblUs">Você</span><b id="scoreUs">0</b></div>
+          <div class="stat"><span id="lblThem">Rival</span><b id="scoreThem">0</b></div>
+          <div class="stat"><span>Meta</span><b id="metaVal">1500</b></div>
+        </div>
+        <ul class="rounds" id="rounds"></ul>
+      </section>
+      <section class="card">
+        <div class="group">
+          <p class="label">Mesa</p>
+          <div class="seg" id="nSeg"><button data-v="2">1 contra 1</button><button data-v="4">Duplas</button></div>
+        </div>
+        <div class="group">
+          <p class="label">Lixo</p>
+          <div class="seg" id="modoSeg"><button data-v="aberto">Aberto</button><button data-v="fechado">Fechado</button></div>
+        </div>
+        <div class="group">
+          <p class="label">Partida até</p>
+          <div class="seg" id="metaSeg"><button data-v="1500">1.500</button><button data-v="3000">3.000</button></div>
+        </div>
+        <p class="note" id="pendNote" hidden>As mudanças valem a partir da próxima partida.</p>
+        <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
+      </section>
+      <section class="card">
+        <p class="label">Acontecendo</p>
+        <ul class="log" id="log"></ul>
+      </section>
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Dois baralhos, <b>11 cartas</b> para cada um e dois <b>mortos</b> de 11 cartas separados.</li>
+          <li>Na sua vez: <b>compre</b> 1 carta do monte ou <b>pegue o lixo</b>, baixe jogos e termine <b>descartando</b> 1 carta.</li>
+          <li><b>Jogo</b> é uma sequência de 3+ cartas do mesmo naipe (Ás antes do 2 ou depois do K). O <b>2</b> é curinga: no máximo um por jogo. Um 2 do mesmo naipe no lugar dele conta como carta normal.</li>
+          <li>Selecione as cartas e toque em <b>Baixar jogo</b>, ou toque num jogo seu para encaixar.</li>
+          <li><b>Lixo aberto:</b> leva a pilha inteira livremente. <b>Fechado:</b> só leva se usar a carta de cima na hora: selecione as cartas da mão que formam jogo com ela e toque no lixo.</li>
+          <li><b>Canastra</b> é um jogo de 7+ cartas: <b>limpa</b> (sem curinga) vale 200, <b>suja</b> vale 100.</li>
+          <li>Quem zera a mão pega o <b>morto</b> (um por dupla). Para <b>bater</b>, a dupla precisa ter pego o morto e ter uma canastra limpa. Batida vale 100.</li>
+          <li>Pontos das cartas: <b>Ás</b> 15, <b>2</b> e <b>8 a K</b> 10, <b>3 a 7</b> 5. Cartas na mão descontam; não pegar o morto custa 100.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="result">
+    <div class="eyebrow" id="resEyebrow">Fim da mão</div>
+    <h2 id="resTitle"></h2>
+    <p id="resText"></p>
+    <table class="breakdown" id="resTable"></table>
+    <div class="row"><button class="btn primary" id="againBtn">Próxima mão</button></div>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const nivel = S.cartas.nivel('buraco', $('#pendNote'));
+const SUIT_ORDER = {'♠':0,'♥':1,'♣':2,'♦':3};
+const val = c => c.rank === 1 ? 15 : c.rank === 2 ? 10 : c.rank >= 8 ? 10 : 5;
+const cardTxt = c => S.RANKS[c.rank - 1] + c.suit + '︎';
+const fmt = n => n.toLocaleString('pt-BR');
+
+const pend = {
+  n: S.store.get('buraco:jogadores', 2),
+  modo: S.store.get('buraco:modo', 'aberto'),
+  meta: S.store.get('buraco:meta', 1500),
+};
+let N = 2, MODO = 'aberto', META = 1500;
+let players = [], stock = [], lixo = [], mortos = [], melds = [], took = [false, false];
+let turn = 0, phase = 'draw', over = true, matchOver = false, round = 0, scores = [0, 0], history = [];
+let selected = new Set(), fresh = new Set(), sortMode = 'suit', busy = false, token = 0, meldSeq = 0;
+
+/* ===== Regras ===== */
+// Sequência do mesmo naipe, 3+ cartas, no máximo um curinga (2). Um 2 do naipe na posição dele é natural.
+function analyze(cards){
+  const bad = {ok: false, order: sortLoose(cards), clean: false, wild: null};
+  if (cards.length < 3) return bad;
+  const nat = cards.filter(c => c.rank !== 2);
+  if (!nat.length) return bad;
+  const s = nat[0].suit;
+  if (!nat.every(c => c.suit === s)) return bad;
+  const twos = cards.filter(c => c.rank === 2);
+  const own2 = twos.find(c => c.suit === s);
+  let best = null;
+  for (const nt of own2 ? [own2, null] : [null]){
+    const naturals = nt ? nat.concat(nt) : nat;
+    const wilds = twos.filter(c => c !== nt);
+    if (wilds.length > 1) continue;
+    for (const aceHigh of [false, true]){
+      if (aceHigh && !naturals.some(c => c.rank === 1)) continue;
+      const rv = c => (aceHigh && c.rank === 1) ? 14 : c.rank;
+      const sorted = naturals.slice().sort((a, b) => rv(a) - rv(b));
+      let dup = false;
+      for (let i = 1; i < sorted.length; i++) if (rv(sorted[i]) === rv(sorted[i - 1])) dup = true;
+      if (dup) continue;
+      const lo = rv(sorted[0]), hi = rv(sorted[sorted.length - 1]);
+      const gaps = hi - lo + 1 - sorted.length;
+      if (gaps > wilds.length) continue;
+      let order = sorted;
+      if (wilds.length){
+        if (gaps === 1){
+          const k = sorted.findIndex((c, i) => i > 0 && rv(c) !== rv(sorted[i - 1]) + 1);
+          order = sorted.slice(0, k).concat(wilds[0], sorted.slice(k));
+        } else if (hi < 14) order = sorted.concat(wilds[0]);
+        else if (lo > 1) order = [wilds[0]].concat(sorted);
+        else continue;
+      }
+      const r = {ok: true, order, clean: !wilds.length, wild: wilds[0] || null};
+      if (!best || (r.clean && !best.clean)) best = r;
+    }
+  }
+  return best || bad;
+}
+function sortLoose(cards){ return cards.slice().sort((a, b) => SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit] || a.rank - b.rank); }
+function whyBad(cards){
+  if (cards.length < 3) return 'Um jogo precisa de pelo menos 3 cartas.';
+  const nat = cards.filter(c => c.rank !== 2);
+  if (!nat.length) return 'Um jogo precisa de cartas além dos curingas.';
+  if (!nat.every(c => c.suit === nat[0].suit)) return 'Todas as cartas do jogo precisam ser do mesmo naipe.';
+  if (cards.filter(c => c.rank === 2 && c.suit !== nat[0].suit).length > 1) return 'Só pode haver um curinga (2) por jogo.';
+  return 'As cartas precisam formar uma sequência.';
+}
+
+const teamOf = i => i % 2;
+const teamName = t => N === 2 ? (t === 0 ? 'Você' : 'Rival') : (t === 0 ? 'Nós' : 'Eles');
+const teamMelds = t => melds.filter(m => m.team === t);
+const isCanastra = m => m.cards.length >= 7;
+const isLimpa = m => isCanastra(m) && analyze(m.cards).clean;
+const canCount = t => teamMelds(t).filter(isCanastra).length;
+const mortoAvail = t => !took[t] && mortos.length > 0;
+const canBater = t => (took[t] || mortos.length === 0) && teamMelds(t).some(isLimpa);
+// Depois de baixar, é preciso sobrar carta para descartar, a menos que dê para pegar o morto ou bater.
+const leaveOK = p => p.hand.length >= 2 || mortoAvail(p.team) || canBater(p.team);
+const tablePts = t => teamMelds(t).reduce((s, m) => s + m.cards.reduce((a, c) => a + val(c), 0) + (isCanastra(m) ? (analyze(m.cards).clean ? 200 : 100) : 0), 0);
+const handPts = cards => cards.reduce((a, c) => a + val(c), 0);
+const leaveMsg = () => N === 2
+  ? 'Fique com cartas para descartar: para bater você precisa ter pego o morto e ter uma canastra limpa.'
+  : 'Fique com cartas para descartar: para bater a dupla precisa ter pego o morto e ter uma canastra limpa.';
+
+/** Aplica uma jogada; se deixar a mão num estado proibido, desfaz e devolve false. */
+function commit(p, fn){
+  const snap = {hand: p.hand.slice(), list: melds.slice(), cards: melds.map(m => m.cards.slice()), lixo: lixo.slice(), seq: meldSeq};
+  fn();
+  melds.forEach(m => { m.cards = analyze(m.cards).order; });
+  if (leaveOK(p)) return true;
+  p.hand = snap.hand; melds = snap.list; snap.list.forEach((m, i) => { m.cards = snap.cards[i]; });
+  lixo = snap.lixo; meldSeq = snap.seq;
+  return false;
+}
+
+/* ===== Partida ===== */
+function newMatch(){
+  N = pend.n; MODO = pend.modo; META = pend.meta;
+  S.store.set('buraco:jogadores', N); S.store.set('buraco:modo', MODO); S.store.set('buraco:meta', META);
+  scores = [0, 0]; history = []; round = 0; matchOver = false;
+  $('#log').innerHTML = '';
+  newRound();
+}
+function newRound(){
+  token++; busy = false;
+  const deck = []; let id = 0;
+  for (let d = 0; d < 2; d++) for (const s of S.SUITS) for (let r = 1; r <= 13; r++) deck.push({id: id++, suit: s, rank: r});
+  S.shuffle(deck);
+  const names = N === 2 ? ['Você', 'Rival'] : ['Você', 'Lia', 'Téo', 'Rui'];
+  players = names.map((name, i) => ({name, human: i === 0, team: teamOf(i), hand: deck.splice(0, 11)}));
+  mortos = [deck.splice(0, 11), deck.splice(0, 11)];
+  stock = deck; lixo = []; melds = []; took = [false, false];
+  selected.clear(); fresh.clear();
+  turn = round % N; round++; over = false;
+  $('#overlay').hidden = true;
+  log(`<b>Mão ${round}</b> · ${turn === 0 ? 'você começa' : players[turn].name + ' começa'}.`);
+  S.sfx('shuffle');
+  beginTurn();
+}
+function beginTurn(){
+  selected.clear(); phase = 'draw';
+  if (!stock.length){
+    if (mortos.length){ stock = mortos.pop(); log('O monte acabou: um morto virou monte.'); }
+    else { log('O monte e os mortos acabaram.'); return endRound(null); }
+  }
+  render();
+  if (!players[turn].human) aiTurn();
+}
+function nextTurn(){ turn = (turn + 1) % N; beginTurn(); }
+
+function takeMorto(p, direto){
+  p.hand = mortos.pop(); took[p.team] = true;
+  log(`<b>${p.name}</b> pegou o morto${direto ? ' direto e segue jogando' : ''}.`);
+  S.sfx('shuffle');
+  if (p.human){ fresh = new Set(p.hand.map(c => c.id)); S.toast(direto ? 'Você pegou o morto. Continue jogando!' : 'Você pegou o morto. Ele fica para a próxima vez.'); }
+}
+/** Depois de baixar: mão vazia pega o morto ou bate. */
+function afterMeld(p){
+  if (p.hand.length) return null;
+  if (mortoAvail(p.team)){ takeMorto(p, true); return 'morto'; }
+  log(`<b>${p.name}</b> bateu!`); endRound(p.team); return 'bateu';
+}
+function discard(p, c){
+  if (p.hand.length === 1 && !mortoAvail(p.team) && !canBater(p.team)) return false;
+  p.hand = p.hand.filter(x => x !== c); lixo.push(c);
+  log(`<b>${p.name}</b> descartou ${cardTxt(c)}.`); S.sfx('card');
+  fresh.clear();
+  if (!p.hand.length){
+    if (mortoAvail(p.team)) takeMorto(p, false);
+    else { log(`<b>${p.name}</b> bateu!`); endRound(p.team); return true; }
+  }
+  nextTurn();
+  return true;
+}
+function celebrate(t, before){
+  if (canCount(t) <= before) return;
+  const m = teamMelds(t).filter(isCanastra).pop();
+  const kind = m && analyze(m.cards).clean ? 'limpa' : 'suja';
+  S.sfx('score');
+  const who = t === 0 ? (N === 2 ? 'Você fechou' : 'Sua dupla fechou') : (N === 2 ? 'O rival fechou' : 'A outra dupla fechou');
+  log(`${who} uma <b>canastra ${kind}</b>!`);
+  if (t === 0) S.toast(`Canastra ${kind}!`);
+}
+
+function endRound(bt){
+  over = true; busy = false; selected.clear(); token++;
+  const rows = [0, 1].map(t => {
+    const ms = teamMelds(t);
+    const mesa = ms.reduce((s, m) => s + handPts(m.cards), 0);
+    const limpas = ms.filter(isLimpa).length, sujas = ms.filter(m => isCanastra(m) && !analyze(m.cards).clean).length;
+    const canastras = limpas * 200 + sujas * 100;
+    const batida = bt === t ? 100 : 0;
+    const morto = took[t] ? 0 : -100;
+    const mao = -players.filter(p => p.team === t).reduce((s, p) => s + handPts(p.hand), 0);
+    return {mesa, limpas, sujas, canastras, batida, morto, mao, total: mesa + canastras + batida + morto + mao};
+  });
+  rows.forEach((r, t) => { scores[t] += r.total; });
+  history.push(rows.map(r => r.total));
+  matchOver = (scores[0] >= META || scores[1] >= META) && scores[0] !== scores[1];
+  render();
+
+  const weWon = scores[0] > scores[1];
+  if (matchOver){
+    if (weWon) S.store.set('buraco:vitorias', S.store.get('buraco:vitorias', 0) + 1);
+    S.store.set('buraco:partidas', S.store.get('buraco:partidas', 0) + 1);
+    S.sfx(weWon ? 'win' : 'lose');
+    $('#resEyebrow').textContent = 'Fim de partida';
+    $('#resTitle').textContent = weWon ? (N === 2 ? 'Você venceu!' : 'Sua dupla venceu!') : (N === 2 ? 'O rival venceu' : 'A outra dupla venceu');
+    $('#againBtn').textContent = 'Nova partida';
+    log(`<b>Fim de partida:</b> ${fmt(scores[0])} × ${fmt(scores[1])}.`);
+  } else {
+    S.sfx(bt === 0 ? 'win' : bt === 1 ? 'lose' : 'chip');
+    $('#resEyebrow').textContent = `Fim da mão ${round}`;
+    $('#resTitle').textContent = bt === null ? 'O monte acabou'
+      : bt === 0 ? (players[turn].human ? 'Você bateu!' : `${players[turn].name} bateu!`)
+      : `${players[turn].name} bateu`;
+    $('#againBtn').textContent = 'Próxima mão';
+  }
+  $('#resText').textContent = matchOver ? `Placar final: ${fmt(scores[0])} × ${fmt(scores[1])}.` : `Partida até ${fmt(META)} pontos.`;
+  const sg = n => (n > 0 ? '+' : '') + fmt(n);
+  const line = (lbl, f, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${lbl}</td><td>${f(rows[0], 0)}</td><td>${f(rows[1], 1)}</td></tr>`;
+  $('#resTable').innerHTML = `<thead><tr><th></th><th>${teamName(0)}</th><th>${teamName(1)}</th></tr></thead><tbody>
+    ${line('Cartas na mesa', r => sg(r.mesa))}
+    ${line('Canastras', r => r.limpas + r.sujas ? `${r.limpas}L ${r.sujas}S · ${sg(r.canastras)}` : '0')}
+    ${line('Batida', r => sg(r.batida))}
+    ${line('Morto', r => r.morto ? sg(r.morto) : 'pegou')}
+    ${line('Cartas na mão', r => sg(r.mao))}
+    ${line('Total da mão', r => sg(r.total), 'tot')}
+    ${line('Placar', (r, t) => fmt(scores[t]), 'sum')}</tbody>`;
+  $('#overlay').hidden = false;
+}
+
+function log(html){ const li = document.createElement('li'); li.innerHTML = html; $('#log').prepend(li); }
+
+/* ===== Render ===== */
+const myTurn = () => !over && !busy && players[turn] && players[turn].human;
+const cardH = (c, extra) => S.cardHTML(c, true).replace('class="pcard', `data-id="${c.id}" class="pcard${extra || ''}`);
+
+function meldHTML(m, target){
+  const a = analyze(m.cards);
+  const can = isCanastra(m);
+  const cls = 'meld' + (can ? (a.clean ? ' limpa' : ' suja') : '') + (target ? ' target' : '');
+  const badge = can ? `<span class="badge">Canastra ${a.clean ? 'limpa' : 'suja'}</span>` : '';
+  return `<div class="${cls}" data-meld="${m.id}"${target ? ' title="Encaixar as cartas selecionadas aqui"' : ''}>${badge}${a.order.map(c => cardH(c, c === a.wild ? ' wild' : '')).join('')}</div>`;
+}
+function zoneInfo(t){
+  const chips = [`<span class="chip pts">${fmt(tablePts(t))} pts</span>`];
+  chips.push(took[t] ? '<span class="chip ok">Morto pego</span>' : '<span class="chip">Sem morto</span>');
+  chips.push(teamMelds(t).some(isLimpa) ? '<span class="chip ok">Canastra limpa</span>' : '<span class="chip">Sem canastra limpa</span>');
+  return chips.join('');
+}
+
+function render(){
+  const p = players[turn];
+  const mine = myTurn();
+  const me = players[0];
+
+  $('#seats').innerHTML = players.slice(1).map(pl => {
+    const i = players.indexOf(pl), ally = pl.team === 0, active = i === turn && !over;
+    const role = N === 2 ? 'rival' : ally ? 'parceiro' : 'adversário';
+    return `<div class="seat${ally ? ' ally' : ''}${active ? ' active' : ''}">
+      <div><div class="nm">${pl.name} <span class="role">${role}</span></div><div class="ct">${pl.hand.length} carta${pl.hand.length === 1 ? '' : 's'}${active ? ' · jogando…' : ''}</div></div>
+      <div class="fan">${'<div class="pcard back"></div>'.repeat(Math.min(pl.hand.length, 11))}</div></div>`;
+  }).join('');
+
+  $('#nameThem').textContent = N === 2 ? 'Jogos do rival' : 'Jogos deles';
+  $('#nameUs').textContent = N === 2 ? 'Seus jogos' : 'Jogos da sua dupla';
+  $('#infoThem').innerHTML = zoneInfo(1);
+  $('#infoUs').innerHTML = zoneInfo(0);
+  const them = teamMelds(1), us = teamMelds(0);
+  $('#meldsThem').innerHTML = them.length ? them.map(m => meldHTML(m, false)).join('') : '<div class="empty">Nenhum jogo baixado.</div>';
+  const canTarget = mine && phase === 'play' && selected.size > 0;
+  $('#meldsUs').innerHTML = us.length ? us.map(m => meldHTML(m, canTarget)).join('') : '<div class="empty">Nenhum jogo baixado ainda.</div>';
+
+  const canDraw = mine && phase === 'draw';
+  $('#stockPile').classList.toggle('can', canDraw);
+  $('#stockCt').textContent = stock.length + ' cartas';
+  $('#lixoPile').classList.toggle('can', canDraw && lixo.length > 0);
+  const shown = lixo.slice(-10);
+  $('#lixoFan').innerHTML = lixo.length ? shown.map(c => cardH(c)).join('') : '<span class="slot"></span>';
+  $('#lixoCt').textContent = lixo.length ? `${lixo.length} carta${lixo.length > 1 ? 's' : ''}` : 'vazio';
+  $('#mortosFan').innerHTML = mortos.length ? '<span class="pcard back"></span>'.repeat(mortos.length) : '<span class="slot" style="width:38px"></span>';
+  $('#mortosCt').textContent = mortos.length ? `${mortos.length} na mesa` : 'nenhum';
+
+  const hand = me.hand.slice().sort(sortMode === 'suit'
+    ? (a, b) => (a.rank === 2) - (b.rank === 2) || SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit] || a.rank - b.rank
+    : (a, b) => (a.rank === 2) - (b.rank === 2) || a.rank - b.rank || SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit]);
+  $('#hand').innerHTML = hand.map(c => cardH(c, (selected.has(c.id) ? ' sel' : '') + (fresh.has(c.id) ? ' new' : ''))).join('') || '<div class="empty" style="color:var(--muted)">Sem cartas.</div>';
+  $('#sortBtn').textContent = sortMode === 'suit' ? 'Ordenar por número' : 'Ordenar por naipe';
+
+  $('#drawBtn').disabled = !canDraw;
+  $('#lixoBtn').disabled = !canDraw || !lixo.length;
+  $('#meldBtn').disabled = !(mine && phase === 'play' && selected.size >= 3);
+  $('#discBtn').disabled = !(mine && phase === 'play' && selected.size === 1);
+
+  let msg, hint;
+  if (over){ msg = 'Mão encerrada'; hint = ''; }
+  else if (!p.human){ msg = `Vez de ${p.name}`; hint = p.team === 0 ? 'Seu parceiro está jogando.' : 'Observe as jogadas na mesa.'; }
+  else if (phase === 'draw'){
+    msg = 'Sua vez: compre';
+    hint = MODO === 'aberto'
+      ? 'Toque no monte para comprar 1 carta ou no lixo para levar a pilha inteira.'
+      : 'Compre do monte. Para levar o lixo, selecione cartas que formem jogo com a carta de cima e toque no lixo.';
+  } else {
+    msg = 'Sua vez: baixe e descarte';
+    const n = selected.size;
+    hint = n === 0 ? 'Selecione cartas para baixar um jogo ou encaixar num jogo seu. Termine descartando 1 carta.'
+      : n === 1 ? 'Descarte esta carta ou toque num jogo seu para encaixá-la.'
+      : `${n} selecionadas: toque em “Baixar jogo” ou num jogo seu.`;
+    if (canBater(0)) hint += N === 2 ? ' Você já pode bater.' : ' Sua dupla já pode bater.';
+  }
+  $('#turnMsg').textContent = msg; $('#hint').textContent = hint;
+
+  $('#lblUs').textContent = teamName(0); $('#lblThem').textContent = teamName(1);
+  $('#scoreUs').textContent = fmt(scores[0]); $('#scoreThem').textContent = fmt(scores[1]);
+  $('#metaVal').textContent = fmt(META);
+  $('#rounds').innerHTML = history.map((h, i) => `<li><span>Mão ${i + 1}</span><span>${fmt(h[0])} × ${fmt(h[1])}</span></li>`).join('');
+
+  syncSettings();
+}
+function syncSettings(){
+  document.querySelectorAll('#nSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === pend.n)));
+  document.querySelectorAll('#modoSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === pend.modo)));
+  document.querySelectorAll('#metaSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === pend.meta)));
+  $('#pendNote').hidden = pend.n === N && pend.modo === MODO && pend.meta === META;
+}
+function flash(id){ const el = document.querySelector(`[data-meld="${id}"]`); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+
+/* ===== Jogador humano ===== */
+const selCards = () => players[0].hand.filter(c => selected.has(c.id));
+
+function humanDraw(){
+  if (!myTurn() || phase !== 'draw') return;
+  const me = players[0], c = stock.pop();
+  me.hand.push(c); phase = 'play'; selected.clear(); fresh = new Set([c.id]);
+  log('<b>Você</b> comprou do monte.'); S.sfx('card');
+  render();
+}
+function humanLixo(){
+  if (!myTurn() || phase !== 'draw' || !lixo.length) return;
+  const me = players[0], n = lixo.length;
+  if (MODO === 'aberto'){
+    fresh = new Set(lixo.map(c => c.id));
+    me.hand.push(...lixo); lixo = []; phase = 'play'; selected.clear();
+    log(`<b>Você</b> pegou o lixo (${n} carta${n > 1 ? 's' : ''}).`); S.sfx('shuffle');
+    return render();
+  }
+  const top = lixo[lixo.length - 1], sel = selCards();
+  const plan = planTop(0, sel, top, true);
+  if (!plan){
+    S.sfx('error');
+    S.toast(sel.length ? `${cardTxt(top)} não forma jogo com as cartas selecionadas.` : `Selecione cartas que formem jogo com ${cardTxt(top)}.`, 3000);
+    return;
+  }
+  const before = canCount(0);
+  const rest = lixo.slice(0, -1);
+  if (!commit(me, () => applyTop(me, plan, top, sel))){ S.sfx('error'); S.toast(leaveMsg(), 3600); return; }
+  fresh = new Set(rest.map(c => c.id)); selected.clear(); phase = 'play';
+  log(`<b>Você</b> pegou o lixo (${n} carta${n > 1 ? 's' : ''}) usando ${cardTxt(top)}.`); S.sfx('shuffle');
+  celebrate(0, before);
+  const id = plan.kind === 'new' ? meldSeq : plan.meld.id;
+  if (afterMeld(me) === 'bateu') return;
+  render(); flash(id);
+}
+/** Lixo fechado: a carta de cima + as selecionadas formam jogo novo ou encaixam num jogo da dupla. */
+function planTop(team, sel, top, human){
+  if (sel.length >= 2 && analyze([...sel, top]).ok) return {kind: 'new'};
+  let best = null;
+  for (const m of teamMelds(team)){
+    const b = analyze(m.cards), a = analyze(m.cards.concat(sel, top));
+    if (!a.ok) continue;
+    if (!human && b.clean && !a.clean) continue;
+    if (!best || (a.clean && !best.clean)) best = {kind: 'ext', meld: m, clean: a.clean};
+  }
+  return best;
+}
+function applyTop(p, plan, top, sel){
+  lixo.pop();
+  const ids = new Set(sel.map(c => c.id));
+  p.hand = p.hand.filter(c => !ids.has(c.id));
+  if (plan.kind === 'new') melds.push({id: ++meldSeq, team: p.team, cards: [...sel, top]});
+  else plan.meld.cards.push(...sel, top);
+  p.hand.push(...lixo); lixo = [];
+}
+
+$('#stockPile').onclick = humanDraw;
+$('#drawBtn').onclick = humanDraw;
+$('#lixoPile').onclick = humanLixo;
+$('#lixoBtn').onclick = humanLixo;
+
+$('#meldBtn').onclick = () => {
+  if (!myTurn() || phase !== 'play') return;
+  const me = players[0], sel = selCards();
+  if (!analyze(sel).ok){ S.sfx('error'); S.toast(whyBad(sel), 3000); return; }
+  const before = canCount(0);
+  if (!commit(me, () => { me.hand = me.hand.filter(c => !selected.has(c.id)); melds.push({id: ++meldSeq, team: 0, cards: sel}); })){
+    S.sfx('error'); S.toast(leaveMsg(), 3600); return;
+  }
+  const id = meldSeq;
+  selected.clear();
+  log(`<b>Você</b> baixou ${analyze(sel).order.map(cardTxt).join(' ')}.`); S.sfx('chip');
+  celebrate(0, before);
+  if (afterMeld(me) === 'bateu') return;
+  render(); flash(id);
+};
+
+function humanExtend(mid){
+  const me = players[0], sel = selCards();
+  const m = melds.find(x => x.id === mid);
+  if (!m || m.team !== 0) return;
+  const before = analyze(m.cards), a = analyze(m.cards.concat(sel));
+  if (!a.ok){ S.sfx('error'); S.toast(sel.some(c => c.rank === 2) && !before.clean ? 'Este jogo já tem um curinga.' : 'Essas cartas não encaixam neste jogo.', 2600); return; }
+  const cnt = canCount(0);
+  if (!commit(me, () => { me.hand = me.hand.filter(c => !selected.has(c.id)); m.cards.push(...sel); })){
+    S.sfx('error'); S.toast(leaveMsg(), 3600); return;
+  }
+  selected.clear();
+  log(`<b>Você</b> encaixou ${sel.map(cardTxt).join(' ')}.`); S.sfx('card');
+  if (isCanastra(m) && before.clean && !a.clean && m.cards.length - sel.length >= 7) S.toast('A canastra ficou suja.');
+  celebrate(0, cnt);
+  if (afterMeld(me) === 'bateu') return;
+  render(); flash(mid);
+}
+
+$('#discBtn').onclick = () => {
+  if (!myTurn() || phase !== 'play' || selected.size !== 1) return;
+  const me = players[0], c = selCards()[0];
+  if (!discard(me, c)){ S.sfx('error'); S.toast('Você ainda não pode bater: ' + (took[0] ? 'falta uma canastra limpa.' : 'falta pegar o morto.'), 3200); }
+};
+$('#sortBtn').onclick = () => { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; render(); };
+
+document.addEventListener('click', e => {
+  if (!myTurn()) return;
+  const card = e.target.closest('#hand .pcard[data-id]');
+  if (card){
+    const id = +card.dataset.id;
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    S.sfx('tick'); render(); return;
+  }
+  const md = e.target.closest('#meldsUs .meld');
+  if (md && phase === 'play' && selected.size) humanExtend(+md.dataset.meld);
+});
+
+/* ===== IA ===== */
+function runsIn(cards){
+  const out = [];
+  for (const s of S.SUITS){
+    const by = new Map();
+    for (const c of cards) if (c.suit === s && c.rank !== 2 && !by.has(c.rank)) by.set(c.rank, c);
+    if (by.has(1)) by.set(14, by.get(1));
+    let run = [];
+    for (let r = 1; r <= 15; r++){
+      if (r <= 14 && by.has(r)) run.push(by.get(r));
+      else { if (run.length >= 3) out.push(run); run = []; }
+    }
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+/** Encaixe sem acrescentar curinga (o jogo continua tão limpo quanto antes). */
+function extendsNat(m, c){
+  const b = analyze(m.cards), a = analyze(m.cards.concat(c));
+  return a.ok && (a.wild ? 1 : 0) <= (b.wild ? 1 : 0);
+}
+function aiTopPlan(p, top){
+  if (top.rank === 2) return null;
+  for (const m of teamMelds(p.team)) if (extendsNat(m, top)) return {plan: {kind: 'ext', meld: m}, sel: []};
+  const runs = runsIn([top, ...p.hand]).filter(r => r.includes(top));
+  if (runs.length) return {plan: {kind: 'new'}, sel: runs[0].filter(c => c !== top)};
+  return null;
+}
+function aiMove(p){
+  const t = p.team;
+  for (const run of runsIn(p.hand)){
+    for (let len = run.length; len >= 3; len--){
+      for (let st = 0; st + len <= run.length; st++){
+        const cards = run.slice(st, st + len);
+        if (commit(p, () => { p.hand = p.hand.filter(c => !cards.includes(c)); melds.push({id: ++meldSeq, team: t, cards}); }))
+          return {id: meldSeq, msg: `<b>${p.name}</b> baixou ${analyze(cards).order.map(cardTxt).join(' ')}.`};
+      }
+    }
+  }
+  const hand = p.hand.slice().sort((a, b) => (a.rank === 2) - (b.rank === 2));
+  for (const c of hand) for (const m of teamMelds(t)){
+    if (!extendsNat(m, c)) continue;
+    if (commit(p, () => { p.hand = p.hand.filter(x => x !== c); m.cards.push(c); }))
+      return {id: m.id, msg: `<b>${p.name}</b> encaixou ${cardTxt(c)}.`};
+  }
+  const w = p.hand.find(c => c.rank === 2);
+  if (w){
+    const hasL = teamMelds(t).some(isLimpa), low = p.hand.length <= 4;
+    for (const m of teamMelds(t)){
+      if (!analyze(m.cards).clean || isCanastra(m)) continue;
+      if (!(low || (hasL && m.cards.length === 6))) continue;
+      if (!analyze(m.cards.concat(w)).ok) continue;
+      if (commit(p, () => { p.hand = p.hand.filter(x => x !== w); m.cards.push(w); }))
+        return {id: m.id, msg: `<b>${p.name}</b> encaixou um curinga (${cardTxt(w)}).`};
+    }
+    if (hasL || low || p.hand.length >= 9){
+      const nat = p.hand.filter(c => c.rank !== 2);
+      for (let i = 0; i < nat.length; i++) for (let j = i + 1; j < nat.length; j++){
+        const cards = [nat[i], nat[j], w];
+        if (!analyze(cards).ok) continue;
+        if (commit(p, () => { p.hand = p.hand.filter(c => !cards.includes(c)); melds.push({id: ++meldSeq, team: t, cards}); }))
+          return {id: meldSeq, msg: `<b>${p.name}</b> baixou ${analyze(cards).order.map(cardTxt).join(' ')}.`};
+      }
+    }
+  }
+  return null;
+}
+function rankDist(a, b){
+  const d = Math.abs(a.rank - b.rank);
+  const ha = a.rank === 1 ? 14 : a.rank, hb = b.rank === 1 ? 14 : b.rank;
+  return Math.min(d, Math.abs(ha - hb));
+}
+function aiDiscard(p){
+  if (p.hand.length === 1) return p.hand[0];
+  const own = teamMelds(p.team), theirs = teamMelds(1 - p.team);
+  // o parceiro da sua dupla joga sempre no nível médio
+  const nv = p.team === 0 ? 1 : nivel();
+  if (nv === 0 && Math.random() < .45){ const l = p.hand.filter(c => c.rank !== 2); if (l.length) return l[Math.floor(Math.random() * l.length)]; }
+  let best = null, bs = Infinity;
+  for (const c of p.hand){
+    let s = 0;
+    if (nv === 2){
+      // difícil: segura o que está perto de servir aos adversários
+      for (const m of theirs) for (const x of m.cards) if (x.suit === c.suit && x.rank !== 2 && rankDist(x, c) === 2) s += 14;
+      if (lixo.length >= 4 && lixo.some(x => x.rank !== 2 && x.suit === c.suit && rankDist(x, c) <= 2)) s += 30;
+    }
+    if (c.rank === 2) s += 1000;
+    if (own.some(m => extendsNat(m, c))) s += 300;
+    for (const d of p.hand){
+      if (d === c || d.rank === 2 || d.suit !== c.suit) continue;
+      const k = rankDist(c, d);
+      s += k === 0 ? 2 : k === 1 ? 45 : k === 2 ? 28 : 0;
+    }
+    if (nv > 0 && theirs.some(m => extendsNat(m, c))) s += (120 + lixo.length * 8) * (nv === 2 ? 1.6 : 1);
+    s -= val(c) * .4;
+    if (s < bs){ bs = s; best = c; }
+  }
+  return best;
+}
+async function aiTurn(){
+  const tk = token;
+  busy = true; render();
+  const p = players[turn];
+  await S.sleep(650); if (tk !== token) return;
+
+  let tookPile = false, fromPile = null;
+  if (lixo.length){
+    const top = lixo[lixo.length - 1], n = lixo.length;
+    const plan = aiTopPlan(p, top);
+    if (MODO === 'fechado'){
+      if (plan){
+        const before = canCount(p.team);
+        if (commit(p, () => applyTop(p, plan.plan, top, plan.sel))){
+          tookPile = true; fromPile = plan.plan.kind === 'new' ? meldSeq : plan.plan.meld.id;
+          log(`<b>${p.name}</b> pegou o lixo (${n} carta${n > 1 ? 's' : ''}) usando ${cardTxt(top)}.`);
+          celebrate(p.team, before);
+        }
+      }
+    } else if (p.team === 1 && nivel() === 0 ? (plan && Math.random() < .5) || n >= 7 : plan || n >= (p.team === 1 && nivel() === 2 ? 2 : 3)){
+      p.hand.push(...lixo); lixo = []; tookPile = true;
+      log(`<b>${p.name}</b> pegou o lixo (${n} carta${n > 1 ? 's' : ''}).`);
+    }
+  }
+  if (!tookPile){ p.hand.push(stock.pop()); log(`<b>${p.name}</b> comprou do monte.`); }
+  phase = 'play';
+  S.sfx(tookPile ? 'shuffle' : 'card'); render(); if (fromPile) flash(fromPile);
+  await S.sleep(600); if (tk !== token) return;
+  if (fromPile && afterMeld(p) === 'bateu') return;
+
+  for (let g = 0; g < 80; g++){
+    const before = canCount(p.team);
+    const mv = aiMove(p);
+    if (!mv) break;
+    log(mv.msg); S.sfx('card');
+    celebrate(p.team, before);
+    if (afterMeld(p) === 'bateu') return;
+    render(); flash(mv.id);
+    await S.sleep(600); if (tk !== token) return;
+  }
+  busy = false;
+  if (!discard(p, aiDiscard(p))) nextTurn();
+}
+
+/* ===== Controles ===== */
+function bindSeg(sel, key, num){
+  document.querySelectorAll(sel + ' button').forEach(b => b.onclick = () => {
+    pend[key] = num ? +b.dataset.v : b.dataset.v;
+    if (round <= 1 && !history.length && !melds.length && !lixo.length) newMatch(); // nada jogado ainda: aplica na hora
+    else syncSettings();
+  });
+}
+bindSeg('#nSeg', 'n', true);
+bindSeg('#modoSeg', 'modo', false);
+bindSeg('#metaSeg', 'meta', true);
+$('#newBtn').onclick = newMatch;
+$('#againBtn').onclick = () => { if (matchOver) newMatch(); else newRound(); };
+S.cartas.seguir($('.game'), el => el.closest('#hand') ? (phase === 'play' || over ? $('#stockPile .pcard') : $('#mortosFan .pcard') || $('#stockPile .pcard')) : players[turn] && !players[turn].human ? document.querySelectorAll('#seats .seat')[turn - 1]?.querySelector('.fan .pcard') : null);
+newMatch();
+})();
+</script>
+</body>
+</html>

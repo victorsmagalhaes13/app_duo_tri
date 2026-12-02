@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jogo da Memória · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;overflow:hidden;border-radius:26px;min-height:520px;padding:18px clamp(12px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
+  background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hud .grp{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}
+.chip small{color:var(--muted);font-weight:700;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
+.chip b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.chip.pl{transition:border-color .25s,background .25s}
+.chip.pl.turn{border-color:var(--brand);background:rgba(233,183,95,.12)}
+.chip.pl.turn small{color:var(--brand-hi)}
+
+/* Grade de cartas */
+.board{flex:1;display:flex;align-items:center;justify-content:center}
+.grid{display:grid;gap:clamp(6px,1.4vw,12px);width:100%;margin:0 auto}
+.mc{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer;perspective:800px;container-type:inline-size;touch-action:manipulation;border-radius:12px}
+.mc .in{position:absolute;inset:0;transition:transform .42s var(--ease);transform-style:preserve-3d}
+.mc.up .in{transform:rotateY(180deg)}
+.mc .b,.mc .f{position:absolute;inset:0;border-radius:clamp(8px,10cqi,14px);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.mc .b{border:1px solid var(--line-2);box-shadow:0 6px 14px -8px rgba(0,0,0,.9);
+  background:
+    radial-gradient(circle at 50% 50%, var(--brand) 0 11%, transparent 12%),
+    radial-gradient(circle at 50% 50%, transparent 0 20%, rgba(233,183,95,.35) 21% 23%, transparent 24%),
+    repeating-linear-gradient(45deg, rgba(233,183,95,.10) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(233,183,95,.10) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, var(--surface-2), var(--bg))}
+.mc .b::after{content:"";position:absolute;inset:7%;border:1.5px solid rgba(233,183,95,.4);border-radius:clamp(5px,7cqi,10px)}
+.mc:hover:not(.up) .b{border-color:var(--brand)}
+.mc .f{transform:rotateY(180deg);background:var(--ink);box-shadow:0 6px 14px -8px rgba(0,0,0,.9);
+  font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:52cqi;line-height:1}
+.mc.done{cursor:default}
+.mc.done .f{box-shadow:inset 0 0 0 3px var(--good),0 0 22px -6px var(--good)}
+.mc.done .f span{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.mc.miss .f{box-shadow:inset 0 0 0 3px var(--alert)}
+.mc.miss .in{animation:shake .4s}
+.mc.hintc .b{border-color:var(--action);box-shadow:0 0 18px -2px var(--action)}
+.mc:focus-visible{outline:2px solid var(--brand-hi);outline-offset:3px}
+@keyframes shake{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
+.stage.cpu-turn .mc{cursor:wait}
+
+.msg{margin:0;text-align:center;color:var(--muted);font-size:.85rem;min-height:1.3em}
+.msg b{color:var(--ink)}
+
+/* Painel */
+.seg.wrap{flex-wrap:wrap}
+.cpuopt[hidden]{display:none}
+.recs{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 10px;font-size:.85rem;align-items:center}
+.recs span{color:var(--muted);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.recs b{font-family:var(--mono);font-weight:600;text-align:right}
+.recs em{font-style:normal;font-weight:700}
+.result .big-n{font-family:var(--mono);color:var(--brand-hi);font-weight:600}
+</style>
+</head>
+<body data-game="memoria">
+<div class="app">
+  <header data-header data-title="Jogo da" data-em="Memória" data-sub="Vire duas cartas por vez e encontre todos os pares">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <g transform="rotate(-10 15 23)"><rect x="5" y="10" width="19" height="26" rx="4" fill="#171c24" stroke="#e9b75f" stroke-width="2"/><circle cx="14.5" cy="23" r="3" fill="#e9b75f"/></g>
+      <g transform="rotate(9 29 21)"><rect x="20" y="8" width="19" height="26" rx="4" fill="#eef1f5"/><path d="M29.5 14l2 4.2 4.6.6-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="#ff7f8e"/></g>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="hud">
+        <div class="grp" id="hudPlayers"></div>
+        <div class="grp">
+          <span class="chip"><small>Tempo</small><b id="hTime">0:00</b></span>
+          <span class="chip"><small>Jogadas</small><b id="hMoves">0</b></span>
+          <span class="chip"><small>Pares</small><b id="hPairs">0/0</b></span>
+        </div>
+      </div>
+      <div class="board"><div class="grid" id="grid" role="grid" aria-label="Cartas"></div></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <p id="oText"></p>
+          <div class="row"><button class="btn primary" id="oAgain">Jogar de novo</button><a class="btn" href="../">Duotri</a></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Vire uma carta</p>
+        <p class="small" id="stSmall"></p>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Modo</p>
+          <div class="seg" id="modes">
+            <button data-v="solo">Solo</button>
+            <button data-v="cpu">Contra CPU</button>
+            <button data-v="duo">2 jogadores</button>
+          </div>
+        </div>
+        <div class="group cpuopt" id="cpuGroup">
+          <p class="label">Memória da CPU</p>
+          <div class="seg" id="levels">
+            <button data-v="0">Distraída</button>
+            <button data-v="1">Atenta</button>
+            <button data-v="2">Elefante</button>
+          </div>
+        </div>
+        <div class="group">
+          <p class="label">Tamanho</p>
+          <div class="seg" id="sizes"></div>
+        </div>
+        <div class="group">
+          <p class="label">Tema</p>
+          <div class="seg wrap" id="themes"></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnPeek" title="Mostra todas as cartas por um instante. Só uma vez por partida, e soma 5 jogadas.">Espiar</button>
+          <button class="btn primary" id="btnNew">Nova partida</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Seus números</p>
+        <div class="stats">
+          <div class="stat"><span>Vitórias</span><b id="sWins">0</b></div>
+          <div class="stat"><span>Partidas</span><b id="sGames">0</b></div>
+        </div>
+        <p class="label" style="margin-top:14px">Melhores no solo</p>
+        <div class="recs" id="recs"></div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Toque em duas cartas para virá-las. Se forem iguais, o par fica aberto; se não, elas voltam a ficar viradas para baixo.</li>
+          <li><b>Solo:</b> encontre todos os pares no menor tempo e com o menor número de jogadas. Cada tamanho guarda seu recorde.</li>
+          <li><b>Contra CPU</b> e <b>2 jogadores:</b> quem acerta um par marca ponto e joga de novo. Errou, passa a vez. Vence quem tiver mais pares.</li>
+          <li>A CPU <b>Distraída</b> esquece quase tudo; a <b>Elefante</b> não esquece nada.</li>
+          <li><b>Espiar</b> mostra todas as cartas por um instante, uma vez por partida, e custa 5 jogadas (no solo) ou passa a vez (contra alguém).</li>
+          <li>No teclado, use <span class="kbd">Tab</span> e <span class="kbd">Enter</span> para virar cartas e <span class="kbd">N</span> para nova partida.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const ID = 'memoria';
+const $ = id => document.getElementById(id);
+
+const SIZES = {
+  facil:   { name: 'Fácil',   c: 4, r: 3 },
+  medio:   { name: 'Médio',   c: 4, r: 4 },
+  dificil: { name: 'Difícil', c: 6, r: 4 },
+  mestre:  { name: 'Mestre',  c: 6, r: 6 },
+};
+const THEMES = {
+  bichos:   { name: 'Bichos',   set: '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦉' },
+  frutas:   { name: 'Frutas',   set: '🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🌽 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🥕' },
+  esportes: { name: 'Esportes', set: '⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🏸 🥊 🛹 🎯 🏆 🚲 ⛳ 🎳 🥅' },
+  natureza: { name: 'Natureza', set: '🌙 ⭐ ☀️ 🌈 ⚡ ❄️ 🔥 🌊 🌵 🌻 🌸 🍄 🌍 🌋 ☁️ 🌴 🍁 🌷' },
+};
+for (const k in THEMES) THEMES[k].set = THEMES[k].set.split(' ');
+/** Chance de a CPU guardar cada carta que vê, por nível. */
+const RECALL = [0.3, 0.7, 1];
+const LEVEL_NAMES = ['Distraída', 'Atenta', 'Elefante'];
+
+const pick = (key, d, ok) => { const v = S.store.get(ID + ':' + key, d); return ok(v) ? v : d; };
+let mode = pick('modo', 'solo', v => ['solo', 'cpu', 'duo'].includes(v));
+let size = pick('tamanho', 'medio', v => v in SIZES);
+let theme = pick('tema', 'bichos', v => v in THEMES);
+let level = pick('nivel', 1, v => [0, 1, 2].includes(v));
+
+const G = {
+  deck: [], open: [], lock: false, over: true, started: false,
+  moves: 0, pairs: 0, t0: 0, elapsed: 0, timer: 0,
+  players: [], turn: 0, peeked: false, streak: 0,
+  mem: new Map(),       // memória da CPU: índice -> símbolo
+};
+
+/* ---------- Painel ---------- */
+function seg(el, items, cur, onPick){
+  el.innerHTML = items.map(([v, label]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${label}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.v); };
+}
+function syncSeg(el, cur){ el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(cur)))); }
+
+function midGame(){ return G.started && !G.over; }
+function confirmLeave(){ return !midGame() || G.moves < 2 || confirm('Abandonar a partida atual?'); }
+
+function buildPanel(){
+  seg($('sizes'), Object.entries(SIZES).map(([k, s]) => [k, s.name]), size, v => {
+    if (v === size || !confirmLeave()) return;
+    size = v; S.store.set(ID + ':tamanho', v); syncSeg($('sizes'), v); newGame();
+  });
+  seg($('themes'), Object.entries(THEMES).map(([k, t]) => [k, t.set[0] + ' ' + t.name]), theme, v => {
+    if (v === theme || !confirmLeave()) return;
+    theme = v; S.store.set(ID + ':tema', v); syncSeg($('themes'), v); newGame();
+  });
+  $('modes').onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.dataset.v === mode || !confirmLeave()) return;
+    mode = b.dataset.v; S.store.set(ID + ':modo', mode); syncPanel(); newGame();
+  };
+  $('levels').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = +b.dataset.v; if (v === level) return;
+    if (!confirmLeave()) return;
+    level = v; S.store.set(ID + ':nivel', v); syncPanel(); newGame();
+  };
+  syncPanel();
+}
+function syncPanel(){
+  syncSeg($('modes'), mode);
+  syncSeg($('levels'), level);
+  $('cpuGroup').hidden = mode !== 'cpu';
+}
+
+/* ---------- Recordes ---------- */
+const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function renderStats(){
+  $('sWins').textContent = S.store.get(ID + ':vitorias', 0);
+  $('sGames').textContent = S.store.get(ID + ':partidas', 0);
+  let h = '<span></span><span style="text-align:right">Tempo</span><span style="text-align:right">Jogadas</span>';
+  for (const [k, s] of Object.entries(SIZES)){
+    const t = S.store.get(`${ID}:${k}:melhor`, null), m = S.store.get(`${ID}:${k}-jogadas:melhor`, null);
+    h += `<em>${s.name}</em><b>${t == null ? '—' : fmtTime(t)}</b><b>${m == null ? '—' : m}</b>`;
+  }
+  $('recs').innerHTML = h;
+}
+
+/* ---------- Partida ---------- */
+function newGame(){
+  clearInterval(G.timer);
+  const sz = SIZES[size], n = sz.c * sz.r / 2;
+  const syms = S.shuffle(THEMES[theme].set.slice()).slice(0, n);
+  G.deck = S.shuffle([...syms, ...syms]).map(k => ({ k, up: false, done: false }));
+  Object.assign(G, { open: [], lock: false, over: false, started: false, moves: 0, pairs: 0, elapsed: 0, turn: 0, peeked: false, streak: 0 });
+  G.mem = new Map();
+  G.gen = (G.gen || 0) + 1;
+  G.players = mode === 'solo' ? [{ name: 'Você', score: 0 }]
+    : mode === 'cpu' ? [{ name: 'Você', score: 0 }, { name: 'CPU', score: 0, cpu: true }]
+    : [{ name: 'Jogador 1', score: 0 }, { name: 'Jogador 2', score: 0 }];
+  $('over').hidden = true;
+  $('stage').classList.remove('cpu-turn');
+  buildGrid();
+  renderHud();
+  setStatus();
+  $('btnPeek').disabled = false;
+  S.sfx('shuffle');
+}
+
+function buildGrid(){
+  const sz = SIZES[size], grid = $('grid');
+  grid.style.gridTemplateColumns = `repeat(${sz.c}, minmax(0, 1fr))`;
+  grid.style.maxWidth = (sz.c * (sz.r > 4 ? 92 : 118)) + 'px';
+  grid.innerHTML = G.deck.map((c, i) =>
+    `<button class="mc" data-i="${i}" aria-label="Carta ${i + 1}, virada para baixo"><span class="in"><span class="b"></span><span class="f"><span>${c.k}</span></span></span></button>`).join('');
+}
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.mc'); if (!b) return;
+  if (cpuTurn()) return;
+  flip(+b.dataset.i);
+});
+
+function cardEl(i){ return $('grid').children[i]; }
+function paint(i){
+  const c = G.deck[i], el = cardEl(i);
+  el.classList.toggle('up', c.up || c.done);
+  el.classList.toggle('done', c.done);
+  el.setAttribute('aria-label', `Carta ${i + 1}, ` + (c.done ? c.k + ', par encontrado' : c.up ? c.k : 'virada para baixo'));
+}
+
+const cur = () => G.players[G.turn];
+const cpuTurn = () => !G.over && !!cur().cpu;
+
+function startClock(){
+  if (G.started) return;
+  G.started = true; G.t0 = Date.now();
+  G.timer = setInterval(() => { G.elapsed = Math.floor((Date.now() - G.t0) / 1000); $('hTime').textContent = fmtTime(G.elapsed); }, 250);
+}
+
+function see(i){
+  // A CPU "observa" toda carta virada (dela ou do adversário) e lembra conforme o nível.
+  if (mode !== 'cpu') return;
+  if (Math.random() < RECALL[level]) G.mem.set(i, G.deck[i].k);
+}
+
+function flip(i){
+  const c = G.deck[i];
+  if (G.over || G.lock || !c || c.up || c.done) return;
+  startClock();
+  c.up = true; G.open.push(i); paint(i); see(i);
+  S.sfx('card');
+  if (G.open.length < 2) return;
+
+  G.moves++;
+  const [a, b] = G.open; G.open = [];
+  if (G.deck[a].k === G.deck[b].k){
+    G.deck[a].done = G.deck[b].done = true;
+    G.mem.delete(a); G.mem.delete(b);
+    G.pairs++; cur().score++; G.streak++;
+    paint(a); paint(b);
+    setTimeout(() => S.sfx('score'), 180);
+    renderHud();
+    if (G.pairs * 2 === G.deck.length){ G.lock = true; const gen = G.gen; setTimeout(() => { if (gen === G.gen) finish(); }, 650); return; }
+    setStatus(G.streak > 1 ? `Sequência de ${G.streak} pares!` : 'Par encontrado!');
+    if (cpuTurn()) cpuPlay();
+  } else {
+    G.lock = true; G.streak = 0;
+    renderHud();
+    const gen = G.gen;
+    setTimeout(() => { if (gen !== G.gen) return; cardEl(a).classList.add('miss'); cardEl(b).classList.add('miss'); S.sfx('error'); }, 260);
+    setTimeout(() => {
+      if (gen !== G.gen) return;
+      [a, b].forEach(j => { G.deck[j].up = false; cardEl(j).classList.remove('miss'); paint(j); });
+      S.sfx('flip');
+      G.lock = false;
+      if (G.players.length > 1){ G.turn = 1 - G.turn; renderHud(); }
+      setStatus();
+      if (cpuTurn()) cpuPlay();
+    }, 1050);
+  }
+}
+
+/* ---------- CPU ---------- */
+function cpuPlay(){
+  setStatus();
+  const hidden = () => G.deck.map((c, i) => i).filter(i => !G.deck[i].done && !G.deck[i].up);
+  const known = () => [...G.mem.entries()].filter(([i]) => !G.deck[i].done && !G.deck[i].up);
+  const pairInMem = () => {
+    const seen = new Map();
+    for (const [i, k] of known()){ if (seen.has(k)) return [seen.get(k), i]; seen.set(k, i); }
+    return null;
+  };
+  const unknown = () => hidden().filter(i => !G.mem.has(i));
+  const rand = a => a[Math.floor(Math.random() * a.length)];
+  const gen = G.gen;
+
+  setTimeout(() => {
+    if (gen !== G.gen || !cpuTurn()) return;
+    const pair = pairInMem();
+    let first = pair ? pair[0] : (rand(unknown()) ?? rand(hidden()));
+    flip(first);
+    setTimeout(() => {
+      if (gen !== G.gen || G.over) return;
+      let second;
+      if (pair) second = pair[1];
+      else {
+        const k = G.deck[first].k;
+        const match = known().find(([i, kk]) => kk === k && i !== first);
+        if (match) second = match[0];
+        else {
+          const opts = unknown().filter(i => i !== first);
+          second = opts.length ? rand(opts) : rand(hidden().filter(i => i !== first));
+        }
+      }
+      flip(second);
+    }, 700);
+  }, 750);
+}
+
+/* ---------- Espiar ---------- */
+$('btnPeek').addEventListener('click', () => {
+  if (G.over || G.lock || G.peeked || cpuTurn() || G.open.length) return;
+  G.peeked = true; G.lock = true; startClock();
+  $('btnPeek').disabled = true;
+  S.sfx('whoosh');
+  G.deck.forEach((c, i) => { if (!c.done){ cardEl(i).classList.add('up', 'hintc'); see(i); } });
+  const gen = G.gen;
+  setTimeout(() => {
+    if (gen !== G.gen) return;
+    G.deck.forEach((c, i) => { cardEl(i).classList.remove('hintc'); paint(i); });
+    G.lock = false;
+    if (mode === 'solo'){ G.moves += 5; setStatus('Espiou: +5 jogadas'); }
+    else { G.turn = 1 - G.turn; setStatus(); }
+    renderHud();
+    if (cpuTurn()) cpuPlay();
+  }, 1300);
+});
+
+/* ---------- Fim ---------- */
+function finish(){
+  G.over = true; clearInterval(G.timer);
+  G.elapsed = Math.max(1, Math.floor((Date.now() - G.t0) / 1000));
+  $('hTime').textContent = fmtTime(G.elapsed);
+  $('stage').classList.remove('cpu-turn');
+  S.store.set(ID + ':partidas', S.store.get(ID + ':partidas', 0) + 1);
+  let eye, title, text, win = false;
+
+  if (mode === 'solo'){
+    const kt = `${ID}:${size}:melhor`, km = `${ID}:${size}-jogadas:melhor`;
+    const bt = S.store.get(kt, null), bm = S.store.get(km, null);
+    const newT = bt == null || G.elapsed < bt, newM = bm == null || G.moves < bm;
+    if (newT) S.store.set(kt, G.elapsed);
+    if (newM) S.store.set(km, G.moves);
+    win = true;
+    eye = SIZES[size].name + ' · ' + THEMES[theme].name;
+    title = newT || newM ? 'Novo recorde!' : 'Todos os pares!';
+    const perfect = G.moves === G.deck.length / 2;
+    text = `<span class="big-n">${fmtTime(G.elapsed)}</span> e <span class="big-n">${G.moves}</span> jogadas.`
+      + (perfect ? ' Partida perfeita, sem nenhum erro!' : ` O mínimo possível seria ${G.deck.length / 2}.`)
+      + (bt != null && !newT ? ` Seu melhor tempo: ${fmtTime(bt)}.` : '');
+  } else {
+    const [p1, p2] = G.players;
+    eye = `${p1.name} ${p1.score} × ${p2.score} ${p2.name}`;
+    if (p1.score === p2.score){ title = 'Empate!'; text = 'Os dois acharam o mesmo número de pares.'; }
+    else {
+      const w = p1.score > p2.score ? p1 : p2;
+      if (mode === 'cpu'){
+        win = w === p1;
+        title = win ? 'Você venceu!' : 'A CPU venceu';
+        text = win ? `Memória afiada contra a CPU ${LEVEL_NAMES[level]}.` : 'Ela lembrou de mais cartas desta vez. Tente de novo!';
+        if (!win) S.store.set(ID + ':derrotas', S.store.get(ID + ':derrotas', 0) + 1);
+      } else {
+        title = w.name + ' venceu!';
+        text = `${w.score} pares de ${G.deck.length / 2}.`;
+      }
+    }
+  }
+  if (win) S.store.set(ID + ':vitorias', S.store.get(ID + ':vitorias', 0) + 1);
+  S.sfx(mode === 'cpu' && !win && G.players[0].score !== G.players[1].score ? 'lose' : 'win');
+  $('oEye').textContent = eye; $('oTitle').textContent = title; $('oText').innerHTML = text;
+  $('over').hidden = false;
+  $('btnPeek').disabled = true;
+  setStatus();
+  renderStats();
+  $('oAgain').focus();
+}
+
+/* ---------- Interface ---------- */
+function renderHud(){
+  $('hudPlayers').innerHTML = G.players.length > 1
+    ? G.players.map((p, i) => `<span class="chip pl${i === G.turn && !G.over ? ' turn' : ''}"><small>${p.name}</small><b>${p.score}</b></span>`).join('')
+    : '';
+  $('hMoves').textContent = G.moves;
+  $('hPairs').textContent = `${G.pairs}/${G.deck.length / 2}`;
+  if (!G.started) $('hTime').textContent = '0:00';
+}
+
+function setStatus(extra){
+  let big, small = extra || '';
+  if (G.over && G.started) big = 'Fim de partida';
+  else if (mode === 'solo') big = G.started ? 'Encontre os pares' : 'Vire uma carta';
+  else if (cpuTurn()) big = 'Vez da CPU…';
+  else big = mode === 'cpu' ? 'Sua vez' : 'Vez do ' + cur().name;
+  if (!small){
+    if (!G.started) small = mode === 'solo' ? 'O relógio começa na primeira carta.' : 'Acertou, joga de novo. Errou, passa a vez.';
+    else if (G.over) small = 'Toque em Nova partida para jogar de novo.';
+  }
+  $('stage').classList.toggle('cpu-turn', cpuTurn());
+  $('stBig').textContent = big;
+  $('stSmall').textContent = small;
+  $('msg').innerHTML = G.over ? '' : mode === 'cpu' && cpuTurn() ? '<b>CPU</b> está pensando…' : '';
+}
+
+$('btnNew').addEventListener('click', () => { if (confirmLeave()) newGame(); });
+$('oAgain').addEventListener('click', newGame);
+document.addEventListener('keydown', e => {
+  if (e.key && e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement)){
+    if (confirmLeave()) newGame();
+  }
+});
+
+buildPanel();
+renderStats();
+newGame();
+})();
+</script>
+</body>
+</html>

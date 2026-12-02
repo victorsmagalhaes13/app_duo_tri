@@ -115,11 +115,14 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/cartas.js"></script>
 <script>
 (() => {
 'use strict';
 const S = window.Salao;
 const $ = s => document.querySelector(s);
+const nivel = S.cartas.nivel('mexe-mexe', $('#newBtn').parentElement, 'No difícil, os rivais também desmontam jogos da mesa para encaixar cartas.');
 const SUIT_ORDER = {'♠':0,'♥':1,'♣':2,'♦':3};
 
 let CARDS = [], stock = [], players = [], table = [], turn = 0, over = false, busy = false, token = 0;
@@ -401,6 +404,21 @@ function findSteal(hand){
   }
   return null;
 }
+/* Difícil: junta uma carta da mão com duas da mesa, desde que os jogos de origem continuem válidos */
+function findRearranjo(hand){
+  const livres = [];
+  for (const m of table) for (const x of m.cards) livres.push({m, x});
+  const sobra = (m, ...fora) => { const r = m.cards.filter(c => !fora.includes(c)); return analyze(r).ok; };
+  for (const c of hand) for (let i = 0; i < livres.length; i++){
+    const a = livres[i];
+    for (let j = i + 1; j < livres.length; j++){
+      const b = livres[j];
+      if (!analyze([c, a.x, b.x]).ok) continue;
+      if (a.m === b.m ? sobra(a.m, a.x, b.x) : sobra(a.m, a.x) && sobra(b.m, b.x)) return {c, a, b};
+    }
+  }
+  return null;
+}
 async function aiTurn(){
   const tk = token;
   busy = true; render();
@@ -409,6 +427,8 @@ async function aiTurn(){
   await S.sleep(800);
   for (let guard = 0; guard < 40; guard++){
     if (tk !== token) return;
+    const nv = nivel();
+    if (nv === 0 && Math.random() < .25) break; // fácil: às vezes não vê a jogada
     const meld = findHandMeld(p.hand);
     if (meld){
       p.hand = p.hand.filter(c => !meld.includes(c));
@@ -417,19 +437,27 @@ async function aiTurn(){
       log(`<b>${p.name}</b> baixou ${analyze(meld).type}: ${analyze(meld).order.map(cardTxt).join(' ')}.`);
       S.sfx('card'); render(); flash(id); await S.sleep(750); continue;
     }
-    const ext = findExtension(p.hand);
+    const ext = nv === 0 && Math.random() < .4 ? null : findExtension(p.hand);
     if (ext){
       p.hand = p.hand.filter(c => c !== ext.card); ext.meld.cards.push(ext.card); played++;
       log(`<b>${p.name}</b> encaixou ${cardTxt(ext.card)} num jogo da mesa.`);
       S.sfx('card'); render(); flash(ext.meld.id); await S.sleep(650); continue;
     }
-    const st = findSteal(p.hand);
+    const st = nv === 0 ? null : findSteal(p.hand);
     if (st){
       st.meld.cards = st.meld.cards.filter(c => c !== st.x);
       p.hand = p.hand.filter(c => c !== st.a && c !== st.b);
       const id = ++meldSeq; table.push({id, cards: [st.x, st.a, st.b]}); played += 2;
       log(`<b>${p.name}</b> mexeu na mesa: tirou ${cardTxt(st.x)} e formou um novo jogo.`);
       S.sfx('card'); render(); flash(id); flash(st.meld.id); await S.sleep(800); continue;
+    }
+    const rj = nv === 2 ? findRearranjo(p.hand) : null;
+    if (rj){
+      rj.a.m.cards = rj.a.m.cards.filter(c => c !== rj.a.x); rj.b.m.cards = rj.b.m.cards.filter(c => c !== rj.b.x);
+      p.hand = p.hand.filter(c => c !== rj.c);
+      const id = ++meldSeq; table.push({id, cards: [rj.c, rj.a.x, rj.b.x]}); played++;
+      log(`<b>${p.name}</b> rearrumou a mesa para baixar ${cardTxt(rj.c)}.`);
+      S.sfx('card'); render(); flash(id); await S.sleep(900); continue;
     }
     break;
   }
@@ -443,6 +471,8 @@ async function aiTurn(){
 document.querySelectorAll('#nSeg button').forEach(b => b.onclick = () => { nPlayers = +b.dataset.n; S.store.set('mexe:n', nPlayers); newGame(); });
 $('#newBtn').onclick = newGame;
 $('#againBtn').onclick = newGame;
+// cartas novas: na mão vêm do monte; na mesa vêm de quem está jogando
+S.cartas.seguir($('.game'), el => el.closest('#hand') ? $('#stock .pcard') : players[turn] && !players[turn].human ? document.querySelectorAll('#opps .opp')[turn - 1]?.querySelector('.fan .pcard') : null);
 newGame();
 })();
 </script>

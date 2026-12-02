@@ -53,6 +53,10 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),720px);min-heig
         <div class="actions"><button class="btn primary wide" id="newBtn">Nova partida</button></div>
       </section>
       <section class="card">
+        <p class="label">Metas da partida</p>
+        <ul id="metas" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:.88rem"></ul>
+      </section>
+      <section class="card">
         <p class="label">Controles</p>
         <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:6px">
           <li>A serpente segue o <b style="color:var(--ink)">mouse</b> (ou o dedo na tela)</li>
@@ -68,6 +72,9 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),720px);min-heig
           <li>Sair pela <b>borda</b> da arena também encerra a partida.</li>
           <li>O <b>turbo</b> gasta tamanho e solta luzes atrás de você.</li>
           <li>Serpentes derrotadas espalham luzes grandes — corra para pegá-las.</li>
+          <li><b>Poderes</b> (bolas com símbolo): <b>Ímã</b> puxa a comida, <b>Escudo</b> salva de uma batida em outra serpente e <b>Dobro</b> faz a comida valer o dobro.</li>
+          <li><b>Eventos</b> aparecem de tempos em tempos: chuva de luzes, cometa dourado e turbo grátis. Veja o ponto piscando no mapa.</li>
+          <li>Cada <b>meta</b> cumprida dá +60 de tamanho.</li>
           <li>Quanto maior, mais larga e mais lenta para fazer curvas fica a serpente.</li>
         </ul>
       </details>
@@ -76,6 +83,7 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 170px),720px);min-heig
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
 <script>
 (() => {
 'use strict';
@@ -104,7 +112,7 @@ const radius = m => Math.min(46, 9 + Math.sqrt(m) * 0.5);
 const segCount = m => Math.min(420, Math.floor(10 + m / 8));
 
 let snakes = [], food = [], player = null, state = 'menu', t = 0, frameN = 0;
-let stats = {kills: 0, top: 99};
+let stats = {kills: 0, top: 99, comidas: 0, poderes: 0, cometas: 0};
 let hi = S.store.get('serpentes:recorde', 0);
 let cam = {x: 0, y: 0}, zoom = 1, camTarget = null, board = [];
 let dpr = 1;
@@ -112,11 +120,83 @@ const mouse = {x: 0, y: 0, has: false, down: false};
 const keys = {left: false, right: false, boost: false};
 let touchBoost = false, eatSoundAt = 0;
 
+const fx = S.fx, part = fx.particulas(260), tremor = fx.tremor();
+let itens = [], evento = null, proxEvento = 60 * 25, aviso = {txt: '', t: 0}, fxAcc = 0, metas = [];
+const PODER = {ima: {nome: 'Ímã', cor: '#ff8ac0', dur: 600, s: 'U'}, escudo: {nome: 'Escudo', cor: '#5fd3e6', dur: 900, s: 'O'}, dobro: {nome: 'Dobro', cor: '#f5c542', dur: 720, s: '×2'}};
+const METAS = [
+  ['tam', 250, 'Chegue a 250 de tamanho'], ['tam', 600, 'Chegue a 600 de tamanho'], ['tam', 1200, 'Chegue a 1.200 de tamanho'],
+  ['abates', 1, 'Derrube 1 rival'], ['abates', 3, 'Derrube 3 rivais'], ['comidas', 80, 'Coma 80 luzes'], ['comidas', 200, 'Coma 200 luzes'],
+  ['poderes', 3, 'Pegue 3 poderes'], ['top', 5, 'Fique entre os 5 maiores'], ['cometas', 1, 'Pegue o cometa dourado']
+];
+const temPoder = (s, k) => s.pw && s.pw[k] > t;
+function sorteiaMetas(){
+  const usados = new Set(); metas = [];
+  for (const m of S.shuffle(METAS.slice())){ if (usados.has(m[0])) continue; usados.add(m[0]); metas.push({k: m[0], n: m[1], txt: m[2], ok: false}); if (metas.length === 3) break; }
+}
+function valorMeta(m){ return m.k === 'tam' ? player.mass : m.k === 'abates' ? stats.kills : m.k === 'top' ? stats.top : stats[m.k]; }
+function confereMetas(){
+  if (state !== 'play' || !player.alive) return;
+  for (const m of metas){
+    if (m.ok || !(m.k === 'top' ? valorMeta(m) <= m.n : valorMeta(m) >= m.n)) continue;
+    m.ok = true; player.mass += 60; avisa('Meta cumprida! +60'); S.sfx('power'); fx.vibrar([30, 30, 60]);
+    const h = player.segs[0]; part.soltar(h.x, h.y, {n: 40, vel: 8, vida: 50, r: 4, g: 0, confete: true, cores: ['#f5d18f', '#7fd1a0', '#ff8ac0']});
+  }
+  const html = metas.map(m => `<li style="color:${m.ok ? 'var(--good)' : 'var(--muted)'}">${m.ok ? '✓' : '○'} ${m.txt}${m.ok || m.k === 'top' ? '' : ` <b style="color:var(--ink)">${Math.min(m.n, Math.floor(valorMeta(m)))}/${m.n}</b>`}</li>`).join('');
+  if ($('#metas')._h !== html) $('#metas').innerHTML = $('#metas')._h = html;
+}
+function avisa(txt){ aviso = {txt, t: 150}; }
+function poeItem(){
+  const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (WR - 250), k = pick(Object.keys(PODER));
+  itens.push({x: Math.cos(a) * d, y: Math.sin(a) * d, k, ph: rand(0, TAU)});
+}
+function atualizaItens(f){
+  while (itens.length < 14) poeItem();
+  for (const s of snakes){
+    if (!s.alive) continue;
+    const h = s.segs[0];
+    for (let i = itens.length - 1; i >= 0; i--){
+      const p = itens[i];
+      if (Math.hypot(h.x - p.x, h.y - p.y) > s.r + 24) continue;
+      itens.splice(i, 1);
+      s.pw[p.k] = t + PODER[p.k].dur;
+      part.soltar(p.x, p.y, {n: 18, g: 0, cores: [PODER[p.k].cor, '#fff']});
+      if (s === player){ stats.poderes++; avisa(PODER[p.k].nome + '!'); S.sfx('coin'); fx.vibrar(30); }
+    }
+  }
+}
+function atualizaEvento(f){
+  if (state !== 'play') return;
+  if (!evento){
+    if ((proxEvento -= f) > 0) return;
+    const h = player.segs[0], k = pick(['chuva', 'cometa', 'turbo']);
+    let a = Math.atan2(-h.y, -h.x) + rand(-1, 1), d = rand(500, 900);
+    evento = {k, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, ate: t + (k === 'turbo' ? 600 : 1200), a: rand(0, TAU)};
+    const l = Math.hypot(evento.x, evento.y); if (l > WR - 300){ evento.x *= (WR - 300) / l; evento.y *= (WR - 300) / l; }
+    avisa(k === 'chuva' ? 'Chuva de luzes!' : k === 'cometa' ? 'Cometa dourado à vista!' : 'Turbo grátis!');
+    S.sfx('oneup');
+    if (k === 'chuva') for (let i = 0; i < 70; i++){ const b = rand(0, TAU), r = Math.sqrt(Math.random()) * 260; addFood(evento.x + Math.cos(b) * r, evento.y + Math.sin(b) * r, 4, pick(FOOD_COLS), 60 * 25); }
+    return;
+  }
+  if (evento.k === 'cometa'){
+    evento.a += rand(-.06, .06) * f;
+    if (Math.hypot(evento.x, evento.y) > WR - 260) evento.a = Math.atan2(-evento.y, -evento.x);
+    evento.x += Math.cos(evento.a) * 4.6 * f; evento.y += Math.sin(evento.a) * 4.6 * f;
+    part.soltar(evento.x, evento.y, {n: 1, vel: 1, g: 0, vida: 40, r: 4, cores: ['#f5c542']});
+    for (const s of snakes) if (s.alive && Math.hypot(s.segs[0].x - evento.x, s.segs[0].y - evento.y) < s.r + 26){
+      s.mass += 80;
+      part.soltar(evento.x, evento.y, {n: 40, vel: 8, g: 0, vida: 45, cores: ['#f5c542', '#fff']});
+      if (s === player){ stats.cometas++; avisa('Cometa! +80'); S.sfx('win'); fx.vibrar([40, 30, 80]); } else S.toast(s.name + ' pegou o cometa');
+      evento.ate = 0; break;
+    }
+  }
+  if (t > evento.ate){ evento = null; proxEvento = rand(60 * 25, 60 * 40); }
+}
+
 /* ===== Criação ===== */
 function makeSnake(x, y, mass, o){
   const ang = rand(0, TAU);
   const s = {x, y, ang, want: ang, wander: ang, mass, skin: o.skin, dk: o.skin.map(c => shade(c, .55)), name: o.name, ai: !!o.ai,
-    alive: true, boost: false, boosting: false, segs: [], kills: 0, think: 0, dropT: 0, r: radius(mass), respawn: 0, aggr: Math.random()};
+    alive: true, boost: false, boosting: false, segs: [], pw: {}, inv: 0, kills: 0, think: 0, dropT: 0, r: radius(mass), respawn: 0, aggr: Math.random()};
   const gap = s.r * .45, n = segCount(mass);
   for (let i = 0; i < n; i++) s.segs.push({x: x - Math.cos(ang) * i * gap, y: y - Math.sin(ang) * i * gap});
   return s;
@@ -195,7 +275,8 @@ function stepSnake(s, f){
   while (s.segs.length < n){ const l = s.segs[s.segs.length - 1]; s.segs.push({x: l.x, y: l.y}); }
   while (s.segs.length > n) s.segs.pop();
   if (s.boosting){
-    s.mass -= .4 * f; s.dropT += f;
+    const gratis = s === player && evento && evento.k === 'turbo';
+    if (!gratis){ s.mass -= .4 * f; s.dropT += f; }
     if (s.dropT >= 8){ s.dropT = 0; const l = s.segs[s.segs.length - 1]; addFood(l.x + rand(-4, 4), l.y + rand(-4, 4), 2.4, s.skin[0], 60 * 20); }
   }
   return h.x * h.x + h.y * h.y > (WR - r * .6) ** 2;
@@ -204,6 +285,7 @@ function stepSnake(s, f){
 function kill(s, by){
   if (!s.alive) return;
   s.alive = false;
+  { const m = Math.min(70, 16 + s.segs.length / 3); for (let i = 0; i < 10; i++){ const p = s.segs[Math.floor(i / 10 * s.segs.length)]; part.soltar(p.x, p.y, {n: Math.ceil(m / 10), vel: 7, vida: 45, r: s.r * .22, g: 0, cores: s.skin}); } }
   const n = s.segs.length, drops = Math.max(6, Math.min(n, 120)), per = s.mass * .7 / drops, step = n / drops;
   for (let i = 0; i < drops; i++){
     const p = s.segs[Math.floor(i * step)];
@@ -213,7 +295,7 @@ function kill(s, by){
   if (s === player) onPlayerDeath(by);
   else {
     s.respawn = 120;
-    if (by === player){ stats.kills++; S.sfx('capture'); S.toast(`Você derrubou ${s.name}!`, 1400); }
+    if (by === player){ stats.kills++; S.sfx('break'); fx.vibrar([40, 30, 40]); tremor.bater(8 * dpr); S.toast(`Você derrubou ${s.name}!`, 1400); }
   }
 }
 
@@ -228,16 +310,17 @@ function eatAll(f){
       if (p.life <= 0){ food[i] = food[food.length - 1]; food.pop(); continue; }
     } else nat++;
     for (const s of live){
-      const h = s.segs[0], dx = h.x - p.x, dy = h.y - p.y, R = s.r + 50;
+      const h = s.segs[0], dx = h.x - p.x, dy = h.y - p.y, R = s.r + (temPoder(s, 'ima') ? 190 : 50);
       if (dx > R || dx < -R || dy > R || dy < -R) continue;
       const d2 = dx * dx + dy * dy;
       if (d2 < (s.r + p.r * .5) ** 2){
-        s.mass += p.v;
+        s.mass += p.v * (temPoder(s, 'dobro') ? 2 : 1);
+        if (s === player) stats.comidas++;
         if (s === player && t - eatSoundAt > 9){ eatSoundAt = t; S.sfx('tick'); }
         food[i] = food[food.length - 1]; food.pop();
         continue outer;
       }
-      if (d2 < R * R){ const d = Math.sqrt(d2), pull = Math.min(d, 6 * f); p.x += dx / d * pull; p.y += dy / d * pull; break; }
+      if (d2 < R * R){ const d = Math.sqrt(d2), pull = Math.min(d, (temPoder(s, 'ima') ? 11 : 6) * f); p.x += dx / d * pull; p.y += dy / d * pull; break; }
     }
   }
   for (let k = 0; k < 25 && nat < FOOD_MIN; k++, nat++) natFood();
@@ -296,7 +379,8 @@ function startGame(){
   const p = freeSpot(700);
   player = makeSnake(p.x, p.y, 40, {skin: PLAYER_SKIN, name: 'Você'});
   snakes.push(player);
-  state = 'play'; stats = {kills: 0, top: 99}; camTarget = null;
+  state = 'play'; stats = {kills: 0, top: 99, comidas: 0, poderes: 0, cometas: 0}; camTarget = null;
+  evento = null; proxEvento = 60 * 25; aviso.t = 0; sorteiaMetas();
   cam.x = p.x; cam.y = p.y;
   $('#overlay').hidden = true;
   S.sfx('launch');
@@ -336,10 +420,18 @@ function update(f){
   buildGrid();
   for (const s of snakes){
     if (!s.alive) continue;
+    if (s.inv > t) continue;
     const h = s.segs[0], o = hitAt(s, h.x, h.y, s.r * .8);
-    if (o) kill(s, o);
+    if (!o) continue;
+    if (temPoder(s, 'escudo')){
+      s.pw.escudo = 0; s.inv = t + 90;
+      part.soltar(h.x, h.y, {n: 30, vel: 7, g: 0, cores: ['#5fd3e6', '#fff']});
+      if (s === player){ avisa('O escudo salvou você!'); S.sfx('zap'); fx.vibrar([60, 30, 60]); tremor.bater(7 * dpr); }
+    } else kill(s, o);
   }
   eatAll(f);
+  atualizaItens(f); atualizaEvento(f);
+  for (fxAcc += f; fxAcc >= 1; fxAcc--){ part.passo(); tremor.passo(); if (aviso.t > 0) aviso.t--; }
   // reposição de bots
   for (const s of snakes) if (!s.alive && s.respawn > 0) s.respawn -= f;
   snakes = snakes.filter(s => s.alive || s === player || s.respawn > 0);
@@ -357,7 +449,7 @@ function update(f){
     const zt = Math.max(.62, Math.min(1.1, 1.1 - (target.r - 12) / 75));
     zoom += (zt - zoom) * .03 * f;
   }
-  if (frameN % 15 === 0) updatePanel();
+  if (frameN % 15 === 0){ updatePanel(); confereMetas(); }
 }
 
 function updatePanel(){
@@ -381,7 +473,7 @@ function render(){
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#060e0b'; ctx.fillRect(0, 0, W, H);
-  ctx.setTransform(sc, 0, 0, sc, W / 2 - cam.x * sc, H / 2 - cam.y * sc);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); tremor.aplicar(ctx); ctx.transform(sc, 0, 0, sc, W / 2 - cam.x * sc, H / 2 - cam.y * sc);
 
   // arena
   ctx.fillStyle = '#0e1d17'; circle(0, 0, WR);
@@ -407,10 +499,25 @@ function render(){
   }
   ctx.globalAlpha = 1;
 
+  // poderes e cometa
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of itens){
+    if (!vis(p.x, p.y, 40)) continue;
+    const P = PODER[p.k], r = 18 + 2 * Math.sin(t * .07 + p.ph);
+    ctx.globalAlpha = .22; ctx.fillStyle = P.cor; circle(p.x, p.y, r * 1.9);
+    ctx.globalAlpha = 1; circle(p.x, p.y, r);
+    ctx.fillStyle = '#0b1512'; ctx.font = '800 18px Manrope, sans-serif'; ctx.fillText(P.s, p.x, p.y + 1);
+  }
+  if (evento && evento.k === 'cometa' && vis(evento.x, evento.y, 80)){
+    ctx.globalAlpha = .25; ctx.fillStyle = '#f5c542'; circle(evento.x, evento.y, 52); ctx.globalAlpha = 1; circle(evento.x, evento.y, 22);
+    ctx.fillStyle = '#fff6cf'; circle(evento.x - 5, evento.y - 6, 9);
+  }
+
   // serpentes (jogador por cima)
   for (const s of snakes) if (s.alive && s !== player) drawSnake(s, vis);
   if (player && player.alive) drawSnake(player, vis);
 
+  part.desenhar(ctx);
   // HUD em coordenadas de tela
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -422,6 +529,15 @@ function render(){
     ctx.fillText(s.name, (h.x - cam.x) * sc + W / 2, (h.y - s.r * 1.5 - cam.y) * sc + H / 2);
   }
   drawBoard(W);
+  if (aviso.t > 0){
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.min(1, aviso.t / 30);
+    ctx.font = `800 ${24 * dpr}px "Bricolage Grotesque", sans-serif`; ctx.lineWidth = 6 * dpr; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(6,14,11,.85)';
+    ctx.strokeText(aviso.txt, W / 2, H * .2); ctx.fillStyle = '#f5d18f'; ctx.fillText(aviso.txt, W / 2, H * .2); ctx.globalAlpha = 1;
+  }
+  if (player && player.alive){
+    let y = 16 * dpr; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `700 ${12 * dpr}px Manrope, sans-serif`;
+    for (const k in PODER) if (temPoder(player, k)){ ctx.fillStyle = PODER[k].cor; ctx.fillText(`${PODER[k].nome} ${Math.ceil((player.pw[k] - t) / 60)} s`, 14 * dpr, y); y += 18 * dpr; }
+  }
   drawMinimap(W, H);
 }
 
@@ -432,13 +548,25 @@ function drawSnake(s, vis){
     for (let i = n - 1; i >= 0; i -= 2){ const p = segs[i]; if (vis(p.x, p.y, r * 2)) circle(p.x, p.y, r * 1.6); }
     ctx.globalAlpha = 1;
   }
-  for (let i = n - 1; i >= 0; i--){
-    const p = segs[i]; if (!vis(p.x, p.y, r)) continue;
-    const rr = i > taper ? r * (.55 + .45 * (n - i) / (n - taper)) : r;
-    const c = Math.floor(i / 4) % s.skin.length;
-    ctx.fillStyle = s.dk[c]; circle(p.x, p.y, rr);
-    ctx.fillStyle = s.skin[c]; circle(p.x - rr * .08, p.y - rr * .1, rr * .8);
+  // corpo contínuo: faixas de 4 segmentos, da cauda para a cabeça
+  const pisca = s.inv > t && Math.floor(t / 5) % 2;
+  if (pisca) ctx.globalAlpha = .45;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const faixa = (de, ate, ox, oy) => { ctx.beginPath(); ctx.moveTo(segs[ate].x + ox, segs[ate].y + oy); for (let k = ate - 1; k >= de; k--) ctx.lineTo(segs[k].x + ox, segs[k].y + oy); ctx.stroke(); };
+  for (let i = Math.floor((n - 1) / 4) * 4; i >= 0; i -= 4){
+    const ate = Math.min(n - 1, i + 4); if (!vis(segs[i].x, segs[i].y, r * 4)) continue;
+    const rr = i > taper ? r * (.3 + .7 * (n - i) / (n - taper)) : r, c = (i / 4) % s.skin.length;
+    ctx.strokeStyle = s.dk[c]; ctx.lineWidth = rr * 2; faixa(i, ate, 0, 0);
+    ctx.strokeStyle = s.skin[c]; ctx.lineWidth = rr * 1.6; faixa(i, ate, -rr * .08, -rr * .1);
+    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = rr * .45; faixa(i, ate, -rr * .25, -rr * .34);
+    // escamas
+    if (r > 11){
+      ctx.fillStyle = 'rgba(0,0,0,.16)';
+      for (let k = i; k < ate; k += 2){ const p = segs[k], q = segs[k + 1], a2 = Math.atan2(p.y - q.y, p.x - q.x); for (const l of [-.5, 0, .5]){ ctx.beginPath(); ctx.arc(p.x - Math.sin(a2) * rr * l, p.y + Math.cos(a2) * rr * l, rr * .17, a2 - 1.6, a2 + 1.6); ctx.fill(); } }
+    }
   }
+  ctx.globalAlpha = 1;
+  if (temPoder(s, 'escudo')){ ctx.strokeStyle = 'rgba(95,211,230,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(segs[0].x, segs[0].y, r * 1.5 + Math.sin(t * .1) * 2, 0, TAU); ctx.stroke(); }
   // olhos
   const h = segs[0], a = s.ang, er = r * .34, eo = r * .48;
   for (const side of [-1, 1]){
@@ -476,6 +604,7 @@ function drawMinimap(W, H){
     circle(cx + h.x * k, cy + h.y * k, Math.max(1.2, Math.min(3.5, s.r / 10)) * dpr);
   }
   ctx.globalAlpha = 1;
+  if (evento && evento.k !== 'turbo' && Math.floor(t / 15) % 2){ ctx.fillStyle = '#fff6cf'; circle(cx + evento.x * k, cy + evento.y * k, 4 * dpr); }
   if (player && player.alive){
     const h = player.segs[0]; ctx.fillStyle = '#f5d18f'; circle(cx + h.x * k, cy + h.y * k, 3.5 * dpr);
   }

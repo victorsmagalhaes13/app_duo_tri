@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Bichinho · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;overflow:hidden;border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:14px;
+  background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* Quarto (cenário) */
+.room{position:relative;height:clamp(300px,52vh,430px);border-radius:18px;overflow:hidden;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  background:linear-gradient(180deg,#2b3550 0%,#25304a 66%,#4a3a2c 66%,#3a2d22 100%)}
+.room::after{content:"";position:absolute;left:0;right:0;top:66%;height:4px;background:rgba(0,0,0,.25)}
+.wall-deco{position:absolute;inset:0 0 34% 0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 22px,transparent 22px 44px)}
+.win{position:absolute;top:9%;left:7%;width:clamp(90px,22%,150px);aspect-ratio:4/3;border-radius:12px;border:6px solid #5b4a3a;overflow:hidden;
+  background:linear-gradient(180deg,#7cc6ff,#cdeeff);box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+.win::before,.win::after{content:"";position:absolute;background:#5b4a3a}
+.win::before{left:50%;top:0;bottom:0;width:5px;transform:translateX(-50%)}
+.win::after{top:50%;left:0;right:0;height:5px;transform:translateY(-50%)}
+.win .astro{position:absolute;width:26%;aspect-ratio:1;border-radius:50%;top:16%;right:14%;background:#ffd166;box-shadow:0 0 18px #ffd16699}
+.win.tarde{background:linear-gradient(180deg,#5d4a8a,#ff9a6a)}
+.win.tarde .astro{top:52%;background:#ff8a5c}
+.win.noite{background:linear-gradient(180deg,#070b1e,#1b2350)}
+.win.noite .astro{background:#eef1f5;box-shadow:0 0 14px #eef1f566;width:20%}
+.win.noite .astro::after{content:"";position:absolute;inset:-10% -10% 20% 30%;border-radius:50%;background:#0d1330}
+.frame{position:absolute;top:12%;right:9%;width:clamp(54px,12%,80px);aspect-ratio:1;border-radius:8px;border:5px solid #7a5d3e;background:linear-gradient(160deg,#f2a15e,#c06a8a)}
+.rug{position:absolute;left:50%;bottom:4%;width:62%;height:16%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(233,183,95,.28),rgba(233,183,95,.12) 60%,transparent 72%)}
+.dark{position:absolute;inset:0;background:rgba(4,6,18,.62);opacity:0;transition:opacity .8s;pointer-events:none;z-index:8}
+.room.sleeping .dark{opacity:1}
+.zzz{position:absolute;z-index:9;font-family:var(--display);font-weight:800;color:var(--brand-hi);pointer-events:none;animation:zz 2.6s ease-out forwards}
+@keyframes zz{from{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1}to{opacity:0;transform:translate(30px,-70px) scale(1.2)}}
+
+/* Bichinho */
+.pet{position:absolute;left:50%;bottom:3%;width:min(46%,220px);aspect-ratio:1;transform:translateX(-50%);transition:left 1.8s ease-in-out;z-index:5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pet .flip{width:100%;height:100%;transition:transform .3s}
+.pet.left .flip{transform:scaleX(-1)}
+.pet .bob{width:100%;height:100%;transform-origin:50% 95%;animation:bob 1.3s ease-in-out infinite}
+.pet svg{width:100%;height:100%;display:block;overflow:visible}
+.room.sleeping .pet .bob{animation:breathe 3.2s ease-in-out infinite}
+.pet.sick .bob{animation:bob 2.4s ease-in-out infinite}
+.pet.egg .bob{animation:wobble 2.2s ease-in-out infinite}
+.pet.egg.hit .bob{animation:shakeEgg .35s}
+.pet.chomp .bob{animation:chomp .22s 4}
+.pet.happy .bob{animation:hop .45s 2}
+@keyframes bob{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-4%) scaleY(1.02)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes wobble{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-5deg)}84%{transform:rotate(5deg)}92%{transform:rotate(-3deg)}}
+@keyframes shakeEgg{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes chomp{50%{transform:scale(1.06,.92)}}
+@keyframes hop{50%{transform:translateY(-14%)}}
+.bubble{position:absolute;left:50%;bottom:92%;transform:translateX(-50%);background:var(--ink);color:var(--on-brand);font-weight:800;font-size:.85rem;
+  padding:6px 12px;border-radius:14px;white-space:nowrap;pointer-events:none;box-shadow:0 8px 18px -8px rgba(0,0,0,.7);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.bubble::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--ink)}
+.room.sleeping .bubble{display:none}
+.poops{position:absolute;inset:auto 0 3% 0;height:60px;z-index:4;pointer-events:none}
+.poop{position:absolute;bottom:0;width:44px;height:44px;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.poop .stink{animation:stink 1.6s ease-in-out infinite;transform-origin:center}
+@keyframes stink{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:.8;transform:translateY(-3px)}}
+.fx{position:absolute;z-index:12;pointer-events:none;font-weight:800;font-family:var(--display);animation:fxUp 1.2s ease-out forwards}
+@keyframes fxUp{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.1)}to{opacity:0;transform:translateY(-80px) scale(1)}}
+.bub{position:absolute;z-index:12;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(160,220,255,.15);pointer-events:none;animation:bubUp 1.4s ease-out forwards}
+@keyframes bubUp{from{opacity:0;transform:scale(.3)}20%{opacity:1}to{opacity:0;transform:translateY(-110px) scale(1.1)}}
+.speed{position:absolute;top:10px;right:10px;z-index:11;background:rgba(0,0,0,.45);border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:700;color:var(--brand-hi)}
+.hint-egg{position:absolute;left:50%;top:10%;transform:translateX(-50%);z-index:11;background:rgba(0,0,0,.45);border:1px solid var(--line-2);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.room.playing .pet,.room.playing .poops{visibility:hidden}
+
+/* Minijogo de pegar frutas */
+canvas.minigame{position:absolute;inset:0;width:100%;height:100%;z-index:15;touch-action:none;cursor:none}
+.mghud{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:16;display:flex;gap:8px;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.45);border:1px solid var(--line-2);border-radius:999px;padding:5px 12px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.chip small{color:var(--muted);font-weight:700;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase}
+.chip b{font-family:var(--mono);font-weight:600}
+
+/* Barra de ações */
+.acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);cursor:pointer;
+  font-weight:700;font-size:.8rem;color:var(--ink);transition:border-color .2s,background .2s,transform .1s,opacity .2s;touch-action:manipulation;position:relative}
+.act:hover:not(:disabled){border-color:var(--brand);background:rgba(255,255,255,.07)}
+.act:active:not(:disabled){transform:translateY(1px)}
+.act:disabled{opacity:.35;cursor:not-allowed}
+.act svg{width:26px;height:26px}
+.act.need::after{content:"";position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--alert);box-shadow:0 0 0 3px var(--surface)}
+
+/* Janela de escolha dentro do palco */
+.sheet{position:absolute;inset:0;z-index:25;display:grid;place-items:center;background:rgba(6,8,11,.62);backdrop-filter:blur(3px);padding:16px}
+.sheet .box{background:var(--surface);border:1px solid var(--line-2);border-radius:18px;padding:18px;width:min(100%,400px);box-shadow:0 30px 60px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.sheet h2{font-family:var(--display);font-weight:800;font-size:1.35rem;margin:0 0 4px;line-height:1.15}
+.sheet p{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .2s,background .2s}
+.opt:hover{border-color:var(--brand);background:rgba(255,255,255,.07)}
+.opt svg{width:36px;height:36px;flex:none}
+.opt b{display:block;font-size:.95rem}
+.opt span{display:block;color:var(--muted);font-size:.78rem}
+.sheet .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:11px;padding:11px 12px;color:var(--ink);font:inherit;font-size:1rem}
+.input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.guess{display:flex;flex-direction:column;align-items:center;gap:10px}
+.guess .gpet{width:150px;height:150px}
+.guess .gpet .flip{width:100%;height:100%;transition:transform .25s}
+.guess .gpet.left .flip{transform:scaleX(-1)}
+.guess .gpet svg{width:100%;height:100%;overflow:visible}
+.dots{display:flex;gap:6px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line-2)}
+.dots i.ok{background:var(--good)}
+.dots i.bad{background:var(--alert)}
+.guess .row{justify-content:center;width:100%}
+.guess .row .btn{flex:1}
+.gmsg{min-height:1.4em;font-weight:700;margin:0 !important;color:var(--ink) !important}
+
+/* Painel */
+.status .big{flex-wrap:wrap}
+.status .tagf{font-family:var(--body);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--on-brand);background:var(--brand);border-radius:999px;padding:3px 9px}
+.needs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.needs span{font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--alert);color:var(--alert)}
+.needs span.ok{border-color:var(--good);color:var(--good)}
+.meters{display:flex;flex-direction:column;gap:10px}
+.meter{display:grid;grid-template-columns:70px minmax(0,1fr) 34px;align-items:center;gap:10px;font-size:.84rem;font-weight:700}
+.meter output{font-family:var(--mono);font-weight:600;text-align:right;color:var(--muted);font-size:.8rem}
+.track{height:10px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}
+.fill{height:100%;border-radius:inherit;background:var(--good);transition:width .6s var(--ease),background .4s}
+.fill.mid{background:var(--brand)}
+.fill.low{background:var(--alert)}
+</style>
+</head>
+<body data-game="meu-bichinho">
+<div class="app">
+  <header data-header data-title="Meu" data-em="Bichinho" data-sub="Choque o ovo, dê nome e cuide dele: comida, banho, sono e brincadeira">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M11 17L9 6L18 12Z M33 17L35 6L26 12Z" fill="#e08a1e"/>
+      <ellipse cx="22" cy="25" rx="15" ry="13.5" fill="#ffb347"/>
+      <circle cx="16.5" cy="23" r="2.6" fill="#1d1a24"/><circle cx="27.5" cy="23" r="2.6" fill="#1d1a24"/>
+      <ellipse cx="13.5" cy="28" rx="2.6" ry="1.6" fill="#ff7f8e" opacity=".7"/><ellipse cx="30.5" cy="28" rx="2.6" ry="1.6" fill="#ff7f8e" opacity=".7"/>
+      <path d="M19 29q3 3.5 6 0" stroke="#1d1a24" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="room" id="room">
+        <div class="wall-deco"></div>
+        <div class="win" id="win"><span class="astro"></span></div>
+        <div class="frame"></div>
+        <div class="rug"></div>
+        <div class="poops" id="poops"></div>
+        <div class="pet" id="pet" role="button" tabindex="0" aria-label="Fazer carinho">
+          <div class="flip"><div class="bob" id="petArt"></div></div>
+          <div class="bubble" id="bubble" hidden></div>
+        </div>
+        <div class="dark"></div>
+        <span class="hint-egg" id="eggHint" hidden>Toque no ovo para chocar</span>
+        <span class="speed" id="speedTag" hidden>Tempo ×60</span>
+      </div>
+
+      <div class="acts" id="acts">
+        <button class="act" data-act="comer" title="Dar comida">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15h22a11 11 0 0 1-22 0Z"/><path d="M10 11c0-2 2-2 2-4M16 11c0-2 2-2 2-4M22 11c0-2 2-2 2-4"/></svg>Comer</button>
+        <button class="act" data-act="brincar" title="Brincar">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><path d="M5.5 13c5 2 16 2 21 0M6 20c5-2 15-2 20 0M16 5c-4 6-4 16 0 22"/></svg>Brincar</button>
+        <button class="act" data-act="banho" title="Dar banho">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h24v3a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7Z"/><path d="M8 16V7a3 3 0 0 1 6 0"/><circle cx="20" cy="9" r="2"/><circle cx="25" cy="6" r="1.5"/></svg>Banho</button>
+        <button class="act" data-act="remedio" title="Dar remédio">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="20" height="10" rx="5" transform="rotate(-40 16 16)"/><path d="M12.8 12.2l7 7.6"/></svg>Remédio</button>
+        <button class="act" data-act="dormir" title="Dormir">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 19A10 10 0 1 1 13 7a8 8 0 0 0 12 12Z"/></svg><span id="sleepLbl">Dormir</span></button>
+        <button class="act" data-act="carinho" title="Fazer carinho">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27S4 20 4 12a6 6 0 0 1 12-1 6 6 0 0 1 12 1c0 8-12 15-12 15Z"/></svg>Carinho</button>
+      </div>
+
+      <div class="sheet" id="sheet" hidden><div class="box" id="sheetBox"></div></div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <p id="oText"></p>
+          <div class="row"><button class="btn primary" id="oNew">Chocar novo ovo</button><a class="btn" href="../">Duotri</a></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Um ovo misterioso</p>
+        <p class="small" id="stSmall">Toque no ovo para ele chocar.</p>
+        <div class="needs" id="needs"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Como ele está</p>
+        <div class="meters" id="meters"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Ficha</p>
+        <div class="stats">
+          <div class="stat"><span>Idade</span><b id="iAge">—</b></div>
+          <div class="stat"><span>Peso</span><b id="iWeight">—</b></div>
+          <div class="stat"><span>Recorde</span><b id="iBest">—</b></div>
+        </div>
+        <div class="actions"><button class="btn wide" id="btnReset">Adotar outro ovo</button></div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>O tempo passa <b>de verdade</b>, mesmo com o jogo fechado: volte algumas vezes por dia para cuidar dele.</li>
+          <li><b>Comer</b> enche a fome. Bolo alegra, mas doce demais dá dor de barriga e engorda.</li>
+          <li><b>Brincar</b> deixa feliz e emagrece, mas cansa. São dois minijogos: <b>Para onde?</b> e <b>Chuva de frutas</b>.</li>
+          <li>Cocô no chão suja rápido: dê <b>banho</b>. Sujeira e fome demais deixam doente; aí só <b>remédio</b> resolve.</li>
+          <li>Das 22h às 7h ele dorme sozinho. Se a energia acabar de dia, tira um cochilo. Acordar à força deixa mal-humorado.</li>
+          <li>Ele cresce: <b>Bebê</b> (1ª hora), <b>Criança</b> (1º dia), <b>Jovem</b> (até 3 dias) e <b>Adulto</b>. A forma adulta depende de como você cuidou.</li>
+          <li>Cada dia de vida é <b>1 ano</b> de bichinho. Se a saúde zerar com você por perto, ele vai embora para a Vila dos Bichinhos. Enquanto você está fora ele espera, por pior que esteja.</li>
+          <li>Toque no bichinho para fazer <b>carinho</b>.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, K = 'meu-bichinho:';
+const SPEED = /[?&]rapido\b/.test(location.search) ? 60 : 1;
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/* Cores de cada bichinho (arte, não interface) */
+const PALS = [
+  { b: '#ffb347', d: '#e08a1e', c: '#ff7f8e' },
+  { b: '#7ee0c3', d: '#3fae8f', c: '#ff8fa3' },
+  { b: '#8fb8ff', d: '#5a84d6', c: '#ff9fb0' },
+  { b: '#c9a7ff', d: '#9a74dc', c: '#ff8fb8' },
+  { b: '#ff8a7a', d: '#d65a4a', c: '#ffd166' },
+  { b: '#f6e07a', d: '#d1ad35', c: '#ff8a7a' },
+];
+const NOMES = ['Pipoca', 'Bolinha', 'Paçoca', 'Jujuba', 'Tico', 'Cocada', 'Biscoito', 'Fubá', 'Quindim', 'Pitoco', 'Sagu', 'Brigadeiro', 'Mingau', 'Pudim', 'Tapioca'];
+const FASES = { bebe: 'Bebê', crianca: 'Criança', jovem: 'Jovem', adulto: 'Adulto' };
+const FORMAS = { radiante: 'Radiante', tranquilo: 'Tranquilo', rabugento: 'Rabugento' };
+const PESO_BASE = { bebe: 5, crianca: 10, jovem: 18, adulto: 25 };
+const STATS = [['fome', 'Fome'], ['alegria', 'Alegria'], ['energia', 'Energia'], ['higiene', 'Higiene'], ['saude', 'Saúde']];
+const COMIDAS = {
+  arroz: { nome: 'Arroz e feijão', desc: 'Enche bem a barriga', fome: 35, alegria: 2, peso: 1, saude: 1 },
+  fruta: { nome: 'Fruta', desc: 'Leve e saudável', fome: 15, alegria: 6, peso: 0, saude: 4 },
+  bolo: { nome: 'Bolo', desc: 'Muito feliz… e engorda', fome: 10, alegria: 18, peso: 2, saude: -2, doce: 1 },
+};
+
+const room = $('room'), petEl = $('pet'), petArt = $('petArt');
+let p = S.store.get(K + 'pet', null);
+let jogando = false, artKey = '', bubbleTxt = '';
+
+function novoOvo(){ return { v: 1, ovo: true, toques: 0, cor: Math.floor(Math.random() * PALS.length) }; }
+if (!p || p.v !== 1) p = novoOvo();
+function save(){ S.store.set(K + 'pet', p); }
+
+const fase = () => p.idade < 60 ? 'bebe' : p.idade < 1440 ? 'crianca' : p.idade < 4320 ? 'jovem' : 'adulto';
+const anos = () => Math.floor((p.idade || 0) / 1440);
+const noiteEm = ts => { const h = new Date(ts).getHours(); return h >= 22 || h < 7; };
+const vivo = () => p && !p.ovo && !p.foi && p.nome;
+
+/* ---------- Simulação ---------- */
+function adormecer(tipo, auto){
+  p.dorme = true; p.sono = tipo;
+  if (!auto) S.sfx('drain');
+}
+function despertar(auto){
+  p.dorme = false; p.sono = null;
+  if (!auto) S.sfx('jump');
+}
+
+/** Avança dt minutos de jogo. ts = horário real do passo (para dia/noite). */
+function step(dt, ts, offline){
+  const noite = noiteEm(ts);
+  if (!noite) p.acordou = false;
+  if (!p.dorme){
+    if (noite && !p.acordou) adormecer('noite', true);
+    else if (p.energia <= 0) adormecer('soneca', true);
+  } else if ((p.sono === 'noite' && !noite) || (p.sono === 'soneca' && p.energia >= 100)){
+    despertar(true);
+    if (!offline) S.toast(p.nome + ' acordou!');
+  }
+  const h = dt / 60;
+  if (p.dorme){ p.fome -= 3 * h; p.alegria -= 1 * h; p.energia += 24 * h; p.higiene -= (1 + 2 * p.cocos) * h; }
+  else { p.fome -= 12 * h; p.alegria -= 9 * h; p.energia -= 7 * h; p.higiene -= (5 + 5 * p.cocos) * h; }
+  if (p.fome < 25 || p.doente) p.alegria -= 6 * h;
+  if (p.doente) p.saude -= 6 * h;
+  if (p.fome <= 0) p.saude -= 6 * h;
+  if (p.higiene <= 0) p.saude -= 3 * h;
+  if (!p.doente && p.fome > 40 && p.higiene > 40) p.saude += 4 * h;
+  p.doces = Math.max(0, (p.doces || 0) - h);
+
+  if (!p.dorme){
+    p.coco += dt;
+    if (p.coco >= p.cocoEm){
+      p.coco = 0; p.cocoEm = rand(100, 170);
+      if (p.cocos < 4){ p.cocos++; if (!offline){ S.sfx('thud'); renderPoops(); } }
+    }
+  }
+  if (!p.doente){
+    let r = 0;
+    if (p.higiene < 25) r += .15;
+    if (p.fome < 15) r += .1;
+    if (p.cocos >= 3) r += .1;
+    if (p.saude < 35) r += .15;
+    if (r && Math.random() < r * h){
+      p.doente = true;
+      if (!offline){ S.sfx('error'); S.toast(p.nome + ' ficou doente!'); }
+    }
+  }
+  if (!p.dorme){ p.cuidado.s += dt * (p.fome + p.alegria + p.higiene) / 3; p.cuidado.n += dt; }
+
+  const antes = fase();
+  p.idade += dt;
+  STATS.forEach(([k]) => { p[k] = clamp(p[k]); });
+  if (offline) p.saude = Math.max(1, p.saude);
+  if (fase() !== antes) evoluir(offline);
+  const a = anos();
+  if (a > (p.anosVisto || 0)){
+    p.anosVisto = a;
+    if (a > S.store.get(K + 'recorde', 0)) S.store.set(K + 'recorde', a);
+    if (!offline){ S.sfx('win'); S.toast('Feliz aniversário! ' + p.nome + ' fez ' + a + (a === 1 ? ' ano' : ' anos')); }
+  }
+}
+
+function evoluir(offline){
+  const f = fase();
+  p.peso += { crianca: 5, jovem: 8, adulto: 7 }[f] || 0;
+  if (f === 'adulto'){
+    const m = p.cuidado.n ? p.cuidado.s / p.cuidado.n : 50;
+    p.forma = m >= 62 ? 'radiante' : m >= 40 ? 'tranquilo' : 'rabugento';
+  }
+  const txt = p.nome + ' cresceu: agora é ' + FASES[f] + (p.forma && f === 'adulto' ? ' ' + FORMAS[p.forma] : '') + '!';
+  if (offline) p.novidades = (p.novidades || []).concat(txt);
+  else { S.sfx('power'); S.toast(txt, 3200); }
+}
+
+function tick(){
+  if (vivo()){
+    const now = Date.now();
+    const real = now - p.ultimo;
+    const dt = real / 60000 * SPEED;
+    if (dt > 2){
+      const total = Math.min(dt, 60 * 24 * 30);
+      const n = Math.ceil(total), per = total / n, realPer = real / n;
+      const antes = { fome: p.fome, cocos: p.cocos, doente: p.doente };
+      for (let i = 1; i <= n; i++) step(per, p.ultimo + realPer * i, true);
+      resumoAusencia(real, antes);
+    } else if (dt > 0) step(dt, now, false);
+    p.ultimo = now;
+    if (p.saude <= 0){ partir(); return; }
+  }
+  render();
+}
+
+function resumoAusencia(real, antes){
+  const hrs = real / 3.6e6;
+  const t = hrs >= 24 ? Math.floor(hrs / 24) + (hrs >= 48 ? ' dias' : ' dia') : Math.floor(hrs) >= 1 ? Math.floor(hrs) + 'h' : Math.round(hrs * 60) + ' min';
+  const extra = [];
+  if (p.cocos > antes.cocos) extra.push('fez cocô');
+  if (p.doente && !antes.doente) extra.push('ficou doente');
+  if (p.fome < 30) extra.push('está com fome');
+  const nov = p.novidades || []; p.novidades = [];
+  const longe = real > 30 * 60000;
+  if (longe){
+    let msg = 'Você ficou ' + t + ' fora.';
+    if (extra.length) msg += ' ' + p.nome + ' ' + extra.join(', ') + '.';
+    S.toast(msg, 4200);
+  }
+  nov.forEach((n, i) => setTimeout(() => S.toast(n, 3200), (longe ? 4400 : 0) + i * 3400));
+}
+
+/* ---------- Ações ---------- */
+function fala(t, ms){
+  const b = $('bubble'); b.textContent = t; b.hidden = false; bubbleTxt = '__fala';
+  clearTimeout(fala.t); fala.t = setTimeout(() => { bubbleTxt = ''; render(); }, ms || 1800);
+}
+function anima(cls, ms){ petEl.classList.remove(cls); void petEl.offsetWidth; petEl.classList.add(cls); setTimeout(() => petEl.classList.remove(cls), ms || 1000); }
+function petPos(){
+  const r = room.getBoundingClientRect(), q = petEl.getBoundingClientRect();
+  return { x: q.left - r.left + q.width / 2, y: q.top - r.top + q.height * .35 };
+}
+function fx(txt, color, n){
+  const { x, y } = petPos();
+  for (let i = 0; i < (n || 1); i++){
+    const s = document.createElement('span'); s.className = 'fx'; s.textContent = txt;
+    s.style.left = (x + rand(-40, 40)) + 'px'; s.style.top = (y + rand(-20, 10)) + 'px';
+    s.style.color = color; s.style.fontSize = rand(18, 28) + 'px'; s.style.animationDelay = (i * .12) + 's';
+    room.appendChild(s); setTimeout(() => s.remove(), 1500 + i * 120);
+  }
+}
+function dormindo(){
+  if (!p.dorme) return false;
+  S.sfx('error'); fala('Zzz…');
+  return true;
+}
+
+function acaoComer(){
+  if (dormindo()) return;
+  abrirSheet(`<h2>O que vai ser?</h2><p>Fome: ${Math.round(p.fome)}%</p><div class="opts">` +
+    Object.entries(COMIDAS).map(([k, c]) => `<button class="opt" data-food="${k}">${comidaSVG(k)}<div><b>${c.nome}</b><span>${c.desc}</span></div></button>`).join('') +
+    `</div><div class="row"><button class="btn" data-close>Cancelar</button></div>`);
+  $('sheetBox').querySelectorAll('[data-food]').forEach(b => b.addEventListener('click', () => { fecharSheet(); comer(b.dataset.food); }));
+}
+function comer(k){
+  const c = COMIDAS[k];
+  if (p.fome >= 95){ S.sfx('error'); fala('Tô cheio!'); return; }
+  p.fome = clamp(p.fome + c.fome); p.alegria = clamp(p.alegria + c.alegria); p.saude = clamp(p.saude + c.saude);
+  p.peso += c.peso; p.coco += 15;
+  S.sfx('coin'); anima('chomp', 900); fx(k === 'bolo' ? '♥' : '+' + c.fome, k === 'bolo' ? '#ff8fb8' : '#f5d18f');
+  if (c.doce){
+    p.doces = (p.doces || 0) + 1;
+    if (p.doces >= 4 && !p.doente){ p.doente = true; setTimeout(() => { S.sfx('error'); fala('Dor de barriga…', 2400); }, 900); }
+  }
+  save(); render();
+}
+function acaoBanho(){
+  if (dormindo()) return;
+  const limpo = p.higiene > 85 && !p.cocos;
+  p.higiene = 100; p.cocos = 0;
+  if (limpo){ p.alegria = clamp(p.alegria - 4); fala('De novo?!'); }
+  else p.alegria = clamp(p.alegria + 3);
+  S.sfx('whoosh');
+  const { x, y } = petPos();
+  for (let i = 0; i < 14; i++){
+    const b = document.createElement('span'); b.className = 'bub'; const r = rand(10, 26);
+    b.style.width = b.style.height = r + 'px';
+    b.style.left = (x + rand(-70, 70)) + 'px'; b.style.top = (y + rand(-10, 90)) + 'px'; b.style.animationDelay = rand(0, .5) + 's';
+    room.appendChild(b); setTimeout(() => b.remove(), 2000);
+  }
+  save(); renderPoops(); render();
+}
+function acaoRemedio(){
+  if (dormindo()) return;
+  if (!p.doente){ S.sfx('error'); p.alegria = clamp(p.alegria - 5); fala('Não tô doente!'); save(); render(); return; }
+  p.doente = false; p.doces = 0; p.saude = clamp(p.saude + 15); p.alegria = clamp(p.alegria - 4);
+  S.sfx('power'); fala('Eca… mas melhorei!', 2200); fx('+', 'var(--good)', 3);
+  save(); render();
+}
+function acaoDormir(){
+  if (p.dorme){
+    if (p.sono === 'noite') p.acordou = true;
+    if (p.energia < 60){ p.alegria = clamp(p.alegria - 8); setTimeout(() => fala('Hmpf… que sono'), 300); }
+    despertar(false);
+  } else {
+    const noite = noiteEm(Date.now());
+    if (p.energia >= 80 && !noite){ S.sfx('error'); fala('Sem sono!'); return; }
+    p.acordou = false;
+    adormecer(noite ? 'noite' : 'soneca', false);
+  }
+  save(); render();
+}
+let ultimoCarinho = 0;
+function acaoCarinho(){
+  if (p.ovo){ chocar(); return; }
+  if (!vivo() || jogando) return;
+  const now = Date.now();
+  if (now - ultimoCarinho < 900) return;
+  ultimoCarinho = now;
+  if (p.dorme){ fx('♥', '#ff8fb8'); return; }
+  p.alegria = clamp(p.alegria + 3);
+  S.sfx('score'); fx('♥', '#ff8fb8', 2); anima('happy', 900);
+  save(); render();
+}
+function acaoBrincar(){
+  if (dormindo()) return;
+  if (p.doente){ S.sfx('error'); fala('Tô dodói…'); return; }
+  if (p.energia < 15){ S.sfx('error'); fala('Cansado demais…'); return; }
+  abrirSheet(`<h2>Vamos brincar!</h2><p>Brincar alegra e emagrece, mas gasta energia.</p><div class="opts">
+    <button class="opt" data-game="guess">${setasSVG()}<div><b>Para onde?</b><span>Adivinhe para que lado ele vai virar. 5 rodadas.</span></div></button>
+    <button class="opt" data-game="chuva">${comidaSVG('fruta')}<div><b>Chuva de frutas</b><span>Pegue as frutas e desvie das pedras por 25 s.${p.melhorChuva ? ' Melhor: ' + p.melhorChuva : ''}</span></div></button>
+    </div><div class="row"><button class="btn" data-close>Cancelar</button></div>`);
+  $('sheetBox').querySelector('[data-game="guess"]').addEventListener('click', jogoGuess);
+  $('sheetBox').querySelector('[data-game="chuva"]').addEventListener('click', jogoChuva);
+}
+function recompensa(alegria, energia, peso){
+  p.alegria = clamp(p.alegria + alegria); p.energia = clamp(p.energia - energia);
+  p.fome = clamp(p.fome - 5); p.peso = Math.max(PESO_BASE[fase()] - 3, p.peso - peso);
+  save(); render();
+}
+
+/* Minijogo 1: Para onde? */
+function jogoGuess(){
+  jogando = true;
+  let rodada = 0, acertos = 0, travado = false;
+  const res = [];
+  abrirSheet(`<div class="guess"><h2>Para onde?</h2><div class="gpet" id="gPet"><div class="flip">${petSVG(estadoArte('normal'))}</div></div>
+    <div class="dots" id="gDots">${'<i></i>'.repeat(5)}</div><p class="gmsg" id="gMsg">Para que lado ${esc(p.nome)} vai olhar?</p>
+    <div class="row"><button class="btn" id="gL">← Esquerda</button><button class="btn" id="gR">Direita →</button></div></div>`, true);
+  const escolher = lado => {
+    if (travado) return; travado = true;
+    const vai = Math.random() < .5 ? 'L' : 'R', ok = vai === lado;
+    $('gPet').classList.toggle('left', vai === 'L');
+    if (ok) acertos++;
+    res.push(ok);
+    $('gDots').children[rodada].className = ok ? 'ok' : 'bad';
+    $('gMsg').textContent = ok ? 'Acertou!' : 'Errou!';
+    S.sfx(ok ? 'coin' : 'tick');
+    rodada++;
+    setTimeout(() => {
+      if (rodada < 5){ travado = false; $('gPet').classList.remove('left'); $('gMsg').textContent = 'Rodada ' + (rodada + 1) + ' de 5'; return; }
+      const ganhou = acertos >= 3;
+      S.sfx(ganhou ? 'win' : 'lose');
+      recompensa(ganhou ? 22 : 10, 8, 1);
+      $('sheetBox').innerHTML = `<h2>${ganhou ? 'Você ganhou!' : 'Quase!'}</h2><p>${acertos} de 5 acertos. ${esc(p.nome)} ganhou ${ganhou ? '+22' : '+10'} de alegria.</p>
+        <div class="row"><button class="btn" data-close>Fechar</button><button class="btn primary" id="gAgain">Jogar de novo</button></div>`;
+      wireClose(); jogando = false;
+      $('gAgain').addEventListener('click', acaoBrincar);
+    }, 850);
+  };
+  $('gL').addEventListener('click', () => escolher('L'));
+  $('gR').addEventListener('click', () => escolher('R'));
+  guessKeys = e => { if (e.key === 'ArrowLeft') escolher('L'); if (e.key === 'ArrowRight') escolher('R'); };
+}
+let guessKeys = null;
+document.addEventListener('keydown', e => { if (guessKeys && !$('sheet').hidden) guessKeys(e); });
+
+/* Minijogo 2: Chuva de frutas */
+function jogoChuva(){
+  fecharSheet(); jogando = true;
+  room.classList.add('playing');
+  const cv = document.createElement('canvas'); cv.className = 'minigame';
+  const hud = document.createElement('div'); hud.className = 'mghud';
+  hud.innerHTML = '<span class="chip"><small>Frutas</small><b id="mgS">0</b></span><span class="chip"><small>Tempo</small><b id="mgT">25</b></span>';
+  room.append(cv, hud);
+  const r = room.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = r.width, H = r.height;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const pal = PALS[p.cor];
+  let x = W / 2, tx = x, score = 0, t = 25, spawn = .4, last = performance.now(), flash = 0, dir = 0, fim = false;
+  const items = [];
+  const mover = e => { const q = cv.getBoundingClientRect(); tx = clamp(e.clientX - q.left, 30, W - 30); };
+  cv.addEventListener('pointermove', mover); cv.addEventListener('pointerdown', mover);
+  const kd = e => { if (e.key === 'ArrowLeft' || e.key === 'a') dir = -1; if (e.key === 'ArrowRight' || e.key === 'd') dir = 1; };
+  const ku = e => { if ((e.key === 'ArrowLeft' || e.key === 'a') && dir < 0) dir = 0; if ((e.key === 'ArrowRight' || e.key === 'd') && dir > 0) dir = 0; };
+  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  const FR = ['#ff4d5e', '#ff9f2e', '#ffd166', '#9be15d', '#c9a7ff'];
+
+  function desenhaPet(px, py){
+    g.save(); g.translate(px, py);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 26, 30, 6, 0, 0, 7); g.fill();
+    g.fillStyle = pal.d; g.beginPath(); g.moveTo(-26, -14); g.lineTo(-30, -38); g.lineTo(-10, -26); g.fill();
+    g.beginPath(); g.moveTo(26, -14); g.lineTo(30, -38); g.lineTo(10, -26); g.fill();
+    g.fillStyle = pal.b; g.beginPath(); g.ellipse(0, 0, 34, 28, 0, 0, 7); g.fill();
+    g.fillStyle = '#1d1a24'; g.beginPath(); g.arc(-11, -6, 5, 0, 7); g.arc(11, -6, 5, 0, 7); g.fill();
+    g.fillStyle = '#5a1f2b'; g.beginPath(); g.ellipse(0, 8, 9, 7, 0, 0, Math.PI); g.fill();
+    g.restore();
+  }
+  function frame(now){
+    if (fim) return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    t -= dt;
+    tx = clamp(tx + dir * 460 * dt, 30, W - 30);
+    x += (tx - x) * Math.min(1, dt * 14);
+    spawn -= dt;
+    if (spawn <= 0){
+      spawn = Math.max(.25, .55 - (25 - t) * .01) + Math.random() * .25;
+      const roll = Math.random();
+      items.push({ x: rand(20, W - 20), y: -20, v: 150 + Math.random() * 80 + (25 - t) * 7, k: roll < .06 ? 'star' : roll < .24 ? 'rock' : 'fruit', c: pick(FR), a: Math.random() * 6 });
+    }
+    const py = H - 44;
+    for (let i = items.length - 1; i >= 0; i--){
+      const it = items[i]; it.y += it.v * dt; it.a += dt * 3;
+      if (it.y > py - 36 && it.y < py + 16 && Math.abs(it.x - x) < 42){
+        items.splice(i, 1);
+        if (it.k === 'rock'){ score = Math.max(0, score - 2); flash = .3; S.sfx('hurt'); }
+        else { score += it.k === 'star' ? 3 : 1; S.sfx(it.k === 'star' ? 'oneup' : 'coin'); }
+        continue;
+      }
+      if (it.y > H + 30) items.splice(i, 1);
+    }
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(8,10,20,.35)'; g.fillRect(0, 0, W, H);
+    for (const it of items){
+      g.save(); g.translate(it.x, it.y);
+      if (it.k === 'fruit'){
+        g.fillStyle = it.c; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(-4, -4, 4, 0, 7); g.fill();
+        g.fillStyle = '#3f8a2a'; g.beginPath(); g.ellipse(4, -13, 6, 3, -.5, 0, 7); g.fill();
+      } else if (it.k === 'star'){
+        g.rotate(it.a); g.fillStyle = '#ffd166'; g.beginPath();
+        for (let k = 0; k < 10; k++){ const rr = k % 2 ? 7 : 16, an = k * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+        g.fill();
+      } else {
+        g.rotate(it.a * .3); g.fillStyle = '#6f7684'; g.beginPath(); g.moveTo(-14, 4); g.lineTo(-8, -11); g.lineTo(8, -12); g.lineTo(15, 2); g.lineTo(6, 12); g.lineTo(-9, 11); g.fill();
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(4, 3, 4, 0, 7); g.fill();
+      }
+      g.restore();
+    }
+    desenhaPet(x, py);
+    if (flash > 0){ flash -= dt; g.fillStyle = 'rgba(255,90,90,' + (flash * .8) + ')'; g.fillRect(0, 0, W, H); }
+    $('mgS').textContent = score; $('mgT').textContent = Math.max(0, Math.ceil(t));
+    if (t <= 0) return acabar();
+    requestAnimationFrame(frame);
+  }
+  function acabar(){
+    fim = true;
+    removeEventListener('keydown', kd); removeEventListener('keyup', ku);
+    cv.remove(); hud.remove(); room.classList.remove('playing'); jogando = false;
+    const recorde = score > (p.melhorChuva || 0);
+    if (recorde) p.melhorChuva = score;
+    const al = Math.min(30, 6 + score);
+    recompensa(al, 12, 2);
+    S.sfx(score >= 10 ? 'win' : 'score');
+    abrirSheet(`<h2>${score} ${score === 1 ? 'fruta' : 'frutas'}!</h2><p>${recorde ? 'Novo recorde deste bichinho. ' : ''}${esc(p.nome)} ganhou +${al} de alegria.</p>
+      <div class="row"><button class="btn" data-close>Fechar</button><button class="btn primary" id="cAgain">Jogar de novo</button></div>`);
+    $('cAgain').addEventListener('click', acaoBrincar);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Ovo, nome e despedida ---------- */
+function chocar(){
+  p.toques = (p.toques || 0) + 1;
+  S.sfx('tick'); anima('hit', 360);
+  if (p.toques >= 6){
+    nascer();
+  } else { artKey = ''; render(); }
+  save();
+}
+function nascer(){
+  const now = Date.now();
+  p = { v: 1, ovo: false, cor: p.cor, nome: '', nasc: now, ultimo: now, idade: 0,
+    fome: 75, alegria: 80, energia: 90, higiene: 100, saude: 100, peso: PESO_BASE.bebe,
+    dorme: false, sono: null, acordou: true, doente: false, cocos: 0, coco: 0, cocoEm: rand(90, 150),
+    doces: 0, cuidado: { s: 0, n: 0 }, forma: null, anosVisto: 0, foi: false, melhorChuva: 0 };
+  S.sfx('oneup');
+  S.store.set(K + 'partidas', S.store.get(K + 'partidas', 0) + 1);
+  save(); artKey = ''; render();
+  setTimeout(() => fx('✦', '#ffd166', 5), 50);
+  setTimeout(pedirNome, 700);
+}
+function pedirNome(){
+  abrirSheet(`<form id="fNome" autocomplete="off"><h2>Nasceu!</h2><p>Dê um nome para o seu bichinho.</p>
+    <input class="input" id="inNome" maxlength="14" spellcheck="false" value="${esc(pick(NOMES))}" aria-label="Nome do bichinho">
+    <div class="row"><button class="btn primary" type="submit">Pronto</button></div></form>`, true);
+  const inp = $('inNome'); inp.focus(); inp.select();
+  $('fNome').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = inp.value.trim().replace(/\s+/g, ' ');
+    if (!n){ S.sfx('error'); inp.focus(); return; }
+    p.nome = n; p.ultimo = Date.now();
+    save(); fecharSheet(); S.sfx('score'); fala('Oi!'); render();
+  });
+}
+function partir(){
+  p.foi = true; save();
+  S.sfx('lose');
+  const a = anos();
+  $('oEye').textContent = 'Até logo, ' + p.nome;
+  $('oTitle').textContent = 'Foi morar na Vila dos Bichinhos';
+  $('oText').textContent = 'Sem cuidado, a saúde acabou e ' + p.nome + ' foi embora, com ' + (a ? a + (a === 1 ? ' ano' : ' anos') : 'menos de 1 ano') + '. O próximo vai precisar de mais atenção!';
+  $('over').hidden = false;
+  render();
+}
+function adotarNovo(){
+  p = novoOvo(); save();
+  $('over').hidden = true; fecharSheet(); artKey = ''; render();
+}
+$('oNew').addEventListener('click', adotarNovo);
+$('btnReset').addEventListener('click', () => {
+  if (p.ovo){ S.toast('Ele já é um ovo!'); return; }
+  if (p.foi){ adotarNovo(); return; }
+  abrirSheet(`<h2>Adotar outro ovo?</h2><p>${esc(p.nome || 'Seu bichinho')} vai morar com outra família e você recomeça do zero. O recorde fica guardado.</p>
+    <div class="row"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="cfNovo">Adotar</button></div>`);
+  $('cfNovo').addEventListener('click', adotarNovo);
+});
+
+/* ---------- Janela (sheet) ---------- */
+function abrirSheet(html, modal){
+  $('sheetBox').innerHTML = html; $('sheet').hidden = false; $('sheet').dataset.modal = modal ? '1' : '';
+  wireClose();
+}
+function wireClose(){ $('sheetBox').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', fecharSheet)); }
+function fecharSheet(){ $('sheet').hidden = true; guessKeys = null; if (!room.classList.contains('playing')) jogando = false; }
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet') && !$('sheet').dataset.modal) fecharSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !$('sheet').dataset.modal) fecharSheet(); });
+
+/* ---------- Arte ---------- */
+function humor(){
+  if (p.dorme) return 'dorme';
+  if (p.doente) return 'doente';
+  if (p.alegria < 30 || p.fome < 20 || p.saude < 30) return 'triste';
+  if (p.alegria > 65 && p.fome > 40 && p.higiene > 40) return 'feliz';
+  return 'normal';
+}
+function estadoArte(h){
+  return { fase: fase(), forma: p.forma, cor: p.cor, humor: h || humor(), peso: p.peso, sujo: p.higiene < 30, doente: p.doente };
+}
+function petSVG(st){
+  const c = PALS[st.cor], ink = '#1d1a24';
+  const sz = { bebe: [36, 32], crianca: [46, 41], jovem: [54, 48], adulto: [62, 55] }[st.fase];
+  const gord = clamp((st.peso - PESO_BASE[st.fase]) / 22, -.1, .32);
+  const rx = sz[0] * (1 + gord), ry = sz[1] * (1 + gord * .25), cx = 100, cy = 186 - ry;
+  const top = cy - ry, ex = rx * .36, ey = cy - ry * .14, my = cy + ry * .26;
+  let s = `<ellipse cx="100" cy="189" rx="${rx * .9}" ry="6" fill="#000" opacity=".28"/>`;
+  // orelhas, chifres, folha, antena
+  if (st.fase !== 'bebe'){
+    const eh = { crianca: 20, jovem: 26, adulto: 30 }[st.fase];
+    const ox = rx * .55;
+    for (const sg of [-1, 1]){
+      const bx = cx + sg * ox, by = top + ry * .32;
+      s += `<path d="M${bx - sg * 14} ${by + 6} L${bx + sg * 6} ${by - eh} L${bx + sg * 12} ${by + 10}Z" fill="${c.d}"/>`;
+      s += `<path d="M${bx - sg * 6} ${by + 4} L${bx + sg * 5} ${by - eh * .55} L${bx + sg * 7} ${by + 6}Z" fill="${c.c}" opacity=".55"/>`;
+    }
+  }
+  if (st.fase === 'adulto' && st.forma === 'rabugento'){
+    s += `<path d="M${cx - 16} ${top + 6} q-6 -18 -2 -24 q4 12 10 20Z M${cx + 16} ${top + 6} q6 -18 2 -24 q-4 12 -10 20Z" fill="#f5efe1" stroke="${c.d}" stroke-width="2"/>`;
+  }
+  // pés
+  if (st.fase !== 'bebe'){
+    s += `<ellipse cx="${cx - rx * .45}" cy="186" rx="${rx * .24}" ry="7" fill="${c.d}"/><ellipse cx="${cx + rx * .45}" cy="186" rx="${rx * .24}" ry="7" fill="${c.d}"/>`;
+  }
+  // corpo
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c.b}"/>`;
+  s += `<ellipse cx="${cx}" cy="${cy + ry * .38}" rx="${rx * .55}" ry="${ry * .42}" fill="#fff" opacity=".18"/>`;
+  s += `<ellipse cx="${cx - rx * .45}" cy="${cy - ry * .5}" rx="${rx * .18}" ry="${ry * .1}" fill="#fff" opacity=".35" transform="rotate(-30 ${cx - rx * .45} ${cy - ry * .5})"/>`;
+  // braços
+  if (st.fase === 'jovem' || st.fase === 'adulto'){
+    s += `<ellipse cx="${cx - rx + 2}" cy="${cy + ry * .18}" rx="8" ry="13" fill="${c.d}" transform="rotate(25 ${cx - rx + 2} ${cy + ry * .18})"/>`;
+    s += `<ellipse cx="${cx + rx - 2}" cy="${cy + ry * .18}" rx="8" ry="13" fill="${c.d}" transform="rotate(-25 ${cx + rx - 2} ${cy + ry * .18})"/>`;
+  }
+  // topete do jovem / acessório do adulto
+  if (st.fase === 'jovem') s += `<path d="M${cx - 6} ${top + 3} q-4 -14 4 -18 M${cx} ${top + 2} q2 -16 10 -16 M${cx + 6} ${top + 3} q8 -8 14 -4" stroke="${c.d}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if (st.fase === 'adulto' && st.forma === 'radiante'){
+    s += `<path d="M${cx} ${top + 2} q-6 -14 0 -26" stroke="${c.d}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    s += `<path transform="translate(${cx} ${top - 30})" d="M0 -11 L3.2 -3.6 L11 -3.4 L4.9 1.6 L7 9.2 L0 4.8 L-7 9.2 L-4.9 1.6 L-11 -3.4 L-3.2 -3.6Z" fill="#ffd166" stroke="#f5b800" stroke-width="1.5" stroke-linejoin="round"/>`;
+  }
+  if (st.fase === 'adulto' && st.forma === 'tranquilo'){
+    s += `<path d="M${cx} ${top + 3} q2 -10 -2 -16" stroke="#3f8a2a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="M${cx - 2} ${top - 13} q14 -12 24 -4 q-12 12 -24 4Z" fill="#7fd1a0" stroke="#3f8a2a" stroke-width="1.5"/>`;
+  }
+  // bochechas
+  s += `<ellipse cx="${cx - ex - 7}" cy="${ey + 13}" rx="7" ry="4" fill="${c.c}" opacity=".6"/><ellipse cx="${cx + ex + 7}" cy="${ey + 13}" rx="7" ry="4" fill="${c.c}" opacity=".6"/>`;
+  // olhos
+  const er = st.fase === 'bebe' ? 6 : 7;
+  for (const sg of [-1, 1]){
+    const x = cx + sg * ex, y = ey;
+    if (st.humor === 'feliz') s += `<path d="M${x - 7} ${y + 2} q7 -10 14 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    else if (st.humor === 'dorme') s += `<path d="M${x - 7} ${y} q7 6 14 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    else if (st.humor === 'doente') s += `<circle cx="${x}" cy="${y}" r="${er}" fill="none" stroke="${ink}" stroke-width="2.5"/><circle cx="${x + 1}" cy="${y + 1}" r="2.2" fill="${ink}"/>`;
+    else {
+      const yy = st.humor === 'triste' ? y + 2 : y;
+      s += `<circle cx="${x}" cy="${yy}" r="${er}" fill="${ink}"/><circle cx="${x + 2.2}" cy="${yy - 2.4}" r="2.4" fill="#fff"/>`;
+      if (st.humor === 'triste') s += `<path d="M${x - sg * 9} ${y - 9} L${x + sg * 6} ${y - 13}" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    if (st.forma === 'rabugento' && st.fase === 'adulto' && st.humor !== 'dorme' && st.humor !== 'triste')
+      s += `<path d="M${x - sg * 9} ${y - 14} L${x + sg * 7} ${y - 9}" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  // boca
+  if (st.humor === 'feliz') s += `<path d="M${cx - 10} ${my - 2} q10 14 20 0Z" fill="#5a1f2b"/><path d="M${cx - 5} ${my + 4} q5 4 10 0" fill="#ff8a9a"/>`;
+  else if (st.humor === 'dorme') s += `<ellipse cx="${cx}" cy="${my}" rx="3.5" ry="4.5" fill="#5a1f2b"/>`;
+  else if (st.humor === 'triste') s += `<path d="M${cx - 8} ${my + 4} q8 -8 16 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  else if (st.humor === 'doente') s += `<path d="M${cx - 10} ${my + 1} q2.5 -4 5 0 t5 0 t5 0 t5 0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  else s += `<path d="M${cx - 7} ${my - 1} q7 7 14 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  // doente / sujo
+  if (st.doente){
+    s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#6fd36f" opacity=".22"/>`;
+    s += `<path d="M${cx + rx * .62} ${top + ry * .35} q-6 9 0 12 q6 -3 0 -12Z" fill="#8fd3ff"/>`;
+  }
+  if (st.sujo){
+    s += `<g stroke="#9bbf6a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85">
+      <path d="M${cx - rx * .7} ${top - 4} q-6 -8 0 -16 q6 -8 0 -16"/><path d="M${cx + rx * .7} ${top - 2} q-6 -8 0 -16 q6 -8 0 -16"/></g>`;
+    s += `<circle cx="${cx - rx * .3}" cy="${cy + ry * .55}" r="4" fill="#6b4a2a" opacity=".55"/><circle cx="${cx + rx * .4}" cy="${cy + ry * .1}" r="3" fill="#6b4a2a" opacity=".55"/>`;
+  }
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${s}</svg>`;
+}
+function ovoSVG(){
+  const c = PALS[p.cor], t = p.toques || 0;
+  let cr = '';
+  if (t >= 2) cr += `<path d="M70 118 l10 -8 l8 10 l10 -9" stroke="#5b4a3a" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (t >= 4) cr += `<path d="M98 111 l9 8 l9 -10 l12 9 l8 -6" stroke="#5b4a3a" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M104 88 l-6 10 l8 6" stroke="#5b4a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="189" rx="44" ry="6" fill="#000" opacity=".28"/>
+    <path d="M100 58 C134 58 148 112 148 138 C148 166 126 186 100 186 C74 186 52 166 52 138 C52 112 66 58 100 58Z" fill="#f5efe1"/>
+    <circle cx="80" cy="100" r="9" fill="${c.b}"/><circle cx="118" cy="82" r="6" fill="${c.b}"/><circle cx="124" cy="140" r="11" fill="${c.b}"/><circle cx="84" cy="156" r="7" fill="${c.b}"/><circle cx="104" cy="122" r="5" fill="${c.d}"/>
+    <ellipse cx="80" cy="84" rx="8" ry="14" fill="#fff" opacity=".6" transform="rotate(20 80 84)"/>${cr}</svg>`;
+}
+function comidaSVG(k){
+  if (k === 'arroz') return `<svg viewBox="0 0 40 40"><path d="M4 20h32a16 16 0 0 1-32 0Z" fill="#e9b75f"/><ellipse cx="20" cy="20" rx="16" ry="5" fill="#fffdf7"/><ellipse cx="26" cy="19" rx="7" ry="3" fill="#6b3a24"/></svg>`;
+  if (k === 'fruta') return `<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="13" fill="#ff4d5e"/><path d="M20 10q1-5 5-6" stroke="#6b3a24" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="9" rx="6" ry="3" fill="#3f8a2a" transform="rotate(-20 25 9)"/><circle cx="15" cy="18" r="3.5" fill="#fff" opacity=".4"/></svg>`;
+  return `<svg viewBox="0 0 40 40"><path d="M6 22h28v12H6Z" fill="#c06a8a"/><path d="M6 22q4-10 14-10t14 10Z" fill="#fff4e0"/><path d="M6 26q3 3 7 0t7 0 7 0 7 0" stroke="#fff4e0" stroke-width="3" fill="none"/><circle cx="20" cy="9" r="3.5" fill="#ff4d5e"/></svg>`;
+}
+function setasSVG(){
+  return `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12l-8 8 8 8M8 20h10M24 12l8 8-8 8M32 20H22"/></svg>`;
+}
+const COCO = `<svg viewBox="0 0 44 44"><g class="stink" stroke="#9bbf6a" stroke-width="2" fill="none" stroke-linecap="round"><path d="M14 10q-3-4 0-8M22 8q-3-4 0-8M30 10q-3-4 0-8"/></g>
+  <path d="M8 40q-4-8 6-10q-2-8 8-10q2-6 8-4q-4 4 0 6q8 2 6 8q8 2 6 10Z" fill="#7a5232"/><path d="M14 31q8 3 16 0" stroke="#5a3a22" stroke-width="2" fill="none"/><circle cx="18" cy="26" r="1.8" fill="#fff" opacity=".4"/></svg>`;
+
+/* ---------- Render ---------- */
+function renderPoops(){
+  const pos = [10, 80, 22, 68];
+  const n = vivo() ? p.cocos : 0;
+  $('poops').innerHTML = Array.from({ length: n }, (_, i) => `<div class="poop" style="left:${pos[i]}%">${COCO}</div>`).join('');
+}
+function fmtIdade(){
+  const m = p.idade;
+  if (m < 60) return Math.floor(m) + ' min';
+  if (m < 1440) return Math.floor(m / 60) + ' h';
+  const a = anos(); return a + (a === 1 ? ' ano' : ' anos');
+}
+function falaAuto(){
+  if (p.dorme) return '';
+  if (p.doente) return 'Tô dodói…';
+  if (p.fome < 30) return 'Fome!';
+  if (p.cocos) return 'Eca!';
+  if (p.higiene < 30) return 'Banho?';
+  if (p.alegria < 30) return 'Brinca comigo?';
+  if (p.energia < 20) return 'Sono…';
+  return '';
+}
+function render(){
+  const h = new Date().getHours();
+  const win = $('win'); win.className = 'win' + (h >= 7 && h < 17 ? '' : h >= 17 && h < 19 ? ' tarde' : ' noite');
+  room.classList.toggle('sleeping', !!(vivo() && p.dorme));
+  $('eggHint').hidden = !p.ovo;
+  $('speedTag').hidden = SPEED === 1;
+
+  // arte
+  let key;
+  if (p.ovo) key = 'ovo' + (p.toques >= 4 ? 2 : p.toques >= 2 ? 1 : 0) + p.cor;
+  else if (p.foi) key = 'foi';
+  else { const st = estadoArte(); key = JSON.stringify([st.fase, st.forma, st.cor, st.humor, Math.round(st.peso), st.sujo, st.doente]); }
+  if (key !== artKey){
+    artKey = key;
+    petArt.innerHTML = p.ovo ? ovoSVG() : p.foi ? '' : petSVG(estadoArte());
+  }
+  petEl.classList.toggle('egg', !!p.ovo);
+  petEl.classList.toggle('sick', !!(vivo() && p.doente));
+  petEl.setAttribute('aria-label', p.ovo ? 'Chocar o ovo' : 'Fazer carinho');
+  if (p.ovo || p.foi) petEl.style.left = '50%';
+
+  // balão
+  if (bubbleTxt !== '__fala'){
+    const t = vivo() ? falaAuto() : '';
+    const b = $('bubble');
+    if (t !== bubbleTxt){ bubbleTxt = t; b.textContent = t; b.hidden = !t; }
+  }
+
+  // ações
+  const ok = !!vivo();
+  document.querySelectorAll('.act').forEach(b => { b.disabled = !ok; b.classList.remove('need'); });
+  $('sleepLbl').textContent = ok && p.dorme ? 'Acordar' : 'Dormir';
+  if (ok && !p.dorme){
+    const need = { comer: p.fome < 30, banho: p.cocos > 0 || p.higiene < 30, remedio: p.doente, brincar: p.alegria < 30 && !p.doente, dormir: p.energia < 20 };
+    Object.entries(need).forEach(([k, v]) => { if (v) document.querySelector(`[data-act="${k}"]`).classList.add('need'); });
+  }
+
+  // painel
+  const big = $('stBig'), small = $('stSmall'), needs = $('needs');
+  if (p.ovo){
+    big.textContent = 'Um ovo misterioso';
+    small.textContent = p.toques ? 'Está mexendo! Continue tocando.' : 'Toque no ovo para ele chocar.';
+    needs.innerHTML = '';
+  } else if (p.foi){
+    big.textContent = p.nome; small.textContent = 'Foi morar na Vila dos Bichinhos.'; needs.innerHTML = '';
+  } else if (!p.nome){
+    big.textContent = 'Acabou de nascer!'; small.textContent = 'Escolha um nome.'; needs.innerHTML = '';
+  } else {
+    const f = fase();
+    big.innerHTML = `${esc(p.nome)} <span class="tagf">${FASES[f]}${f === 'adulto' && p.forma ? ' ' + FORMAS[p.forma] : ''}</span>`;
+    const hm = humor();
+    small.textContent = p.dorme ? (p.sono === 'noite' ? 'Dormindo até de manhã.' : 'Tirando um cochilo.')
+      : { doente: 'Não está se sentindo bem.', triste: 'Está meio para baixo.', feliz: 'Está muito feliz!', normal: 'Está de boa.' }[hm];
+    const n = [];
+    if (p.doente) n.push('Doente');
+    if (p.fome < 30) n.push('Com fome');
+    if (p.cocos) n.push('Fez cocô');
+    else if (p.higiene < 30) n.push('Sujo');
+    if (p.alegria < 30) n.push('Entediado');
+    if (p.energia < 20 && !p.dorme) n.push('Com sono');
+    if (p.peso > PESO_BASE[f] + 10) n.push('Acima do peso');
+    needs.innerHTML = n.length ? n.map(x => `<span>${x}</span>`).join('') : '<span class="ok">Tudo em ordem</span>';
+  }
+  $('meters').innerHTML = STATS.map(([k, lbl]) => {
+    const v = ok ? Math.round(p[k]) : 0;
+    const cls = v < 30 ? ' low' : v < 60 ? ' mid' : '';
+    return `<div class="meter"><span>${lbl}</span><div class="track" role="meter" aria-label="${lbl}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><div class="fill${cls}" style="width:${v}%"></div></div><output>${ok ? v : '—'}</output></div>`;
+  }).join('');
+  $('iAge').textContent = ok || p.foi ? fmtIdade() : '—';
+  $('iWeight').textContent = ok ? Math.round(p.peso) + ' kg' : '—';
+  const best = S.store.get(K + 'recorde', 0);
+  $('iBest').textContent = best ? best + (best === 1 ? ' ano' : ' anos') : '—';
+  renderPoops();
+}
+
+/* Passeio pelo quarto */
+function passear(){
+  if (vivo() && !p.dorme && !jogando && !p.doente && Math.random() < .7){
+    const atual = parseFloat(petEl.style.left) || 50;
+    const novo = clamp(atual + rand(-24, 24), 26, 74);
+    petEl.classList.toggle('left', novo < atual);
+    petEl.style.left = novo + '%';
+  }
+  setTimeout(passear, rand(2500, 5000));
+}
+setInterval(() => {
+  if (!vivo() || !p.dorme || document.hidden) return;
+  const { x, y } = petPos();
+  const z = document.createElement('span'); z.className = 'zzz'; z.textContent = 'z';
+  z.style.left = (x + 30) + 'px'; z.style.top = (y - 10) + 'px'; z.style.fontSize = rand(16, 26) + 'px';
+  room.appendChild(z); setTimeout(() => z.remove(), 2700);
+}, 1100);
+
+/* ---------- Eventos ---------- */
+const ACOES = { comer: acaoComer, brincar: acaoBrincar, banho: acaoBanho, remedio: acaoRemedio, dormir: acaoDormir, carinho: acaoCarinho };
+$('acts').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || jogando || !vivo()) return;
+  ACOES[b.dataset.act]();
+});
+petEl.addEventListener('click', acaoCarinho);
+petEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); acaoCarinho(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(); });
+addEventListener('pagehide', save);
+
+tick();
+if (p.foi) partir();
+else if (!p.ovo && !p.nome) pedirNome();
+else if (vivo() && !p.dorme) setTimeout(() => fala('Oi!'), 600);
+setInterval(tick, 1000);
+setInterval(save, 5000);
+setTimeout(passear, 2000);
+})();
+</script>
+</body>
+</html>
