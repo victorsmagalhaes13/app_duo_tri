@@ -12,6 +12,12 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+/* No Vercel, /dama/dama.html redireciona para /dama/dama (vercel.json), e é esse endereço que fica na cópia. */
+function semHtml(req, url){
+  if (req.mode !== 'navigate' || !url.pathname.endsWith('.html')) return undefined;
+  return caches.match(url.origin + url.pathname.slice(0, -5), { ignoreSearch: true });
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
@@ -19,11 +25,11 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/_next/webpack-hmr')) return;
   e.respondWith(
     fetch(req).then(res => {
-      if (res.ok && res.type === 'basic'){
+      if (res.ok && res.type === 'basic' && !res.redirected){
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(req, copy));
       }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(r => r || (req.mode === 'navigate' ? caches.match('./') : undefined)).then(r => r || Response.error()))
+    }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(r => r || semHtml(req, url)).then(r => r || (req.mode === 'navigate' ? caches.match('./') : undefined)).then(r => r || Response.error()))
   );
 });
