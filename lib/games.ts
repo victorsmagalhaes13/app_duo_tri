@@ -117,6 +117,13 @@ export const GAMES: Game[] = [
     desc: 'Kart com galinha, batata, capivara zen e outros pilotos sem noção: casca de banana, torta na cara e chinelo teleguiado.', players: 'Solo vs. CPU', rec: () => recWins('kart-maluco') },
   { id: 'racha-noturno', name: 'Racha Noturno', cat: 'acao', tag: 'Corrida de rua', href: 'racha-noturno/racha-noturno.html', accent: '#ff3d7f', bg: '#140c2a', art: 'rachanoturno',
     desc: 'Racha de rua à noite contra três rivais: costure o trânsito, pegue o vácuo, ganhe nitro nos raspões e cruze a linha em primeiro no Centro, no Porto ou na Serra.', players: 'Solo vs. 3 CPU', rec: () => recWins('racha-noturno') },
+  { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'acao', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei',
+    desc: 'Explore duas cidades 3D a pé, de carro, moto, bicicleta ou helicóptero: 20 missões com recompensa, gangues, casas para comprar, prédios para escalar, táxi, lojas, tiroteio, rádio, dia e noite e polícia com cinco estrelas na sua cola.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('cidade-sem-lei:recorde', 0); return v ? ['Total ganho', '$ ' + v.toLocaleString('pt-BR')] : null; } },
+  { id: 'terras-do-anel', name: 'Terras do Anel', cat: 'acao', tag: 'Mundo aberto', href: 'terras-do-anel/terras-do-anel.html', accent: '#ffd23f', bg: '#2a1a22', art: 'terrasdoanel',
+    desc: 'Fantasia em mundo aberto 3D: 12 missões do Vale Verde à Montanha de Fogo, com espada, arco, cavalo, elfos, anões, orcs, chefes e um Anel que deixa você invisível, mas cobra caro.', players: 'Solo', rec: () => recScore('terras-do-anel', 'Glória') },
+  { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'acao', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
+    desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'acao', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'acao', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
@@ -142,6 +149,9 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'meu-bichinho') return { id: g.id, name: g.name, key: 'meu-bichinho:recorde', label: 'Maior idade', fmt: (n: number) => n + (n === 1 ? ' ano' : ' anos') };
   if (g.id === 'chapa-quente') return { id: g.id, name: g.name, key: 'chapa-quente:recorde', label: 'Maior lucro', fmt: (n: number) => 'R$ ' + n.toLocaleString('pt-BR') };
   if (g.id === 'fazenda-aurora') return { id: g.id, name: g.name, key: 'fazenda-aurora:recorde', label: 'Vendas', fmt: (n: number) => 'R$ ' + n.toLocaleString('pt-BR') };
+  if (g.id === 'cidade-sem-lei') return { id: g.id, name: g.name, key: 'cidade-sem-lei:recorde', label: 'Total ganho', fmt: (n: number) => '$ ' + n.toLocaleString('pt-BR') };
+  if (g.id === 'terras-do-anel') return { id: g.id, name: g.name, key: 'terras-do-anel:recorde', label: 'Glória' };
+  if (g.id === 'sangue-de-dragao') return { id: g.id, name: g.name, key: 'sangue-de-dragao:recorde', label: 'Glória' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };
 });

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terras do Anel · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:clamp(440px,calc(100vh - 150px),820px);border-radius:14px;overflow:hidden;background:var(--bg)}
+.stage.cheio{position:fixed;inset:0;z-index:1000;padding:0;border:0;border-radius:0}
+.stage.cheio .view{height:100%;border-radius:0}
+html.semrolar,html.semrolar body{overflow:hidden}
+html.semrolar #salaoToast{z-index:1100}
+#c,#marcas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none}#marcas{pointer-events:none;z-index:4}
+.hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
+.hud{z-index:5;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.hud > *{position:absolute}
+#mini{left:12px;bottom:12px;width:168px;height:168px;border-radius:50%;border:3px solid rgba(0,0,0,.55)}
+.barras{left:12px;bottom:190px;width:200px;display:flex;flex-direction:column;gap:4px}
+.barras i{display:block;height:9px;border-radius:5px;background:rgba(0,0,0,.6);overflow:hidden}
+.barras i b{display:block;height:100%;width:100%}
+#bVida{background:#e8584a}#bFol{background:#6fdc7f}#bAnel{background:#b98cff}#bXp{background:#ffd23f}
+.barras i.fino{height:5px}
+.canto{right:14px;top:12px;text-align:right;font-size:.86rem;font-weight:700}
+#moedas{font-family:var(--mono);font-size:1.15rem;color:#ffe27a}
+#relogio{font-family:var(--mono);color:#dfe6f3}
+#tarefa{left:12px;top:12px;max-width:min(360px,48%);background:rgba(8,12,22,.66);border-left:4px solid #ffd23f;border-radius:8px;padding:8px 12px;font-size:.9rem;font-weight:600}
+#tarefa small{display:block;color:#ffd98a;font-weight:700}
+#tarefa em{display:block;font-style:normal;color:#8fe8ff;font-size:.8rem;margin-top:4px}
+#dica{left:50%;bottom:8%;transform:translateX(-50%);background:rgba(8,12,22,.78);border-radius:999px;padding:8px 18px;font-size:.92rem;font-weight:700;white-space:nowrap}
+#chefe{left:50%;top:78px;transform:translateX(-50%);width:min(420px,44%);text-align:center;font:800 1rem var(--display)}
+#chefe i{display:block;height:11px;border-radius:6px;background:rgba(0,0,0,.65);overflow:hidden;margin-top:4px}
+#chefe b{display:block;height:100%;background:#ff5a3a}
+#aviso{left:0;right:0;top:28%;text-align:center;opacity:0;transition:opacity .3s}
+#aviso.on,#aviso.on.mal{opacity:1}
+#aviso b{display:block;font:800 clamp(1.8rem,5.5vw,3.2rem)/1.05 var(--display);color:#ffe9b0}
+#aviso.mal b{color:#ff6b5a}
+#aviso span{font-weight:700}
+#dor{inset:0;opacity:0;box-shadow:inset 0 0 130px 30px rgba(255,30,20,.8)}
+#veu{inset:0;opacity:0;box-shadow:inset 0 0 160px 60px rgba(10,6,24,.95);transition:opacity .4s}
+#falaCx{position:absolute;z-index:8;left:50%;bottom:22px;transform:translateX(-50%);width:min(640px,calc(100% - 28px));background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--brand);border-radius:16px;padding:14px 18px;cursor:pointer;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#falaCx b{display:block;color:var(--brand-hi);font-family:var(--display);font-size:1.05rem}
+#falaCx p{margin:4px 0 6px;font-size:1rem}
+#falaCx small{color:var(--muted)}
+#toq{z-index:6;display:none}
+.stage.toque.jogando #toq{display:block}
+#toq button{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,22,.5);color:#fff;font:700 .68rem var(--body)}
+#toq button.on{background:rgba(233,183,95,.65)}
+#t1{width:84px;height:84px;right:20px;bottom:30px}
+#t2{width:60px;height:60px;right:114px;bottom:20px}
+#t3{width:60px;height:60px;right:112px;bottom:90px}
+#ta{width:54px;height:54px;right:182px;bottom:20px}
+#t4{width:54px;height:54px;right:36px;bottom:124px}
+#t5{width:62px;height:62px;right:104px;bottom:160px}
+#t7{width:48px;height:48px;right:14px;bottom:188px}
+#t8{width:48px;height:48px;right:182px;bottom:84px}
+#t9{width:48px;height:48px;right:244px;bottom:22px}
+#t6{width:46px;height:40px;right:50%;top:8px;border-radius:10px!important}
+#base{position:absolute;left:36px;bottom:34px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,12,22,.28)}
+#base i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stage.toque #mini{width:104px;height:104px;top:10px;bottom:auto}
+.stage.toque .barras{top:122px;bottom:auto;width:104px}
+.stage.toque #tarefa{left:126px;max-width:32%;font-size:.74rem;padding:5px 9px}
+.stage.toque #dica{bottom:34%}.stage.toque .canto{font-size:.72rem}.stage.toque #moedas{font-size:.95rem}
+.stage.toque #chefe{top:62px}
+.overlay{overflow:auto}
+.result{max-width:460px;width:100%}
+.result.largo{max-width:600px}
+.result p{text-wrap:pretty}
+#mapa{width:min(100%,46vh);aspect-ratio:1;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+#lista{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+#lista .btn{justify-content:space-between;text-align:left}
+#lista small{display:block;color:var(--muted);font-weight:500}
+#lista em{font-style:normal;font-family:var(--mono);color:var(--brand-hi)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px;font-size:.86rem;color:var(--muted)}
+.chips .btn{padding:7px 12px;color:var(--ink)}.primary2{border-color:var(--brand)}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+</style>
+</head>
+<body data-game="terras-do-anel">
+<div class="app">
+  <header data-header data-title="Terras" data-em="do Anel" data-sub="Mundo aberto: elfos, anões, orcs e um Anel que precisa voltar ao fogo.">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 36 14 14l5 7 7-13 12 28z" fill="#4a3f5a"/><path d="M22 15l4-7 4 8-4-2z" fill="#ff7a2e"/><circle cx="20" cy="24" r="10" fill="none" stroke="#ffd23f" stroke-width="4.5"/><path d="M13 20a8 8 0 0 1 7-5" fill="none" stroke="#fff6c8" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </header>
+  <div class="stage" id="stage"><div class="view">
+    <canvas id="c"></canvas><canvas id="marcas"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div id="veu"></div><div id="dor"></div>
+      <div id="tarefa" hidden></div>
+      <div class="canto"><div id="moedas"></div><div id="itens"></div><div id="relogio"></div></div>
+      <div class="barras"><i title="Vida"><b id="bVida"></b></i><i title="Fôlego"><b id="bFol"></b></i><i title="Sombra do Anel" hidden><b id="bAnel"></b></i><i class="fino" title="Experiência"><b id="bXp"></b></i></div>
+      <canvas id="mini" width="336" height="336"></canvas>
+      <div id="dica" hidden></div>
+      <div id="chefe" hidden><span id="chefeN"></span><i><b id="chefeB"></b></i></div>
+      <div id="aviso"><b></b><span></span></div>
+    </div>
+    <div id="toq"><div id="base"><i></i></div>
+      <button id="t1">Atacar</button><button id="t2">Rolar</button><button id="t3">Escudo</button><button id="ta">Pular</button><button id="t4">Arco</button><button id="t5">Usar</button><button id="t7">Anel</button><button id="t8">Cavalo</button><button id="t9">Poção</button><button id="t6">II</button></div>
+    <div id="falaCx" hidden><b id="falaQ"></b><p id="falaT"></p><small>Toque ou aperte E para continuar</small></div>
+    <div class="overlay" id="ov"><div class="result" id="cx"></div></div>
+  </div></div>
+  <div class="baixo">
+    <section class="card"><p class="label">Sua jornada</p><div class="stats">
+      <div class="stat"><span>Missões</span><b id="sMis">0/12</b></div><div class="stat"><span>Glória</span><b id="sRec">0</b></div><div class="stat"><span>Folhas</span><b id="sFol">0/30</b></div><div class="stat"><span>Vitórias</span><b id="sVit">0</b></div></div></section>
+    <details class="card" open><summary>Controles</summary><ul>
+      <li><span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> andar · mouse olha em volta · <span class="kbd">Shift</span> correr · <span class="kbd">Espaço</span> pular</li>
+      <li><b>Clique</b> ataca com a espada · <span class="kbd">Q</span> escudo · <span class="kbd">C</span> rolar</li>
+      <li><b>Botão direito</b> mira com o arco · <b>clique</b> solta a flecha</li>
+      <li><span class="kbd">E</span> falar, pegar ou abrir · <span class="kbd">F</span> chamar o cavalo, montar ou descer</li>
+      <li><span class="kbd">V</span> pôr ou tirar o Anel · <span class="kbd">X</span> tomar poção</li>
+      <li><span class="kbd">M</span> ou <span class="kbd">P</span> mapa e pausa · <span class="kbd">G</span> tela cheia · roda do mouse aproxima</li>
+      <li>No celular, use os botões na tela e arraste para olhar. Controle de videogame também funciona.</li></ul></details>
+    <details class="card"><summary>Como funciona</summary><ul>
+      <li><b>Missões:</b> siga a luz amarela. São 12, do Vale Verde à Montanha de Fogo.</li>
+      <li><b>Luta:</b> o "!" avisa que o inimigo vai bater. Erguer o escudo bem na hora apara o golpe e deixa o inimigo tonto.</li>
+      <li><b>O Anel:</b> deixa você invisível, mas a sombra (barra roxa) sobe. Se encher, você perde vida e os Espectros aparecem. Espectros e chefes veem você mesmo invisível.</li>
+      <li><b>O Olho:</b> na Terra de Cinzas, fuja da luz que anda pelo chão.</li>
+      <li><b>Faróis:</b> acenda um em cada lugar para viajar até ele pelo mapa.</li>
+      <li><b>Companheiros:</b> Arven, Faelin e Brunda entram ao longo da história. Escolha quem vai com você na pausa.</li>
+      <li><b>Extras:</b> seis pedidos (nomes com "?"), 12 acampamentos com baú e 30 folhas de prata.</li>
+      <li>O jogo salva sozinho. Se cair, você volta ao lugar mais próximo e perde 10% das moedas.</li></ul></details>
+  </div>
+</div>
+<script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="mundo.js"></script>
+<script src="historia.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
