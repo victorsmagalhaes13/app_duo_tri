@@ -45,7 +45,7 @@ function quando(t: number | null) {
   return new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function UserIcon({ size = 16 }: { size?: number }) {
+export function UserIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="8" r="4" />

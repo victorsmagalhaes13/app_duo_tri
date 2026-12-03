@@ -8,7 +8,7 @@
   if (!S || S.conta) return;
 
   const cfg = window.DUOTRI_CONFIG || {};
-  const enabled = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const enabled = cfg.contas !== false && !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const P = 'salao:', M = 'duotri-sync:';
 
   // Preferências do aparelho: nunca sobem.

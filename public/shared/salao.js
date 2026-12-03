@@ -177,6 +177,13 @@
           <div><h1>${t.title}${t.em ? ' <em>' + t.em + '</em>' : ''}</h1><p class="sub">${t.sub || ''}</p></div>
         </div>
       </div>`;
+    /* Apelido do convidado (components/Apelido.tsx): textContent, pois vem do jogador */
+    let apelido = '';
+    try { apelido = (localStorage.getItem('duotri-apelido') || '').trim().slice(0, 24); } catch(e){}
+    const tag = document.createElement('span');
+    tag.className = 'apelido'; tag.title = 'Jogador';
+    tag.textContent = apelido || 'Convidado';
+    el.querySelector('.top-actions').prepend(tag);
   };
   document.querySelectorAll('header[data-header]').forEach(S.header);
 

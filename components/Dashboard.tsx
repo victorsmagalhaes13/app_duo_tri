@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CATEGORIES, GAMES, searchGames, totalWins, type CategoryId, type Game, type GameRecord } from '@/lib/games';
 import { salao, sfx, storeGet, storeSet } from '@/lib/store';
-import { ContaButton } from './Conta';
+import { ApelidoButton } from './Apelido';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon } from './Icons';
@@ -129,7 +129,8 @@ export default function Dashboard() {
             <SoundIcon on={soundOn} size={16} />
             <span>{soundOn ? 'Som ligado' : 'Som desligado'}</span>
           </button>
-          <ContaButton />
+          {/* Contas desligadas por enquanto (contas: false em public/shared/config.js); para voltar, usar <ContaButton /> */}
+          <ApelidoButton />
         </div>
       </header>
 

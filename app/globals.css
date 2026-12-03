@@ -271,6 +271,9 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 
 /* ---------- Conta (components/Conta.tsx) ---------- */
 .conta-btn { position: relative; }
+.pill-btn.apelido-btn { min-width: 0; color: var(--ink); }
+.pill-btn.apelido-btn svg { flex: none; }
+@media (max-width: 420px) { .pill-btn.apelido-btn span { display: block; max-width: 10ch; } }
 .conta-btn span { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
 .sync-dot.s-ok { background: #9fe58a; }
