@@ -124,6 +124,9 @@ export const GAMES: Game[] = [
     desc: 'Fantasia em mundo aberto 3D: 12 missões do Vale Verde à Montanha de Fogo, com espada, arco, cavalo, elfos, anões, orcs, chefes e um Anel que deixa você invisível, mas cobra caro.', players: 'Solo', rec: () => recScore('terras-do-anel', 'Glória') },
   { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'acao', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
     desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
+  { id: 'mare-pirata', name: 'Maré Pirata', cat: 'acao', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata',
+    desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, descubra 16 ilhas e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('mare-pirata:recorde', 0); return v ? ['Fortuna', v.toLocaleString('pt-BR') + ' de ouro'] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'acao', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'acao', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
@@ -152,6 +155,7 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'cidade-sem-lei') return { id: g.id, name: g.name, key: 'cidade-sem-lei:recorde', label: 'Total ganho', fmt: (n: number) => '$ ' + n.toLocaleString('pt-BR') };
   if (g.id === 'terras-do-anel') return { id: g.id, name: g.name, key: 'terras-do-anel:recorde', label: 'Glória' };
   if (g.id === 'sangue-de-dragao') return { id: g.id, name: g.name, key: 'sangue-de-dragao:recorde', label: 'Glória' };
+  if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };
 });
