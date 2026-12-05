@@ -14,7 +14,7 @@
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-height:300px;border-radius:14px;touch-action:none;background:#1b1033;cursor:pointer;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;width:100%;aspect-ratio:3/2;max-height:calc(var(--palco-h) - 20px);min-height:min(300px, var(--palco-h));border-radius:14px;touch-action:none;background:#1b1033;cursor:pointer;user-select:none;-webkit-user-select:none}
 .stage .overlay{border-radius:22px}
 .tbtns{position:absolute;left:22px;right:22px;bottom:22px;display:none;justify-content:space-between;pointer-events:none;z-index:5}
 .tbtn{pointer-events:auto;width:92px;height:72px;border-radius:18px;border:2px solid rgba(245,209,143,.55);background:rgba(233,183,95,.16);color:var(--brass-hi);font-weight:800;font-size:.85rem;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -28,7 +28,7 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),520px);min-heig
 .legend b{color:var(--ink);font-weight:600}
 </style>
 </head>
-<body data-game="parkour">
+<body data-game="parkour" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Parkour" data-em="nos Telhados" data-sub="Corra, pule, deslize e escale pela cidade">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#2a1830"/><rect x="26" y="20" width="18" height="24" fill="#6b3b3b"/><rect x="0" y="34" width="44" height="10" fill="#3a2d4a"/><g stroke="#f1e8d4" stroke-width="3" stroke-linecap="round" fill="none"><path d="M15 21 L12 29 M15 21 L20 26 L17 31 M12 29 L8 30"/><path d="M15 21 L18 13 M18 13 L23 15 L26 12 M18 13 L13 16 L11 20"/></g><circle cx="19.5" cy="9" r="3.2" fill="#f1e8d4"/><path d="M18 13 Q12 11 8 13" stroke="#e9b75f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>

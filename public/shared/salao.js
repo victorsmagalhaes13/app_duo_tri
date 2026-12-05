@@ -150,6 +150,77 @@
     if (id) S.markPlayed(id);
   });
 
+  /* Tela cheia, igual em todos os jogos.
+     Padrão: a página inteira (título some, área de jogo cresce; ver html.tela-cheia em salao.css).
+     Com <... data-imersivo> (o palco), ele ocupa a tela toda (classe .cheio + html.semrolar).
+     <body data-orientacao="paisagem|retrato"> trava a orientação no celular quando dá.
+     Sem a API do navegador (iPhone, app), o modo em CSS sozinho já ocupa a tela. */
+  const raiz = document.documentElement;
+  const nativo = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let cheia = false;
+  const ouvintes = [];
+  function syncCheia(b){
+    b.setAttribute('aria-pressed', String(cheia));
+    b.title = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+    const l = b.querySelector('[data-tela-cheia-label]'); if (l) l.textContent = cheia ? 'Sair' : 'Tela cheia';
+    const a = b.querySelector('[data-fs-in]'), z = b.querySelector('[data-fs-out]');
+    if (a) a.style.display = cheia ? 'none' : ''; if (z) z.style.display = cheia ? '' : 'none';
+  }
+  function aplica(v){
+    cheia = v;
+    raiz.classList.toggle('tela-cheia', v);
+    const im = document.querySelector('[data-imersivo]');
+    if (im){ im.classList.toggle('cheio', v); raiz.classList.toggle('semrolar', v); }
+    document.querySelectorAll('[data-tela-cheia-btn]').forEach(syncCheia);
+    medeTopo();
+    /* jogos que só escutam window.resize também se reajustam no modo só-CSS */
+    requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+      ouvintes.forEach(f => { try { f(v); } catch(e){} });
+    });
+  }
+  function trava(){
+    const o = document.body && document.body.dataset.orientacao, so = screen.orientation;
+    if (o && so && so.lock) so.lock(o === 'retrato' ? 'portrait' : 'landscape').catch(() => {});
+  }
+  S.telaCheia = {
+    ativa: () => cheia,
+    /* alternar() inverte; alternar(true|false) força */
+    alternar(v){
+      v = v == null ? !cheia : !!v;
+      if (v === cheia) return;
+      aplica(v);
+      try {
+        if (v && !nativo()){
+          const f = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+          const p = f && f.call(raiz, {navigationUI: 'hide'});
+          if (p && p.then) p.then(trava, () => {});
+        } else if (!v && nativo()){
+          const f = document.exitFullscreen || document.webkitExitFullscreen;
+          const p = f && f.call(document);
+          if (p && p.catch) p.catch(() => {});
+        }
+      } catch(e){}
+    },
+    /* fn(ativa) depois de cada troca, com o layout já aplicado */
+    on(fn){ ouvintes.push(fn); }
+  };
+  /* Saiu pelo Esc/gesto do navegador: desfaz o modo em CSS */
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!nativo() && cheia) aplica(false); }));
+  /* Qualquer botão com data-tela-cheia-btn alterna (cabeçalho e menus dos jogos) */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-tela-cheia-btn]');
+    if (!b) return;
+    S.telaCheia.alternar(); b.blur(); /* sem foco, Espaço/Enter seguem para o jogo */
+  });
+
+  /* --topo: onde a área de jogo começa (fim do cabeçalho + respiro), usado por --palco-h */
+  function medeTopo(){
+    const h = document.querySelector('header[data-header]'); if (!h) return;
+    const gap = parseFloat(getComputedStyle(h.parentElement).rowGap) || 0;
+    raiz.style.setProperty('--topo', Math.round(h.getBoundingClientRect().bottom + window.scrollY + gap + 16) + 'px');
+  }
+
   /* Cabeçalho padrão: <header data-header data-title="..." data-em="..." data-sub="..."> */
   /* Marca Duotri (mesma de components/Logo.tsx) */
   S.LOGO_MARK = '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#171c24" stroke="#2a323e"/><circle cx="14.5" cy="15" r="6.5" fill="#e9b75f"/><path d="M26 8.5 L33 20.5 H19Z" fill="#ff7f8e" style="mix-blend-mode:screen"/><rect x="16" y="20.5" width="13" height="13" rx="3" fill="#5ad2e6" style="mix-blend-mode:screen"/></svg>';
@@ -160,10 +231,15 @@
     el.innerHTML = `
       <nav class="duo-nav" aria-label="Duotri">
         <a class="duo-logo" href="../" aria-label="Duotri — início">${S.LOGO_MARK}<span class="wordmark">duo<b>tri</b></span></a>
+        <span class="nav-title" aria-hidden="true">${t.title}${t.em ? ' <em>' + t.em + '</em>' : ''}</span>
         <div class="top-actions">
           <button class="icon-btn" data-sound-btn aria-pressed="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path data-sound-waves d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
             <span data-sound-label>Som ligado</span>
+          </button>
+          <button class="icon-btn" data-tela-cheia-btn aria-pressed="false" title="Tela cheia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path data-fs-in d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/><path data-fs-out style="display:none" d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+            <span data-tela-cheia-label>Tela cheia</span>
           </button>
           <a class="back" href="../">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -184,8 +260,21 @@
     tag.className = 'apelido'; tag.title = 'Jogador';
     tag.textContent = apelido || 'Convidado';
     el.querySelector('.top-actions').prepend(tag);
+    /* Jogo feito para a tela deitada: no celular em pé, convite para girar ou entrar em tela cheia (só CSS decide quando aparece) */
+    if (document.body && document.body.dataset.orientacao === 'paisagem'){
+      const g = document.createElement('button');
+      g.type = 'button'; g.className = 'gire'; g.setAttribute('data-tela-cheia-btn', '');
+      g.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 0 6 8.5M21 12a9 9 0 0 0-6-8.5"/></svg><span>Melhor com o celular deitado: gire a tela ou toque para jogar em tela cheia</span>';
+      el.appendChild(g);
+    }
   };
   document.querySelectorAll('header[data-header]').forEach(S.header);
+  const cab = document.querySelector('header[data-header]');
+  if (cab){
+    medeTopo();
+    if (window.ResizeObserver) new ResizeObserver(medeTopo).observe(cab);
+    window.addEventListener('load', medeTopo);
+  }
 
   window.Salao = S;
 

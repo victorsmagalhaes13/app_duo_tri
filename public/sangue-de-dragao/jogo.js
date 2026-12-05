@@ -453,7 +453,8 @@ const lePad = fx.controle({pula: [0], rola: [1], atq: [2, 7], usa: [3], blo: [6]
   if ((a === 'montar' || a === 'pocao') && Math.hypot(pad.x, pad.y) > .3) return; const f = {pula, rola: rolar, atq: ataca, usa, ordena, pausa, montar, pocao}[a]; if (f) f();
 });
 function eixos(dt){ let g = null; try { g = [...navigator.getGamepads()].find(q => q && q.connected); } catch(e){} const z = v => Math.abs(v || 0) < .18 ? 0 : v; pad.x = g ? z(g.axes[0]) : 0; pad.y = g ? z(g.axes[1]) : 0; if (g && modo === 'jogo') gira(z(g.axes[2]) * dt * 2.6, z(g.axes[3]) * dt * 1.8, 1); }
-function cheia(){ st.classList.toggle('cheio'); document.documentElement.classList.toggle('semrolar', st.classList.contains('cheio')); ajusta(); }
+function cheia(){ S.telaCheia.alternar(); ajusta(); }
+S.telaCheia.on(() => ajusta());
 
 /* ---------- telas ---------- */
 const ov = $('ov'), cx = $('cx');
@@ -464,7 +465,7 @@ function menu(){
   tela(`<div class="eyebrow">Mundo aberto</div><h2>Sangue de Dragão</h2><p>O rei morreu. Dois herdeiros querem o trono. Escolha seu dragão, escolha seu lado e decida a guerra pelo céu.</p><div class="row"><button class="btn primary" id="go">${j ? 'Continuar' : 'Começar'}</button>${j ? '<button class="btn" id="novo">Novo jogo</button>' : ''}</div>`);
   $('go').onclick = comeca; if (j){ let c = 0; $('novo').onclick = () => { if (!c++){ $('novo').textContent = 'Apagar tudo? Clique de novo'; return; } S.store.set(K + 'jogo', null); location.reload(); }; }
 }
-function comeca(){ S.unlock(); iniciado = true; musica.tocar(); if (window.innerWidth < 900 || toque){ st.classList.add('cheio'); document.documentElement.classList.add('semrolar'); ajusta(); } volta(); prepara(); salva(); }
+function comeca(){ S.unlock(); iniciado = true; musica.tocar(); if (window.innerWidth < 900 || toque){ S.telaCheia.alternar(true); ajusta(); } volta(); prepara(); salva(); }
 const bt = (id, n, s, e, off) => `<button class="btn" data-k="${id}" ${off ? 'disabled' : ''}><span>${n}<small>${s}</small></span><em>${e}</em></button>`;
 function escolha(q){
   modo = 'tela'; const ds = ['brasa', 'noite', 'aurora'];

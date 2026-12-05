@@ -26,7 +26,8 @@
 .ped.back::after{display:none}
 
 /* Tabuleiro */
-.board{position:relative;width:100%;height:clamp(270px,38vh,460px);border-radius:18px;overflow:hidden;
+/* altura: o que sobra do palco depois de adversários, mensagem e mão */
+.board{position:relative;width:100%;height:clamp(270px, calc(var(--palco-h) - 400px), calc(var(--palco-max) - 360px));border-radius:18px;overflow:hidden;
   background:radial-gradient(700px 400px at 50% 45%,#27614a,#173f31);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 0 60px rgba(0,0,0,.4)}
 .board .ped{position:absolute;transition:left .3s var(--ease),top .3s var(--ease)}
 .board .ped.novo{animation:cai .35s var(--ease);box-shadow:inset 0 0 0 1px rgba(60,40,15,.28),0 0 0 2px var(--brand)}

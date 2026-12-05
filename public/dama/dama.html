@@ -13,13 +13,13 @@
 <style>
 /* Layout: o tabuleiro de madeira é a peça central; painel lateral para controles e anotação dos lances */
 :root{ --sq-light:#e2c290; --sq-dark:#7b4a2a; --frame:#3b2315; --frame-hi:#5a3620; }
-.app{max-width:1060px}
 
 /* Main layout */
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
 @media (max-width:880px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:540px) and (orientation:landscape) and (min-width:640px){.layout{grid-template-columns:minmax(0,1fr) minmax(220px,34%);gap:14px}}
 .board-col{display:flex;flex-direction:column;gap:12px;align-items:center;min-width:0}
-.board-col > *{width:min(100%, 620px, max(300px, calc(100vh - 230px)))}
+.board-col > *{width:min(100%, var(--tab-max), max(min(300px, calc(var(--palco-h) - 70px)), calc(var(--palco-h) - 160px)))}
 
 /* Player bars */
 .pbar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid transparent;transition:border-color .25s,background .25s}

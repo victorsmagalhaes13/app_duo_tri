@@ -12,11 +12,7 @@
 <link rel="stylesheet" href="../shared/salao.css">
 <style>
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-.view{position:relative;height:clamp(440px,calc(100vh - 150px),820px);border-radius:14px;overflow:hidden;background:var(--bg)}
-.stage.cheio{position:fixed;inset:0;z-index:1000;padding:0;border:0;border-radius:0}
-.stage.cheio .view{height:100%;border-radius:0}
-html.semrolar,html.semrolar body{overflow:hidden}
-html.semrolar #salaoToast{z-index:1100}
+.view{position:relative;height:max(min(440px, var(--palco-h)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:var(--bg)}
 #c,#marcas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #c{touch-action:none}#marcas{pointer-events:none;z-index:4}
 .hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -87,12 +83,12 @@ html.semrolar #salaoToast{z-index:1100}
 .baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
 </style>
 </head>
-<body data-game="sangue-de-dragao">
+<body data-game="sangue-de-dragao" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Sangue" data-em="de Dragão" data-sub="Mundo aberto: monte seu dragão e decida a guerra pelo trono.">
     <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 10q10-4 14 6 3-8 10-11l8 3-5 3 4 5-8-1q-1 6-6 9 2 8 10 8-9 6-15-3Q6 28 3 10z" fill="#b3302a"/><path d="M3 10q8 2 14 10-2 5-5 6Q6 22 3 10z" fill="#7a1f1f"/><circle cx="28" cy="10" r="1.6" fill="#ffd23f"/><path d="M33 17q6 3 4 10-2-3-4-3 1 4-2 6 0-7-3-11z" fill="#ff9a3a"/></svg>
   </header>
-  <div class="stage" id="stage"><div class="view">
+  <div class="stage" id="stage" data-imersivo><div class="view">
     <canvas id="c"></canvas><canvas id="marcas"></canvas>
     <div class="hud" id="hud" hidden>
       <div id="dor"></div>

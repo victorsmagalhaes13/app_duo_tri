@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="../shared/salao.css">
 <style>
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-canvas#c{display:block;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150px);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--bg);cursor:crosshair}
+canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));margin:0 auto;aspect-ratio:16/9;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--bg);cursor:crosshair}
 canvas#c.playing{cursor:none}
-@media (max-width:700px){canvas#c{aspect-ratio:4/3}}
+@media (max-width:700px){canvas#c{aspect-ratio:4/3;width:min(100%, calc((var(--palco-h) - 20px) * 4 / 3))}}
 .stage .overlay{border-radius:22px}
 .result.wide{max-width:430px;width:100%}
 .missions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 18px}
@@ -44,7 +44,7 @@ canvas#c.playing{cursor:none}
 .ctl b{color:var(--ink)}
 </style>
 </head>
-<body data-game="olho-de-aguia">
+<body data-game="olho-de-aguia" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Olho de" data-em="Águia" data-sub="Atirador de elite: neutralize os sequestradores e salve os reféns">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#0d1626"/><circle cx="22" cy="22" r="15" fill="#1d2a40" stroke="#e9b75f" stroke-width="2.4"/><path d="M22 7v10M22 27v10M7 22h10M27 22h10" stroke="#eef1f5" stroke-width="1.6"/><circle cx="22" cy="22" r="2" fill="#ff4d4d"/></svg>

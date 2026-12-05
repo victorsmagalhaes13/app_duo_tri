@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../shared/salao.css">
 <style>
-.stage{position:relative;overflow:hidden;border-radius:26px;min-height:560px;padding:18px clamp(14px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
+.stage{position:relative;overflow:hidden;border-radius:26px;min-height:min(560px, var(--palco-h));padding:18px clamp(14px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
   background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
 
 /* HUD */
@@ -61,6 +61,17 @@
 .key.ok{background:var(--good);border-color:var(--good);color:var(--on-brand)}
 .key.bad{background:transparent;color:var(--faint);border-color:var(--line);text-decoration:line-through}
 @media (max-width:420px){.kb .row{gap:4px}.key{height:44px;font-size:.95rem;border-radius:8px}}
+/* Forca proporcional à altura disponível, para o teclado caber na tela */
+@media (max-width:620px){.gallows{max-width:min(190px, calc(var(--palco-h) * .3))}}
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:12px 16px 14px;gap:10px}
+  .play{grid-template-columns:minmax(90px, calc(var(--palco-h) * .42)) minmax(0,1fr);gap:14px}
+  .word{min-height:44px}
+  .slot{height:38px;font-size:1.3rem}
+  .kb{gap:5px}
+  .key{height:34px;font-size:.9rem;border-radius:8px}
+  .kbhint{display:none}
+}
 .kbhint{margin:0;text-align:center;color:var(--muted);font-size:.8rem}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

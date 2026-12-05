@@ -91,7 +91,9 @@ table.nb tr.mine td.nm{color:var(--good)}
 
 .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(6,8,11,.72);backdrop-filter:blur(3px);padding:16px;overflow:auto}
 .modal[hidden]{display:none}
+.modal > *{margin:auto}
 .modal .result{max-width:560px;width:100%;text-align:left}
+@media (max-width:600px){.modal{padding:10px}.modal .result{padding:18px 16px}}
 .modal .result.c{text-align:center}
 .modal .result .row{margin-top:16px}
 .modal .row .btn.wide{flex:1}

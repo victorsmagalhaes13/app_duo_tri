@@ -14,7 +14,7 @@
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-canvas#c{display:block;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150px);border-radius:14px;touch-action:none;background:#1a0e22;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));margin:0 auto;aspect-ratio:16/9;border-radius:14px;touch-action:none;background:#1a0e22;user-select:none;-webkit-user-select:none}
 .stage .overlay{border-radius:22px}
 .result{max-width:380px}
 .pad{display:none;justify-content:space-between;gap:10px;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -41,7 +41,7 @@ canvas#c{display:block;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150p
 .oni-pick small{font-weight:600;font-size:.66rem;color:var(--muted)}
 </style>
 </head>
-<body data-game="samurai-oni">
+<body data-game="samurai-oni" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Samurai" data-em="x Oni" data-sub="Duelo de espadas sob a lua vermelha">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#2a1420"/><circle cx="30" cy="14" r="8" fill="#f6d6a0" opacity=".9"/><path d="M6 38 L36 6" stroke="#e8eef6" stroke-width="2.6" stroke-linecap="round"/><path d="M6 38 L11 33" stroke="#1b1210" stroke-width="4" stroke-linecap="round"/><path d="M10 31 l4 4" stroke="#e9b75f" stroke-width="2.4" stroke-linecap="round"/><path d="M24 30 l-3 -9 5 5 2 -7 2 7 5 -5 -3 9z" fill="#e8584a"/></svg>

@@ -15,7 +15,7 @@
   background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
 
 /* Quarto (cenário) */
-.room{position:relative;height:clamp(300px,52vh,430px);border-radius:18px;overflow:hidden;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:manipulation;
+.room{position:relative;height:clamp(300px, calc(var(--palco-h) - 200px), calc(var(--palco-max) - 390px));border-radius:18px;overflow:hidden;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:manipulation;
   background:linear-gradient(180deg,#2b3550 0%,#25304a 66%,#4a3a2c 66%,#3a2d22 100%)}
 .room::after{content:"";position:absolute;left:0;right:0;top:66%;height:4px;background:rgba(0,0,0,.25)}
 .wall-deco{position:absolute;inset:0 0 34% 0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 22px,transparent 22px 44px)}

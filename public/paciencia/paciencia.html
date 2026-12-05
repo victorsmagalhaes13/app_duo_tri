@@ -146,7 +146,9 @@ function buildDOM(){
 function metrics(){
   const w = table.clientWidth;
   gap = Math.max(5, Math.min(16, w * .02));
-  cw = Math.min(110, (w - 6 * gap) / 7);
+  /* também limitada pela altura da tela (celular deitado): monte + colunas cabem em ~3,6 alturas de carta */
+  const hMax = Math.max(300, window.innerHeight * .9);
+  cw = Math.min(110, (w - 6 * gap) / 7, hMax / (1.4 * 3.6));
   ch = cw * 1.4;
   ox = Math.max(0, (w - (7 * cw + 6 * gap)) / 2); // centraliza as colunas
   tabY = ch + gap * 1.8;

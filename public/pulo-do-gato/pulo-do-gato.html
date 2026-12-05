@@ -14,7 +14,7 @@
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),540px);min-height:320px;border-radius:14px;touch-action:none;background:#5db8ec;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;width:100%;aspect-ratio:3/2;max-height:calc(var(--palco-h) - 20px);min-height:min(320px, var(--palco-h));border-radius:14px;touch-action:none;background:#5db8ec;user-select:none;-webkit-user-select:none}
 .stage .overlay{border-radius:22px}
 .tpad{position:absolute;left:20px;right:20px;bottom:20px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:5}
 .tpad .grp{display:flex;gap:10px;align-items:flex-end}
@@ -32,7 +32,7 @@ canvas#c{display:block;width:100%;height:min(calc(100vh - 190px),540px);min-heig
 .legend b{color:var(--ink);font-weight:600}
 </style>
 </head>
-<body data-game="pulo-do-gato">
+<body data-game="pulo-do-gato" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Pulo" data-em="do Gato" data-sub="Corra, pule e derrote o Rato Rei">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#5db8ec"/><rect y="34" width="44" height="10" fill="#9a5b32"/><rect y="34" width="44" height="3" fill="#62c23e"/><g transform="translate(21 33) scale(1.15)"><path d="M-9 -9 Q-17 -12 -15 -22" stroke="#f39a3b" stroke-width="3.4" fill="none" stroke-linecap="round"/><ellipse cx="-1" cy="-8" rx="10" ry="6.5" fill="#f39a3b"/><rect x="1" y="-12" width="8" height="3.4" rx="1.5" fill="#3d7bff"/><circle cx="6" cy="-16" r="7.5" fill="#f39a3b"/><path d="M0.5 -19 L2 -27 L6 -22.5Z M7 -23 L11.5 -26.5 L12.5 -19Z" fill="#f39a3b"/><ellipse cx="10.5" cy="-13.5" rx="3.4" ry="2.6" fill="#ffe0b3"/><ellipse cx="9.2" cy="-17.5" rx="1.5" ry="2.1" fill="#1d1a17"/></g></svg>

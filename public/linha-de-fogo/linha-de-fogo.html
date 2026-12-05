@@ -12,9 +12,7 @@
 <link rel="stylesheet" href="../shared/salao.css">
 <style>
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-.view{position:relative;height:clamp(480px,calc(100vh - 150px),820px);border-radius:14px;overflow:hidden;background:#0b1020}
-.stage:fullscreen{padding:0;border:0;border-radius:0;background:#000}
-.stage:fullscreen .view{height:100vh;border-radius:0}
+.view{position:relative;height:max(min(480px, var(--palco-h)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:#0b1020}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .view .overlay{border-radius:0}
 
@@ -126,12 +124,9 @@
 #toq .topo .tb{position:static;border-radius:10px;border-width:1px;min-width:44px;height:38px;padding:0 10px}
 #base{position:absolute;left:40px;bottom:54px;width:116px;height:116px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,12,22,.28);pointer-events:none}
 #base i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4)}
-.stage.cheio{position:fixed;inset:0;z-index:1000;padding:0;border:0;border-radius:0;background:#000}
-.stage.cheio .view{height:100%;border-radius:0}
+.stage.cheio{background:#000}
 .stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
 .stage.cheio .fx,.stage.cheio #scope{inset:-60px}
-html.semrolar,html.semrolar body{overflow:hidden}
-html.semrolar #salaoToast{z-index:1100}
 .so-toque{display:none}
 .toque .so-toque,.so-toque.sim{display:initial}
 .toque .so-mouse{display:none}
@@ -201,13 +196,13 @@ html.semrolar #salaoToast{z-index:1100}
 .keys span:nth-child(odd){white-space:nowrap}
 </style>
 </head>
-<body data-game="linha-de-fogo">
+<body data-game="linha-de-fogo" data-orientacao="paisagem">
 <div class="app">
   <header data-header data-title="Linha" data-em="de Fogo" data-sub="Tiro tático em rodadas: escolha o agente, o mapa e vença 5 rodadas">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#14203a"/><circle cx="22" cy="22" r="11" fill="none" stroke="#ff6b5a" stroke-width="2.4"/><path d="M22 5v9M22 30v9M5 22h9M30 22h9" stroke="#f1e8d4" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="22" r="2.4" fill="#ff6b5a"/></svg>
   </header>
 
-  <div class="stage" id="stage">
+  <div class="stage" id="stage" data-imersivo>
     <div class="view" id="view">
       <canvas id="c" aria-label="Arena 3D do jogo de tiro"></canvas>
 
@@ -273,7 +268,7 @@ html.semrolar #salaoToast{z-index:1100}
           </div>
           <div class="menu-foot">
             <p id="note">Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. Clique na arena para travar o mouse; Esc pausa.</p>
-            <div class="row"><button class="btn" id="fsBtn">Tela cheia</button><button class="btn primary" id="startBtn">Entrar na partida</button></div>
+            <div class="row"><button class="btn" id="fsBtn" data-tela-cheia-btn>Tela cheia</button><button class="btn primary" id="startBtn">Entrar na partida</button></div>
           </div>
         </div>
       </div>
@@ -1476,7 +1471,7 @@ function matchOver(){
 }
 function quitToMenu(){
   game = null; paused = false;
-  soltar(); telaCheia(false);
+  soltar(); if (toque) telaCheia(false);
   clearDyn();
   $('hud').hidden = true; $('pauseOv').hidden = true; $('endOv').hidden = true; $('menuOv').hidden = false;
   showBuy(false); showBoard(false);
@@ -2145,17 +2140,8 @@ function soltar(){
   if (document.pointerLockElement) document.exitPointerLock();
   else if (locked) setLocked(false);
 }
-function telaCheia(on){
-  $('stage').classList.toggle('cheio', on);
-  document.documentElement.classList.toggle('semrolar', on);
-  try {
-    const raiz = document.documentElement, giro = screen.orientation;
-    if (on){
-      // sem suporte (iPhone, app), o modo "cheio" em CSS já ocupa a tela toda
-      if (!document.fullscreenElement && raiz.requestFullscreen) raiz.requestFullscreen().then(() => giro && giro.lock && giro.lock('landscape')).catch(() => {});
-    } else if (toque && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  } catch (e){}
-}
+/* no toque a partida sempre vai para a tela cheia (Salao.telaCheia, palco imersivo) */
+function telaCheia(on){ S.telaCheia.alternar(on); }
 function lock(){
   if (toque){
     if (escala === 0) escala = renderer.getPixelRatio();
@@ -2342,11 +2328,6 @@ $('againBtn').addEventListener('click', startMatch);
 $('menuBtn').addEventListener('click', quitToMenu);
 $('quitBtn').addEventListener('click', quitToMenu);
 $('resumeBtn').addEventListener('click', () => lock());
-$('fsBtn').addEventListener('click', () => {
-  const st = $('stage');
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (st.requestFullscreen) st.requestFullscreen().catch(() => S.toast('Tela cheia indisponível'));
-});
 
 /* ================= Início ================= */
 renderMenu(); renderRecs();

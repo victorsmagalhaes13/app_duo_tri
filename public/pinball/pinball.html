@@ -14,8 +14,9 @@
 .wrap{display:grid;grid-template-columns:auto minmax(0,320px);gap:24px;justify-content:center;align-items:start}
 @media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .cab{position:relative;border-radius:26px;padding:12px;background:linear-gradient(160deg,#2a1d4d,#120a24);box-shadow:0 0 0 1px rgba(143,125,255,.35),0 30px 70px -20px rgba(0,0,0,.9),0 0 60px -10px rgba(255,95,210,.25);justify-self:center;max-width:100%}
-canvas#c{display:block;height:min(calc(100vh - 150px), 900px);min-height:420px;aspect-ratio:3/5;max-width:100%;border-radius:18px;touch-action:none;background:#0b0618}
-@media (max-width:820px){canvas#c{height:auto;width:100%;min-height:0}}
+canvas#c{display:block;height:calc(var(--palco-h) - 24px);min-height:min(420px, var(--palco-h));aspect-ratio:3/5;max-width:100%;border-radius:18px;touch-action:none;background:#0b0618}
+@media (max-width:820px){canvas#c{height:auto;width:min(100%, calc((var(--palco-h) - 24px) * 3 / 5));min-height:0}}
+@media (max-width:820px) and (hover:none){canvas#c{width:min(100%, max(230px, calc((var(--palco-h) - 96px) * 3 / 5)))}}
 .score{font-family:var(--mono);font-size:2.2rem;font-weight:600;color:#ff8ae2;text-shadow:0 0 18px rgba(255,95,210,.6);line-height:1.1;font-variant-numeric:tabular-nums}
 .balls{display:flex;gap:6px;margin-top:6px}
 .balls i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa6c0 60%,#4c556b)}
@@ -36,7 +37,7 @@ canvas#c{display:block;height:min(calc(100vh - 150px), 900px);min-height:420px;a
 .cab .overlay{border-radius:26px}
 </style>
 </head>
-<body data-game="pinball">
+<body data-game="pinball" data-orientacao="retrato">
 <div class="app">
   <header data-header data-title="Pinball" data-em="Neon" data-sub="Missões · rampa · multibola · jackpot">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#120a24"/><circle cx="16" cy="15" r="7" fill="none" stroke="#ff5fd2" stroke-width="2.5"/><circle cx="29" cy="20" r="5" fill="none" stroke="#38e1ff" stroke-width="2.5"/><path d="M8 36l10 3M36 36l-10 3" stroke="#38e1ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="22" cy="30" r="3.2" fill="#e8eef8"/></svg>

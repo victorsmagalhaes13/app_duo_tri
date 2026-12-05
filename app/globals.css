@@ -56,7 +56,17 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .logo { display: inline-flex; align-items: center; gap: 10px; }
 .wordmark { font-family: var(--display); font-weight: 800; font-size: 1.55rem; letter-spacing: -0.04em; line-height: 1; }
 .wordmark b { font-weight: 800; background: linear-gradient(90deg, var(--tab), var(--cards) 55%, var(--action)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.nav-actions { display: flex; align-items: center; gap: 14px; }
+.nav-actions { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.nav { padding-top: max(20px, env(safe-area-inset-top)); }
+@media (max-width: 600px) {
+  .shell { gap: 22px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .nav { padding-top: max(12px, env(safe-area-inset-top)); gap: 8px; }
+  .nav-actions { gap: 8px; }
+}
+@media (max-width: 360px) {
+  .wordmark { font-size: 1.3rem; }
+  .pill-btn { padding: 8px 10px; }
+}
 .nav-note { color: var(--faint); font-size: 0.82rem; font-weight: 600; }
 @media (max-width: 640px) { .nav-note { display: none; } }
 .pill-btn {
@@ -152,6 +162,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
   background: rgba(11, 13, 17, 0.78); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-bottom: 1px solid transparent;
 }
+@media (max-width: 600px) { .toolbar { margin: 0 -12px; padding: 10px 12px; } }
 .search {
   flex: 1 1 320px; min-width: 0; display: flex; align-items: center; gap: 10px;
   padding: 0 12px 0 16px; height: 48px; border-radius: 14px;
@@ -274,6 +285,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .pill-btn.apelido-btn { min-width: 0; color: var(--ink); }
 .pill-btn.apelido-btn svg { flex: none; }
 @media (max-width: 420px) { .pill-btn.apelido-btn span { display: block; max-width: 10ch; } }
+@media (max-width: 360px) { .pill-btn.apelido-btn span { max-width: 7ch; } }
 .conta-btn span { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
 .sync-dot.s-ok { background: #9fe58a; }
