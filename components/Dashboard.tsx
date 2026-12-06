@@ -74,7 +74,7 @@ export default function Dashboard() {
   const searching = query.trim().length > 0;
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { todos: matches.length, tabuleiro: 0, cartas: 0, acao: 0 };
+    const c: Record<Filter, number> = { todos: matches.length, tabuleiro: 0, cartas: 0, acao: 0, 'mundo-aberto': 0 };
     matches.forEach(g => c[g.cat]++);
     return c;
   }, [matches]);
@@ -146,7 +146,7 @@ export default function Dashboard() {
             <span className="grad">A partida já começou.</span>
           </h1>
           <p className="lead">
-            Tabuleiro, cartas e ação num só lugar. Jogue contra a IA ou chame alguém para dividir a tela — seus recordes ficam salvos neste dispositivo.
+            Tabuleiro, cartas, ação e mundo aberto num só lugar. Jogue contra a IA ou chame alguém para dividir a tela — seus recordes ficam salvos neste dispositivo.
           </p>
           <div className="hero-cta">
             <button className="btn primary" onClick={scrollToGames}>

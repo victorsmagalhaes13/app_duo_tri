@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha do Náufrago · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:max(min(440px, var(--palco-h)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:var(--bg)}
+#c,#marcas,#cine{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none}#marcas{pointer-events:none;z-index:4}
+#cine{z-index:9;background:#000}
+#cine[hidden]{display:none}
+#pular{position:absolute;right:14px;bottom:calc(7% + 10px);z-index:10;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 16px;font:700 .85rem var(--body);cursor:pointer}
+#pular[hidden]{display:none}
+#sono{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7}
+.hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
+.hud{z-index:5;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.hud > *{position:absolute}
+#mini{left:12px;bottom:12px;width:150px;height:150px;border-radius:50%;border:3px solid rgba(20,30,24,.85)}
+.esq{left:12px;top:12px;bottom:172px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px}
+.barras{width:190px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:.68rem;font-weight:700}
+.barras i{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.6);overflow:hidden}
+.barras i b{display:block;height:100%;width:100%}
+#bVida{background:#e8584a}#bFome{background:#e8a24a}#bSede{background:#5ab4e8}#bEnergia{background:#c8e86a}
+.canto{right:14px;top:12px;text-align:right;font-size:.82rem;font-weight:700;line-height:1.45}
+#relogio{font-family:var(--mono);font-size:1.05rem}
+#ameaca{color:#ff8a7a;font-weight:800;letter-spacing:.5px}
+#estado{color:#d8ff8a}
+#mochila{font-family:var(--mono);font-size:.76rem;color:#e6ecf5}
+#tarefa{max-width:min(360px,42vw);background:rgba(8,14,16,.66);border-left:4px solid #ffd23f;border-radius:8px;padding:8px 12px;font-size:.88rem;font-weight:600}
+#tarefa small{display:block;color:#ffd98a;font-weight:700}
+#painel{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(8,14,16,.62);border-radius:999px;padding:6px 16px;font-size:.86rem;font-weight:700;white-space:nowrap}
+#mun{font-family:var(--mono);color:#ffe9b0}
+#dica{left:50%;bottom:60px;transform:translateX(-50%);background:rgba(8,14,16,.82);border-radius:999px;padding:8px 18px;font-size:.92rem;font-weight:700;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#busca{left:50%;top:58%;transform:translateX(-50%);width:220px;text-align:center;font-weight:800}
+#busca i{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.65);overflow:hidden;margin-top:6px}
+#busca b{display:block;height:100%;width:0;background:#ffd23f}
+#cons{left:50%;top:12px;transform:translateX(-50%);background:rgba(8,14,16,.8);border:1px solid rgba(122,255,160,.5);border-radius:12px;padding:6px 14px;text-align:center;font-size:.86rem;font-weight:700;max-width:60%}
+#consM{display:block;font-size:.74rem;color:#c8ffd8;font-weight:600}#consM.mal{color:#ffb0a0}
+#aviso{left:0;right:0;top:24%;text-align:center;opacity:0;transition:opacity .3s;padding:0 16px}
+#aviso.on{opacity:1}
+#aviso b{display:block;font:800 clamp(1.6rem,5vw,2.9rem)/1.05 var(--display);color:#ffe9b0}
+#aviso.mal b{color:#ff6b5a}
+#aviso span{font-weight:700;display:block;max-width:640px;margin:6px auto 0;text-wrap:pretty}
+#dor{inset:0;opacity:0;box-shadow:inset 0 0 130px 30px rgba(200,20,10,.75)}
+#fraco{inset:0;opacity:0;box-shadow:inset 0 0 160px 50px rgba(120,0,0,.8);transition:opacity .2s}
+#toq{z-index:6;display:none}
+.stage.toque.jogando #toq{display:block}
+#toq button{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,14,16,.5);color:#fff;font:700 .64rem var(--body)}
+#toq button[hidden]{display:none}
+#toq button.on{background:rgba(233,183,95,.65)}
+#toq .p{width:46px;height:38px;border-radius:10px}
+#tA{width:78px;height:78px;right:18px;bottom:24px;font-size:.74rem!important}
+#tU{width:62px;height:62px;right:106px;bottom:18px}
+#tR{width:52px;height:52px;right:28px;bottom:114px}
+#tW{width:52px;height:52px;right:94px;bottom:96px}
+#tC{width:52px;height:52px;right:180px;bottom:20px}
+#tB{width:52px;height:52px;right:160px;bottom:88px}
+#tQ{left:18px;bottom:162px}#tE{left:70px;bottom:162px}#tH{left:122px;bottom:162px}#tK{left:174px;bottom:162px}#tT{left:226px;bottom:162px}
+#tM{right:122px;top:10px}
+#tV{right:174px;top:10px}
+#tP{right:calc(50% - 23px);top:8px}
+#base{position:absolute;left:30px;bottom:24px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,14,16,.28)}
+#base i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stage.toque #mini{width:100px;height:100px;top:10px;bottom:auto;left:auto;right:12px}
+.stage.toque .canto{top:116px;font-size:.68rem}.stage.toque #relogio{font-size:.86rem}.stage.toque #mochila{display:none}
+.stage.toque .esq{bottom:auto}.stage.toque .barras{width:150px}
+.stage.toque #tarefa{max-width:40vw;font-size:.72rem;padding:5px 9px}
+.stage.toque #painel{bottom:auto;top:8px;left:50%;font-size:.7rem;padding:4px 10px;transform:translateX(-50%) translateY(44px)}
+.stage.toque #dica{bottom:auto;top:58%}
+.stage.toque #busca{top:44%}
+.stage.toque #cons{top:auto;bottom:120px;font-size:.74rem}
+@media (max-height:520px){#mini{width:110px;height:110px}.esq{bottom:130px}.barras{width:150px}#tarefa{font-size:.76rem;padding:5px 9px}.canto{font-size:.7rem}#relogio{font-size:.9rem}}
+@media (orientation:portrait){
+  .stage.toque #tarefa{max-width:calc(100vw - 170px)}
+  .stage.toque #tP{display:none}
+  .stage.toque #tM{top:172px;right:12px}
+  .stage.toque #tV{top:216px;right:12px}
+  .stage.toque #painel{top:auto;bottom:212px;transform:translateX(-50%)}
+  #tT{left:18px;bottom:206px}
+}
+.overlay{overflow:auto}
+.result{max-width:480px;width:100%}
+.result.largo{max-width:660px}
+.result p{text-wrap:pretty}
+.result .seg{max-width:340px;margin:0 auto}
+#mapa{width:min(100%,52vh);aspect-ratio:1;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+.lista{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;text-align:left}
+.lista .btn{justify-content:space-between;text-align:left;gap:10px}
+.lista small{display:block;color:var(--muted);font-weight:500}
+.lista em{font-style:normal;font-family:var(--mono);color:var(--brand-hi);white-space:nowrap;font-size:.8rem}
+.lista p{color:var(--muted);font-size:.84rem;margin:0}
+.abas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.abas .btn{padding:7px 12px}
+.abas .btn.on{border-color:var(--brand);color:var(--brand-hi)}
+.estoque{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-family:var(--mono);font-size:.82rem;color:var(--muted);margin-bottom:12px}
+.estoque b{color:var(--ink)}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+</style>
+</head>
+<body data-game="ilha-do-naufrago" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Ilha do" data-em="Náufrago" data-sub="Mundo aberto de sobrevivência: o avião caiu no mar e agora é você contra a ilha.">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="0" y="0" width="40" height="40" rx="9" fill="#4ab0d0"/><path d="M0 27h40v13H0z" fill="#1f7fa0"/><path d="M6 28q14-9 28 0z" fill="#e8d6a0"/><path d="M12 27l7-13 3 4 2-2 6 11z" fill="#3a3a44"/><path d="M19 14l1.5-2.5L22 14l-1.5 2z" fill="#ff7a3a"/><path d="M27 27c0-4 1-8 3-10" stroke="#6a4a2e" stroke-width="1.6" fill="none"/><path d="M30 17q-5-2-7 1M30 17q5-2 7 2M30 17q-2-4-6-4M30 17q3-4 6-3" stroke="#2e8a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M4 8h9l2-1.4h1.2L15 8h3v1.2h-3l1.2 1.4H15L13 9.2H4z" fill="#f4f4f4"/><circle cx="32" cy="7" r="3" fill="#ffe08a"/></svg>
+  </header>
+  <div class="stage" id="stage" data-imersivo><div class="view">
+    <canvas id="c"></canvas><canvas id="marcas"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div id="fraco"></div><div id="dor"></div>
+      <div class="esq"><div id="tarefa"></div>
+        <div class="barras"><span>Vida</span><i><b id="bVida"></b></i><span>Fome</span><i><b id="bFome"></b></i><span>Sede</span><i><b id="bSede"></b></i><span>Fôlego</span><i><b id="bEnergia"></b></i></div></div>
+      <div class="canto"><div id="relogio"></div><div id="ameaca"></div><div id="estado"></div><div id="mochila"></div></div>
+      <canvas id="mini" width="200" height="200"></canvas>
+      <div id="painel"><span id="armaN"></span><span id="mun"></span></div>
+      <div id="cons" hidden><span id="consN"></span><span id="consM"></span></div>
+      <div id="dica" hidden></div>
+      <div id="busca" hidden><span id="buscaN">Revistando…</span><i><b id="buscaB"></b></i></div>
+      <div id="aviso"><b></b><span></span></div>
+    </div>
+    <div id="toq"><div id="base"><i></i></div>
+      <button id="tA">Bater</button><button id="tU">Usar</button><button id="tR" hidden>Mira</button><button id="tW">Arma</button><button id="tC">Correr</button><button id="tB">Obra</button>
+      <button id="tQ" class="p">Comer</button><button id="tE" class="p">Beber</button><button id="tH" class="p">Curar</button><button id="tK" class="p">Fabricar</button><button id="tT" class="p" hidden>Tocha</button>
+      <button id="tV" class="p" aria-label="Alternar visão">1ª</button><button id="tM" class="p">Mapa</button><button id="tP" class="p" aria-label="Pausa">II</button></div>
+    <div id="sono"></div>
+    <canvas id="cine" hidden></canvas><button id="pular" hidden>Pular ▸</button>
+    <div class="overlay" id="ov"><div class="result" id="cx"></div></div>
+  </div></div>
+  <div class="baixo">
+    <section class="card"><p class="label">Sua sobrevivência</p><div class="stats">
+      <div class="stat"><span>Dia</span><b id="sDias">1</b></div><div class="stat"><span>Bichos</span><b id="sAni">0</b></div><div class="stat"><span>Mascarados</span><b id="sNat">0</b></div><div class="stat"><span>Recorde</span><b id="sRec">0</b></div><div class="stat"><span>Resgates</span><b id="sRes">0</b></div></div></section>
+    <details class="card" open><summary>Controles</summary><ul>
+      <li><span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> andar e nadar · <span class="kbd">Shift</span> correr · mouse olha em volta</li>
+      <li><b>Clique</b> bate, corta árvores e quebra pedras · com o arco, <b>botão direito</b> mira e o clique atira</li>
+      <li><span class="kbd">F</span> usar: pegar madeira, pedras, capim e frutinhas; segure para revistar malas e caixas ou pescar com a lança</li>
+      <li><span class="kbd">Q</span> comer · <span class="kbd">E</span> beber · <span class="kbd">H</span> curar · <span class="kbd">L</span> tocha</li>
+      <li><span class="kbd">C</span> fabricar e mochila · <span class="kbd">B</span> construir (<span class="kbd">R</span> gira, <span class="kbd">Tab</span> troca, <span class="kbd">F</span> desmonta) · <span class="kbd">1</span>–<span class="kbd">7</span> ou a roda do mouse trocam a arma</li>
+      <li><span class="kbd">V</span> alterna primeira e terceira pessoa · <span class="kbd">M</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
+      <li>No celular: direcional à esquerda, arraste a tela para olhar e use os botões. A mira do arco ajuda sozinha. Controle de videogame também funciona.</li></ul></details>
+    <details class="card"><summary>Como sobreviver</summary><ul>
+      <li><b>Começo:</b> pegue madeira que o mar trouxe, pedrinhas e capim; com isso sai o machado de pedra, que corta árvores e quebra pedras.</li>
+      <li><b>Fome e sede</b> caem com o tempo. Frutinhas, cocos, carne e peixe matam a fome; carne crua pode fazer mal, asse na fogueira. A Lagoa Azul tem água doce; água do mar não serve.</li>
+      <li><b>Fôlego:</b> correr e nadar cansam. Sem fôlego no fundo do mar, você se afoga. Lá também há tubarões.</li>
+      <li><b>Noite:</b> as onças caçam no escuro e os bichos têm medo de fogo. Durma na cabana para pular a noite; perto da fogueira você se recupera.</li>
+      <li><b>Mascarados:</b> a tribo defende a aldeia a nordeste e, a partir do terceiro dia, ataca o seu acampamento em noites alternadas. Paliçadas e estacas seguram o avanço.</li>
+      <li><b>Resgate:</b> recupere o rádio do avião, a bateria do farol e a antena do chefe da aldeia, conserte na bancada, construa a fogueira de sinal no topo do vulcão e chame à noite. Aguente até o amanhecer.</li>
+      <li>O jogo salva sozinho. Se você cair, acorda na cabana e a mochila fica num saco onde você caiu.</li></ul></details>
+  </div>
+</div>
+<script src="../shared/salao.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="mundo.js"></script>
+<script src="cinema.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

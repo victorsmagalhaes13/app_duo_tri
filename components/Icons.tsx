@@ -47,8 +47,13 @@ export const BoltIcon = ({ size }: P) => (
   <svg {...base(size)}><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z" /></svg>
 );
 
+export const GlobeIcon = ({ size }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z" /></svg>
+);
+
 export function CategoryIcon({ id, size }: P & { id: CategoryId }) {
   if (id === 'tabuleiro') return <BoardIcon size={size} />;
   if (id === 'cartas') return <CardsIcon size={size} />;
+  if (id === 'mundo-aberto') return <GlobeIcon size={size} />;
   return <BoltIcon size={size} />;
 }

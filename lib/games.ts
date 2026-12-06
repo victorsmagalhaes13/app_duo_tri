@@ -1,6 +1,6 @@
 import { storeGet } from './store';
 
-export type CategoryId = 'tabuleiro' | 'cartas' | 'acao';
+export type CategoryId = 'tabuleiro' | 'cartas' | 'acao' | 'mundo-aberto';
 
 export type Category = {
   id: CategoryId;
@@ -13,6 +13,7 @@ export const CATEGORIES: Category[] = [
   { id: 'tabuleiro', name: 'Tabuleiro', blurb: 'Estratégia, dedução e quiz para pensar antes de mexer a peça.', color: '#e9b75f' },
   { id: 'cartas', name: 'Cartas', blurb: 'Baralho na mão: do Truco na mesa à Paciência sem pressa.', color: '#ff7f8e' },
   { id: 'acao', name: 'Ação', blurb: 'Arcade, corrida, luta e esporte em tempo real.', color: '#5ad2e6' },
+  { id: 'mundo-aberto', name: 'Mundo aberto', blurb: 'Mapas 3D para explorar no seu ritmo: cidades, reinos, mares e o fim do mundo.', color: '#b99cff' },
 ];
 
 export type GameRecord = [label: string, value: string | number] | null;
@@ -117,19 +118,22 @@ export const GAMES: Game[] = [
     desc: 'Kart com galinha, batata, capivara zen e outros pilotos sem noção: casca de banana, torta na cara e chinelo teleguiado.', players: 'Solo vs. CPU', rec: () => recWins('kart-maluco') },
   { id: 'racha-noturno', name: 'Racha Noturno', cat: 'acao', tag: 'Corrida de rua', href: 'racha-noturno/racha-noturno.html', accent: '#ff3d7f', bg: '#140c2a', art: 'rachanoturno',
     desc: 'Racha de rua à noite contra três rivais: costure o trânsito, pegue o vácuo, ganhe nitro nos raspões e cruze a linha em primeiro no Centro, no Porto ou na Serra.', players: 'Solo vs. 3 CPU', rec: () => recWins('racha-noturno') },
-  { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'acao', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei',
+  { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei',
     desc: 'Explore duas cidades 3D a pé, de carro, moto, bicicleta ou helicóptero: 20 missões com recompensa, gangues, casas para comprar, prédios para escalar, táxi, lojas, tiroteio, rádio, dia e noite e polícia com cinco estrelas na sua cola.', players: 'Solo',
     rec: () => { const v = storeGet<number>('cidade-sem-lei:recorde', 0); return v ? ['Total ganho', '$ ' + v.toLocaleString('pt-BR')] : null; } },
-  { id: 'terras-do-anel', name: 'Terras do Anel', cat: 'acao', tag: 'Mundo aberto', href: 'terras-do-anel/terras-do-anel.html', accent: '#ffd23f', bg: '#2a1a22', art: 'terrasdoanel',
+  { id: 'terras-do-anel', name: 'Terras do Anel', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'terras-do-anel/terras-do-anel.html', accent: '#ffd23f', bg: '#2a1a22', art: 'terrasdoanel',
     desc: 'Fantasia em mundo aberto 3D: 12 missões do Vale Verde à Montanha de Fogo, com espada, arco, cavalo, elfos, anões, orcs, chefes e um Anel que deixa você invisível, mas cobra caro.', players: 'Solo', rec: () => recScore('terras-do-anel', 'Glória') },
-  { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'acao', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
+  { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
     desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
-  { id: 'mare-pirata', name: 'Maré Pirata', cat: 'acao', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata',
+  { id: 'mare-pirata', name: 'Maré Pirata', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata',
     desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, personalize bandeira e navio, descubra 40 ilhas, relíquias e naufrágios e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
     rec: () => { const v = storeGet<number>('mare-pirata:recorde', 0); return v ? ['Fortuna', v.toLocaleString('pt-BR') + ' de ouro'] : null; } },
-  { id: 'ultimo-abrigo', name: 'Último Abrigo', cat: 'acao', tag: 'Sobrevivência', href: 'ultimo-abrigo/ultimo-abrigo.html', accent: '#ff8a5a', bg: '#1a1418', art: 'ultimoabrigo',
+  { id: 'ultimo-abrigo', name: 'Último Abrigo', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ultimo-abrigo/ultimo-abrigo.html', accent: '#ff8a5a', bg: '#1a1418', art: 'ultimoabrigo',
     desc: 'Mundo aberto 3D no apocalipse zumbi: revire casas, hospital, delegacia e base militar atrás de comida, água, remédio e sucata, transforme o sítio num forte com muros e torretas, resgate sobreviventes e aguente a horda que chega toda noite.', players: 'Solo',
     rec: () => { const v = storeGet<number>('ultimo-abrigo:recorde', 0); return v ? ['Noites', v] : null; } },
+  { id: 'ilha-do-naufrago', name: 'Ilha do Náufrago', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ilha-do-naufrago/ilha-do-naufrago.html', accent: '#4ad0e0', bg: '#0e3040', art: 'ilhadonaufrago',
+    desc: 'Mundo aberto 3D numa ilha enorme e deserta: o avião caiu no mar e você precisa coletar, fabricar ferramentas, construir abrigo e fogueira, caçar e pescar, enfrentar onças, cobras, tubarões e a tribo dos mascarados, e acender o sinal no topo do vulcão para ser resgatado.', players: 'Solo',
+    rec: () => { const m = storeGet<number>('ilha-do-naufrago:melhor', 0); if (m) return ['Resgate no dia', m]; const v = storeGet<number>('ilha-do-naufrago:recorde', 0); return v > 1 ? ['Dias', v] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'acao', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'acao', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
@@ -139,7 +143,7 @@ export const GAMES: Game[] = [
   { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'acao', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros',
     desc: 'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players: '1–2 jogadores', rec: () => recWins('guerreiros-do-ki') },
   { id: 'brasileirao', name: 'Brasileirão 2026', cat: 'acao', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34',
-    desc: 'Futebol 11 contra 11 com os 20 clubes da Série A: dispute a temporada rodada a rodada ou marque um amistoso.', players: 'Solo',
+    desc: 'Futebol 3D 11 contra 11 com câmera de TV e os 20 clubes da Série A: faltas, pênaltis, dribles e chutes com efeito. Dispute a temporada ou marque um amistoso.', players: 'Solo',
     rec: () => { const t = storeGet<number>('brasileirao:titulos', 0); return t ? ['Títulos', t] : recWins('brasileirao'); } },
   { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'acao', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao',
     desc: 'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players: 'Solo', rec: () => recScore('esquadrao-estelar') },

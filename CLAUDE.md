@@ -43,6 +43,6 @@ Sempre que criar um jogo:
    - Links de volta para a plataforma usam `href="../"` (nunca `../index.html`)
    - Sons via `Salao.sfx(...)`, recordes via `Salao.store` com chaves `<id>:...` (ex.: `<id>:vitorias`, `<id>:recorde`); use os sufixos padrão (ver "Contas e sincronização") para a nuvem mesclar certo, e nunca grave direto no `localStorage`
 3. **Adicionar ao Duotri**:
-   - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, e `rec` se houver recorde)
+   - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao` | `mundo-aberto`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, e `rec` se houver recorde)
    - Nova arte SVG em `ART` em [lib/art.js](lib/art.js) (viewBox `0 0 320 200`); se o `id` tiver hífen, usar `art:` com uma chave sem hífen
    - Contagens de jogos/categorias no dashboard são calculadas automaticamente
