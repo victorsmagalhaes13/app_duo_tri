@@ -125,8 +125,11 @@ export const GAMES: Game[] = [
   { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'acao', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
     desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
   { id: 'mare-pirata', name: 'Maré Pirata', cat: 'acao', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata',
-    desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, descubra 16 ilhas e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
+    desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, personalize bandeira e navio, descubra 40 ilhas, relíquias e naufrágios e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
     rec: () => { const v = storeGet<number>('mare-pirata:recorde', 0); return v ? ['Fortuna', v.toLocaleString('pt-BR') + ' de ouro'] : null; } },
+  { id: 'ultimo-abrigo', name: 'Último Abrigo', cat: 'acao', tag: 'Sobrevivência', href: 'ultimo-abrigo/ultimo-abrigo.html', accent: '#ff8a5a', bg: '#1a1418', art: 'ultimoabrigo',
+    desc: 'Mundo aberto 3D no apocalipse zumbi: revire casas, hospital, delegacia e base militar atrás de comida, água, remédio e sucata, transforme o sítio num forte com muros e torretas, resgate sobreviventes e aguente a horda que chega toda noite.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('ultimo-abrigo:recorde', 0); return v ? ['Noites', v] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'acao', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'acao', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
@@ -155,6 +158,7 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'cidade-sem-lei') return { id: g.id, name: g.name, key: 'cidade-sem-lei:recorde', label: 'Total ganho', fmt: (n: number) => '$ ' + n.toLocaleString('pt-BR') };
   if (g.id === 'terras-do-anel') return { id: g.id, name: g.name, key: 'terras-do-anel:recorde', label: 'Glória' };
   if (g.id === 'sangue-de-dragao') return { id: g.id, name: g.name, key: 'sangue-de-dragao:recorde', label: 'Glória' };
+  if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };

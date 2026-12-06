@@ -9,6 +9,8 @@ function criaMundo(T, leve){
   const mats = {
     cor: new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}),
     vela: new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide, emissive: '#55524a'}),
+    luz: new T.MeshBasicMaterial({vertexColors: true}),
+    reliq: new T.MeshLambertMaterial({vertexColors: true, emissive: '#3a2c08'}),
   };
 
   /* junta várias peças coloridas numa geometria só */
@@ -34,7 +36,7 @@ function criaMundo(T, leve){
   }
 
   const grupo = new T.Group();
-  const M = 1650, LADO = M * 2;
+  const M = 2600, LADO = M * 2;
 
   /* ---------- ilhas ---------- */
   const ILHAS = [
@@ -54,6 +56,31 @@ function criaMundo(T, leve){
     {id: 'areia', nome: 'Baixio de Areia', sub: 'Mal sai da água', x: -1300, z: 1300, r: 72, h: 6},
     {id: 'farol', nome: 'Ilha do Farol', sub: 'O velho farol ainda acende', x: 110, z: 860, r: 66, h: 20, farol: true},
     {id: 'caveira', nome: 'Ilha da Caveira', sub: 'Onde a Coroa Afogada descansa', x: 1300, z: -1320, r: 118, h: 46, caveira: true, peca: 5},
+    // mares distantes
+    {id: 'esmeralda', nome: 'Porto Esmeralda', sub: 'Porto livre, madeira barata', x: -2050, z: -1700, r: 150, h: 26, porto: true, doca: .69},
+    {id: 'coral', nome: 'Porto Coral', sub: 'Mercado farto de pano e ferro', x: 2150, z: 1900, r: 145, h: 24, porto: true, doca: -2.42},
+    {id: 'mangue', nome: 'Ilha do Mangue', sub: 'Raízes, lama e caranguejos', x: -2000, z: 600, r: 130, h: 14},
+    {id: 'vulcao', nome: 'Ilha do Vulcão', sub: 'A montanha ainda fumega', x: 2050, z: -250, r: 145, h: 72, vulcao: true, rocha: true},
+    {id: 'grande', nome: 'Ilha Grande', sub: 'Selva sem fim', x: -300, z: -2200, r: 190, h: 48},
+    {id: 'gemea1', nome: 'Gêmea do Norte', sub: 'Uma de duas irmãs', x: 900, z: -2150, r: 85, h: 30},
+    {id: 'gemea2', nome: 'Gêmea do Sul', sub: 'A outra irmã, mais baixa', x: 1100, z: -1950, r: 80, h: 22},
+    {id: 'baleia', nome: 'Ilha da Baleia', sub: 'Parece uma baleia dormindo', x: -1950, z: 2150, r: 120, h: 20},
+    {id: 'ossos', nome: 'Baía dos Ossos', sub: 'Esqueletos de navios na areia', x: -2300, z: -500, r: 100, h: 34, rocha: true},
+    {id: 'dourada', nome: 'Ilha Dourada', sub: 'Areia que brilha ao sol', x: 300, z: 2250, r: 110, h: 18},
+    {id: 'sombras', nome: 'Atol das Sombras', sub: 'Um anel de recifes escuros', x: 2250, z: 900, r: 120, h: 8, atol: true},
+    {id: 'pedras', nome: 'Ilha das Pedras', sub: 'Rochas como dentes', x: -1650, z: -2250, r: 75, h: 36, rocha: true},
+    {id: 'conchas', nome: 'Praia das Conchas', sub: 'Pérolas dentro das conchas', x: 1600, z: 2350, r: 80, h: 10},
+    {id: 'jardim', nome: 'Jardim Suspenso', sub: 'Flores no alto do morro', x: -950, z: -1750, r: 100, h: 42},
+    {id: 'serpente', nome: 'Ilha da Serpente', sub: 'Uma trilha em ziguezague', x: 2300, z: -1300, r: 110, h: 32},
+    {id: 'cristal', nome: 'Gruta de Cristal', sub: 'Pedras que brilham no escuro', x: -2300, z: 1400, r: 90, h: 38, rocha: true, cristais: true},
+    {id: 'vigia', nome: 'Ilha do Vigia', sub: 'Um farol na beira do mundo', x: 1700, z: 600, r: 70, h: 24, farol: true},
+    {id: 'gaivota', nome: 'Ilhota da Gaivota', sub: 'Ninhos por toda parte', x: 600, z: 1650, r: 60, h: 12},
+    {id: 'macacos', nome: 'Ilha dos Macacos', sub: 'Gritaria nas copas', x: -1550, z: 1050, r: 95, h: 28},
+    {id: 'tubarao', nome: 'Rochedo do Tubarão', sub: 'Barbatanas rondam a pedra', x: 1650, z: -700, r: 60, h: 30, rocha: true},
+    {id: 'brumas', nome: 'Ilha das Brumas', sub: 'Sempre coberta de névoa', x: 0, z: -1750, r: 85, h: 26},
+    {id: 'sal', nome: 'Salinas', sub: 'Montes brancos de sal', x: -700, z: 2300, r: 90, h: 10},
+    {id: 'canela', nome: 'Ilha da Canela', sub: 'Cheiro de especiaria no ar', x: 2250, z: -2250, r: 85, h: 28},
+    {id: 'naufrago', nome: 'Ilha do Náufrago', sub: 'Um coqueiro e muita solidão', x: -2350, z: -2350, r: 55, h: 8},
   ];
   ILHAS.forEach((il, i) => { il.s = i * 1.7 + 0.3; });
   const ilha = id => ILHAS.find(l => l.id === id);
@@ -66,7 +93,8 @@ function criaMundo(T, leve){
     if (il.atol) k = (.3 - Math.abs(d * (1 + n * .5) - .72)) * 3.2; else k = 1 - d * (1 + n);
     if (k <= 0) return -5.5 + k * 16;
     const ond = il.rocha ? 0 : Math.sin(x * .13) * Math.cos(z * .11) * .7 * suave(.2, .5, k);
-    return -5.5 + 7.5 * suave(0, .14, k) + (il.h - 2) * Math.pow(suave(.1, 1, k), il.rocha ? .8 : 1.25) + ond;
+    const v = -5.5 + 7.5 * suave(0, .14, k) + (il.h - 2) * Math.pow(suave(.1, 1, k), il.rocha ? .8 : 1.25) + ond;
+    return il.vulcao ? v - Math.max(0, k - .8) * il.h * 2.4 : v;
   }
   function altura(x, z){
     let h = -30;
@@ -75,9 +103,14 @@ function criaMundo(T, leve){
   }
   function ilhaEm(x, z, folga){ for (const il of ILHAS) if (Math.hypot(x - il.x, z - il.z) < il.r + (folga || 0)) return il; return null; }
 
-  function corChao(il, h, k){
+  function corChao(il, h, k, d){
     if (h < -1.2) return '#bfa774';
-    if (h < 1.3) return '#ead8a0';
+    if (h < 1.3) return il.id === 'dourada' ? '#f4d878' : il.id === 'sal' ? '#f4f0e6' : '#ead8a0';
+    if (il.vulcao) return d < .17 ? (k > .5 ? '#ff7a2a' : '#e8481e') : h > il.h * .5 ? '#3a302c' : h > il.h * .25 ? '#5a4a40' : '#4f7a3c';
+    if (il.cristais && h > il.h * .5) return k > .5 ? '#5a6a8a' : '#4a5a78';
+    if (il.id === 'sal' && h > 3) return k > .4 ? '#f4f0e6' : '#d8d0c0';
+    if (il.id === 'jardim' && h > il.h * .6) return k > .6 ? '#d870a8' : k > .3 ? '#e8c04a' : '#5caa48';
+    if (il.id === 'brumas') return k > .5 ? '#4a7a5a' : '#3e6a4e';
     if (il.caveira) return h > il.h * .55 ? '#3e3a3e' : k > .5 ? '#5a5a3a' : '#4c4a40';
     if (il.rocha) return h > il.h * .4 ? '#6e6a66' : '#8a8478';
     if (h > il.h * .78 && il.h > 25) return '#8a8172';
@@ -92,7 +125,7 @@ function criaMundo(T, leve){
     const p = n.attributes.position.array, cores = new Float32Array(p.length), c = new T.Color();
     for (let i = 0; i < p.length; i += 9){
       const h = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, x = (p[i] + p[i + 3] + p[i + 6]) / 3 + il.x, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3 + il.z;
-      c.set(corChao(il, h, (Math.sin(x * .09 + il.s) * Math.cos(z * .08) + 1) / 2));
+      c.set(corChao(il, h, (Math.sin(x * .09 + il.s) * Math.cos(z * .08) + 1) / 2, Math.hypot(x - il.x, z - il.z) / il.r));
       const v = 1 + Math.sin(x * 1.7 + z * 2.3) * .04;
       for (let j = 0; j < 3; j++){ cores[i + j * 3] = c.r * v; cores[i + j * 3 + 1] = c.g * v; cores[i + j * 3 + 2] = c.b * v; }
     }
@@ -130,7 +163,7 @@ function criaMundo(T, leve){
     for (; d < il.r * 1.6; d += 2){ sx = il.x + Math.cos(ang) * d; sz = il.z + Math.sin(ang) * d; if (altura(sx, sz) < .4) break; }
     return {x: sx, z: sz};
   }
-  const casasM = new Malha(), enfeite = new Malha();
+  const casasM = new Malha(), enfeite = new Malha(), brilhoM = new Malha();
   for (const il of ILHAS){
     const r = semente(il.s * 333 + 1);
     if (il.porto){
@@ -166,11 +199,23 @@ function criaMundo(T, leve){
       enfeite.bola(x - 5, h + 13, z + 10, 3.6, '#141014', {det: 0}).bola(x + 5, h + 13, z + 10, 3.6, '#141014', {det: 0}).cone(x, h + 8.5, z + 11.5, 1.6, 3, '#141014', 3, {rx: PI});
       for (let i = -2; i <= 2; i++) enfeite.caixa(x + i * 2.4, h + 3.5, z + 11, 1.8, 2.6, .8, '#efe8d8');
     }
+    if (il.vulcao){ const h = altura(il.x, il.z); brilhoM.cil(il.x, h + 1.2, il.z, il.r * .14, il.r * .14, .4, '#ff6a1a', 18); il.cratera = {x: il.x, y: h + 2, z: il.z}; }
+    if (il.cristais) for (let i = 0; i < 30; i++){
+      const a = r() * TAU, d = il.r * (.12 + r() * .62), x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d, h = altura(x, z); if (h < 2) continue;
+      brilhoM.cone(x, h + 1, z, .5 + r() * .8, 3 + r() * 5, ['#8fe8ff', '#c08aff', '#7affd8'][i % 3], 5, {rx: (r() - .5) * .7, rz: (r() - .5) * .7});
+    }
+    if (il.id === 'ossos') for (let i = 0; i < 4; i++){ // costelas de navios na areia
+      const s = praia(il, r() * TAU), ry = r() * PI, h = altura(s.x, s.z);
+      for (let k = -3; k <= 3; k++) enfeite.cil(s.x + Math.cos(ry) * k * 1.6, h + 1.6, s.z + Math.sin(ry) * k * 1.6, .18, .25, 4.5, '#e8e0cc', 5, {ry, rz: .5});
+    }
+    if (il.id === 'sal') for (let i = 0; i < 18; i++){ const a = r() * TAU, d = il.r * (.1 + r() * .6), x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d, h = altura(x, z); if (h > 2) enfeite.cone(x, h + 1.2, z, 1.8 + r() * 1.5, 2.4 + r() * 1.6, '#fbf8f0', 7); }
+    if (il.id === 'conchas' || il.id === 'tartaruga' || il.id === 'dourada') for (let i = 0; i < 26; i++){ const s = praia(il, r() * TAU), k = r(); enfeite.bola(s.x + (k - .5) * 3, altura(s.x, s.z) + .1, s.z + (r() - .5) * 3, .35 + k * .4, ['#ffb8c8', '#f2ece0', '#ffd8a0', '#e8a0a0'][i % 4], {det: 0, sy: .5}); }
+    if (il.id === 'jardim') for (let i = 0; i < 60; i++){ const a = r() * TAU, d = il.r * r() * .7, x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d, h = altura(x, z); if (h > 3) enfeite.bola(x, h + .5, z, .5 + r() * .4, ['#ff6aa8', '#ffd23f', '#ff8a4a', '#b88aff', '#ffffff'][i % 5], {det: 0}); }
     // pedras na praia
     const np = il.porto ? 3 : 7;
     for (let i = 0; i < np; i++){ const a = r() * TAU, s = praia(il, a), z2 = r(); enfeite.bola(s.x, altura(s.x, s.z) - .3, s.z, 1 + z2 * 2.6, il.caveira ? '#3a363a' : '#7a746a', {det: 0, sy: .6 + r() * .5, ry: r() * 3}); }
   }
-  grupo.add(casasM.mesh(), enfeite.mesh());
+  grupo.add(casasM.mesh(), enfeite.mesh(), brilhoM.mesh(mats.luz));
 
   /* tesouro enterrado: um lugar fixo por ilha que não é porto */
   for (const il of ILHAS){
@@ -182,6 +227,70 @@ function criaMundo(T, leve){
     }
     if (!ok){ const s = praia(il, 0); il.tes = {x: mist(s.x, il.x, .2), y: 2, z: mist(s.z, il.z, .2)}; il.tes.y = altura(il.tes.x, il.tes.z); }
     if (il.caveira){ il.tes = {x: il.x, y: altura(il.x, il.z + 24), z: il.z + 24}; }
+  }
+
+  /* ---------- naufrágios (mergulhe parado em cima deles) ---------- */
+  const NAUFRAGIOS = [
+    {id: 'clara', nome: 'Santa Clara', x: -600, z: -1350}, {id: 'dourado', nome: 'Galeão Dourado', x: 1750, z: 1450}, {id: 'bruxa', nome: 'Bruxa do Mar', x: -1700, z: -1300},
+    {id: 'real', nome: 'Fragata Real', x: 2450, z: -1800}, {id: 'negra', nome: 'Pérola Escura', x: -150, z: -2450}, {id: 'velha', nome: 'Velha Senhora', x: -2450, z: 2450},
+    {id: 'lagrima', nome: 'Lágrima', x: 450, z: 1950}, {id: 'trovao', nome: 'Trovão', x: 2450, z: 250}, {id: 'sereia', nome: 'Canto da Sereia', x: -1150, z: 2000},
+    {id: 'ferro', nome: 'Casco de Ferro', x: -2450, z: 250}, {id: 'corsario', nome: 'Corsário', x: 1200, z: -2450}, {id: 'ventos', nome: 'Rosa dos Ventos', x: -1300, z: -500},
+  ];
+  const destrocoG = new Malha()
+    .caixa(0, -1.2, 0, 6, 3.4, 18, '#4a3420', {rz: .55, rx: .12}).caixa(1.6, .2, -7, 5.4, 2.6, 4.6, '#5a3a22', {rz: .65, rx: .32})
+    .cil(-1.2, 3.4, 2, .35, .45, 11, '#3a2818', 6, {rz: -.62, rx: .22}).cil(2.4, 1.2, 5, .25, .3, 6, '#3a2818', 6, {rz: .9, rx: -.4})
+    .caixa(-4.4, 6, 2.6, 4.2, 2.6, .1, '#c8bca0', {rz: -.62, ry: .2}).caixa(-2.8, 4.2, 3.4, .08, 3, .08, '#2a1e16', {rz: .3})
+    .caixa(3.4, -.4, 3, .6, 3, .5, '#3a2818', {rz: .2}).caixa(3.2, -.2, -1, .6, 3.2, .5, '#3a2818', {rz: .25}).caixa(3, 0, -4, .6, 3.4, .5, '#3a2818', {rz: .3})
+    .bola(-3, -.6, -6, 2, '#6a645a', {det: 0, sy: .5}).bola(4, -.8, 7, 1.6, '#6a645a', {det: 0, sy: .5}).geo();
+  for (const n of NAUFRAGIOS){
+    for (let t = 0; t < 40 && altura(n.x, n.z) > -24; t++){ const il = ilhaEm(n.x, n.z, 120); if (!il) break; const d = Math.hypot(n.x - il.x, n.z - il.z) || 1; n.x += (n.x - il.x) / d * 20; n.z += (n.z - il.z) / d * 20; }
+    const m = new T.Mesh(destrocoG, mats.cor); m.position.set(n.x, -.6, n.z); m.rotation.y = (n.x * 7 + n.z * 3) % TAU; grupo.add(m); n.m = m;
+  }
+
+  /* ---------- relíquias: objetos valiosos, em ilhas ou dentro de naufrágios ---------- */
+  const RELIQ = [
+    {id: 'idolo', nome: 'Ídolo de Ouro', il: 'grande', valor: 900, forma: 'idolo', cor: '#ffd23f'},
+    {id: 'calice', nome: 'Cálice de Prata', il: 'jardim', valor: 600, forma: 'calice', cor: '#dfe4ec'},
+    {id: 'perola', nome: 'Pérola Negra', il: 'conchas', valor: 800, forma: 'perola', cor: '#2a2a3a'},
+    {id: 'mascara', nome: 'Máscara de Jade', il: 'serpente', valor: 850, forma: 'mascara', cor: '#3ac88a'},
+    {id: 'astrolabio', nome: 'Astrolábio de Bronze', il: 'vigia', valor: 500, forma: 'anel', cor: '#c8843a'},
+    {id: 'rubi', nome: 'Olho do Vulcão', il: 'vulcao', valor: 1200, forma: 'gema', cor: '#ff2a3a'},
+    {id: 'dente', nome: 'Dente de Megalodonte', il: 'ossos', valor: 700, forma: 'dente', cor: '#f2ead8'},
+    {id: 'coracao', nome: 'Coração de Cristal', il: 'cristal', valor: 1000, forma: 'gema', cor: '#8fe8ff'},
+    {id: 'sino', nome: 'Sino de Ouro', il: 'sino', valor: 550, forma: 'sino', cor: '#ffd23f'},
+    {id: 'bussola', nome: 'Bússola Encantada', il: 'sombras', valor: 900, forma: 'anel', cor: '#7affd8'},
+    {id: 'cetro', nome: 'Cetro do Rei Afogado', il: 'baleia', valor: 750, forma: 'cetro', cor: '#ffd23f'},
+    {id: 'colar', nome: 'Colar de Esmeraldas', il: 'gemea1', valor: 700, forma: 'gema', cor: '#2ad86a'},
+    {id: 'canela', nome: 'Arca de Especiarias', il: 'canela', valor: 650, forma: 'arca', cor: '#c8743a'},
+    {id: 'tridente', nome: 'Tridente de Coral', nauf: 'dourado', valor: 1100, forma: 'cetro', cor: '#ff8a6a'},
+    {id: 'sextante', nome: 'Sextante do Almirante', nauf: 'real', valor: 800, forma: 'anel', cor: '#ffd23f'},
+    {id: 'dobroes', nome: 'Baú de Dobrões', nauf: 'velha', valor: 1300, forma: 'arca', cor: '#ffd23f'},
+  ];
+  function formaReliq(f, cor){
+    const m = new Malha();
+    if (f === 'idolo') m.caixa(0, .5, 0, .7, 1, .5, cor).caixa(0, 1.25, 0, .55, .55, .5, cor).caixa(-.12, 1.3, .26, .1, .1, .04, '#ff2a3a').caixa(.12, 1.3, .26, .1, .1, .04, '#ff2a3a').cone(0, 1.75, 0, .35, .4, cor, 4);
+    else if (f === 'calice') m.cil(0, .1, 0, .35, .4, .2, cor, 10).cil(0, .5, 0, .08, .08, .6, cor, 6).cone(0, 1.05, 0, .45, .7, cor, 10, {rx: PI});
+    else if (f === 'perola') m.caixa(0, .15, 0, 1, .3, .8, '#f2c8d8').bola(0, .6, 0, .32, cor, {det: 2});
+    else if (f === 'mascara') m.caixa(0, .9, 0, .9, 1.2, .14, cor).caixa(-.2, 1.05, .08, .18, .12, .04, '#141414').caixa(.2, 1.05, .08, .18, .12, .04, '#141414').caixa(0, .6, .08, .36, .08, .04, '#141414');
+    else if (f === 'anel') m.poe(new T.TorusGeometry(.55, .1, 6, 16), 0, .9, 0, cor).caixa(0, .9, 0, 1, .06, .06, cor).cil(0, .2, 0, .08, .12, .5, cor, 6);
+    else if (f === 'gema') m.poe(new T.OctahedronGeometry(.55, 0), 0, .9, 0, cor, {sy: 1.4});
+    else if (f === 'dente') m.cone(0, .9, 0, .45, 1.5, cor, 5);
+    else if (f === 'sino') m.cone(0, .8, 0, .55, 1, cor, 10).bola(0, 1.35, 0, .16, cor, {det: 0}).bola(0, .28, 0, .14, '#8a6a2a', {det: 0});
+    else if (f === 'cetro') m.cil(0, .9, 0, .07, .07, 1.8, cor, 6).bola(0, 1.9, 0, .25, '#7affd8', {det: 0}).caixa(0, 1.7, 0, .6, .08, .08, cor);
+    else m.caixa(0, .4, 0, 1, .6, .7, cor).caixa(0, .74, 0, 1.06, .1, .76, '#ffd23f');
+    return m.geo();
+  }
+  const pedestalG = new Malha().cil(0, .3, 0, .9, 1.1, .6, '#8a8478', 8).cil(0, .7, 0, .7, .8, .2, '#a8a294', 8).geo();
+  for (const q of RELIQ){
+    const g = new T.Group(), it = new T.Mesh(formaReliq(q.forma, q.cor), mats.reliq); it.position.y = .9; g.add(it); q.item = it; q.m = g;
+    if (q.nauf){ const n = NAUFRAGIOS.find(w => w.id === q.nauf); q.x = n.x; q.z = n.z; q.y = 0; continue; }
+    const il = ilha(q.il), r = semente(il.s * 555 + 11); g.add(new T.Mesh(pedestalG, mats.cor)); let ok = false;
+    for (let t = 0; t < 500 && !ok; t++){
+      const a = r() * TAU, d = il.atol ? il.r * (.64 + r() * .14) : il.r * (.1 + r() * .65), x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d, h = altura(x, z);
+      if (h > 1.8 && h < Math.max(6, il.h * .75) && (!il.tes || Math.hypot(il.tes.x - x, il.tes.z - z) > 12) && !arvores.some(w => Math.hypot(w.x - x, w.z - z) < 3)){ q.x = x; q.y = h - .1; q.z = z; ok = true; }
+    }
+    if (!ok){ const s = praia(il, 1); q.x = mist(s.x, il.x, .2); q.z = mist(s.z, il.z, .2); q.y = altura(q.x, q.z); }
+    g.position.set(q.x, q.y, q.z); grupo.add(g);
   }
 
   /* ---------- mar ---------- */
@@ -201,7 +310,7 @@ function criaMundo(T, leve){
 
   /* nuvens */
   const nuvM = new Malha(), rn = semente(99);
-  for (let i = 0; i < 40; i++){ const x = (rn() - .5) * LADO * 1.3, z = (rn() - .5) * LADO * 1.3, y = 170 + rn() * 70; for (let j = 0; j < 4; j++) nuvM.bola(x + (rn() - .5) * 40, y + rn() * 6, z + (rn() - .5) * 26, 14 + rn() * 12, '#ffffff', {det: 0, sy: .45}); }
+  for (let i = 0; i < 100; i++){ const x = (rn() - .5) * LADO * 1.3, z = (rn() - .5) * LADO * 1.3, y = 170 + rn() * 70; for (let j = 0; j < 4; j++) nuvM.bola(x + (rn() - .5) * 40, y + rn() * 6, z + (rn() - .5) * 26, 14 + rn() * 12, '#ffffff', {det: 0, sy: .45}); }
   const nuvMat = new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .85, fog: false}), nuvens = new T.Mesh(nuvM.geo(), nuvMat); grupo.add(nuvens); nuvens.userData.mat = nuvMat;
 
   /* ---------- bandeiras ---------- */
@@ -216,7 +325,44 @@ function criaMundo(T, leve){
       g.beginPath(); g.arc(64, 32, 19, 0, TAU); g.fill(); g.fillRect(54, 42, 20, 14); g.fillStyle = fundo; g.beginPath(); g.arc(57, 31, 5, 0, TAU); g.arc(71, 31, 5, 0, TAU); g.fill(); g.fillRect(62, 39, 4, 6); }
     const t = new T.CanvasTexture(c); return new T.MeshLambertMaterial({map: t, side: T.DoubleSide});
   }
-  const BAND = {}; const matBand = tipo => BAND[tipo] || (BAND[tipo] = bandeira(tipo));
+  /* símbolos desenhados numa caixa de -50 a 50; furo = cor dos buracos (ou null para recortar) */
+  function simbolo(g, tipo, cor, furo){
+    g.save(); g.fillStyle = cor; g.strokeStyle = cor; g.lineCap = 'round'; g.lineJoin = 'round';
+    const buraco = f => { g.save(); if (furo){ g.fillStyle = furo; g.strokeStyle = furo; } else g.globalCompositeOperation = 'destination-out'; f(); g.restore(); };
+    const linha = (w, ...p) => { g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+    const disco = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+    const poli = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+    const cranio = (x, y, s) => { disco(x, y, 22 * s); g.fillRect(x - 12 * s, y + 10 * s, 24 * s, 16 * s); buraco(() => { disco(x - 8 * s, y - 1 * s, 6 * s); disco(x + 8 * s, y - 1 * s, 6 * s); g.fillRect(x - 2 * s, y + 8 * s, 4 * s, 7 * s); for (const k of [-6, -1, 4]) g.fillRect(x + k * s, y + 19 * s, 2 * s, 7 * s); }); };
+    if (tipo === 'caveira'){ linha(10, -30, 18, 30, 42); linha(10, 30, 18, -30, 42); cranio(0, -14, 1); }
+    else if (tipo === 'espadas'){ for (const s of [1, -1]){ linha(6, -32 * s, -38, 24 * s, 30); linha(10, 24 * s, 30, 34 * s, 42); linha(6, 14.7 * s, 37.6, 33.3 * s, 22.4); } cranio(0, -32, .55); }
+    else if (tipo === 'ampulheta'){ g.fillRect(-28, -46, 56, 9); g.fillRect(-28, 37, 56, 9); poli(-21, -37, 21, -37, 4, 0, 21, 37, -21, 37, -4, 0); buraco(() => poli(-13, -30, 13, -30, 3, -9, -3, -9)); }
+    else if (tipo === 'coracao'){ g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-56, -4, -30, -44, 0, -16); g.bezierCurveTo(30, -44, 56, -4, 0, 34); g.fill(); buraco(() => linha(5, -30, 30, 28, -28)); linha(7, 30, -30, 42, -42); linha(5, 22, -38, 38, -22); disco(-8, 44, 3.5); disco(6, 48, 3); }
+    else if (tipo === 'ancora'){ g.lineWidth = 6; g.beginPath(); g.arc(0, -38, 8, 0, TAU); g.stroke(); linha(8, 0, -30, 0, 36); linha(7, -18, -20, 18, -20); g.lineWidth = 7; g.beginPath(); g.arc(0, 6, 30, .2 * PI, .8 * PI); g.stroke(); poli(18, 22, 36, 12, 30, 32); poli(-18, 22, -36, 12, -30, 32); }
+    else if (tipo === 'lua'){ disco(-4, 0, 34); buraco(() => disco(12, -8, 29)); estrela(g, 20, -6, 11, 4.5); }
+    else if (tipo === 'estrela') estrela(g, 0, 3, 44, 18);
+    else if (tipo === 'polvo'){ disco(0, -14, 24); for (let i = 0; i < 6; i++){ const x = -25 + i * 10; g.lineWidth = 7; g.beginPath(); g.moveTo(x * .7, 0); g.quadraticCurveTo(x * 1.1, 26, x + (i % 2 ? 8 : -8), 40); g.stroke(); } buraco(() => { disco(-9, -14, 5); disco(9, -14, 5); }); }
+    g.restore();
+  }
+  function estrela(g, x, y, R, r){ g.beginPath(); for (let i = 0; i < 10; i++){ const a = -PI / 2 + i * PI / 5, k = i % 2 ? r : R; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } g.closePath(); g.fill(); }
+  function pintaBandeira(g, w, h, b){
+    g.fillStyle = b.fundo; g.fillRect(0, 0, w, h);
+    if (b.listra){ g.fillStyle = b.listra; g.fillRect(0, h * .78, w, h * .1); g.fillRect(0, h * .12, w, h * .1); }
+    g.save(); g.translate(w / 2, h / 2); const s = Math.min(w, h) / 100 * .82; g.scale(s, s); simbolo(g, b.desenho, b.cor, b.fundo); g.restore();
+  }
+  function bandeiraPropria(b){
+    const c = document.createElement('canvas'); c.width = 128; c.height = 80; pintaBandeira(c.getContext('2d'), 128, 80, b);
+    return new T.MeshLambertMaterial({map: new T.CanvasTexture(c), side: T.DoubleSide});
+  }
+  const BAND = {};
+  const matBand = b => { if (typeof b !== 'object') return BAND[b] || (BAND[b] = bandeira(b)); const k = [b.desenho, b.fundo, b.cor, b.listra].join(); return BAND[k] || (BAND[k] = bandeiraPropria(b)); };
+  /* máscara de um símbolo para pintar a vela, amostrada em grade */
+  const MASC = {};
+  function mascara(tipo){
+    if (MASC[tipo]) return MASC[tipo];
+    const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d');
+    g.translate(24, 24); g.scale(.36, .36); simbolo(g, tipo, '#000', null);
+    const d = g.getImageData(0, 0, 48, 48).data; return (MASC[tipo] = (u, v) => d[(Math.min(47, Math.floor(v * 48)) * 48 + Math.min(47, Math.floor(u * 48))) * 4 + 3] > 110);
+  }
 
   /* ---------- navios ---------- */
   const NAVIOS = {
@@ -234,7 +380,7 @@ function criaMundo(T, leve){
   };
   function larg(u){ const w = u < .68 ? .8 + .2 * Math.sin(u / .68 * PI / 2) : Math.pow(Math.max(0, Math.cos((u - .68) / .32 * PI / 2)), .7); return Math.max(.05, w); }
   function navioModelo(tipo, estilo, bandTipo){
-    const N = NAVIOS[tipo], E = ESTILO[estilo], {L, B, D, alt} = N, m = new Malha(), S = 12, sec = [];
+    const N = NAVIOS[tipo], E = typeof estilo === 'object' ? estilo : ESTILO[estilo], {L, B, D, alt} = N, m = new Malha(), S = 12, sec = [];
     const deck = alt * .7;
     for (let i = 0; i <= S; i++){
       const u = i / S, z = -L / 2 + u * L, w = larg(u) * B / 2, top = alt + Math.pow(Math.abs(u - .45) / .55, 2) * alt * .7, fu = -D * (u > .82 ? mist(1, .25, (u - .82) / .18) : 1);
@@ -261,19 +407,40 @@ function criaMundo(T, leve){
     const canhoes = [], n = N.canhoes / 2;
     for (let i = 0; i < n; i++){
       const z = n === 1 ? 0 : -L * .22 + i / (n - 1) * L * .46, u = (z + L / 2) / L, w = larg(u) * B / 2, y = deck + .55;
-      for (const s of [1, -1]){ m.cil(s * (w + .15), y, z, .2, .26, 1.1, '#1a1a1e', 7, {rz: PI / 2}); canhoes.push({x: s * (w + .5), y, z, s}); }
+      for (const s of [1, -1]){ m.cil(s * (w + .15), y, z, .2, .26, 1.1, E.canhao || '#1a1a1e', 7, {rz: PI / 2}); canhoes.push({x: s * (w + .5), y, z, s}); }
+    }
+    /* carranca na proa */
+    const sc = Math.max(.55, L / 13), fz = L / 2 + .2 * sc, fy = alt * 1.05;
+    if (E.carranca === 'sereia'){
+      m.cone(0, fy, fz, .34 * sc, 1.5 * sc, '#d8a84a', 6, {rx: -2.1}).bola(0, fy + .7 * sc, fz + .8 * sc, .27 * sc, '#e8c070', {det: 1});
+      m.cone(0, fy + .62 * sc, fz + .62 * sc, .24 * sc, .7 * sc, '#b8542a', 5, {rx: -2.4}).caixa(0, fy - .4 * sc, fz - .66 * sc, .9 * sc, .08 * sc, .4 * sc, '#d8a84a', {rx: .5});
+    } else if (E.carranca === 'dragao'){
+      m.cone(0, fy + .2 * sc, fz + .1 * sc, .32 * sc, 1.8 * sc, '#3a8a4a', 6, {rx: .9}).caixa(0, fy + .86 * sc, fz + .95 * sc, .46 * sc, .4 * sc, .8 * sc, '#3a8a4a', {rx: -.3});
+      m.caixa(0, fy + .62 * sc, fz + 1.1 * sc, .38 * sc, .12 * sc, .7 * sc, '#2e6e3a', {rx: -.05});
+      for (const s of [1, -1]){ m.bola(s * .2 * sc, fy + .95 * sc, fz + 1.15 * sc, .07 * sc, '#ff4a2a', {det: 0}).cone(s * .15 * sc, fy + 1.15 * sc, fz + .72 * sc, .06 * sc, .45 * sc, '#e8dcc0', 4, {rx: -.9}); }
+    } else if (E.carranca === 'aguia'){
+      m.bola(0, fy + .3 * sc, fz + .3 * sc, .42 * sc, '#c8902a', {det: 0, sy: 1.2}).bola(0, fy + .82 * sc, fz + .6 * sc, .24 * sc, '#f2ece0', {det: 1}).cone(0, fy + .78 * sc, fz + .92 * sc, .08 * sc, .32 * sc, '#ffd23f', 4, {rx: PI / 2 + .3});
+      for (const s of [1, -1]) m.caixa(s * .62 * sc, fy + .6 * sc, fz + .1 * sc, .08 * sc, .5 * sc, 1.3 * sc, '#b8802a', {rz: s * .7, rx: -.3});
+    }
+    /* lanternas de popa (acesas de noite) */
+    const luzM = new Malha();
+    if (E.lanterna){
+      const ls = Math.max(.8, L / 15), pts = tipo === 'bote' ? [[0, deck + .1, L * .36]] : [[B * .34, s0.top + alt * .89, -L / 2 + .35], [-B * .34, s0.top + alt * .89, -L / 2 + .35]];
+      for (const [x, y, z] of pts){ m.cil(x, y + .5 * ls, z, .05 * ls, .05 * ls, 1 * ls, '#2a1e16', 4).cone(x, y + 1.42 * ls, z, .26 * ls, .2 * ls, '#2a1e16', 4); luzM.caixa(x, y + 1.15 * ls, z, .36 * ls, .44 * ls, .36 * ls, '#ffd27a'); }
     }
     const g = new T.Group(), c = new T.Group(); g.add(c); g.rotation.order = 'YXZ';
-    const casco = m.mesh(); c.add(casco);
+    const casco = m.mesh(); c.add(casco); if (luzM.p.length) c.add(luzM.mesh(mats.luz));
+    const emb = E.emblema && E.emblema !== 'nenhum' ? mascara(E.emblema) : null, velaEsc = new T.Color(E.vela).multiplyScalar(.93).getStyle();
     const velas = [], hm = tipo === 'bote' ? 4.2 : L * .78, mast = new Malha();
     N.mastros.forEach((f, k) => {
       const z = f * L, h = hm * (k === 0 && N.mastros.length > 1 ? 1 : k === 1 ? 1.08 : .92);
       mast.cil(0, deck + h / 2, z, .14 + L * .006, .2 + L * .009, h, '#4a3020', 6);
       const vg = new T.Group(); vg.position.set(0, deck + h * .95, z); c.add(vg);
-      const vm = new Malha(), W = tipo === 'bote' ? 2.6 : B * 1.55, H = h * .75, cols = 4, rows = 3;
+      const vm = new Malha(), W = tipo === 'bote' ? 2.6 : B * 1.55, H = h * .75, cols = emb ? 18 : 4, rows = emb ? 16 : 3;
       for (let a = 0; a < rows; a++) for (let b = 0; b < cols; b++){
         const P = (aa, bb) => { const x = -W / 2 + bb / cols * W, y = -aa / rows * H, curva = Math.sin(bb / cols * PI) * Math.sin(aa / rows * PI * .9 + .2) * W * .16; return [x, y, curva]; };
-        vm.quad(P(a, b), P(a, b + 1), P(a + 1, b + 1), P(a + 1, b), (a + b) % 2 ? E.vela : new T.Color(E.vela).multiplyScalar(.93).getStyle());
+        const cor = emb && emb((b + .5) / cols, (a + .5) / rows) ? E.emblemaCor : emb ? (Math.floor(a / 4) + Math.floor(b / 4)) % 2 ? E.vela : velaEsc : (a + b) % 2 ? E.vela : velaEsc;
+        vm.quad(P(a, b), P(a, b + 1), P(a + 1, b + 1), P(a + 1, b), cor);
       }
       mast.cil(0, deck + h * .95, z, .08, .08, W + .4, '#4a3020', 5, {rz: PI / 2});
       const vela = vm.mesh(mats.vela); vg.add(vela); velas.push(vg);
@@ -308,5 +475,6 @@ function criaMundo(T, leve){
   };
   const matBala = new T.MeshLambertMaterial({color: '#18181c'});
 
-  return {grupo, M, LADO, ILHAS, larg, ilha, altura, ilhaEm, onda, passoAgua, agua, aguaMat, longe, nuvens, NAVIOS, navioModelo, boneco, geos, matBala, mats, Malha, arvores, poeArvore, coqueiros, lim, mist, suave, matBand};
+  return {grupo, M, LADO, ILHAS, larg, ilha, altura, ilhaEm, onda, passoAgua, agua, aguaMat, longe, nuvens, NAVIOS, navioModelo, boneco, geos, matBala, mats, Malha, arvores, poeArvore, coqueiros, lim, mist, suave, matBand,
+    simbolo, pintaBandeira, NAUFRAGIOS, RELIQ};
 }

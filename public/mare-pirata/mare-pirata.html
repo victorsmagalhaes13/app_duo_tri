@@ -88,6 +88,16 @@
 .duelo{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:4px 0 14px;font-weight:700}
 .duelo i{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:4px}
 .duelo i b{display:block;height:100%;transition:width .35s}
+#previa{display:block;width:100%;max-width:440px;aspect-ratio:440/240;margin:0 auto 12px;border-radius:12px;border:1px solid var(--line)}
+.opcoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}
+.opcoes .cor{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer;transition:transform .15s}
+.opcoes .cor:hover{transform:scale(1.12)}
+.opcoes .cor.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--brand)}
+.opcoes .cor.nada{background:repeating-linear-gradient(45deg,var(--surface-2) 0 5px,var(--surface) 5px 10px)}
+.opcoes .chip{padding:6px 10px;font-size:.82rem;gap:6px}
+.opcoes .chip img{width:30px;height:19px;border-radius:3px;display:block}
+.opcoes .chip.on{border-color:var(--brand);color:var(--brand-hi)}
+.opcoes .chip em{font-style:normal;font-family:var(--mono);color:var(--brand-hi)}
 .baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
 </style>
 </head>
@@ -116,11 +126,11 @@
   </div></div>
   <div class="baixo">
     <section class="card"><p class="label">Sua lenda</p><div class="stats">
-      <div class="stat"><span>Ilhas</span><b id="sIlhas">0</b></div><div class="stat"><span>Saques</span><b id="sSaq">0</b></div><div class="stat"><span>Tesouros</span><b id="sTes">0</b></div><div class="stat"><span>Fortuna</span><b id="sRec">0</b></div></div></section>
+      <div class="stat"><span>Ilhas</span><b id="sIlhas">0</b></div><div class="stat"><span>Saques</span><b id="sSaq">0</b></div><div class="stat"><span>Tesouros</span><b id="sTes">0</b></div><div class="stat"><span>Relíquias</span><b id="sRel">0</b></div><div class="stat"><span>Fortuna</span><b id="sRec">0</b></div></div></section>
     <details class="card" open><summary>Controles</summary><ul>
       <li><b>No mar:</b> <span class="kbd">W</span> <span class="kbd">S</span> içar ou recolher as velas · <span class="kbd">A</span> <span class="kbd">D</span> leme · mouse olha em volta</li>
       <li><b>Clique</b> dispara os canhões do lado para onde você olha · <span class="kbd">Q</span> bombordo (esquerda) · <span class="kbd">E</span> estibordo (direita)</li>
-      <li><span class="kbd">F</span> atracar no porto, abordar navio rendido, desembarcar, embarcar, cortar árvore e cavar (segure)</li>
+      <li><span class="kbd">F</span> atracar no porto, abordar navio rendido, desembarcar, embarcar, pegar relíquias, cortar árvore, cavar e mergulhar em naufrágios (segure)</li>
       <li><b>Em terra:</b> <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> andar · <span class="kbd">Shift</span> correr</li>
       <li><span class="kbd">M</span> mapa e pausa · <span class="kbd">G</span> tela cheia · roda do mouse aproxima</li>
       <li>No celular: o direcional controla leme e velas (ou anda em terra), arraste a tela para olhar. Controle de videogame também funciona.</li></ul></details>
@@ -131,6 +141,9 @@
       <li><b>Saque:</b> afunde um navio para pegar os barris que boiam, ou deixe-o fraco e aborde com <span class="kbd">F</span> para levar tudo. Mercantes se rendem com meio casco.</li>
       <li><b>Procurado:</b> atacar mercantes e a marinha chama a frota. As estrelas somem com o tempo.</li>
       <li><b>Tesouros:</b> mapas vêm de garrafas no mar, saques e da taverna. O X fica na ilha; desembarque e segure <span class="kbd">F</span> para cavar.</li>
+      <li><b>Oficina:</b> no porto, escolha a bandeira (desenho, cores e listras), pinte casco, faixa e velas, ponha um emblema na vela e compre carranca, canhões de bronze, prata ou ouro e lanternas.</li>
+      <li><b>Relíquias:</b> 16 objetos valiosos espalhados por ilhas distantes e dentro de naufrágios. Brilham de longe; pegue com <span class="kbd">F</span>. Juntar todas rende um bônus.</li>
+      <li><b>Naufrágios:</b> pare em cima com as velas recolhidas e segure <span class="kbd">F</span> para mergulhar. A primeira vez rende muito; depois, um pouco por dia.</li>
       <li>O jogo salva sozinho. Se naufragar, você acorda no porto mais perto e perde parte do ouro e da carga.</li></ul></details>
   </div>
 </div>
@@ -138,6 +151,7 @@
 <script src="../shared/efeitos.js"></script>
 <script src="../shared/vendor/three.min.js"></script>
 <script src="mundo.js"></script>
+<script src="vida.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

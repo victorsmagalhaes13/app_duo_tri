@@ -42,16 +42,38 @@ const FUNCOES = {
 };
 const NOMES = ['Zé Gancho', 'Maria Tempestade', 'Bento Perna-de-Pau', 'Rosa Maré', 'Tonho Sardinha', 'Lia Bússola', 'Chico Âncora', 'Dora Faísca', 'Juca Barbante', 'Nina Coral', 'Quim Pólvora', 'Bia Ventania', 'Tião Remo', 'Cida Rum', 'Leco Garoupa', 'Iara Farol', 'Duda Cutelo', 'Neco Tainha', 'Vera Corsária', 'Joca Mastro', 'Lúcia Sal', 'Beto Baleia', 'Fifa Gaivota', 'Ruy Canhão', 'Tereza Brisa', 'Paco Polvo', 'Mara Recife', 'Dito Corda', 'Gina Lua', 'Caio Pirão', 'Olga Arpão', 'Nando Vela', 'Zuza Siri', 'Rita Remendo', 'Gil Maresia', 'Sula Âmbar'];
 const NOMES_NAV = {mercante: ['Boa Esperança', 'Santa Rita', 'Estrela do Sul', 'Flor do Mar', 'Fortuna', 'Rainha das Ondas', 'Sol Nascente', 'Bons Ventos'], pirata: ['Dente de Tubarão', 'Olho Vermelho', 'Barba Cinza', 'Mão de Ferro', 'Caolho', 'Viúva Alegre'], marinha: ['Fragata Real', 'Vigilante', 'Imperatriz', 'Guardiã', 'Leão do Mar']};
-const BOATOS = ['Garrafas boiando às vezes trazem mapas de tesouro.', 'Mercantes baixam a bandeira quando o casco racha pela metade.', 'Na Baía do Sol a guarda não recebe quem tem duas estrelas ou mais.', 'Contra o vento nem o melhor galeão anda. Vá de lado.', 'Um bom carpinteiro remenda o casco no meio do mar.', 'Dizem que um navio fantasma guarda a Ilha da Caveira.', 'Piratas rivais atacam qualquer vela que passe perto.', 'Coqueiros dão madeira. É só desembarcar e cortar.', 'Os mapas da Coroa Afogada foram rasgados em quatro.', 'Tripulação de moral baixa trabalha devagar e um dia desembarca sem avisar.'];
-const PRECO = {madeira: 4, pano: 7, ferro: 10}, PORTO_MULT = {velho: {madeira: .9, pano: 1.15, ferro: 1.2}, rubi: {madeira: 1.1, pano: .8, ferro: 1}, sol: {madeira: 1.2, pano: 1, ferro: .75}};
+const BOATOS = ['Garrafas boiando às vezes trazem mapas de tesouro.', 'Mercantes baixam a bandeira quando o casco racha pela metade.', 'Na Baía do Sol a guarda não recebe quem tem duas estrelas ou mais.', 'Contra o vento nem o melhor galeão anda. Vá de lado.', 'Um bom carpinteiro remenda o casco no meio do mar.', 'Dizem que um navio fantasma guarda a Ilha da Caveira.', 'Piratas rivais atacam qualquer vela que passe perto.', 'Coqueiros dão madeira. É só desembarcar e cortar.', 'Os mapas da Coroa Afogada foram rasgados em quatro.', 'Tripulação de moral baixa trabalha devagar e um dia desembarca sem avisar.',
+  'Relíquias antigas estão escondidas em ilhas distantes. Elas brilham quando você chega perto.', 'Naufrágios ainda guardam baús. Pare em cima e mergulhe.', 'Na Oficina do porto dá para pintar o navio e costurar uma bandeira nova.',
+  'O Galeão Dourado afundou longe a sudeste, com um tridente a bordo.', 'Golfinhos acompanham quem navega com bons ventos.', 'Perto do Rochedo do Tubarão, ninguém cai na água de propósito.', 'Às vezes um baú inteiro sai boiando de um naufrágio.'];
+const PRECO = {madeira: 4, pano: 7, ferro: 10}, PORTO_MULT = {velho: {madeira: .9, pano: 1.15, ferro: 1.2}, rubi: {madeira: 1.1, pano: .8, ferro: 1}, sol: {madeira: 1.2, pano: 1, ferro: .75}, esmeralda: {madeira: .7, pano: 1.1, ferro: 1.15}, coral: {madeira: 1.15, pano: .75, ferro: .8}};
+/* personalização do navio */
+const PALETA = {
+  casco: [['Carvalho', '#5a3a22'], ['Ébano', '#2a2220'], ['Mogno', '#6a2a1e'], ['Musgo', '#2e4a32'], ['Azul-noite', '#22304a'], ['Chumbo', '#4a4a4e'], ['Vinho', '#4a1a2a'], ['Marfim', '#b8a47a']],
+  faixa: [['Ouro', '#c8a04a'], ['Rubro', '#b8322a'], ['Osso', '#efe6d2'], ['Anil', '#3a7ac8'], ['Jade', '#3a9a5a'], ['Breu', '#18181c'], ['Púrpura', '#7a4ab0'], ['Turquesa', '#2ab0b0']],
+  vela: [['Linho', '#efe6d2'], ['Neve', '#ffffff'], ['Breu', '#2a2a2e'], ['Sangue', '#a8322a'], ['Areia', '#d8c08a'], ['Mar', '#3a5a8a'], ['Musgo', '#4a7a4a'], ['Púrpura', '#5a3a7a']],
+  bFundo: [['Preto', '#141418'], ['Vermelho', '#8a1a1a'], ['Azul', '#1f3f8a'], ['Verde', '#1f5a32'], ['Roxo', '#4a1f6a'], ['Branco', '#f2ece0'], ['Dourado', '#b8902a']],
+  bCor: [['Osso', '#f2ece0'], ['Ouro', '#ffd23f'], ['Sangue', '#e83a2a'], ['Breu', '#141418'], ['Turquesa', '#5fe0d0']],
+  bListra: [['Sem listras', ''], ['Ouro', '#ffd23f'], ['Sangue', '#e83a2a'], ['Osso', '#f2ece0']],
+  eCor: [['Breu', '#141418'], ['Sangue', '#c8322e'], ['Ouro', '#e8b83a'], ['Osso', '#f2ece0'], ['Anil', '#2a5ab0']],
+};
+const DESENHOS = [['caveira', 'Caveira'], ['espadas', 'Sabres'], ['ampulheta', 'Ampulheta'], ['coracao', 'Coração'], ['ancora', 'Âncora'], ['lua', 'Lua'], ['estrela', 'Estrela'], ['polvo', 'Polvo']];
+const ITENS = {
+  carranca: {nome: 'Carranca na proa', op: [['nenhuma', 'Nenhuma', 0], ['sereia', 'Sereia', 250], ['aguia', 'Águia', 300], ['dragao', 'Dragão', 450]]},
+  canhao: {nome: 'Acabamento dos canhões', op: [['ferro', 'Ferro', 0], ['bronze', 'Bronze', 200], ['prata', 'Prata', 350], ['ouro', 'Ouro maciço', 700]]},
+  lanterna: {nome: 'Lanternas', op: [['nao', 'Sem lanternas', 0], ['sim', 'Lanternas de popa', 120]]},
+};
+const COR_CANHAO = {ferro: '#1a1a1e', bronze: '#a8743a', prata: '#c8ccd4', ouro: '#e8c04a'};
+const VIS0 = () => ({band: 'caveira', bFundo: '#141418', bCor: '#f2ece0', bListra: '', casco: '#5a3a22', faixa: '#c8a04a', vela: '#efe6d2', emblema: 'nenhum', eCor: '#141418', carranca: 'nenhuma', canhao: 'ferro', lanterna: 'nao'});
+const tom = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 const GR = 30, V0 = 95;
 
 /* ---------- estado salvo ---------- */
 const velho = ilha('velho');
 function largada(il){ const d = il.doc, a = il.doca; return {x: d.x + Math.cos(a) * 26, z: d.z + Math.sin(a) * 26, h: rumo(Math.cos(a), Math.sin(a))}; }
-const NOVO = () => { const p = largada(velho); return {v: 1, x: p.x, z: p.z, h: p.h, hora: 8, dia: 0, navio: 'bote', hp: NAVIOS.bote.hp, ouro: 120, madeira: 6, pano: 0, ferro: 0, trip: [], moral: 80, procurado: 0, up: {casco: 0, velas: 0, canhoes: 0}, ilhas: ['velho'], mapas: [], cavados: [], pecas: 0, mis: 0, saques: 0, saqMerc: 0, tesouros: 0, fortuna: 0, lamento: false, fim: false, porto: 'velho', cortes: []}; };
+const NOVO = () => { const p = largada(velho); return {v: 1, x: p.x, z: p.z, h: p.h, hora: 8, dia: 0, navio: 'bote', hp: NAVIOS.bote.hp, ouro: 120, madeira: 6, pano: 0, ferro: 0, trip: [], moral: 80, procurado: 0, up: {casco: 0, velas: 0, canhoes: 0}, ilhas: ['velho'], mapas: [], cavados: [], pecas: 0, mis: 0, saques: 0, saqMerc: 0, tesouros: 0, fortuna: 0, lamento: false, fim: false, porto: 'velho', cortes: [], vis: VIS0(), loja: [], reliq: [], naufDia: {}, naufVistos: []}; };
 let J = S.store.get(K + 'jogo', null); const temSalvo = !!(J && J.v === 1); J = Object.assign(NOVO(), temSalvo ? J : {});
-J.up = Object.assign({casco: 0, velas: 0, canhoes: 0}, J.up);
+J.up = Object.assign({casco: 0, velas: 0, canhoes: 0}, J.up); J.vis = Object.assign(VIS0(), J.vis);
+for (const q of W.RELIQ) if (J.reliq.includes(q.id)) q.m.visible = false;
 for (const i of J.cortes) if (W.arvores[i]){ W.arvores[i].ok = false; W.poeArvore(i); }
 
 const conta = f => J.trip.reduce((s, t) => s + (t.f === f ? t.nv : 0), 0);
@@ -70,7 +92,7 @@ function stats(){
 function salva(){ if (!iniciado) return; J.x = eu.x; J.z = eu.z; J.h = eu.h; J.hp = Math.max(1, eu.hp); J.hora = hora; S.store.set(K + 'jogo', J); placar(); }
 function placar(){
   const r = S.store.get(K + 'recorde', 0); if (J.fortuna > r) S.store.set(K + 'recorde', Math.floor(J.fortuna));
-  $('sIlhas').textContent = J.ilhas.length + '/' + ILHAS.length; $('sSaq').textContent = J.saques; $('sTes').textContent = J.tesouros; $('sRec').textContent = num(Math.max(r, J.fortuna));
+  $('sRel').textContent = J.reliq.length + '/' + W.RELIQ.length; $('sIlhas').textContent = J.ilhas.length + '/' + ILHAS.length; $('sSaq').textContent = J.saques; $('sTes').textContent = J.tesouros; $('sRec').textContent = num(Math.max(r, J.fortuna));
 }
 function ganha(v){ if (!v) return; J.ouro += v; J.fortuna += v; }
 const pode = c => (c.ouro || 0) <= J.ouro && RES.every(r => (c[r] || 0) <= J[r]);
@@ -98,13 +120,19 @@ function respingo(x, z){ if (!perto(x, z, 450)) return; for (let i = 0; i < 9; i
 function lascas(x, y, z){ for (let i = 0; i < 9; i++) solta(x, y, z, rnd(-6, 6), rnd(2, 9), rnd(-6, 6), rnd(.5, 1), rnd(.15, .35), i < 3 ? '#ffb24a' : '#8a6236', 22); }
 function explosao(x, y, z, n){ for (let i = 0; i < n; i++) solta(x, y, z, rnd(-9, 9), rnd(2, 14), rnd(-9, 9), rnd(.7, 1.6), rnd(.6, 1.6), i % 3 ? '#ff8a3a' : '#5a5a5a', 6); }
 function brilho(x, y, z){ solta(x + rnd(-.6, .6), y + .3, z + rnd(-.6, .6), 0, rnd(1.5, 3), 0, rnd(.6, 1.1), rnd(.1, .2), '#ffe27a'); }
+const vida = criaVida(T, W, cena, {solta, respingo});
 
 /* ---------- navios ---------- */
 const eu = {x: J.x, z: J.z, h: J.h, v: 0, leme: 0, vela: 0, velaAlvo: 0, y: 0, arf: 0, rol: 0, tipo: J.navio, hp: J.hp, cdE: 0, cdD: 0, m: null, fac: 'pirata', maxV: 10};
 let tripG = null;
 function poeNavio(){
-  if (eu.m) cena.remove(eu.m); eu.tipo = J.navio; eu.m = W.navioModelo(J.navio, 'pirata', 'pirata'); cena.add(eu.m); tripVis();
+  const pos = eu.m ? {p: eu.m.position.clone(), r: eu.m.rotation.clone()} : null;
+  if (eu.m){ cena.remove(eu.m); eu.m.traverse(o => { if (o.geometry && o.geometry.type === 'BufferGeometry') o.geometry.dispose(); }); }
+  eu.tipo = J.navio; eu.m = W.navioModelo(J.navio, estiloEu(), bandEu()); cena.add(eu.m); tripG = null; tripVis();
+  if (pos){ eu.m.position.copy(pos.p); eu.m.rotation.copy(pos.r); }
 }
+function estiloEu(v = J.vis){ return {casco: v.casco, alto: tom(v.casco, 1.35), fundo: tom(v.casco, .52), faixa: v.faixa, vela: v.vela, conves: '#a8865a', emblema: v.emblema, emblemaCor: v.eCor, carranca: v.carranca, lanterna: v.lanterna === 'sim', canhao: COR_CANHAO[v.canhao]}; }
+function bandEu(v = J.vis){ return {desenho: v.band, fundo: v.bFundo, cor: v.bCor, listra: v.bListra}; }
 function tripVis(){
   const ud = eu.m.userData; if (tripG) ud.c.remove(tripG); tripG = new T.Group(); ud.c.add(tripG);
   const N = NAVIOS[eu.tipo], n = Math.min(J.trip.length + 1, 10);
@@ -157,6 +185,22 @@ function boia(n){
   n.m.position.set(n.x, n.y, n.z); n.m.rotation.set(n.arf, n.h, n.rol);
   const ud = n.m.userData; for (const v of ud.velas){ v.scale.y = .1 + .9 * n.vela; v.scale.z = .5 + .5 * n.vela; }
   if (ud.band) ud.band.rotation.y = PI / 2 + Math.sin(tempo * 7 + n.x) * .18;
+}
+/* espuma atrás do navio e borrifo na proa */
+function esteira(n, dt){
+  if (n.v < 2.5) return; const N = NAVIOS[n.tipo], sh = Math.sin(n.h), ch = Math.cos(n.h), k = N.L / 13 + .4;
+  if (Math.random() < dt * (5 + n.v)) for (const s of [1, -1]){
+    const x = n.x - sh * N.L * .42 + ch * s * N.B * .3, z = n.z - ch * N.L * .42 - sh * s * N.B * .3;
+    solta(x, onda(x, z, tempo) + .15, z, ch * s * 1.4 - sh, .05, -sh * s * 1.4 - ch, rnd(1.6, 2.6), rnd(.45, .8) * k, '#eef8ff');
+  }
+  if (n.v > 8 && Math.random() < dt * n.v * .8){ const s = Math.random() < .5 ? 1 : -1, x = n.x + sh * N.L * .46 + ch * s * N.B * .2, z = n.z + ch * N.L * .46 - sh * s * N.B * .2; solta(x, n.y + .3, z, ch * s * rnd(2, 4) + sh * n.v * .5, rnd(3, 6), -sh * s * rnd(2, 4) + ch * n.v * .5, rnd(.5, .8), rnd(.2, .35) * k, '#ffffff', 20); }
+}
+function efeitosMundo(dt){
+  for (const il of ILHAS){
+    if (il.cratera && perto(il.x, il.z, 1000) && Math.random() < dt * 10){ const c = il.cratera, brasa = Math.random() < .25; solta(c.x + rnd(-6, 6), c.y + 2, c.z + rnd(-6, 6), rnd(-1.5, 1.5) + Math.sin(vento.a) * 2, rnd(5, 9), rnd(-1.5, 1.5) + Math.cos(vento.a) * 2, brasa ? rnd(1, 2) : rnd(3, 5), brasa ? rnd(.3, .6) : rnd(2.5, 4.5), brasa ? '#ff8a2a' : '#6a6460', brasa ? -2 : 0); }
+    if (il.cristais && perto(il.x, il.z, 300) && Math.random() < dt * 8){ const a = rnd(0, TAU), d = rnd(0, il.r * .7), x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d; solta(x, altura(x, z) + rnd(1, 5), z, 0, rnd(.5, 1.5), 0, rnd(.8, 1.4), rnd(.1, .22), pega(['#8fe8ff', '#c08aff', '#7affd8'])); }
+  }
+  for (const n of W.NAUFRAGIOS) if (J.naufDia[n.id] !== J.dia && perto(n.x, n.z, 260) && Math.random() < dt * 4) solta(n.x + rnd(-6, 6), .1, n.z + rnd(-6, 6), 0, rnd(1, 2.5), 0, rnd(.6, 1.1), rnd(.2, .4), '#e8f8ff');
 }
 function colide(a, b){
   const r = (NAVIOS[a.tipo].L + NAVIOS[b.tipo].L) * .3, d = dist(a, b); if (d >= r || d < .01) return;
@@ -299,7 +343,7 @@ function passoNavs(dt){
       if (fr(n.h) > -6 || fr(alvoH) > -6) alvoH = n.h + (fr(n.h + .7) < fr(n.h - .7) ? .9 : -.9);
       n.leme = lim(angDif(alvoH, n.h) * 1.6, -1, 1);
     } else n.leme *= .9;
-    moveNavio(n, dt); boia(n);
+    moveNavio(n, dt); boia(n); if (d < 260) esteira(n, dt * .6);
     if ((n.hostil || n.foge) && alvoOk && !n.rendido && d < 175 && N.canhoes){
       const c = Math.cos(n.h), s = Math.sin(n.h), dx = eu.x - n.x, dz = eu.z - n.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lz) < Math.abs(lx) * .6){ const lado = lx > 0 ? 1 : -1, k = lado > 0 ? 'cdE' : 'cdD'; if (n[k] <= 0){ dispara(n, lado, eu); n[k] = rnd(3.8, 5.8) * (n.fac === 'fantasma' ? .6 : n.fac === 'mercante' ? 1.5 : 1); } }
@@ -326,7 +370,8 @@ function passoItens(dt){
         const a = rnd(0, TAU), d = rnd(J.navio === 'bote' ? 60 : 150, 520), x = eu.x + Math.sin(a) * d, z = eu.z + Math.cos(a) * d;
         if (altura(x, z) > -6 || Math.abs(x) > M - 40 || Math.abs(z) > M - 40) continue;
         const r = Math.random();
-        if (r < .09) criaItem('garrafa', x, z, {mapa: true});
+        if (r < .045) criaItem('bau', x, z, {ouro: 70 + ri(150), pano: ri(6), ferro: ri(5), mapa: Math.random() < .2, bau: true});
+        else if (r < .13) criaItem('garrafa', x, z, {mapa: true});
         else if (r < .62) criaItem('caixa', x, z, {madeira: 4 + ri(6), pano: Math.random() < .35 ? 2 + ri(3) : 0, ferro: Math.random() < .25 ? 1 + ri(3) : 0});
         else criaItem('barril', x, z, {ouro: 8 + ri(20), pano: Math.random() < .3 ? 2 + ri(4) : 0, ferro: Math.random() < .3 ? 1 + ri(2) : 0});
         break;
@@ -338,7 +383,7 @@ function passoItens(dt){
     if (it.t){ it.t -= dt; if (it.t <= 0){ tiraItem(it); continue; } }
     const di = dist(it, eu); if (!pe.ativo && di < alc + 14 && di > .1){ it.x += (eu.x - it.x) / di * 7 * dt; it.z += (eu.z - it.z) / di * 7 * dt; }
     it.f += dt; it.m.position.set(it.x, onda(it.x, it.z, tempo) - .25, it.z); it.m.rotation.set(Math.sin(it.f * 1.3) * .2, it.f * .3, Math.cos(it.f) * .2);
-    if (it.tipo === 'garrafa' && Math.random() < dt * 3 && perto(it.x, it.z, 200)) brilho(it.x, it.m.position.y + .3, it.z);
+    if ((it.tipo === 'garrafa' || it.tipo === 'bau') && Math.random() < dt * (it.tipo === 'bau' ? 8 : 3) && perto(it.x, it.z, 200)) brilho(it.x, it.m.position.y + .3, it.z);
     if (!pe.ativo && modo === 'jogo' && dist(it, eu) < alc) pegaItem(it);
   }
 }
@@ -346,7 +391,8 @@ function pegaItem(it){
   tiraItem(it); const c = it.c, p = [];
   if (c.ouro){ ganha(c.ouro); p.push(`${c.ouro} de ouro`); }
   for (const r of RES) if (c[r]){ J[r] += c[r]; p.push(`${c[r]} ${r}`); }
-  if (c.mapa){ const n = mapaNovo(); if (n){ aviso('Mensagem na garrafa', 'Um mapa do tesouro: ' + n); S.sfx('power'); return; } p.push('60 de ouro'); }
+  if (c.mapa){ const n = mapaNovo(); if (n){ aviso(c.bau ? 'Baú boiando!' : 'Mensagem na garrafa', (c.bau ? p.join(', ') + ' e um' : 'Um') + ' mapa do tesouro: ' + n); S.sfx('power'); return; } p.push('60 de ouro'); }
+  if (c.bau){ aviso('Baú boiando!', p.join(', ')); S.sfx('win'); fx.vibrar([30, 30, 60]); for (let i = 0; i < 16; i++) brilho(eu.x, eu.y + 2, eu.z); return; }
   S.toast('+ ' + p.join(', '), 1600); S.sfx('coin');
 }
 
@@ -390,6 +436,14 @@ function passoPe(dt){
   b.g.position.set(pe.x, pe.y, pe.z); b.g.rotation.y = pe.yaw;
   const tes = pe.il.tes; if (tes && !J.cavados.includes(pe.il.id) && Math.hypot(pe.x - tes.x, pe.z - tes.z) < 45 && Math.random() < dt * (J.mapas.includes(pe.il.id) ? 6 : 3)) brilho(tes.x, tes.y, tes.z);
 }
+function passoReliq(dt){
+  const q0 = pe.ativo ? pe : eu;
+  for (const q of W.RELIQ){
+    if (!q.il || J.reliq.includes(q.id)) continue; const d = Math.hypot(q.x - q0.x, q.z - q0.z); if (d > 260) continue;
+    q.item.rotation.y = tempo * 1.4; q.item.position.y = .95 + Math.sin(tempo * 2 + q.x) * .12;
+    if (Math.random() < dt * (d < 60 ? 10 : 3)) solta(q.x + rnd(-.5, .5), q.y + 1.2, q.z + rnd(-.5, .5), 0, rnd(1.5, 4), 0, rnd(.7, 1.3), rnd(.12, .24), q.cor);
+  }
+}
 let passoSom = 0;
 
 /* marcas de X para os mapas que você tem */
@@ -417,6 +471,25 @@ function corta(i){
   const q = 3 + ri(3); J.madeira += q; let s = `+${q} de madeira`; if (Math.random() < .1){ ganha(15); s += ' e 15 de ouro escondidos no tronco'; }
   S.toast(s, 1500); S.sfx('break'); lascas(a.x, a.y + 1.5, a.z);
 }
+function pegaReliq(q, x, y, z){
+  if (J.reliq.includes(q.id)) return;
+  J.reliq.push(q.id); q.m.visible = false; ganha(q.valor);
+  for (let i = 0; i < 30; i++) brilho(x, y + 1, z);
+  const tudo = J.reliq.length === W.RELIQ.length; if (tudo) ganha(3000);
+  aviso('Relíquia: ' + q.nome, `+${num(q.valor)} de ouro · ${J.reliq.length}/${W.RELIQ.length} relíquias` + (tudo ? ' · coleção completa: +3.000!' : ''));
+  S.sfx('win'); fx.vibrar([40, 40, 100]); treme = Math.max(treme, .3); salva();
+}
+function mergulha(n){
+  const prim = !(n.id in J.naufDia); J.naufDia[n.id] = J.dia;
+  const o = prim ? 1 : .3, ouro = Math.round((300 + ri(400)) * o), c = {madeira: 6 + ri(10), pano: 3 + ri(6), ferro: 4 + ri(8)};
+  ganha(ouro); for (const r of RES) J[r] += c[r];
+  const lin = [`${num(ouro)} de ouro`, ...RES.map(r => `${c[r]} ${r}`)];
+  if (Math.random() < (prim ? .5 : .1)){ const m = mapaNovo(); if (m) lin.push('mapa: ' + m); }
+  for (let i = 0; i < 14; i++) solta(n.x + rnd(-4, 4), .3, n.z + rnd(-4, 4), rnd(-1, 1), rnd(4, 9), rnd(-1, 1), rnd(.8, 1.4), rnd(.2, .45), '#e8f8ff', 10);
+  const q = W.RELIQ.find(r => r.nauf === n.id && !J.reliq.includes(r.id));
+  if (q){ pegaReliq(q, eu.x, eu.y, eu.z); S.toast('Também: ' + lin.join(', '), 3000); return; }
+  aviso(prim ? 'Tesouro do ' + n.nome : n.nome + ' revirado', lin.join(', ')); S.sfx(prim ? 'win' : 'coin'); salva();
+}
 
 /* ---------- porto e abordagem ---------- */
 let portoAt = null, tav = null;
@@ -442,8 +515,10 @@ const estrelas = n => '★'.repeat(n);
 function estoque(){ return `<div class="estoque"><span>Ouro <b>${num(J.ouro)}</b></span>${RES.map(r => `<span>${r[0].toUpperCase() + r.slice(1)} <b>${J[r]}</b></span>`).join('')}</div>`; }
 function porto(aba){
   modo = 'porto'; stats(); const il = portoAt, N = NAVIOS[J.navio];
-  let h = `<div class="eyebrow">${il.nome}</div><h2>${aba === 'estaleiro' ? 'Estaleiro' : aba === 'taverna' ? 'Taverna' : 'Mercado'}</h2>${estoque()}<div class="abas">${[['estaleiro', 'Estaleiro'], ['taverna', 'Taverna'], ['mercado', 'Mercado']].map(([k, n]) => `<button class="btn ${k === aba ? 'on' : ''}" data-aba="${k}">${n}</button>`).join('')}</div>`;
-  if (aba === 'estaleiro'){
+  const ABAS = [['estaleiro', 'Estaleiro'], ['oficina', 'Oficina'], ['taverna', 'Taverna'], ['mercado', 'Mercado']];
+  let h = `<div class="eyebrow">${il.nome}</div><h2>${ABAS.find(a => a[0] === aba)[1]}</h2>${estoque()}<div class="abas">${ABAS.map(([k, n]) => `<button class="btn ${k === aba ? 'on' : ''}" data-aba="${k}">${n}</button>`).join('')}</div>`;
+  if (aba === 'oficina') h += oficinaHtml();
+  else if (aba === 'estaleiro'){
     const falta = Math.max(0, ST.hpMax - Math.ceil(eu.hp)), co = Math.ceil(falta * .5), cm = Math.ceil(falta / 15);
     h += `<p class="label">${N.nome} · casco ${Math.ceil(eu.hp)}/${ST.hpMax} · ${N.canhoes} canhões</p><div class="lista">`;
     h += bt('conserta', 'Consertar o casco', falta ? `${cm} de madeira` : 'Está inteiro', falta ? co + ' ouro' : '', !falta || J.ouro < co || J.madeira < cm);
@@ -466,9 +541,10 @@ function porto(aba){
     h += '</div>';
   }
   h += '<div class="row"><button class="btn primary" id="zarpa">Zarpar</button></div>';
-  tela(h, true);
+  const rol = ov.scrollTop; tela(h, true); if (manterRol) ov.scrollTop = rol; manterRol = false;
   $('zarpa').onclick = () => { volta(); eu.velaAlvo = .5; };
   cx.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => porto(b.dataset.aba));
+  if (aba === 'oficina'){ previa($('previa')); cx.querySelectorAll('[data-v]').forEach(b => b.onclick = () => oficinaEscolhe(b.dataset.v)); }
   cx.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const [k, v] = b.dataset.k.split(':');
     if (k === 'dis' && !b.dataset.ok){ b.dataset.ok = 1; b.querySelector('small').textContent = 'Clique de novo para dispensar'; return; }
@@ -481,8 +557,64 @@ function porto(aba){
     else if (k === 'dis'){ const t = J.trip.splice(+v, 1)[0]; tripVis(); S.toast(t.n + ' desembarcou'); }
     else if (k === 'compra'){ J.ouro -= precos(il)[v] * 10; J[v] += 10; S.sfx('coin'); }
     else if (k === 'vende'){ J[v] -= 10; ganha(Math.floor(precos(il)[v] / 2) * 10); S.sfx('coin'); }
-    stats(); salva(); porto(aba);
+    stats(); salva(); manterRol = true; porto(aba);
   });
+}
+let manterRol = false;
+const minibandeira = b => { const c = document.createElement('canvas'); c.width = 48; c.height = 30; W.pintaBandeira(c.getContext('2d'), 48, 30, b); return c.toDataURL(); };
+function oficinaHtml(){
+  const v = J.vis, b0 = bandEu();
+  const cores = (k, t) => `<p class="label">${t}</p><div class="opcoes">${PALETA[k].map(([n, c]) => `<button class="cor ${v[k] === c ? 'on' : ''}${c ? '' : ' nada'}" data-v="${k}:${c}" title="${n}" aria-label="${n}" style="${c ? 'background:' + c : ''}"></button>`).join('')}</div>`;
+  let h = `<canvas id="previa" width="440" height="240"></canvas><p class="label">Bandeira</p><div class="opcoes">`;
+  h += DESENHOS.map(([k, n]) => `<button class="btn chip ${v.band === k ? 'on' : ''}" data-v="band:${k}"><img src="${minibandeira(Object.assign({}, b0, {desenho: k}))}" alt="">${n}</button>`).join('') + '</div>';
+  h += cores('bFundo', 'Fundo da bandeira') + cores('bCor', 'Cor do símbolo') + cores('bListra', 'Listras') + cores('casco', 'Casco') + cores('faixa', 'Faixa e detalhes') + cores('vela', 'Velas');
+  h += `<p class="label">Emblema nas velas</p><div class="opcoes"><button class="btn chip ${v.emblema === 'nenhum' ? 'on' : ''}" data-v="emblema:nenhum">Nenhum</button>${DESENHOS.map(([k, n]) => `<button class="btn chip ${v.emblema === k ? 'on' : ''}" data-v="emblema:${k}">${n}</button>`).join('')}</div>`;
+  if (v.emblema !== 'nenhum') h += cores('eCor', 'Cor do emblema');
+  for (const k in ITENS){
+    h += `<p class="label">${ITENS[k].nome}</p><div class="opcoes">` + ITENS[k].op.map(([id, n, p]) => {
+      const tem = !p || J.loja.includes(k + ':' + id), on = v[k] === id;
+      return `<button class="btn chip ${on ? 'on' : ''}" data-v="${k}:${id}" ${!tem && J.ouro < p ? 'disabled' : ''}>${n}${tem ? '' : ` <em>${num(p)} ouro</em>`}</button>`;
+    }).join('') + '</div>';
+  }
+  return h + '<p style="color:var(--muted);font-size:.84rem;margin:0 0 10px">Cores, bandeiras e emblemas são de graça. Itens comprados ficam seus para sempre.</p>';
+}
+function oficinaEscolhe(s){
+  const i = s.indexOf(':'), k = s.slice(0, i), val = s.slice(i + 1);
+  if (ITENS[k]){
+    const op = ITENS[k].op.find(o => o[0] === val), chave = k + ':' + val;
+    if (op[2] && !J.loja.includes(chave)){ if (J.ouro < op[2]) return; J.ouro -= op[2]; J.loja.push(chave); S.sfx('win'); S.toast(op[1] + ' comprado!'); } else S.sfx('flip');
+  } else S.sfx('flip');
+  J.vis[k] = val; poeNavio(); salva(); manterRol = true; porto('oficina');
+}
+function previa(c){
+  if (!c) return; const g = c.getContext('2d'), w = c.width, h = c.height, v = J.vis, N = NAVIOS[J.navio];
+  g.clearRect(0, 0, w, h);
+  const ceu = g.createLinearGradient(0, 0, 0, h); ceu.addColorStop(0, '#9fd0ea'); ceu.addColorStop(.72, '#d8ecf4'); ceu.addColorStop(.72, '#2a86ae'); ceu.addColorStop(1, '#1d6080');
+  g.fillStyle = ceu; g.fillRect(0, 0, w, h);
+  const ox = w * .1, L = w * .76, yd = h * .66, yk = h * .84, X = u => ox + u * L, t = performance.now() / 1000;
+  g.save(); g.translate(0, Math.sin(t * 1.6) * 2);
+  // casco
+  const casco = () => { g.beginPath(); g.moveTo(X(0), yd - 26); g.quadraticCurveTo(X(.45), yd + 4, X(.98), yd - 20); g.lineTo(X(1), yd - 16); g.quadraticCurveTo(X(.95), yk, X(.78), yk); g.lineTo(X(.12), yk); g.quadraticCurveTo(X(.02), yk - 4, X(.02), yd - 6); g.closePath(); };
+  casco(); g.fillStyle = v.casco; g.fill(); g.save(); casco(); g.clip(); g.fillStyle = tom(v.casco, .52); g.fillRect(0, yd + 14, w, h); g.fillStyle = tom(v.casco, 1.35); g.fillRect(0, 0, w, yd - 12); g.restore();
+  g.strokeStyle = v.faixa; g.lineWidth = 5; g.beginPath(); g.moveTo(X(.02), yd - 14); g.quadraticCurveTo(X(.45), yd + 14, X(.97), yd - 8); g.stroke();
+  if (N.canhoes){ const n = Math.min(6, N.canhoes / 2); for (let i = 0; i < n; i++){ const u = .26 + i * (.46 / Math.max(1, n - 1)), x = X(u), y = yd - 4 + Math.pow((u - .45) / .55, 2) * -10 + 9; g.fillStyle = '#141418'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = COR_CANHAO[v.canhao]; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); } }
+  if (J.navio !== 'bote'){ g.fillStyle = tom(v.casco, 1.35); g.fillRect(X(0), yd - 46, L * .2, 22); g.fillStyle = v.faixa; g.fillRect(X(0), yd - 48, L * .2, 4); g.fillStyle = '#ffd98a'; for (let i = 0; i < 3; i++) g.fillRect(X(.03) + i * 16, yd - 40, 8, 8);
+    g.strokeStyle = '#4a3020'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(.96), yd - 20); g.lineTo(X(1.1), yd - 44); g.stroke(); }
+  // carranca
+  const cc = {sereia: '#d8a84a', aguia: '#c8902a', dragao: '#3a8a4a'}[v.carranca];
+  if (cc){ g.fillStyle = cc; g.beginPath(); g.moveTo(X(.96), yd - 10); g.lineTo(X(1) + 12, yd - 30); g.lineTo(X(1) + 2, yd - 4); g.closePath(); g.fill(); g.beginPath(); g.arc(X(1) + 13, yd - 33, 6, 0, TAU); g.fill();
+    if (v.carranca === 'dragao'){ g.fillStyle = '#ff4a2a'; g.fillRect(X(1) + 14, yd - 36, 3, 3); } if (v.carranca === 'aguia'){ g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(X(1) + 18, yd - 35); g.lineTo(X(1) + 26, yd - 32); g.lineTo(X(1) + 18, yd - 30); g.fill(); } }
+  // lanternas
+  if (v.lanterna === 'sim'){ const lx = J.navio === 'bote' ? X(.85) : X(.02), ly = J.navio === 'bote' ? yd - 30 : yd - 64; g.strokeStyle = '#2a1e16'; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly + 18); g.lineTo(lx, ly); g.stroke(); g.save(); g.shadowColor = '#ffd27a'; g.shadowBlur = 16; g.fillStyle = '#ffd27a'; g.fillRect(lx - 5, ly - 8, 10, 12); g.restore(); }
+  // mastro, vela e bandeira
+  const mx = X(.52), top = h * .1; g.strokeStyle = '#4a3020'; g.lineWidth = 5; g.beginPath(); g.moveTo(mx, yd - 6); g.lineTo(mx, top); g.stroke();
+  const sw = L * .36, st = h * .16, sb = yd - 30, l = mx - sw / 2, r = mx + sw / 2, inf = 8 + Math.sin(t * 2) * 3;
+  g.beginPath(); g.moveTo(l, st); g.lineTo(r, st); g.quadraticCurveTo(r + inf, (st + sb) / 2, r, sb); g.lineTo(l, sb); g.quadraticCurveTo(l + inf, (st + sb) / 2, l, st); g.fillStyle = v.vela; g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = '#4a3020'; g.lineWidth = 4; g.beginPath(); g.moveTo(l - 6, st); g.lineTo(r + 6, st); g.stroke();
+  if (v.emblema !== 'nenhum'){ g.save(); g.translate(mx + inf * .5, (st + sb) / 2); const s = Math.min(sw, sb - st) / 100 * .78; g.scale(s, s); W.simbolo(g, v.emblema, v.eCor, v.vela); g.restore(); }
+  g.save(); g.translate(mx + 2, top - 4); g.transform(1, Math.sin(t * 3) * .06, 0, 1, 0, 0); W.pintaBandeira(g, 60, 38, bandEu()); g.restore();
+  g.restore();
+  if (c.isConnected && modo === 'porto') requestAnimationFrame(() => previa(c));
 }
 const abordavel = n => !n.afunda && n.fac !== 'fantasma' && (n.rendido || n.hp < n.max * .3) && dist(n, eu) < (NAVIOS[n.tipo].L + NAVIOS[eu.tipo].L) * .5 + 12;
 function forcaMinha(){ const m = J.moral < 25 ? .75 : J.moral > 70 ? 1.1 : 1; return (3 + J.trip.reduce((s, t) => s + (t.f === 'marujo' ? 1.5 : 1) * (1 + (t.nv - 1) * .5), 0)) * m; }
@@ -585,6 +717,7 @@ let usoCache = null, usoT = 0, cavaT = 0;
 function alvoUso(){
   if (pe.ativo){
     const il = pe.il, tes = il.tes;
+    for (const q of W.RELIQ) if (q.il && !J.reliq.includes(q.id) && Math.hypot(pe.x - q.x, pe.z - q.z) < 3.2) return {t: 'pegar: ' + q.nome, f: () => pegaReliq(q, q.x, q.y, q.z)};
     if (tes && !J.cavados.includes(il.id) && Math.hypot(pe.x - tes.x, pe.z - tes.z) < 3.4) return {t: 'cavar', segura: 2.2, f: () => cava(il)};
     for (const i of arvIl[il.id] || []){ const a = W.arvores[i]; if (a.ok && Math.hypot(pe.x - a.x, pe.z - a.z) < 2.6) return {t: 'cortar o coqueiro', segura: 1.1, f: () => corta(i)}; }
     if (dist(pe, eu) < 50 + NAVIOS[eu.tipo].L * .5) return {t: 'embarcar', f: embarca};
@@ -592,6 +725,10 @@ function alvoUso(){
   }
   for (const n of navs) if (abordavel(n)) return {t: 'abordar o ' + n.nome, f: () => aborda(n)};
   for (const il of ILHAS) if (il.porto && Math.hypot(il.doc.x - eu.x, il.doc.z - eu.z) < 55){ return Math.abs(eu.v) < 8 ? {t: 'atracar em ' + il.nome, f: () => atraca(il)} : {t: 'recolha as velas para atracar'}; }
+  for (const n of W.NAUFRAGIOS) if (Math.hypot(n.x - eu.x, n.z - eu.z) < 24 + NAVIOS[eu.tipo].L * .4){
+    if (J.naufDia[n.id] === J.dia) return {t: n.nome + ': já revirado hoje, volte amanhã'};
+    return Math.abs(eu.v) < 5 ? {t: 'mergulhar no ' + n.nome, segura: 2.6, rot: 'Mergulhando…', f: () => mergulha(n)} : {t: 'recolha as velas para mergulhar'};
+  }
   const p = pontoPraia(); if (p) return Math.abs(eu.v) < 5 ? {t: 'desembarcar em ' + p.il.nome, f: () => desembarca(p)} : {t: 'recolha as velas para desembarcar'};
   return null;
 }
@@ -600,7 +737,7 @@ function passoUso(dt){
   usoCache = alvoUso(); const a = usoCache;
   if (a && a.segura && segurando()){ cavaT += dt; if (Math.random() < dt * 6) S.sfx('thud', .5); if (cavaT >= a.segura){ cavaT = 0; a.f(); } }
   else cavaT = 0;
-  $('cava').hidden = !(cavaT > 0 && a); if (cavaT > 0 && a){ $('cava').firstChild.textContent = a.t === 'cavar' ? 'Cavando…' : 'Cortando…'; $('cavaB').style.width = cavaT / a.segura * 100 + '%'; }
+  $('cava').hidden = !(cavaT > 0 && a); if (cavaT > 0 && a){ $('cava').firstChild.textContent = a.rot || (a.t === 'cavar' ? 'Cavando…' : 'Cortando…'); $('cavaB').style.width = cavaT / a.segura * 100 + '%'; }
 }
 
 /* ---------- telas ---------- */
@@ -622,8 +759,8 @@ function comeca(){
 function pausa(){
   if (modo !== 'jogo') return; modo = 'pausa'; salva(); stats();
   const N = NAVIOS[J.navio], m = MIS[J.mis];
-  tela(`<div class="eyebrow">Pausa · dia ${J.dia + 1}</div><h2>Carta náutica</h2><canvas id="mapa" width="660" height="660"></canvas><div class="legenda"><span><i style="background:#fff"></i>Você</span><span><i style="background:#ffd23f"></i>Missão</span><span><i style="background:#e8b0ff"></i>Porto</span><span><i style="background:#ff4a3a"></i>Tesouro (X)</span><span><i style="background:#8fd0ff"></i>Vento</span></div>
-    ${estoque()}<p style="font-size:.9rem;color:var(--muted)">${N.nome} · casco ${Math.ceil(eu.hp)}/${ST.hpMax} · tripulação ${J.trip.length}/${N.trip} · moral ${Math.round(J.moral)}% · pedaços da Coroa ${J.pecas}/4${m ? `<br>Missão: ${m.o}` : ''}</p>
+  tela(`<div class="eyebrow">Pausa · dia ${J.dia + 1}</div><h2>Carta náutica</h2><canvas id="mapa" width="660" height="660"></canvas><div class="legenda"><span><i style="background:#fff"></i>Você</span><span><i style="background:#ffd23f"></i>Missão</span><span><i style="background:#e8b0ff"></i>Porto</span><span><i style="background:#ff4a3a"></i>Tesouro (X)</span><span><i style="background:#c88aff"></i>Relíquia</span><span><i style="background:#5fe0d0"></i>Naufrágio</span><span><i style="background:#8fd0ff"></i>Vento</span></div>
+    ${estoque()}<p style="font-size:.9rem;color:var(--muted)">${N.nome} · casco ${Math.ceil(eu.hp)}/${ST.hpMax} · tripulação ${J.trip.length}/${N.trip} · moral ${Math.round(J.moral)}% · pedaços da Coroa ${J.pecas}/4 · relíquias ${J.reliq.length}/${W.RELIQ.length} · ilhas ${J.ilhas.length}/${ILHAS.length}${m ? `<br>Missão: ${m.o}` : ''}</p>
     <div class="row"><button class="btn primary" id="vol">Voltar</button><button class="btn" id="tc">Tela cheia</button></div>`, true);
   desenhaMapa($('mapa'));
   $('vol').onclick = volta; $('tc').onclick = () => { cheia(); volta(); };
@@ -638,15 +775,16 @@ const musica = fx.musica({bpm: 150, vozes: [
   {notas: [147, 0, 0, 220, 0, 0, 175, 0, 0, 262, 0, 0, 131, 0, 0, 196, 0, 0, 147, 0, 0, 220, 0, 0, 175, 0, 0, 262, 0, 0, 117, 0, 0, 175, 0, 0, 131, 0, 0, 196, 0, 0, 147, 0, 0, 220, 0, 0], tipo: 'sine', vol: .045, dura: 2.2}]});
 
 /* ---------- mapa ---------- */
-const mapaImg = document.createElement('canvas'); mapaImg.width = mapaImg.height = 512;
+const MI = 768, mapaImg = document.createElement('canvas'); mapaImg.width = mapaImg.height = MI;
 (() => {
-  const g = mapaImg.getContext('2d'), img = g.createImageData(512, 512), k = W.LADO / 512;
+  const g = mapaImg.getContext('2d'), img = g.createImageData(MI, MI), k = W.LADO / MI;
   for (const il of ILHAS){
-    const R = il.r * 1.35, x0 = Math.max(0, Math.floor((il.x - R + M) / k)), x1 = Math.min(511, Math.ceil((il.x + R + M) / k)), y0 = Math.max(0, Math.floor((il.z - R + M) / k)), y1 = Math.min(511, Math.ceil((il.z + R + M) / k));
+    const R = il.r * 1.35, x0 = Math.max(0, Math.floor((il.x - R + M) / k)), x1 = Math.min(MI - 1, Math.ceil((il.x + R + M) / k)), y0 = Math.max(0, Math.floor((il.z - R + M) / k)), y1 = Math.min(MI - 1, Math.ceil((il.z + R + M) / k));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++){
       const h = altura(px * k - M, py * k - M); let c = null;
-      if (h > 9) c = il.rocha || il.caveira ? [110, 104, 96] : [70, 120, 56]; else if (h > 1.3) c = il.rocha ? [130, 124, 114] : il.caveira ? [90, 88, 70] : [100, 150, 72]; else if (h > 0) c = [230, 210, 154]; else if (h > -5) c = [63, 143, 176];
-      if (c){ const i = (py * 512 + px) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; }
+      if (il.vulcao && h > 1.3 && Math.hypot(px * k - M - il.x, py * k - M - il.z) < il.r * .17) c = [232, 84, 30];
+      else if (h > 9) c = il.rocha || il.caveira ? [110, 104, 96] : [70, 120, 56]; else if (h > 1.3) c = il.rocha ? [130, 124, 114] : il.caveira ? [90, 88, 70] : [100, 150, 72]; else if (h > 0) c = [230, 210, 154]; else if (h > -5) c = [63, 143, 176];
+      if (c){ const i = (py * MI + px) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; }
     }
   }
   g.putImageData(img, 0, 0);
@@ -657,9 +795,12 @@ function desenhaMapa(c){
   for (let i = 1; i < 8; i++){ g.beginPath(); g.moveTo(i * S2 / 8, 0); g.lineTo(i * S2 / 8, S2); g.moveTo(0, i * S2 / 8); g.lineTo(S2, i * S2 / 8); g.stroke(); }
   g.save(); g.beginPath(); for (const il of ILHAS) if (J.ilhas.includes(il.id)){ g.moveTo(X(il.x) + il.r * 1.4 * k, X(il.z)); g.arc(X(il.x), X(il.z), il.r * 1.4 * k, 0, TAU); } g.clip(); g.drawImage(mapaImg, 0, 0, S2, S2); g.restore();
   g.textAlign = 'center'; g.font = '700 14px system-ui'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.75)';
-  const txt = (s, x, y, c) => { g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
+  const txt = (s, x, y, c) => { const m = g.measureText(s).width / 2 + 3; x = lim(x, m, S2 - m); y = Math.max(y, 14); g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
   for (const il of ILHAS){ if (!J.ilhas.includes(il.id)) continue; txt(il.nome, X(il.x), X(il.z) - il.r * k - 6, il.porto ? '#e8b0ff' : '#f4e6c0'); if (il.porto){ g.fillStyle = '#e8b0ff'; g.beginPath(); g.arc(X(il.doc.x), X(il.doc.z), 5, 0, TAU); g.fill(); } }
   for (const id of Object.keys(xis)){ const t = ilha(id).tes; g.strokeStyle = '#ff4a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(t.x) - 7, X(t.z) - 7); g.lineTo(X(t.x) + 7, X(t.z) + 7); g.moveTo(X(t.x) + 7, X(t.z) - 7); g.lineTo(X(t.x) - 7, X(t.z) + 7); g.stroke(); if (!J.ilhas.includes(id)) txt('?', X(t.x), X(t.z) - 12, '#ffd98a'); }
+  for (const q of W.RELIQ) if (q.il && !J.reliq.includes(q.id) && J.ilhas.includes(q.il)){ g.save(); g.translate(X(q.x), X(q.z)); g.rotate(PI / 4); g.fillStyle = '#c88aff'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 2; g.fillRect(-5, -5, 10, 10); g.strokeRect(-5, -5, 10, 10); g.restore(); }
+  g.font = '600 11px system-ui'; g.strokeStyle = 'rgba(0,0,0,.75)';
+  for (const n of W.NAUFRAGIOS) if (J.naufVistos.includes(n.id)){ const pronto = J.naufDia[n.id] !== J.dia; g.fillStyle = pronto ? '#5fe0d0' : 'rgba(95,224,208,.4)'; g.beginPath(); g.moveTo(X(n.x) - 8, X(n.z)); g.lineTo(X(n.x) + 8, X(n.z)); g.lineTo(X(n.x) + 4, X(n.z) + 5); g.lineTo(X(n.x) - 4, X(n.z) + 5); g.fill(); g.fillRect(X(n.x) - 1, X(n.z) - 9, 2, 9); g.lineWidth = 3; txt(n.nome, X(n.x), X(n.z) + 17, pronto ? '#bff8f0' : 'rgba(191,248,240,.5)'); }
   g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.75)';
   const a = alvoMissao(); if (a){ g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(a.x), X(a.z), 8, 0, TAU); g.fill(); }
   const q = pe.ativo ? pe : eu; g.save(); g.translate(X(q.x), X(q.z)); g.rotate(-(pe.ativo ? pe.yaw : eu.h)); g.beginPath(); g.moveTo(0, 12); g.lineTo(8, -8); g.lineTo(-8, -8); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke(); g.restore();
@@ -696,7 +837,9 @@ function mini(){
   gm.translate(R, R); gm.rotate(camYaw + PI); gm.scale(esc, esc); gm.translate(-q.x, -q.z);
   gm.save(); gm.beginPath(); for (const il of ILHAS) if (J.ilhas.includes(il.id) && dist(il, q) < 700){ gm.moveTo(il.x + il.r * 1.4, il.z); gm.arc(il.x, il.z, il.r * 1.4, 0, TAU); } gm.clip(); gm.drawImage(mapaImg, -M, -M, W.LADO, W.LADO); gm.restore();
   const pt = (x, z, r, c) => { gm.beginPath(); gm.arc(x, z, r / esc, 0, TAU); gm.fillStyle = c; gm.fill(); gm.lineWidth = 2 / esc; gm.strokeStyle = 'rgba(0,0,0,.6)'; gm.stroke(); };
-  for (const it of itens) if (dist(it, q) < 560) pt(it.x, it.z, it.tipo === 'garrafa' ? 4 : 3, it.tipo === 'garrafa' ? '#7affc0' : '#e8c070');
+  for (const it of itens) if (dist(it, q) < 560) pt(it.x, it.z, it.tipo === 'caixa' ? 3 : 4, it.tipo === 'garrafa' ? '#7affc0' : it.tipo === 'bau' ? '#ffd23f' : '#e8c070');
+  for (const n of W.NAUFRAGIOS) if (J.naufVistos.includes(n.id) && dist(n, q) < 600) pt(n.x, n.z, 5, J.naufDia[n.id] !== J.dia ? '#5fe0d0' : '#3a6a66');
+  for (const r of W.RELIQ) if (r.il && !J.reliq.includes(r.id) && J.ilhas.includes(r.il) && dist(r, q) < 600) pt(r.x, r.z, 4, '#c88aff');
   for (const il of ILHAS) if (il.porto && J.ilhas.includes(il.id)) pt(il.doc.x, il.doc.z, 6, '#e8b0ff');
   for (const id in xis){ const t = ilha(id).tes; gm.strokeStyle = '#ff4a3a'; gm.lineWidth = 3 / esc; const s = 6 / esc; gm.beginPath(); gm.moveTo(t.x - s, t.z - s); gm.lineTo(t.x + s, t.z + s); gm.moveTo(t.x + s, t.z - s); gm.lineTo(t.x - s, t.z + s); gm.stroke(); }
   for (const n of navs) if (!n.afunda) pt(n.x, n.z, 6, n.fac === 'fantasma' ? '#6fffb0' : n.rendido ? '#ffffff' : n.hostil || n.fac === 'pirata' ? '#ff4a3a' : n.fac === 'marinha' ? '#5a8aff' : '#f2ece0');
@@ -752,7 +895,7 @@ function passoEu(dt){
     eu.leme = mist(eu.leme, lim(l, -1, 1), Math.min(1, dt * 3));
     if (joy.id != null){ if (joy.y < -.6) eu.velaAlvo = 1; else if (joy.y > .6) eu.velaAlvo = 0; }
     if (pad.y < -.7) eu.velaAlvo = 1; else if (pad.y > .7) eu.velaAlvo = 0;
-    moveNavio(eu, dt);
+    moveNavio(eu, dt); esteira(eu, dt);
   } else { eu.velaAlvo = 0; eu.v *= .95; eu.leme *= .9; passoPe(dt); }
   boia(eu); eu.cdE -= dt; eu.cdD -= dt;
   const combate = navs.some(n => n.hostil && !n.afunda && dist(n, eu) < 300);
@@ -770,8 +913,10 @@ function passoMundo(dt){
   vento.a += angDif(vento.alvo, vento.a) * Math.min(1, dt * .05);
   meio -= dt; if (meio <= 0){
     meio = .5; passoMissao();
-    for (const il of ILHAS) if (!J.ilhas.includes(il.id) && dist(il, pe.ativo ? pe : eu) < il.r + 170){ J.ilhas.push(il.id); ganha(20); aviso(il.nome, 'Ilha descoberta · ' + il.sub); S.sfx('score'); }
+    for (const il of ILHAS) if (!J.ilhas.includes(il.id) && dist(il, pe.ativo ? pe : eu) < il.r + 170){ J.ilhas.push(il.id); ganha(20); aviso(il.nome, 'Ilha descoberta · ' + il.sub + (W.RELIQ.some(q => q.il === il.id && !J.reliq.includes(q.id)) ? ' · há uma relíquia aqui!' : '')); S.sfx('score'); }
+    for (const n of W.NAUFRAGIOS) if (!J.naufVistos.includes(n.id) && dist(n, eu) < 230){ J.naufVistos.push(n.id); aviso('Naufrágio: ' + n.nome, 'Pare em cima com as velas recolhidas e mergulhe'); S.sfx('score'); }
   }
+  efeitosMundo(dt);
   for (const b of baus.slice()){ b.t += dt; b.m.position.y = Math.min(b.y, b.m.position.y + dt * 1.2); if (Math.random() < dt * 10) brilho(b.m.position.x, b.y + .8, b.m.position.z); if (b.t > 8){ cena.remove(b.m); baus.splice(baus.indexOf(b), 1); } }
   lento += dt; if (lento > 15){ lento = 0; salva(); }
 }
@@ -782,6 +927,7 @@ function quadro(agora){
   lePad(); eixos(dt);
   if (modo === 'jogo'){ passoEu(dt); passoMundo(dt); passoNavs(dt); povoa(dt); passoItens(dt); passoFila(dt); passoBalas(dt); passoUso(dt); }
   else { if (!ST) stats(); boia(eu); for (const n of navs) boia(n); for (const it of itens) it.m.position.y = onda(it.x, it.z, tempo) - .25; }
+  if (modo === 'jogo' || modo === 'menu'){ passoReliq(dt); vida.passo(dt, tempo, pe.ativo ? {x: pe.x, z: pe.z, h: pe.yaw, v: 0} : eu, {noMar: !pe.ativo, L: NAVIOS[eu.tipo].L, ferido: eu.hp < ST.hpMax * .35, noite: 1 - suave(5.5, 7, hora) * (1 - suave(18.5, 20, hora))}); }
   avT -= dt; if (avT <= 0) $('aviso').className = '';
   const dor = $('dor'); if (+dor.style.opacity > 0) dor.style.opacity = Math.max(0, +dor.style.opacity - dt * 1.5);
   passoPart(dt); camera(dt); W.passoAgua(cam.position.x, cam.position.z, tempo); luz();
