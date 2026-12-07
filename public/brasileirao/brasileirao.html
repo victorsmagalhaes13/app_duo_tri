@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brasileirão 2026 · Duotri</title>
+<title>Brasileirão de Futebol · Duotri</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +34,28 @@
 .team div{min-width:0;flex:1}
 .team b{display:block;font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .team small{color:var(--muted);font-size:.72rem;font-family:var(--mono)}
+.team.new{justify-content:center;border-style:dashed;min-height:64px}
+.team.new b{text-align:center}
+.builder{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:640px){.builder{grid-template-columns:1fr}}
+.bprev{display:flex;gap:12px;justify-content:center}
+.bprev figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.74rem;color:var(--muted);font-weight:600}
+.bprev svg{width:96px;height:96px}
+.bform{display:flex;flex-direction:column;gap:14px;min-width:0}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld .label,.kitrow .label{margin:0}
+.fld input,.kitrow select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;width:100%}
+.fld input:focus,.kitrow select:focus{outline:2px solid var(--brand);outline-offset:1px}
+.kitrow{display:grid;grid-template-columns:96px 44px 44px minmax(0,1fr);align-items:center;gap:8px}
+@media (max-width:400px){.kitrow{grid-template-columns:44px 44px minmax(0,1fr)}.kitrow .label{grid-column:1/-1}}
+.kitrow input[type=color]{width:44px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer}
+.prematch{width:100%;max-width:580px;margin:0 auto}
+.kits{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.kitbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);cursor:pointer;color:var(--ink);font:inherit;font-weight:700;font-size:.86rem;transition:border-color .2s,background .2s}
+.kitbtn:hover{border-color:var(--brass)}
+.kitbtn svg{width:64px;height:64px}
+.kitbtn[aria-pressed="true"]{border-color:var(--brass);background:rgba(233,183,95,.14)}
 .pw{height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:5px}
 .pw i{display:block;height:100%;background:var(--brass);border-radius:2px}
 
@@ -52,6 +74,7 @@
 .tbl tr.me td.club{color:var(--brass-hi)}
 @media (max-width:520px){.tbl .hm{display:none}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.74rem;color:var(--muted)}
+.legend span:not([style])::before{display:none}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .chip{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px;box-shadow:0 0 0 1px rgba(0,0,0,.4);flex:none}
 .tblhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -101,6 +124,8 @@
 .tbtns button[data-act="thru"]{background:rgba(40,110,200,.5)}
 .stage.cheio .touch{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)}
 .help{color:var(--muted);font-size:.84rem;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+#teclasMenu{margin-top:10px}
+#teclasPausa{text-align:left;margin-bottom:14px}
 .matchbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 @media (max-height:520px){
   .matchbar{display:none}
@@ -110,7 +135,7 @@
 </head>
 <body data-game="brasileirao" data-orientacao="paisagem">
 <div class="app">
-  <header data-header data-title="Brasileirão" data-em="2026" data-sub="Futebol 3D · 20 clubes · temporada rodada a rodada">
+  <header data-header data-title="Brasileirão" data-em="de Futebol" data-sub="Futebol 3D · 20 clubes · temporada rodada a rodada">
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#1d7a3c"/><path d="M22 4 40 22 22 40 4 22z" fill="#ffd23f"/><circle cx="22" cy="22" r="10" fill="#1c3f94"/><circle cx="22" cy="22" r="5.4" fill="#fff"/><path d="M22 18.6l3.2 2.3-1.2 3.7h-4l-1.2-3.7z" fill="#111"/></svg>
   </header>
 
@@ -120,24 +145,25 @@
       <div class="panel">
         <div class="card intro">
           <h2>Bola rolando na Série A</h2>
-          <p>Futebol em 3D com câmera de transmissão. Escolha um dos 20 clubes do Brasileirão 2026 e dispute o campeonato rodada a rodada: você joga suas partidas e os outros jogos são simulados. Ou marque um amistoso rápido.</p>
+          <p>Futebol em 3D com câmera de transmissão. Escolha um clube da Série A ou da Série B e dispute o campeonato rodada a rodada: você joga suas partidas e os outros jogos são simulados. Em paralelo, a Copa do Brasil: mata-mata em jogo único, com pênaltis em caso de empate. Clube criado por você começa na Série B. Ao fim, siga com o mesmo clube na próxima temporada: os 4 últimos da A caem e os 4 primeiros da B sobem. Ou marque um amistoso rápido.</p>
           <div class="modes">
             <button class="mode primary" id="mContinue" hidden><b>Continuar temporada</b><small id="mContinueSub"></small></button>
-            <button class="mode" id="mSeason"><b>Nova temporada</b><small>Pontos corridos, tabela e rebaixamento</small></button>
+            <button class="mode" id="mSeason"><b>Nova temporada</b><small>Séries A e B, acesso, rebaixamento e Copa do Brasil</small></button>
             <button class="mode" id="mFriendly"><b>Amistoso</b><small>Escolha os dois times e jogue</small></button>
           </div>
         </div>
         <details class="card" open>
           <summary>Como jogar</summary>
           <ul>
-            <li><b>Mover:</b> <span class="kbd">W A S D</span> ou setas · <b>Correr:</b> <span class="kbd">Shift</span> (gasta fôlego)</li>
-            <li><b>Passe:</b> <span class="kbd">Espaço</span> / <span class="kbd">J</span>, na direção que você aponta. Sem a bola, troca de jogador.</li>
-            <li><b>Enfiada:</b> <span class="kbd">I</span> / <span class="kbd">V</span>, passe no espaço à frente do companheiro.</li>
-            <li><b>Chute:</b> segure <span class="kbd">K</span> / <span class="kbd">X</span> e solte. <span class="kbd">↑</span>/<span class="kbd">↓</span> escolhe o canto; com força média e mirando no canto, a bola sai com efeito. Sem a bola: carrinho, mas por trás costuma ser falta (e na área, pênalti).</li>
-            <li><b>Lançamento:</b> <span class="kbd">L</span> / <span class="kbd">C</span>, passe pelo alto. Bola alta na área vira cabeçada.</li>
-            <li><b>Drible:</b> <span class="kbd">E</span> / <span class="kbd">B</span>, arrancada curta que escapa do desarme. Sem a bola, chama um companheiro para pressionar.</li>
-            <li><b>Faltas e pênaltis:</b> na falta perto da área, força média passa por cima da barreira. Defendendo um pênalti, segure <span class="kbd">↑</span> ou <span class="kbd">↓</span> para o goleiro pular.</li>
-            <li><b>Pausar:</b> <span class="kbd">P</span> / <span class="kbd">Esc</span>. No celular aparecem um direcional e botões; com controle: A passe, B chute, X lançamento, Y enfiada, RB drible, RT correr.</li>
+            <li><b>Mover:</b> <span data-k="move"></span> · <b>Correr:</b> <span data-k="sprint"></span> (gasta fôlego)</li>
+            <li><b>Passe:</b> <span data-k="pass"></span>, na direção que você aponta. Sem a bola, troca de jogador.</li>
+            <li><b>Enfiada:</b> <span data-k="thru"></span>, passe no espaço à frente do companheiro.</li>
+            <li><b>Chute:</b> segure <span data-k="shoot"></span> e solte. <span data-k="up"></span> / <span data-k="down"></span> escolhe o canto; com força média e mirando no canto, a bola sai com efeito. Sem a bola: carrinho, mas por trás costuma ser falta (e na área, pênalti).</li>
+            <li><b>Lançamento:</b> <span data-k="lob"></span>, passe pelo alto. Bola alta na área vira cabeçada.</li>
+            <li><b>Drible:</b> <span data-k="skill"></span>, arrancada curta que escapa do desarme. Sem a bola, chama um companheiro para pressionar.</li>
+            <li><b>Faltas e pênaltis:</b> na falta perto da área, força média passa por cima da barreira. Defendendo um pênalti, segure <span data-k="up"></span> ou <span data-k="down"></span> para o goleiro pular.</li>
+            <li><b>Pausar:</b> <span data-k="pause"></span> / <span class="kbd">Esc</span>. No celular aparecem um direcional e botões; com controle: A passe, B chute, X lançamento, Y enfiada, RB drible, RT correr.</li>
+            <li>As teclas podem ser trocadas em <b>Teclas</b>, ao lado, ou na pausa.</li>
           </ul>
         </details>
       </div>
@@ -156,10 +182,15 @@
           <p class="label">Seus números</p>
           <div class="stats">
             <div class="stat"><span>Títulos</span><b id="recTit">0</b></div>
+            <div class="stat"><span>Copas</span><b id="recCopa">0</b></div>
             <div class="stat"><span>Vitórias</span><b id="recWin">0</b></div>
             <div class="stat"><span>Gols</span><b id="recGol">0</b></div>
           </div>
         </div>
+        <details class="card">
+          <summary>Teclas</summary>
+          <div id="teclasMenu"></div>
+        </details>
       </aside>
     </div>
   </section>
@@ -171,6 +202,32 @@
       <div class="row"><button class="btn" id="pickBack">Voltar</button><button class="btn primary" id="pickGo" disabled>Confirmar</button></div>
     </div>
     <div class="teams" id="teams"></div>
+    <div class="card builder" id="builder" hidden>
+      <div class="bprev" id="bPrev"></div>
+      <div class="bform">
+        <div class="frow">
+          <label class="fld"><span class="label">Nome do clube</span><input id="bName" maxlength="22" placeholder="Ex.: Unidos da Vila" autocomplete="off"></label>
+          <label class="fld"><span class="label">Sigla</span><input id="bAb" maxlength="3" autocomplete="off"></label>
+        </div>
+        <div class="group"><p class="label">Força do elenco</p>
+          <div class="seg" id="bSt"><button data-v="70">Azarão · 70</button><button data-v="77">Médio · 77</button><button data-v="84">Favorito · 84</button></div></div>
+        <div class="kitrow" data-kit="k1"><span class="label">1º uniforme</span><input type="color" data-c="a" aria-label="Cor principal do 1º uniforme"><input type="color" data-c="b" aria-label="Cor de detalhe do 1º uniforme"><select data-c="p" aria-label="Desenho do 1º uniforme"></select></div>
+        <div class="kitrow" data-kit="k2"><span class="label">2º uniforme</span><input type="color" data-c="a" aria-label="Cor principal do 2º uniforme"><input type="color" data-c="b" aria-label="Cor de detalhe do 2º uniforme"><select data-c="p" aria-label="Desenho do 2º uniforme"></select></div>
+        <p class="small" style="margin:0;color:var(--muted)">Na temporada, seu clube começa na Série B, no lugar do time mais fraco, e disputa a Copa do Brasil.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRÉ-JOGO -->
+  <section id="scrPre" class="screen" hidden>
+    <div class="card prematch">
+      <p class="label" id="preStep">Próximo jogo</p>
+      <div class="fixture" id="preFix"></div>
+      <p class="label" style="margin-top:14px">Seu uniforme</p>
+      <div class="kits" id="preKits"></div>
+      <p class="small" id="preNote" style="color:var(--muted);min-height:1.2em"></p>
+      <div class="actions"><button class="btn" id="preBack">Voltar</button><button class="btn primary" id="preGo">Entrar em campo</button></div>
+    </div>
   </section>
 
   <!-- TEMPORADA -->
@@ -179,10 +236,11 @@
       <div class="card">
         <div class="tblhead"><p class="label">Classificação</p><span id="roundInfo"></span></div>
         <div class="tblwrap"><table class="tbl" id="tbl"></table></div>
-        <div class="legend"><span style="--c:#4f9cf5">Libertadores (1–6)</span><span style="--c:#7fd1a0">Sul-Americana (7–12)</span><span style="--c:#e8866a">Rebaixamento (17–20)</span></div>
+        <div class="legend" id="legend"></div>
       </div>
       <aside class="panel">
         <div class="card status" id="nextCard"></div>
+        <div class="card" id="cupCard" hidden></div>
         <div class="card" id="roundCard"></div>
         <div class="card">
           <div class="stats" id="seasonStats"></div>
@@ -213,12 +271,13 @@
       <div class="overlay" id="ov" hidden><div class="result" id="ovBox"></div></div>
     </div></div>
     <div class="matchbar">
-      <p class="help"><span><span class="kbd">WASD</span> mover</span><span><span class="kbd">Shift</span> correr</span><span><span class="kbd">J</span> passe / trocar</span><span><span class="kbd">I</span> enfiada</span><span><span class="kbd">K</span> chute / carrinho</span><span><span class="kbd">L</span> lançamento</span><span><span class="kbd">E</span> drible</span><span><span class="kbd">P</span> pausa</span></p>
+      <p class="help"><span><span data-k1="move"></span> mover</span><span><span data-k1="sprint"></span> correr</span><span><span data-k1="pass"></span> passe / trocar</span><span><span data-k1="thru"></span> enfiada</span><span><span data-k1="shoot"></span> chute / carrinho</span><span><span data-k1="lob"></span> lançamento</span><span><span data-k1="skill"></span> drible</span><span><span data-k1="pause"></span> pausa</span></p>
     </div>
   </section>
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
 <script src="../shared/efeitos.js"></script>
 <script src="../shared/vendor/three.min.js"></script>
 <script>
@@ -242,7 +301,7 @@ function segDist(px, py, ax, ay, bx, by){
 
 /* ===== Clubes (Série A 2026) ===== */
 const K = (a, b, p) => ({ a, b, p });
-const TEAMS = [
+const BASE = [
   { ab:'FLA', n:'Flamengo',      st:87, k1:K('#c8102e','#141414','h'),    k2:K('#f4f4f4','#c8102e','solid') },
   { ab:'PAL', n:'Palmeiras',     st:86, k1:K('#00693e','#ffffff','solid'), k2:K('#f4f4f4','#00693e','solid') },
   { ab:'CRU', n:'Cruzeiro',      st:82, k1:K('#1847a6','#ffffff','solid'), k2:K('#f4f4f4','#1847a6','solid') },
@@ -264,6 +323,33 @@ const TEAMS = [
   { ab:'CHA', n:'Chapecoense',   st:70, k1:K('#00953b','#ffffff','solid'), k2:K('#f4f4f4','#00953b','solid') },
   { ab:'REM', n:'Remo',          st:70, k1:K('#13235b','#ffffff','solid'), k2:K('#f4f4f4','#13235b','solid') },
 ];
+/* Série B: o último colocado da B não cai (não há Série C), permanece na B */
+const SERIE_B = [
+  { ab:'CEA', n:'Ceará',         st:72, k1:K('#141414','#f4f4f4','v'),    k2:K('#f4f4f4','#141414','solid') },
+  { ab:'FOR', n:'Fortaleza',     st:72, k1:K('#c8102e','#0b3c8c','h'),    k2:K('#f4f4f4','#0b3c8c','solid') },
+  { ab:'SPT', n:'Sport',         st:71, k1:K('#d0021b','#141414','h'),    k2:K('#f4f4f4','#d0021b','solid') },
+  { ab:'JUV', n:'Juventude',     st:70, k1:K('#00843d','#ffffff','v'),    k2:K('#f4f4f4','#00843d','solid') },
+  { ab:'GOI', n:'Goiás',         st:69, k1:K('#00843d','#ffffff','solid'), k2:K('#f4f4f4','#00843d','solid') },
+  { ab:'NOV', n:'Novorizontino', st:69, k1:K('#f6d000','#141414','solid'), k2:K('#141414','#f6d000','solid') },
+  { ab:'ACG', n:'Atlético-GO',   st:68, k1:K('#d0021b','#141414','v'),    k2:K('#f4f4f4','#d0021b','solid') },
+  { ab:'CUI', n:'Cuiabá',        st:68, k1:K('#00843d','#f6d000','solid'), k2:K('#f6d000','#00843d','solid') },
+  { ab:'AME', n:'América-MG',    st:68, k1:K('#00753a','#ffffff','band'), k2:K('#141414','#00753a','solid') },
+  { ab:'AVA', n:'Avaí',          st:67, k1:K('#0057a8','#ffffff','v'),    k2:K('#f4f4f4','#0057a8','solid') },
+  { ab:'CRB', n:'CRB',           st:67, k1:K('#d0021b','#ffffff','h'),    k2:K('#f4f4f4','#d0021b','solid') },
+  { ab:'CRI', n:'Criciúma',      st:67, k1:K('#f6d000','#141414','v'),    k2:K('#f4f4f4','#141414','solid') },
+  { ab:'VIL', n:'Vila Nova',     st:66, k1:K('#d0021b','#ffffff','solid'), k2:K('#f4f4f4','#d0021b','solid') },
+  { ab:'OPE', n:'Operário-PR',   st:66, k1:K('#141414','#f4f4f4','h'),    k2:K('#f4f4f4','#141414','solid') },
+  { ab:'BSP', n:'Botafogo-SP',   st:65, k1:K('#d0021b','#f4f4f4','v'),    k2:K('#f4f4f4','#d0021b','solid') },
+  { ab:'PON', n:'Ponte Preta',   st:65, k1:K('#f4f4f4','#141414','sash'), k2:K('#141414','#f4f4f4','solid') },
+  { ab:'ATH', n:'Athletic',      st:64, k1:K('#1b1b1b','#f4f4f4','solid'), k2:K('#f4f4f4','#1b1b1b','solid') },
+  { ab:'LON', n:'Londrina',      st:64, k1:K('#5bb7e6','#ffffff','solid'), k2:K('#f4f4f4','#5bb7e6','solid') },
+  { ab:'NAU', n:'Náutico',       st:64, k1:K('#f4f4f4','#d0021b','v'),    k2:K('#d0021b','#ffffff','solid') },
+  { ab:'SBE', n:'São Bernardo',  st:63, k1:K('#f6d000','#141414','h'),    k2:K('#141414','#f6d000','solid') },
+];
+const ALL = BASE.concat(SERIE_B);
+const idsA = () => BASE.map((_, i) => i), idsB = () => SERIE_B.map((_, i) => BASE.length + i);
+/* TEAMS = clubes da divisão da temporada atual ('eu' = clube criado pelo jogador) */
+let TEAMS = BASE;
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lum = h => { const [r, g, b] = rgb(h); return (r * .299 + g * .587 + b * .114) / 255; };
@@ -272,12 +358,14 @@ function kitAvg(k){
   return a.map((v, i) => v * (1 - w) + b[i] * w);
 }
 const clash = (x, y) => { const a = kitAvg(x), b = kitAvg(y); return Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]) < 125; };
-function pickKits(h, a){
-  let hk = h.k1, ak = a.k1;
-  if (clash(hk, ak)) ak = a.k2;
-  if (clash(hk, ak)) { hk = h.k2; ak = a.k1; if (clash(hk, ak)) ak = a.k2; }
-  if (clash(hk, ak)) { hk = h.k1; ak = K('#f28c28', '#1b1b1b', 'solid'); }
-  return [hk, ak];
+const RESERVA = [K('#f28c28', '#1b1b1b', 'solid'), K('#7c3aed', '#f4f4f4', 'solid')];
+/* uniforme do jogador (1 ou 2) é fixo; o adversário troca se as cores confundirem */
+function matchKits(ut, uc, ot){
+  const uk = ut['k' + uc] || ut.k1;
+  let ok = ot.k1, alt = 0;
+  if (clash(uk, ok)){ ok = ot.k2; alt = 1; }
+  if (clash(uk, ok)){ ok = clash(uk, RESERVA[0]) ? RESERVA[1] : RESERVA[0]; alt = 2; }
+  return { uk, ok, alt };
 }
 function kitCSS(k){
   if (k.p === 'v') return `repeating-linear-gradient(90deg,${k.a} 0 3px,${k.b} 3px 6px)`;
@@ -316,12 +404,13 @@ function bindSegs(){
 }
 function renderRecords(){
   $('recTit').textContent = S.store.get('brasileirao:titulos', 0);
+  $('recCopa').textContent = S.store.get('brasileirao:copa:titulos', 0);
   $('recWin').textContent = S.store.get('brasileirao:vitorias', 0);
   $('recGol').textContent = S.store.get('brasileirao:gols', 0);
 }
 
 /* ===== Telas ===== */
-const SCREENS = ['scrMenu', 'scrPick', 'scrSeason', 'scrMatch'];
+const SCREENS = ['scrMenu', 'scrPick', 'scrPre', 'scrSeason', 'scrMatch'];
 function show(id){
   SCREENS.forEach(s => $(s).hidden = s !== id);
   if (id !== 'scrMatch'){ stopMatch(); if (S.telaCheia && S.telaCheia.ativa()) S.telaCheia.alternar(false); }
@@ -332,6 +421,17 @@ function show(id){
 /* ===== Temporada ===== */
 let season = S.store.get('brasileirao:temporada', null);
 const saveSeason = () => S.store.set('brasileirao:temporada', season);
+const clubOf = id => id === 'eu' ? season.custom : ALL[id];
+/* temporadas salvas antes da Série B: só Série A */
+if (season && !season.clubs){
+  season.div = 'A'; season.ano = 1;
+  season.clubs = BASE.map((_, i) => season.custom && i === season.team ? 'eu' : i);
+  season.ligas = { A: season.clubs.slice(), B: idsB() };
+}
+function syncTeams(){
+  TEAMS = season ? season.clubs.map(clubOf) : BASE.slice();
+}
+syncTeams();
 
 function makeFixtures(n, turns){
   let arr = S.shuffle([...Array(n).keys()]);
@@ -350,14 +450,123 @@ function makeFixtures(n, turns){
   return rounds;
 }
 function poisson(l){ const lim = Math.exp(-l); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > lim); return k - 1; }
-function simScore(h, a){
-  const d = TEAMS[h].st - TEAMS[a].st;
+function scoreBy(sh, sa){
+  const d = sh - sa;
   return [poisson(clamp(1.4 * Math.exp(d / 20), .25, 3.6)), poisson(clamp(1.05 * Math.exp(-d / 20), .2, 3.2))];
 }
-function newSeason(ti){
-  season = { team: ti, turns: opts.turns, fx: makeFixtures(TEAMS.length, opts.turns), round: 0,
-    table: TEAMS.map(() => ({ P:0, J:0, V:0, E:0, D:0, GP:0, GC:0 })), last: null, form: [], done: false, awarded: false };
-  saveSeason();
+const simScore = (h, a) => scoreBy(TEAMS[h].st, TEAMS[a].st);
+function newSeason(t){
+  const ligas = { A: idsA(), B: idsB() };
+  let id = ALL.indexOf(t), custom = null;
+  if (id < 0){
+    /* clube criado sempre começa na Série B, no lugar do mais fraco dela */
+    custom = JSON.parse(JSON.stringify(t)); id = 'eu';
+    const w = ligas.B.reduce((m, x) => ALL[x].st <= ALL[m].st ? x : m, ligas.B[0]);
+    ligas.B[ligas.B.indexOf(w)] = 'eu';
+    S.toast(`${custom.n} estreia na Série B no lugar do ${ALL[w].n}!`, 3000);
+  }
+  startSeason(ligas, id, custom, 1);
+}
+/* a divisão sai das ligas: quem caiu joga a B, quem subiu joga a A */
+function startSeason(ligas, id, custom, ano){
+  const div = ligas.A.includes(id) ? 'A' : 'B', clubs = ligas[div].slice();
+  season = { div, ano, ligas, clubs, team: clubs.indexOf(id), custom, turns: opts.turns, fx: makeFixtures(clubs.length, opts.turns), round: 0,
+    table: clubs.map(() => ({ P:0, J:0, V:0, E:0, D:0, GP:0, GC:0 })), last: null, form: [], done: false, awarded: false, next: null };
+  season.cup = newCup(ligas, id, season.fx.length);
+  syncTeams(); saveSeason();
+}
+
+/* ===== Copa do Brasil: 32 clubes (Série A + 12 mais fortes da B), jogo único, pênaltis no empate.
+   As 5 fases acontecem entre rodadas do Brasileiro (cup.at = rodada antes da qual a fase é jogada). */
+const FASES = ['Primeira fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
+function newCup(ligas, me, N){
+  const b = ligas.B.slice().sort((x, y) => clubOf(y).st - clubOf(x).st).slice(0, 12);
+  if (!ligas.A.includes(me) && !b.includes(me)) b[11] = me;
+  return { at: FASES.map((_, k) => Math.round((k + 1) * N / 6)), fase: 0, vivos: S.shuffle(ligas.A.concat(b)),
+    jogos: [], meus: [], fora: false, campeao: null };
+}
+const myId = () => season.clubs[season.team];
+const cupPairs = () => { const v = season.cup.vivos, p = []; for (let i = 0; i < v.length; i += 2) p.push([v[i], v[i + 1]]); return p; };
+const cupPending = () => !!season.cup && season.cup.fase < FASES.length && season.round >= season.cup.at[season.cup.fase];
+const myCupTie = () => cupPairs().find(p => p.includes(myId()));
+function shootout(h, a){
+  const ph = clamp(.75 + (clubOf(h).st - clubOf(a).st) / 200, .6, .9), pa = clamp(.75 + (clubOf(a).st - clubOf(h).st) / 200, .6, .9);
+  let gh = 0, ga = 0;
+  for (let k = 0; k < 5; k++){ gh += Math.random() < ph; ga += Math.random() < pa; }
+  while (gh === ga){ gh += Math.random() < ph; ga += Math.random() < pa; }
+  return [gh, ga];
+}
+/* joga a fase atual: o placar do jogo do jogador vem de fora (mine), os demais são simulados */
+function playCupPhase(mine){
+  const c = season.cup, me = myId(), win = [], jogos = [];
+  for (const [h, a] of cupPairs()){
+    const mj = h === me || a === me;
+    const [gh, ga] = mj && mine ? mine : scoreBy(clubOf(h).st, clubOf(a).st);
+    const pen = gh === ga ? shootout(h, a) : null;
+    const w = gh > ga || (pen && pen[0] > pen[1]) ? h : a;
+    win.push(w); jogos.push([h, a, gh, ga, pen]);
+    if (mj){
+      c.meus.push({ fase: c.fase, h, a, gh, ga, pen });
+      if (w !== me) c.fora = true;
+    }
+  }
+  c.vivos = win; c.jogos = jogos; c.fase++;
+  if (c.fase === FASES.length){
+    c.campeao = win[0];
+    if (win[0] === me){
+      S.store.set('brasileirao:copa:titulos', S.store.get('brasileirao:copa:titulos', 0) + 1);
+      S.sfx('win'); S.toast(`É CAMPEÃO DA COPA DO BRASIL! ${clubOf(me).n} levanta a taça!`, 3500);
+    }
+  }
+}
+/* fases em que o jogador já caiu são simuladas sozinhas quando o Brasileiro chega nelas */
+function advanceCup(){
+  while (cupPending() && season.cup.fora) playCupPhase(null);
+}
+function cupMsg(r){
+  const me = myId(), pen = r.pen ? ` (pên. ${r.pen[0]} × ${r.pen[1]})` : '';
+  const won = r.gh > r.ga || (r.pen && r.pen[0] > r.pen[1]) ? r.h === me : r.a === me;
+  return `${FASES[r.fase]}: ${clubOf(r.h).ab} ${r.gh} × ${r.ga} ${clubOf(r.a).ab}${pen} · ` +
+    (won ? (r.fase === FASES.length - 1 ? 'campeão!' : 'classificado!') : 'eliminado');
+}
+function cupResult(score){
+  playCupPhase(score);
+  const r = season.cup.meus[season.cup.meus.length - 1];
+  if (r && season.cup.campeao !== myId()) S.toast('Copa do Brasil · ' + cupMsg(r), 3500);
+  advanceCup(); saveSeason();
+}
+function renderCup(){
+  const c = season.cup, el = $('cupCard');
+  if (!c){ el.hidden = true; return; }
+  el.hidden = false;
+  const me = myId();
+  const st = c.campeao != null ? (c.campeao === me ? 'Campeão!' : `Campeão: ${clubOf(c.campeao).n}`)
+    : c.fora ? `Eliminado · agora: ${FASES[c.fase]}`
+    : `${FASES[c.fase]} · antes da rodada ${c.at[c.fase] + 1}`;
+  el.innerHTML = `<p class="label">Copa do Brasil · ${st}</p>` + (c.meus.length ? '<ul class="results">' + c.meus.map(r =>
+    `<li class="me"><span>${clubOf(r.h).n}</span><b>${r.gh} × ${r.ga}${r.pen ? ` <small>(${r.pen[0]}×${r.pen[1]} pên.)</small>` : ''}</b><span>${clubOf(r.a).n}</span></li>`).join('') + '</ul>'
+    : `<p class="small" style="margin:0;color:var(--muted)">${clubOf(me).n} estreia na ${FASES[0].toLowerCase()}.</p>`);
+}
+function playCupMatch(){
+  const [h, a] = myCupTie(), side = h === myId() ? 0 : 1, ht = clubOf(h), at = clubOf(a);
+  openPre(ht, at, side, `Copa do Brasil · ${FASES[season.cup.fase]}`, kits => startMatch(ht, at, side, {
+    endLabel: 'Continuar', season: true,
+    onEnd: (gh, ga) => { cupResult([gh, ga]); renderSeason(); show('scrSeason'); },
+    onQuit: () => { renderSeason(); show('scrSeason'); }
+  }, kits), () => show('scrSeason'));
+}
+/* sobe e desce 4: na divisão jogada vale a tabela; a outra é simulada pela força */
+function nextLeagues(){
+  const ord = standings().map(r => season.clubs[r.i]);
+  const sim = ids => ids.map(id => [id, clubOf(id).st + gauss() * 4]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const A = season.div === 'A' ? ord : sim(season.ligas.A), B = season.div === 'B' ? ord : sim(season.ligas.B);
+  return { A: A.slice(0, -4).concat(B.slice(0, 4)), B: B.slice(4).concat(A.slice(-4)) };
+}
+function nextSeason(){
+  const id = season.clubs[season.team], de = season.div;
+  if (!season.next) season.next = nextLeagues();
+  startSeason(season.next, id, season.custom, (season.ano || 1) + 1);
+  if (season.div !== de) S.toast(season.div === 'A' ? `${TEAMS[season.team].n} de volta à Série A!` : `${TEAMS[season.team].n} disputa a Série B. Hora de buscar o acesso!`, 3000);
 }
 function applyResult(h, a, gh, ga){
   const T = season.table, H = T[h], A = T[a];
@@ -379,32 +588,61 @@ function finishRound(gh, ga){
   season.form.push(mine > 0 ? 'v' : mine < 0 ? 'd' : 'e');
   season.last = { round: season.round + 1, res };
   season.round++;
+  advanceCup();
   if (season.round >= season.fx.length){
     season.done = true;
     const pos = standings().findIndex(r => r.i === season.team) + 1;
-    if (pos === 1 && !season.awarded){
+    if (!season.next) season.next = nextLeagues();
+    if (!season.awarded){
       season.awarded = true;
-      S.store.set('brasileirao:titulos', S.store.get('brasileirao:titulos', 0) + 1);
-      S.sfx('win'); S.toast('É CAMPEÃO! ' + TEAMS[season.team].n + ' conquista o Brasileirão 2026!', 3500);
+      const n = TEAMS[season.team].n;
+      if (season.div === 'A' && pos === 1){
+        S.store.set('brasileirao:titulos', S.store.get('brasileirao:titulos', 0) + 1);
+        S.sfx('win'); S.toast('É CAMPEÃO! ' + n + ' conquista o Brasileirão!', 3500);
+      } else if (season.div === 'B' && pos <= 4){
+        S.sfx('win'); S.toast((pos === 1 ? 'Campeão da Série B! ' : 'ACESSO! ') + n + ' volta para a Série A!', 3500);
+      }
     }
   }
   saveSeason();
 }
-function zoneOf(pos){ return pos <= 6 ? 'z-lib' : pos <= 12 ? 'z-sul' : pos >= 17 ? 'z-reb' : ''; }
+function zoneOf(pos){
+  if (season.div === 'B') return pos <= 4 ? 'z-lib' : '';
+  return pos <= 6 ? 'z-lib' : pos <= 12 ? 'z-sul' : pos >= 17 ? 'z-reb' : '';
+}
+function seasonMsg(pos){
+  if (season.div === 'B') return pos === 1 ? 'Campeão da Série B · Acesso à Série A' : pos <= 4 ? 'Acesso à Série A' : 'Permanece na Série B';
+  return pos === 1 ? 'Campeão brasileiro!' : pos <= 6 ? 'Vaga na Libertadores' : pos <= 12 ? 'Vaga na Sul-Americana' : pos >= 17 ? 'Rebaixado para a Série B' : 'Permanece na Série A';
+}
 
 function renderSeason(){
   const st = standings(), me = season.team, N = season.fx.length;
-  $('roundInfo').textContent = season.done ? 'Temporada encerrada' : `Rodada ${season.round + 1} de ${N}`;
+  $('roundInfo').textContent = `Série ${season.div} · ` + (season.done ? 'Temporada encerrada' : `Rodada ${season.round + 1} de ${N}`);
+  $('legend').innerHTML = season.div === 'B'
+    ? '<span style="--c:#4f9cf5">Acesso à Série A (1–4)</span><span>Os demais permanecem na Série B</span>'
+    : '<span style="--c:#4f9cf5">Libertadores (1–6)</span><span style="--c:#7fd1a0">Sul-Americana (7–12)</span><span style="--c:#e8866a">Rebaixamento (17–20)</span>';
   $('tbl').innerHTML = `<thead><tr><th>#</th><th class="club">Clube</th><th>P</th><th>J</th><th>V</th><th class="hm">E</th><th class="hm">D</th><th class="hm">GP</th><th class="hm">GC</th><th>SG</th></tr></thead><tbody>` +
     st.map((r, k) => `<tr class="${zoneOf(k + 1)}${r.i === me ? ' me' : ''}"><td class="pos">${k + 1}</td><td class="club">${chip(TEAMS[r.i].k1)}${TEAMS[r.i].n}</td><td class="pts">${r.P}</td><td>${r.J}</td><td>${r.V}</td><td class="hm">${r.E}</td><td class="hm">${r.D}</td><td class="hm">${r.GP}</td><td class="hm">${r.GC}</td><td>${r.GP - r.GC > 0 ? '+' : ''}${r.GP - r.GC}</td></tr>`).join('') + '</tbody>';
 
   const pos = st.findIndex(r => r.i === me) + 1, my = season.table[me];
   if (season.done){
-    const msg = pos === 1 ? 'Campeão brasileiro!' : pos <= 6 ? 'Vaga na Libertadores' : pos <= 12 ? 'Vaga na Sul-Americana' : pos >= 17 ? 'Rebaixado para a Série B' : 'Meio de tabela';
-    $('nextCard').innerHTML = `<p class="label">Fim do campeonato</p><p class="final">${pos}º lugar · ${msg}</p>
-      <p class="small">${TEAMS[me].n} terminou com ${my.P} pontos em ${my.J} jogos.</p>
-      <div class="actions"><button class="btn primary wide" id="sNew">Nova temporada</button></div>`;
+    if (!season.next){ season.next = nextLeagues(); saveSeason(); }
+    const prox = season.next.A.includes(season.clubs[me]) ? 'A' : 'B';
+    const c = season.cup, copa = !c ? '' : c.campeao === myId() ? ' Campeão da Copa do Brasil!'
+      : c.meus.length ? ` Na Copa do Brasil, caiu na ${FASES[c.meus[c.meus.length - 1].fase].toLowerCase()}.` : '';
+    $('nextCard').innerHTML = `<p class="label">Fim da Série ${season.div}</p><p class="final">${pos}º lugar · ${seasonMsg(pos)}</p>
+      <p class="small">${TEAMS[me].n} terminou com ${my.P} pontos em ${my.J} jogos.${copa}</p>
+      <div class="actions"><button class="btn primary" id="sNext">Próxima temporada · Série ${prox}</button><button class="btn" id="sNew">Outro clube</button></div>`;
+    $('sNext').onclick = () => { S.sfx('tick'); nextSeason(); renderSeason(); };
     $('sNew').onclick = () => { S.sfx('tick'); openPick('season'); };
+  } else if (cupPending() && !season.cup.fora){
+    const [h, a] = myCupTie(), ht = clubOf(h), at = clubOf(a);
+    $('nextCard').innerHTML = `<p class="label">Copa do Brasil · ${FASES[season.cup.fase]} · jogo único</p>
+      <div class="fixture"><div class="side">${shirtSVG(ht.k1)}${ht.n}<small>Mandante</small></div><span class="x">×</span><div class="side">${shirtSVG(at.k1)}${at.n}<small>Visitante</small></div></div>
+      <p class="small" style="margin:6px 0 0;color:var(--muted)">Empate leva para os pênaltis.</p>
+      <div class="actions"><button class="btn primary" id="sPlay">Jogar</button><button class="btn" id="sSim">Simular</button></div>`;
+    $('sPlay').onclick = () => { S.sfx('tick'); playCupMatch(); };
+    $('sSim').onclick = () => { S.sfx('card'); cupResult(scoreBy(ht.st, at.st)); renderSeason(); };
   } else {
     const [h, a] = userFixture();
     $('nextCard').innerHTML = `<p class="label">Próximo jogo · Rodada ${season.round + 1}</p>
@@ -426,50 +664,152 @@ function renderSeason(){
   const ap = my.J ? Math.round(my.P / (my.J * 3) * 100) : 0;
   $('seasonStats').innerHTML = `<div class="stat"><span>Posição</span><b>${pos}º</b></div><div class="stat"><span>Pontos</span><b>${my.P}</b></div><div class="stat"><span>Aprov.</span><b>${ap}%</b></div>`;
   $('form').innerHTML = season.form.slice(-5).map(f => `<i class="${f}">${f.toUpperCase()}</i>`).join('');
+  renderCup();
 }
 function playSeasonMatch(){
-  const [h, a] = userFixture();
-  startMatch(h, a, h === season.team ? 0 : 1, {
-    endLabel: 'Ver rodada',
+  const [h, a] = userFixture(), side = h === season.team ? 0 : 1, ht = TEAMS[h], at = TEAMS[a];
+  openPre(ht, at, side, `Série ${season.div} · Rodada ${season.round + 1}`, kits => startMatch(ht, at, side, {
+    endLabel: 'Ver rodada', season: true,
     onEnd: (gh, ga) => { finishRound(gh, ga); renderSeason(); show('scrSeason'); },
     onQuit: () => { renderSeason(); show('scrSeason'); }
-  });
+  }, kits), () => show('scrSeason'));
 }
+
+/* ===== Pré-jogo: escolha do uniforme ===== */
+let pre = null;
+function openPre(ht, at, side, label, onGo, onBack){
+  const ut = side ? at : ht, ot = side ? ht : at;
+  /* visitante cujo 1º uniforme confunde com o do mandante já começa com o 2º */
+  const uc = side === 1 && clash(ut.k1, ot.k1) && !clash(ut.k2, ot.k1) ? 2 : 1;
+  pre = { ht, at, side, ut, ot, uc, onGo, onBack };
+  $('preStep').textContent = label;
+  renderPre(); show('scrPre');
+}
+function renderPre(){
+  const p = pre, { uk, ok, alt } = matchKits(p.ut, p.uc, p.ot);
+  const kh = p.side ? ok : uk, ka = p.side ? uk : ok;
+  $('preFix').innerHTML = `<div class="side">${shirtSVG(kh)}${p.ht.n}<small>Mandante</small></div><span class="x">×</span><div class="side">${shirtSVG(ka)}${p.at.n}<small>Visitante</small></div>`;
+  $('preKits').innerHTML = [1, 2].map(c => `<button class="kitbtn" data-c="${c}" aria-pressed="${p.uc === c}">${shirtSVG(p.ut['k' + c])}${c}º uniforme</button>`).join('');
+  $('preKits').querySelectorAll('.kitbtn').forEach(b => b.addEventListener('click', () => { p.uc = +b.dataset.c; S.sfx('tick'); renderPre(); }));
+  $('preNote').textContent = alt === 1 ? `${p.ot.n} joga com o 2º uniforme para não confundir as cores.`
+    : alt === 2 ? `${p.ot.n} usa um uniforme reserva para não confundir as cores.` : '';
+}
+$('preGo').addEventListener('click', () => {
+  S.sfx('tick');
+  const p = pre, { uk, ok } = matchKits(p.ut, p.uc, p.ot);
+  p.onGo(p.side ? [ok, uk] : [uk, ok]);
+});
+$('preBack').addEventListener('click', () => { S.sfx('tick'); pre.onBack(); });
 
 /* ===== Menu e escolha de times ===== */
 function renderMenu(){
   const c = $('mContinue');
   if (season){
     c.hidden = false;
-    $('mContinueSub').textContent = `${TEAMS[season.team].n} · ` + (season.done ? 'temporada encerrada' : `rodada ${season.round + 1} de ${season.fx.length}`);
+    $('mContinueSub').textContent = `${TEAMS[season.team].n} · Série ${season.div} · ` + (season.done ? 'temporada encerrada' : `rodada ${season.round + 1} de ${season.fx.length}`);
   } else c.hidden = true;
   renderRecords();
 }
-let pick = { mode: 'season', sel: -1, first: -1 };
+/* clube criado pelo jogador (salvo para reusar em temporadas e amistosos) */
+const myClub = () => S.store.get('brasileirao:clube', null);
+const keyOf = t => t.custom ? '*' : t.ab;
+let pick = { mode: 'season', sel: -1, first: null, list: [], build: false };
 function openPick(mode){
-  pick = { mode, sel: -1, first: pick.mode === 'friendly2' ? pick.first : -1 };
-  $('pickStep').textContent = mode === 'season' ? 'Nova temporada' : 'Amistoso';
-  $('pickTitle').textContent = mode === 'friendly2' ? 'Escolha o adversário' : 'Escolha seu clube';
-  renderTeams(); show('scrPick');
+  pick = { mode, sel: -1, first: mode === 'friendly2' ? pick.first : null, list: [], build: false };
+  renderPick(); show('scrPick');
 }
-function renderTeams(){
-  $('teams').innerHTML = TEAMS.map((t, i) => `<button class="team" data-i="${i}" aria-pressed="${pick.sel === i}" ${pick.mode === 'friendly2' && pick.first === i ? 'disabled' : ''}>
-    ${shirtSVG(t.k1)}<div><b>${t.n}</b><small>${t.ab} · força ${t.st}</small><div class="pw"><i style="width:${clamp((t.st - 62) / 28, .05, 1) * 100}%"></i></div></div></button>`).join('');
-  $('teams').querySelectorAll('.team').forEach(b => b.addEventListener('click', () => {
+function renderPick(){
+  const c = myClub();
+  pick.list = c ? [c, ...ALL] : ALL.slice();
+  $('builder').hidden = !pick.build; $('teams').hidden = pick.build;
+  $('pickStep').textContent = pick.mode === 'season' ? 'Nova temporada' : 'Amistoso';
+  $('pickTitle').textContent = pick.build ? (c ? 'Edite seu clube' : 'Crie seu clube') : pick.mode === 'friendly2' ? 'Escolha o adversário' : 'Escolha seu clube';
+  $('pickGo').textContent = pick.build ? 'Salvar clube' : 'Confirmar';
+  if (pick.build){ renderBuilder(); return; }
+  const off = t => pick.mode === 'friendly2' && pick.first && keyOf(pick.first) === keyOf(t);
+  const novo = pick.mode === 'friendly2' ? '' : `<button class="team new" id="tNew"><b>${c ? '✎ Editar meu clube' : '＋ Criar meu clube'}</b></button>`;
+  const sec = t => t === ALL[0] ? '<p class="label" style="grid-column:1/-1;margin:6px 0 0">Série A</p>'
+    : t === SERIE_B[0] ? '<p class="label" style="grid-column:1/-1;margin:6px 0 0">Série B</p>' : '';
+  $('teams').innerHTML = novo + pick.list.map((t, i) => `${sec(t)}<button class="team" data-i="${i}" aria-pressed="${pick.sel === i}" ${off(t) ? 'disabled' : ''}>
+    ${shirtSVG(t.k1)}<div><b>${t.n}</b><small>${t.custom ? 'Seu clube' : t.ab} · força ${t.st}</small><div class="pw"><i style="width:${clamp((t.st - 62) / 28, .05, 1) * 100}%"></i></div></div></button>`).join('');
+  if ($('tNew')) $('tNew').addEventListener('click', () => { S.sfx('tick'); openBuilder(); });
+  $('teams').querySelectorAll('.team[data-i]').forEach(b => b.addEventListener('click', () => {
     pick.sel = +b.dataset.i; S.sfx('tick');
-    $('teams').querySelectorAll('.team').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('teams').querySelectorAll('.team[data-i]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     $('pickGo').disabled = false;
   }));
   $('pickGo').disabled = pick.sel < 0;
 }
+
+/* --- Criador de clube --- */
+const PATS = [['solid', 'Lisa'], ['v', 'Listras verticais'], ['h', 'Listras horizontais'], ['band', 'Faixa'], ['sash', 'Faixa diagonal']];
+const soLetras = v => v.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase();
+const sigla = n => soLetras(n).slice(0, 3);
+const limpaNome = v => v.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').slice(0, 22);
+let bld = null;
+document.querySelectorAll('.kitrow select').forEach(s => s.innerHTML = PATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''));
+function openBuilder(){
+  const c = myClub();
+  bld = c ? JSON.parse(JSON.stringify(c))
+    : { n: '', ab: '', st: 77, k1: K('#1d7a3c', '#ffd23f', 'v'), k2: K('#f4f4f4', '#1d7a3c', 'solid'), custom: true };
+  bld.abAuto = !c || c.ab === sigla(c.n);
+  pick.build = true; renderPick();
+  $('bName').focus();
+}
+function renderBuilder(){
+  $('bName').value = bld.n; $('bAb').value = bld.ab;
+  document.querySelectorAll('.kitrow').forEach(r => {
+    const k = bld[r.dataset.kit];
+    r.querySelectorAll('[data-c]').forEach(el => el.value = k[el.dataset.c]);
+  });
+  $('bSt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === bld.st)));
+  bPreview();
+}
+function bPreview(){
+  $('bPrev').innerHTML = `<figure>${shirtSVG(bld.k1)}1º uniforme</figure><figure>${shirtSVG(bld.k2)}2º uniforme</figure>`;
+  $('pickGo').disabled = bld.n.trim().length < 2;
+}
+$('bName').addEventListener('input', () => {
+  const v = limpaNome($('bName').value);
+  if (v !== $('bName').value) $('bName').value = v;
+  bld.n = v;
+  if (bld.abAuto){ bld.ab = sigla(v); $('bAb').value = bld.ab; }
+  bPreview();
+});
+$('bAb').addEventListener('input', () => {
+  bld.ab = soLetras($('bAb').value).slice(0, 3); $('bAb').value = bld.ab; bld.abAuto = !bld.ab;
+});
+document.querySelectorAll('.kitrow [data-c]').forEach(el => el.addEventListener('input', () => {
+  bld[el.closest('.kitrow').dataset.kit][el.dataset.c] = el.value; bPreview();
+}));
+$('bSt').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  bld.st = +b.dataset.v; S.sfx('tick');
+  $('bSt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+function saveBuilder(){
+  const n = limpaNome(bld.n).trim();
+  if (n.length < 2){ $('bName').focus(); return; }
+  const ab = bld.ab.length === 3 ? bld.ab : (bld.ab + sigla(n) + 'CLB').slice(0, 3);
+  S.store.set('brasileirao:clube', { n, ab, st: bld.st, k1: { ...bld.k1 }, k2: { ...bld.k2 }, custom: true });
+  S.sfx('win'); S.toast(`${n} está pronto para jogar!`);
+  pick.build = false; pick.sel = 0; renderPick();
+}
+
 $('pickGo').addEventListener('click', () => {
+  if (pick.build){ saveBuilder(); return; }
   if (pick.sel < 0) return;
   S.sfx('tick');
-  if (pick.mode === 'season'){ newSeason(pick.sel); renderSeason(); show('scrSeason'); }
-  else if (pick.mode === 'friendly'){ pick.first = pick.sel; pick.mode = 'friendly2'; openPick('friendly2'); }
-  else startFriendly(pick.first, pick.sel);
+  const t = pick.list[pick.sel];
+  if (pick.mode === 'season'){ newSeason(t); renderSeason(); show('scrSeason'); }
+  else if (pick.mode === 'friendly'){ pick.first = t; pick.mode = 'friendly2'; openPick('friendly2'); }
+  else { const a = pick.first; openPre(a, t, 0, 'Amistoso', kits => startFriendly(a, t, kits), () => openPick('friendly2')); }
 });
-$('pickBack').addEventListener('click', () => { S.sfx('tick'); if (pick.mode === 'friendly2'){ pick.mode = 'friendly'; openPick('friendly'); } else show('scrMenu'); });
+$('pickBack').addEventListener('click', () => {
+  S.sfx('tick');
+  if (pick.build){ pick.build = false; renderPick(); }
+  else if (pick.mode === 'friendly2'){ pick.mode = 'friendly'; openPick('friendly'); }
+  else show('scrMenu');
+});
 $('mSeason').addEventListener('click', () => {
   if (season && !season.done && !confirm('Começar uma nova temporada apaga a atual. Continuar?')) return;
   S.sfx('tick'); openPick('season');
@@ -479,14 +819,14 @@ $('mFriendly').addEventListener('click', () => { S.sfx('tick'); pick.mode = 'fri
 $('sMenu').addEventListener('click', () => { S.sfx('tick'); show('scrMenu'); });
 $('sQuit').addEventListener('click', () => {
   if (!confirm('Abandonar a temporada? O progresso será perdido.')) return;
-  season = null; S.store.set('brasileirao:temporada', null); show('scrMenu');
+  season = null; syncTeams(); S.store.set('brasileirao:temporada', null); show('scrMenu');
 });
-function startFriendly(a, b){
+function startFriendly(a, b, kits){
   startMatch(a, b, 0, {
     endLabel: 'Revanche',
-    onEnd: () => startFriendly(a, b),
+    onEnd: () => startFriendly(a, b, kits),
     onQuit: () => show('scrMenu')
-  });
+  }, kits);
 }
 
 /* ===== Motor da partida =====
@@ -515,15 +855,17 @@ function apito(n){
   for (let i = 0; i < (n || 1); i++){ S.nota(2750, i === n - 1 ? .42 : .14, 'sine', .045, i * .2); S.nota(2930, i === n - 1 ? .42 : .14, 'sine', .02, i * .2); }
 }
 
-function startMatch(hi, ai, userSide, cb){
+const seedOf = tm => [...tm.n].reduce((s, c) => s + c.charCodeAt(0), 0);
+/* ht/at: objetos de clube; kits: [mandante, visitante] (do pré-jogo) */
+function startMatch(ht, at, userSide, cb, kits){
   if (!initGL()){ S.toast('Não foi possível iniciar o 3D neste navegador.', 3500); return; }
-  const kits = pickKits(TEAMS[hi], TEAMS[ai]);
+  if (!kits){ const m = matchKits(ht, 1, at); kits = [m.uk, m.ok]; }
   const off = { facil: -9, normal: 0, dificil: 7 }[opts.diff] || 0;
-  const T = [hi, ai].map((ti, k) => {
-    const human = k === userSide;
-    const t = { k, ti, team: TEAMS[ti], kit: kits[k], gk: k ? '#8b5cf6' : '#ff9f1c', st: TEAMS[ti].st + (human ? 0 : off), human, dir: k === 0 ? 1 : -1, score: 0, players: [] };
+  const T = [ht, at].map((tm, k) => {
+    const human = k === userSide, sd = seedOf(tm);
+    const t = { k, team: tm, kit: kits[k], gk: k ? '#8b5cf6' : '#ff9f1c', st: tm.st + (human ? 0 : off), human, dir: k === 0 ? 1 : -1, score: 0, players: [] };
     FORM.forEach(([role, fx, fy], i) => t.players.push({ t: k, i, role, fx, fy, x: 0, y: 0, vx: 0, vy: 0, wx: 0, wy: 0, fa: 0, cd: 0, stun: 0, tcd: 0, lunge: 0,
-      think: 0, hold: 0, locked: false, ph: Math.random() * 6, aim: 0, num: NUMS[i], skin: SKINS[(ti * 7 + i * 3) % 6], hair: HAIRS[(ti * 5 + i * 2) % 6],
+      think: 0, hold: 0, locked: false, ph: Math.random() * 6, aim: 0, num: NUMS[i], skin: SKINS[(sd * 7 + i * 3) % 6], hair: HAIRS[(sd * 5 + i * 2) % 6],
       dive: 0, diveS: 0, kickT: 0, headT: 0, skill: 0, skillCd: 0, bx: 0, by: 0, slide: 0, fall: 0, yellow: 0, mesh: null }));
     return t;
   });
@@ -536,8 +878,8 @@ function startMatch(hi, ai, userSide, cb){
     lungeRate: { facil: .3, normal: .5, dificil: .75 }[opts.diff] || .5 };
   buildMatchScene();
   setupKickoff(M.first);
-  M.banner = { txt: 'Bola rolando!', sub: `${TEAMS[hi].n} × ${TEAMS[ai].n}`, t: 2.4 };
-  $('sbH').textContent = TEAMS[hi].ab; $('sbA').textContent = TEAMS[ai].ab;
+  M.banner = { txt: 'Bola rolando!', sub: `${ht.n} × ${at.n}`, t: 2.4 };
+  $('sbH').textContent = ht.ab; $('sbA').textContent = at.ab;
   $('sbHk').style.background = kits[0].a; $('sbAk').style.background = kits[1].a;
   hudCache = '';
   hideOverlay();
@@ -1370,9 +1712,9 @@ function endMatch(){
   const gh = h.score, ga = a.score, cb = M.cb;
   overlay(`<div class="eyebrow">Fim de jogo</div><h2>${res}</h2>
     <p>${h.team.n} ${gh} × ${ga} ${a.team.n}<br>Posse ${pm}% · Finalizações ${M.shots[M.hs]} × ${M.shots[1 - M.hs]} · Faltas ${M.fouls[M.hs]} × ${M.fouls[1 - M.hs]}</p>
-    <div class="row"><button class="btn primary" id="ovGo">${cb.endLabel}</button><button class="btn" id="ovQuit">${season && cb.endLabel === 'Ver rodada' ? 'Tabela' : 'Menu'}</button></div>`, {
+    <div class="row"><button class="btn primary" id="ovGo">${cb.endLabel}</button><button class="btn" id="ovQuit">${cb.season ? 'Tabela' : 'Menu'}</button></div>`, {
     ovGo: () => { S.sfx('tick'); cb.onEnd(gh, ga); },
-    ovQuit: () => { S.sfx('tick'); if (cb.endLabel === 'Ver rodada') cb.onEnd(gh, ga); else show('scrMenu'); }
+    ovQuit: () => { S.sfx('tick'); if (cb.season) cb.onEnd(gh, ga); else show('scrMenu'); }
   });
 }
 function overlay(html, binds){
@@ -1383,14 +1725,22 @@ function hideOverlay(){ $('ov').hidden = true; }
 function togglePause(){
   if (!M || M.state === 'end') return;
   M.paused = !M.paused;
-  if (M.paused){
-    overlay(`<div class="eyebrow">${minute()}' · ${M.T[0].team.ab} ${M.T[0].score} × ${M.T[1].score} ${M.T[1].team.ab}</div><h2>Pausado</h2>
-      <p>${M.cb.endLabel === 'Ver rodada' ? 'Abandonar volta para a tabela sem registrar a partida.' : 'Respire, o jogo espera.'}</p>
-      <div class="row"><button class="btn primary" id="ovRes">Continuar</button><button class="btn" id="ovAb">Abandonar</button></div>`, {
-      ovRes: togglePause,
-      ovAb: () => { const q = M.cb.onQuit; stopMatch(); q(); }
-    });
-  } else hideOverlay();
+  if (M.paused) pauseOverlay(); else hideOverlay();
+}
+function pauseOverlay(){
+  overlay(`<div class="eyebrow">${minute()}' · ${M.T[0].team.ab} ${M.T[0].score} × ${M.T[1].score} ${M.T[1].team.ab}</div><h2>Pausado</h2>
+    <p>${M.cb.season ? 'Abandonar volta para a tabela sem registrar a partida.' : 'Respire, o jogo espera.'}</p>
+    <div class="row"><button class="btn primary" id="ovRes">Continuar</button><button class="btn" id="ovKeys">Teclas</button><button class="btn" id="ovAb">Abandonar</button></div>`, {
+    ovRes: togglePause,
+    ovKeys: () => {
+      S.sfx('tick');
+      overlay(`<h2>Teclas</h2><div id="teclasPausa"></div><div class="row"><button class="btn primary" id="ovKBack">Voltar</button></div>`, {
+        ovKBack: () => { S.sfx('tick'); pauseOverlay(); }
+      });
+      S.teclas.editor($('teclasPausa'));
+    },
+    ovAb: () => { const q = M.cb.onQuit; stopMatch(); q(); }
+  });
 }
 $('pauseBtn').addEventListener('click', () => { S.sfx('tick'); $('pauseBtn').blur(); togglePause(); });
 window.addEventListener('blur', () => { if (M && !M.paused && M.state !== 'end') togglePause(); });
@@ -1398,23 +1748,28 @@ window.addEventListener('blur', () => { if (M && !M.paused && M.state !== 'end')
 /* ===== Entrada (teclado, toque e controle) ===== */
 const keys = new Set(), taps = { pass: false, lob: false, shoot: false, thru: false, skill: false },
   touch = { mx: 0, my: 0, sprint: false, pass: false, lob: false, shoot: false, thru: false, skill: false };
-const PASS = ['Space', 'KeyJ', 'KeyZ'], SHOOT = ['KeyK', 'KeyX'], LOB = ['KeyL', 'KeyC'], THRU = ['KeyI', 'KeyV'], SKILL = ['KeyE', 'KeyB'];
-const GAMEKEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', ...PASS, ...SHOOT, ...LOB, ...THRU, ...SKILL]);
+/* Teclas (shared/teclas.js traduz as escolhidas pelo jogador para estas). Esc sempre pausa. */
+const ACOES = [['up', 'Cima', ['KeyW', 'ArrowUp']], ['down', 'Baixo', ['KeyS', 'ArrowDown']], ['left', 'Esquerda', ['KeyA', 'ArrowLeft']],
+  ['right', 'Direita', ['KeyD', 'ArrowRight']], ['sprint', 'Correr', ['ShiftLeft', 'ShiftRight']], ['pass', 'Passe / trocar', ['KeyJ', 'Space']],
+  ['thru', 'Enfiada', ['KeyI', 'KeyV']], ['shoot', 'Chute / carrinho', ['KeyK', 'KeyX']], ['lob', 'Lançamento', ['KeyL', 'KeyC']],
+  ['skill', 'Drible', ['KeyE', 'KeyB']], ['pause', 'Pausar', ['KeyP']]];
+const mapaTeclas = new Map();
+for (const [a, , pd] of ACOES) for (const c of pd) mapaTeclas.set(c, a);
+const temTecla = a => { for (const c of keys) if (mapaTeclas.get(c) === a) return true; return false; };
+S.teclas.definir({ acoes: ACOES.map(([id, nome, padrao]) => ({ id, nome, padrao })) });
+
 window.addEventListener('keydown', e => {
   if (!M) return;
-  if (e.code === 'KeyP' || e.code === 'Escape'){ e.preventDefault(); togglePause(); return; }
-  if (!GAMEKEYS.has(e.code)) return;
+  if (e.code === 'Escape'){ e.preventDefault(); togglePause(); return; }
+  const a = mapaTeclas.get(e.code);
+  if (!a) return;
   e.preventDefault();
-  if (!e.repeat){
-    if (PASS.includes(e.code)) taps.pass = true;
-    if (LOB.includes(e.code)) taps.lob = true;
-    if (SHOOT.includes(e.code)) taps.shoot = true;
-    if (THRU.includes(e.code)) taps.thru = true;
-    if (SKILL.includes(e.code)) taps.skill = true;
-  }
+  if (a === 'pause'){ if (!e.repeat) togglePause(); return; }
+  if (!e.repeat && a in taps) taps[a] = true;
   keys.add(e.code);
 });
-window.addEventListener('keyup', e => { keys.delete(e.code); if (M && GAMEKEYS.has(e.code)) e.preventDefault(); });
+window.addEventListener('keyup', e => { keys.delete(e.code); if (M && mapaTeclas.has(e.code)) e.preventDefault(); });
+S.teclas.editor($('teclasMenu'));
 const padPrev = {};
 function readPad(){
   let pads = [];
@@ -1430,15 +1785,14 @@ function readPad(){
   return r;
 }
 function readInput(pad){
-  const k = keys;
-  let mx = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0);
-  let my = (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0) - (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0);
+  let mx = (temTecla('right') ? 1 : 0) - (temTecla('left') ? 1 : 0);
+  let my = (temTecla('down') ? 1 : 0) - (temTecla('up') ? 1 : 0);
   if (mx || my){ const l = Math.hypot(mx, my); mx /= l; my /= l; }
   else if (touch.mx || touch.my){ mx = touch.mx; my = touch.my; }
   else if (pad){ mx = pad.mx; my = pad.my; }
   const P = pad || {};
-  const I = { mx, my, sprint: k.has('ShiftLeft') || k.has('ShiftRight') || touch.sprint || !!P.sprint,
-    shoot: SHOOT.some(c => k.has(c)) || touch.shoot || !!P.shoot, pass: taps.pass || !!P.pass, lob: taps.lob || !!P.lob,
+  const I = { mx, my, sprint: temTecla('sprint') || touch.sprint || !!P.sprint,
+    shoot: temTecla('shoot') || touch.shoot || !!P.shoot, pass: taps.pass || !!P.pass, lob: taps.lob || !!P.lob,
     thru: taps.thru || !!P.thru, skill: taps.skill || !!P.skill, shootDown: taps.shoot || !!P.shootDown };
   taps.pass = taps.lob = taps.shoot = taps.thru = taps.skill = false;
   return I;
@@ -1547,7 +1901,7 @@ function drawPitch(g, w, h){
 }
 function adsTex(){
   const t = canvasTex(1024, 64, (g, w, h) => {
-    const segs = [['BRASILEIRÃO 2026', '#0e2a4a', '#ffd23f'], ['DUOTRI', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
+    const segs = [['BRASILEIRÃO', '#0e2a4a', '#ffd23f'], ['DUOTRI', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
     g.textAlign = 'center'; g.textBaseline = 'middle';
     segs.forEach(([txt, bg, fg], i) => {
       const x = i * w / 4; g.fillStyle = bg; g.fillRect(x, 0, w / 4, h);

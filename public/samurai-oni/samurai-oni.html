@@ -133,6 +133,7 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
 <script>
 (() => {
 'use strict';
@@ -204,6 +205,14 @@ const K2 = [
 ];
 const maps = () => mode === '2p' ? K2 : [K1, null];
 const ALL_GAME_KEYS = new Set(Object.values(K1).flat().concat(K2.flatMap(m => Object.values(m).flat())));
+/* Teclas configuráveis (shared/teclas.js traduz as escolhidas para as de K1/K2) */
+const NOMES_ACAO = {left:'Esquerda', right:'Direita', up:'Pular', guard:'Defender', light:'Golpe leve', heavy:'Golpe forte', special:'Especial', dash:'Esquiva'};
+const perfilK = m => Object.keys(NOMES_ACAO).map(a => ({id:a, nome:NOMES_ACAO[a], padrao:m[a].filter(c => c !== 'IntlRo').slice(0, 3)}));
+S.teclas.definir({
+  acoes: [['pause', 'Pausar', 'KeyP']],
+  perfis: [{id:'solo', nome:'1 jogador', acoes:perfilK(K1)}, {id:'j1', nome:'Jogador 1', grupo:'2p', acoes:perfilK(K2[0])}, {id:'j2', nome:'Jogador 2', grupo:'2p', acoes:perfilK(K2[1])}],
+  ativos: () => mode === '2p' ? ['j1', 'j2'] : ['solo']
+});
 
 function mkCtrl(){ return {l:false, r:false, g:false, guardPress:-9, dashDir:0, buf:{light:-9, heavy:-9, special:-9, dash:-9, jump:-9}}; }
 function take(c, a){ if (now - c.buf[a] < .17){ c.buf[a] = -9; return true; } return false; }

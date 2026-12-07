@@ -142,7 +142,7 @@ export const GAMES: Game[] = [
     desc: 'Duelo X1 de espadas: apare golpes, quebre a guarda e suba a Torre dos Onis. Contra a CPU ou em 2 jogadores.', players: '1–2 jogadores', rec: () => recWins('samurai-oni') },
   { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'acao', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros',
     desc: 'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players: '1–2 jogadores', rec: () => recWins('guerreiros-do-ki') },
-  { id: 'brasileirao', name: 'Brasileirão 2026', cat: 'acao', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34',
+  { id: 'brasileirao', name: 'Brasileirão de Futebol', cat: 'acao', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34',
     desc: 'Futebol 3D 11 contra 11 com câmera de TV e os 20 clubes da Série A: faltas, pênaltis, dribles e chutes com efeito. Dispute a temporada ou marque um amistoso.', players: 'Solo',
     rec: () => { const t = storeGet<number>('brasileirao:titulos', 0); return t ? ['Títulos', t] : recWins('brasileirao'); } },
   { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'acao', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao',

@@ -462,7 +462,7 @@ const GAMES = [
     desc:'Duelo X1 de espadas: apare golpes, quebre a guarda e suba a Torre dos Onis. Contra a CPU ou em 2 jogadores.', players:'1–2 jogadores', rec: () => recWins('samurai-oni')},
   {id:'guerreiros-do-ki', name:'Guerreiros do Ki', cat:'acao', tag:'Luta', href:'guerreiros-do-ki/guerreiros-do-ki.html', accent:'#ffb52e', bg:'#2b1640', art:'guerreiros',
     desc:'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players:'1–2 jogadores', rec: () => recWins('guerreiros-do-ki')},
-  {id:'brasileirao', name:'Brasileirão 2026', cat:'acao', tag:'Futebol', href:'brasileirao/brasileirao.html', accent:'#ffd23f', bg:'#1f6a34',
+  {id:'brasileirao', name:'Brasileirão de Futebol', cat:'acao', tag:'Futebol', href:'brasileirao/brasileirao.html', accent:'#ffd23f', bg:'#1f6a34',
     desc:'Futebol 11 contra 11 com os 20 clubes da Série A: dispute a temporada rodada a rodada ou marque um amistoso.', players:'Solo', rec: () => { const t = S.store.get('brasileirao:titulos', 0); return t ? ['Títulos', t] : recWins('brasileirao'); }},
   {id:'esquadrao-estelar', name:'Esquadrão Estelar', cat:'acao', tag:'Espacial', href:'esquadrao-estelar/esquadrao-estelar.html', accent:'#ffe81f', bg:'#060a1c', art:'esquadrao',
     desc:'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players:'Solo', rec: () => { const h = S.store.get('esquadrao-estelar:recorde', 0); return h ? ['Recorde', h.toLocaleString('pt-BR')] : null; }},

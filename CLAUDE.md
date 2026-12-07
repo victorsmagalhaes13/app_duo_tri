@@ -14,6 +14,7 @@ Estrutura:
 - `public/shared/` — `salao.css` / `salao.js` compartilhados pelos jogos
 - `public/shared/efeitos.js` — opcional, depois de `salao.js`: `Salao.fx` (vibração, controle de videogame, partículas, tremor, pausa de impacto, música)
 - `public/shared/cartas.js` — opcional, depois de `efeitos.js`: `Salao.cartas` (voo, virada, fichas e seletor de nível dos jogos de cartas)
+- `public/shared/teclas.js` — depois de `salao.js`: `Salao.teclas` (teclas configuráveis; botão "Teclas" no cabeçalho, editor, salvo em `<id>:teclas`). O jogo segue escutando as teclas originais; o módulo traduz as escolhidas pelo jogador para elas
 - `public/<id>/` — cada jogo
 - `components/Conta.tsx` — botão/painel de conta, sincronização e ranking no dashboard
 
@@ -41,6 +42,7 @@ Sempre que criar um jogo:
    - **Tela cheia** vem pronta (botão no cabeçalho, `Salao.telaCheia.alternar()/.ativa()/.on(fn)`); o canvas só precisa se redimensionar no `resize`/`ResizeObserver`. Outros botões de tela cheia: atributo `data-tela-cheia-btn`. Palco que deve cobrir a tela toda (jogos imersivos com HUD dentro dele): `<div class="stage" data-imersivo>` com o conteúdo em `.view`. Orientação no celular: `<body data-orientacao="paisagem|retrato">`
    - Cores de interface sempre pelas variáveis de `salao.css` (`--bg`, `--surface`, `--surface-2`, `--line`, `--ink`, `--muted`, `--brand`, `--brand-hi`, `--on-brand`), nunca hex fixo; molduras de canvas (`.stage`) usam `--surface-2`/`--surface` com borda `--line`
    - Links de volta para a plataforma usam `href="../"` (nunca `../index.html`)
+   - **Teclas configuráveis** (todo jogo jogado com teclado): `<script src="../shared/teclas.js"></script>` logo depois de `salao.js` e `Salao.teclas.definir({ acoes: [['id','Nome','KeyX','Space'], ...] })` com as teclas padrão de cada ação (até 3; `e.code`). Jogos de 2 jogadores no mesmo teclado usam `perfis` + `ativos()` (ver guerreiros-do-ki). Esc nunca é configurável. Para ajuda que acompanha a troca, use `<span data-k="acao">` (ou `data-k1` só a 1ª tecla); `.kbd` com a tecla padrão também são atualizados
    - Sons via `Salao.sfx(...)`, recordes via `Salao.store` com chaves `<id>:...` (ex.: `<id>:vitorias`, `<id>:recorde`); use os sufixos padrão (ver "Contas e sincronização") para a nuvem mesclar certo, e nunca grave direto no `localStorage`
 3. **Adicionar ao Duotri**:
    - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao` | `mundo-aberto`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, e `rec` se houver recorde)

@@ -110,6 +110,8 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['up','Cima','KeyW','ArrowUp'],['down','Baixo','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['fire','Atirar','Space','KeyJ'],['torp','Torpedo','KeyF','KeyK'],['roll','Giro','ShiftLeft','KeyQ','KeyL'],['pause','Pausar','KeyP']] });</script>
 <script>
 (() => {
 'use strict';
