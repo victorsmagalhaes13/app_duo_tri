@@ -94,6 +94,31 @@
 .form i{font-style:normal;font-family:var(--mono);font-size:.72rem;font-weight:700;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.08)}
 .form i.v{background:#2f8f55;color:#fff}.form i.d{background:#b5473a;color:#fff}.form i.e{background:#6b7280;color:#fff}
 .final{font-family:var(--display);font-weight:800;font-size:1.3rem;margin:6px 0}
+.stabs{margin-bottom:12px}
+.stabs button[disabled]{opacity:.45;cursor:default}
+.fases{list-style:none;margin:8px 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.fases li{display:flex;flex-direction:column;gap:2px;padding:6px 4px;border-radius:8px;background:rgba(255,255,255,.05);text-align:center;font-size:.7rem;font-weight:700;line-height:1.2;color:var(--muted);min-width:0}
+.fases li small{font-family:var(--mono);font-weight:600;font-size:.64rem}
+.fases li.ok{color:var(--ink)}
+.fases li.cur{background:rgba(233,183,95,.18);color:var(--brass-hi);box-shadow:inset 0 0 0 1px var(--brass)}
+.results li.wh span:last-child,.results li.wa span:first-child{color:var(--muted)}
+.results li small{color:var(--muted);font-weight:500}
+.copasec + .copasec{margin-top:14px}
+.results b small.leg{display:block;text-align:center;font-size:.66rem;font-weight:500;color:var(--muted)}
+/* estádios */
+.ests{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:6px}
+.estbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);cursor:pointer;color:var(--ink);font:inherit;font-weight:700;font-size:.8rem;line-height:1.2;text-align:center;transition:border-color .2s,background .2s;min-width:0}
+.estbtn small{color:var(--muted);font-weight:500;font-size:.7rem}
+.estbtn:hover:not(:disabled){border-color:var(--brass)}
+.estbtn:disabled{cursor:default}
+.estbtn[aria-pressed="true"]{border-color:var(--brass);background:rgba(233,183,95,.14)}
+.estbtn svg,.bprev figure.est svg{width:100%;max-width:110px;height:auto;aspect-ratio:64/40}
+.bprev{flex-wrap:wrap}
+.bprev figure.est{width:110px;text-align:center}
+.estinfo{display:flex;align-items:center;gap:12px;margin-top:6px}
+.estinfo svg{width:96px;height:60px;flex:none}
+.estinfo b{display:block}
+.estinfo small{color:var(--muted)}
 
 /* Partida (3D) */
 .stage{position:relative;border-radius:20px;padding:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
@@ -131,6 +156,110 @@
   .matchbar{display:none}
   .view{height:max(min(200px, var(--palco-h)), calc(var(--palco-h) - 20px))}
 }
+
+/* Confronto simulado */
+.simwin{position:fixed;inset:0;z-index:60;display:flex;padding:12px;overflow:auto;background:rgba(6,8,11,.74);backdrop-filter:blur(4px)}
+.simwin[hidden]{display:none}
+.simbox{margin:auto;width:min(1000px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 30px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px;min-width:0}
+.simbox.treme{animation:simTreme .5s}
+.simtop{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.simtop .label{margin:0}
+.simtop small{color:var(--muted);font-size:.78rem}
+.simplacar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.simplacar .lado{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}
+.simplacar .lado svg{width:34px;height:34px;flex:none}
+.simplacar .lado span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.simplacar .lado.fora{flex-direction:row-reverse;text-align:right}
+.simplacar .lado.eu span{color:var(--brass-hi)}
+.simplacar .meio{display:flex;flex-direction:column;align-items:center}
+.simplacar .gols{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.simplacar .gols b{display:inline-block;font-weight:inherit}
+.simplacar .gols b.pula{animation:simPula .8s}
+.simplacar .rel{font-family:var(--mono);font-size:.8rem;color:var(--brass-hi);margin-top:4px}
+.simbarra{height:3px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.simbarra i{display:block;height:100%;width:0;background:var(--brass)}
+.simgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
+.simesq{display:flex;flex-direction:column;gap:8px;min-width:0}
+.campo{--tr:.9s;position:relative;width:min(100%, calc(46vh * 105 / 68));aspect-ratio:105/68;margin:0 auto;border-radius:10px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#2f8f45 0 10%,#2a8240 10% 20%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+@supports (height:1dvh){.campo{width:min(100%, calc(46dvh * 105 / 68))}}
+.campo svg.linhas{position:absolute;inset:0;width:100%;height:100%}
+.campo .jog{position:absolute;width:3.1%;aspect-ratio:1;margin:-1.55% 0 0 -1.55%;border-radius:50%;border:2px solid;box-shadow:0 1px 3px rgba(0,0,0,.5);
+  transition:left var(--tr) ease,top var(--tr) ease,opacity .5s,transform .5s}
+.campo .jog.fora{opacity:0;transform:scale(.2)}
+.campo .bola{position:absolute;z-index:2;width:2.1%;aspect-ratio:1;margin:-1.05% 0 0 -1.05%;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 3px var(--halo,transparent),0 2px 4px rgba(0,0,0,.6);transition:left var(--tr) cubic-bezier(.3,.7,.4,1),top var(--tr) cubic-bezier(.3,.7,.4,1)}
+.campo .rede{position:absolute;top:44.6%;height:10.8%;width:1.6%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px)}
+.campo .rede.l{left:0;transform-origin:left}.campo .rede.r{right:0;transform-origin:right}
+.campo .rede.on{animation:simRede .9s 2}
+.campo .rede.bate{animation:simTreme .45s}
+.campo .fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+.fx .golfx{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,color-mix(in srgb,var(--c1) 55%,transparent) 0,transparent 70%);animation:simFade 2.4s forwards}
+.fx .golfx b{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,6vw,3.2rem);color:#fff;letter-spacing:.04em;padding:.12em .55em;border-radius:14px;
+  background:var(--c1);border:3px solid var(--c2);text-shadow:0 3px 10px rgba(0,0,0,.6);animation:simPop .6s cubic-bezier(.2,1.5,.4,1) forwards}
+.fx .conf{position:absolute;left:50%;top:50%;width:7px;height:11px;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.2);animation:simConf 1.7s ease-out both}
+.fx .tag{position:absolute;left:var(--x);top:var(--y);white-space:nowrap;font-weight:800;font-size:.78rem;padding:4px 10px;border-radius:999px;
+  background:rgba(9,13,22,.88);color:#fff;border:1px solid rgba(255,255,255,.3);animation:simTag 1.9s forwards}
+.fx .tag.forte{background:var(--brass);color:var(--on-brand);border-color:transparent;font-size:.9rem}
+.fx .cartao{position:absolute;left:50%;top:50%;width:8%;aspect-ratio:3/4;border-radius:5px;background:var(--c);box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.15);animation:simCartao 1.9s forwards}
+.fx .flag{position:absolute;left:var(--x);top:var(--y);width:4.5%;aspect-ratio:10/14;animation:simFlag .35s ease-in-out infinite alternate,simFade 1.9s forwards}
+.fx .flag svg{display:block;width:100%;height:100%}
+.fx .impl{position:absolute;top:0;bottom:0;left:var(--x);border-left:2px dashed #ffe14d;animation:simFade 1.9s forwards}
+.fx .anel{position:absolute;left:var(--x);top:var(--y);width:9%;aspect-ratio:1;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%) scale(.2);animation:simAnel .8s forwards}
+.simnarr{margin:0;min-height:3.1em;font-weight:600;padding:8px 12px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--brass);font-size:.9rem;line-height:1.4}
+.simnarr.novo{animation:simNovo .4s}
+.simstats{display:grid;grid-template-columns:2.4em minmax(0,1fr) 2.4em;gap:1px 10px;font-size:.76rem;align-items:center}
+.simstats > b{font-family:var(--mono);font-weight:600;text-align:center}
+.sbar{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.sbar small{color:var(--muted);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.sbar div{display:flex;width:100%;height:4px;gap:2px}
+.sbar i{height:100%;border-radius:2px;transition:flex .6s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.simfeed{list-style:none;margin:0;padding:0 4px 0 0;display:flex;flex-direction:column;gap:4px;max-height:min(56vh,470px);overflow:auto}
+.simfeed li{display:grid;grid-template-columns:3.4em 1.4em minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:8px;font-size:.84rem;line-height:1.35;animation:simNovo .35s}
+.simfeed .m{font-family:var(--mono);font-size:.76rem;color:var(--brass-hi);padding-top:1px}
+.simfeed .ic{text-align:center}
+.simfeed li.calmo{color:var(--muted)}
+.simfeed li.gol{background:color-mix(in srgb,var(--brand) 18%,transparent);font-weight:700}
+.simfeed li.sofrido{background:rgba(220,70,60,.16);font-weight:700}
+.simfeed li.marco{background:var(--surface-2);font-weight:700}
+.simfeed li .pl{font-family:var(--mono);white-space:nowrap}
+.simctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.simctl .row{display:flex;gap:8px;flex-wrap:wrap}
+.simctl .simvel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.simctl .simvel .label{margin:0}
+.simres{margin:0;font-family:var(--display);font-weight:800;font-size:1.15rem}
+.simctl .seg button{white-space:nowrap}
+@media (max-width:720px){
+  .simgrid{grid-template-columns:minmax(0,1fr)}
+  .simfeed{max-height:200px}
+  .simplacar .gols{font-size:1.6rem}
+  .simplacar .lado svg{width:28px;height:28px}
+  .simplacar .lado{font-size:.86rem}
+}
+@media (max-height:520px) and (min-width:520px){
+  .simwin{padding:6px}
+  .simbox{padding:10px;gap:6px}
+  .simgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .campo{width:min(100%, calc(54vh * 105 / 68))}
+  .simnarr{display:none}
+  .simtop small{display:none}
+  .simfeed{max-height:58vh}
+  .simplacar .gols{font-size:1.5rem}
+  .simplacar .lado svg{width:24px;height:24px}
+  .simstats{display:none}
+}
+@media (prefers-reduced-motion:reduce){.simbox.treme,.campo .rede.on,.campo .rede.bate{animation:none}}
+@keyframes simTreme{0%,100%{transform:none}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}
+@keyframes simPula{0%{transform:scale(1)}30%{transform:scale(1.7);color:var(--brass-hi)}100%{transform:scale(1)}}
+@keyframes simFade{0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes simPop{0%{transform:scale(.2) rotate(-10deg)}100%{transform:scale(1) rotate(-3deg)}}
+@keyframes simConf{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@keyframes simTag{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}15%{opacity:1;transform:translate(-50%,-140%) scale(1)}80%{opacity:1;transform:translate(-50%,-140%)}100%{opacity:0;transform:translate(-50%,-175%)}}
+@keyframes simCartao{0%{opacity:0;transform:translate(-50%,0) rotate(-30deg) scale(.4)}18%{opacity:1;transform:translate(-50%,-62%) rotate(-8deg) scale(1.12)}30%{transform:translate(-50%,-62%) rotate(-8deg) scale(1)}80%{opacity:1;transform:translate(-50%,-62%) rotate(-8deg)}100%{opacity:0;transform:translate(-50%,-62%) rotate(-8deg)}}
+@keyframes simRede{0%,100%{background-color:transparent;transform:none}35%{background-color:rgba(255,255,255,.6);transform:scaleX(2.2)}}
+@keyframes simAnel{to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+@keyframes simFlag{from{transform:translate(-50%,var(--ty)) skewY(0)}to{transform:translate(-50%,var(--ty)) skewY(-14deg)}}
+@keyframes simNovo{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body data-game="brasileirao" data-orientacao="paisagem">
@@ -145,7 +274,7 @@
       <div class="panel">
         <div class="card intro">
           <h2>Bola rolando na Série A</h2>
-          <p>Futebol em 3D com câmera de transmissão. Escolha um clube da Série A ou da Série B e dispute o campeonato rodada a rodada: você joga suas partidas e os outros jogos são simulados. Em paralelo, a Copa do Brasil: mata-mata em jogo único, com pênaltis em caso de empate. Clube criado por você começa na Série B. Ao fim, siga com o mesmo clube na próxima temporada: os 4 últimos da A caem e os 4 primeiros da B sobem. Ou marque um amistoso rápido.</p>
+          <p>Futebol em 3D com câmera de transmissão. Escolha um clube da Série A ou da Série B e dispute o campeonato rodada a rodada: você joga suas partidas e os outros jogos são simulados. Em paralelo, a Copa do Brasil: mata-mata com jogos de ida e volta (a final é em jogo único), com pênaltis se o placar agregado empatar. Escolha o estádio onde você manda seus jogos. Clube criado por você começa na Série B e ganha um estádio com as suas cores. Ao fim, siga com o mesmo clube na próxima temporada: os 4 últimos da A caem e os 4 primeiros da B sobem. Ou marque um amistoso rápido.</p>
           <div class="modes">
             <button class="mode primary" id="mContinue" hidden><b>Continuar temporada</b><small id="mContinueSub"></small></button>
             <button class="mode" id="mSeason"><b>Nova temporada</b><small>Séries A e B, acesso, rebaixamento e Copa do Brasil</small></button>
@@ -213,6 +342,10 @@
           <div class="seg" id="bSt"><button data-v="70">Azarão · 70</button><button data-v="77">Médio · 77</button><button data-v="84">Favorito · 84</button></div></div>
         <div class="kitrow" data-kit="k1"><span class="label">1º uniforme</span><input type="color" data-c="a" aria-label="Cor principal do 1º uniforme"><input type="color" data-c="b" aria-label="Cor de detalhe do 1º uniforme"><select data-c="p" aria-label="Desenho do 1º uniforme"></select></div>
         <div class="kitrow" data-kit="k2"><span class="label">2º uniforme</span><input type="color" data-c="a" aria-label="Cor principal do 2º uniforme"><input type="color" data-c="b" aria-label="Cor de detalhe do 2º uniforme"><select data-c="p" aria-label="Desenho do 2º uniforme"></select></div>
+        <div class="frow">
+          <label class="fld"><span class="label">Nome do estádio</span><input id="bEst" maxlength="26" placeholder="Ex.: Arena da Vila" autocomplete="off"></label>
+        </div>
+        <div class="kitrow" id="bEstRow"><span class="label">Estádio</span><input type="color" data-e="a" aria-label="Cor principal do estádio"><input type="color" data-e="b" aria-label="Cor de detalhe do estádio"><select data-e="tipo" aria-label="Tipo de estádio"></select></div>
         <p class="small" style="margin:0;color:var(--muted)">Na temporada, seu clube começa na Série B, no lugar do time mais fraco, e disputa a Copa do Brasil.</p>
       </div>
     </div>
@@ -226,6 +359,8 @@
       <p class="label" style="margin-top:14px">Seu uniforme</p>
       <div class="kits" id="preKits"></div>
       <p class="small" id="preNote" style="color:var(--muted);min-height:1.2em"></p>
+      <p class="label" style="margin-top:10px" id="preEstLbl">Estádio</p>
+      <div id="preEst"></div>
       <div class="actions"><button class="btn" id="preBack">Voltar</button><button class="btn primary" id="preGo">Entrar em campo</button></div>
     </div>
   </section>
@@ -234,13 +369,19 @@
   <section id="scrSeason" class="screen" hidden>
     <div class="layout">
       <div class="card">
-        <div class="tblhead"><p class="label">Classificação</p><span id="roundInfo"></span></div>
-        <div class="tblwrap"><table class="tbl" id="tbl"></table></div>
-        <div class="legend" id="legend"></div>
+        <div class="seg stabs" id="sTabs" role="tablist">
+          <button data-tab="liga" role="tab" aria-pressed="true">Campeonato</button>
+          <button data-tab="copa" role="tab" aria-pressed="false">Copa do Brasil</button>
+        </div>
+        <div id="tabLiga">
+          <div class="tblhead"><p class="label">Classificação</p><span id="roundInfo"></span></div>
+          <div class="tblwrap"><table class="tbl" id="tbl"></table></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div id="tabCopa" hidden></div>
       </div>
       <aside class="panel">
         <div class="card status" id="nextCard"></div>
-        <div class="card" id="cupCard" hidden></div>
         <div class="card" id="roundCard"></div>
         <div class="card">
           <div class="stats" id="seasonStats"></div>
@@ -275,6 +416,9 @@
     </div>
   </section>
 </div>
+
+<!-- CONFRONTO SIMULADO -->
+<div class="simwin" id="simWin" hidden></div>
 
 <script src="../shared/salao.js"></script>
 <script src="../shared/teclas.js"></script>
@@ -389,8 +533,47 @@ function shirtSVG(k){
     <g clip-path="url(#${id})"><rect width="48" height="48" fill="${k.a}"/>${pat}</g><path d="${path}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.4"/></svg>`;
 }
 
+/* ===== Estádios =====
+   Cada clube manda os jogos no seu estádio: tipo (formato das arquibancadas) + cores (cadeiras, muretas, cobertura).
+   Clubes da lista usam as cores do 1º uniforme; o clube criado tem estádio próprio (nome e cores escolhidos).
+   O tipo escolhido pelo jogador fica em brasileirao:estadios (sigla do clube → tipo; '*' = clube criado). */
+const TIPOS = {
+  arena:     { label: 'Arena moderna',    desc: 'Coberta, cadeiras coloridas', nome: 'Arena',     h: 1.12, d: 1,    teto: [1, 1, 1], vazio: .12 },
+  classico:  { label: 'Estádio clássico', desc: 'Concreto, céu aberto',       nome: 'Estádio',   h: .72,  d: 1.12, teto: [0, 0, 0], vazio: .05 },
+  caldeirao: { label: 'Caldeirão',        desc: 'Íngreme, torcida colada',    nome: 'Caldeirão', h: 1.38, d: .74,  teto: [1, 1, 1], vazio: .02 },
+  colosso:   { label: 'Colosso',          desc: 'Gigante, cobertura central', nome: 'Colosso',   h: 1.02, d: 1.25, teto: [1, 0, 0], vazio: .08 },
+};
+const TIPO_IDS = Object.keys(TIPOS);
+const mixHex = (x, y, t) => { const a = rgb(x), b = rgb(y); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const estMap = () => S.store.get('brasileirao:estadios', {}) || {};
+const tipoPadrao = c => TIPO_IDS[[...c.n].reduce((s, ch) => s + ch.charCodeAt(0), 0) % TIPO_IDS.length];
+/* clube criado: vale sempre a versão salva (o estádio pode ter sido editado no meio da temporada) */
+function estOf(club){
+  const src = club.custom ? (myClub() || club) : club, e = src.est || {};
+  const tipo = TIPOS[estMap()[keyOf(src)]] ? estMap()[keyOf(src)] : TIPOS[e.tipo] ? e.tipo : tipoPadrao(src);
+  return { n: e.n || `${TIPOS[tipo].nome} ${src.n}`, tipo, a: e.a || src.k1.a, b: e.b || src.k1.b, custom: !!e.n };
+}
+function setTipo(club, tipo){
+  const m = estMap(); m[keyOf(club)] = tipo; S.store.set('brasileirao:estadios', m);
+}
+/* corte do estádio visto de frente: gramado, duas arquibancadas e cobertura conforme o tipo */
+function stadiumSVG(tipo, a, b){
+  const T = TIPOS[tipo], h = 10 + T.h * 12, w = 10 + T.d * 6, base = 32, top = base - h;
+  const stand = (x0, dir) => {
+    const xi = x0, xo = x0 - dir * w;
+    let s = `<polygon points="${xi},${base} ${xo},${top} ${xo},${base}" fill="${a}"/>`;
+    for (let k = 1; k < 4; k++){ const t = k / 4; s += `<line x1="${xi - dir * w * t}" y1="${base - h * t}" x2="${xo}" y2="${base - h * t}" stroke="${b}" stroke-width="1.2" opacity=".85"/>`; }
+    s += `<rect x="${Math.min(xi, xo)}" y="${base - 2}" width="${w}" height="2" fill="${mixHex(a, '#000000', .4)}"/>`;
+    if (T.teto[0]) s += `<path d="M${xo - dir * 1} ${top - 3} L${xi - dir * w * .25} ${top - 1}" stroke="${mixHex(b, '#232a35', .35)}" stroke-width="2.4" stroke-linecap="round"/>`;
+    return s;
+  };
+  return `<svg viewBox="0 0 64 40" aria-hidden="true"><rect width="64" height="40" rx="5" fill="#0f1a26"/>
+    <rect x="${10 + T.d * 6}" y="${base - 1}" width="${44 - T.d * 12}" height="4" fill="#2d8a44"/>${stand(10 + T.d * 6, 1)}${stand(54 - T.d * 6, -1)}
+    <rect x="0" y="${base + 3}" width="64" height="${40 - base - 3}" fill="#173022"/></svg>`;
+}
+
 /* ===== Opções e recordes ===== */
-const opts = Object.assign({ dur:5, diff:'normal', turns:1, cam:'pan' }, S.store.get('brasileirao:opcoes', {}));
+const opts = Object.assign({ dur:5, diff:'normal', turns:1, cam:'pan', simDur:120 }, S.store.get('brasileirao:opcoes', {}));
 function bindSegs(){
   document.querySelectorAll('.seg[data-opt]').forEach(seg => {
     const key = seg.dataset.opt;
@@ -476,19 +659,41 @@ function startSeason(ligas, id, custom, ano){
   syncTeams(); saveSeason();
 }
 
-/* ===== Copa do Brasil: 32 clubes (Série A + 12 mais fortes da B), jogo único, pênaltis no empate.
-   As 5 fases acontecem entre rodadas do Brasileiro (cup.at = rodada antes da qual a fase é jogada). */
+/* ===== Copa do Brasil: 32 clubes (Série A + 12 mais fortes da B). Até a semifinal, ida e volta:
+   vale o placar agregado e, se empatar, pênaltis depois da volta. A final é em jogo único.
+   Os jogos acontecem entre rodadas do Brasileiro: cup.at[fase][jogo] = rodada antes da qual o jogo é disputado.
+   Confronto [x, y]: x manda a ida (ou o jogo único), y manda a volta. Placares guardados do ponto de vista de x. */
 const FASES = ['Primeira fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
+const LEGS = k => k === FASES.length - 1 ? 1 : 2;
+function cupDates(N){
+  const n = FASES.reduce((s, _, k) => s + LEGS(k), 0), d = [...Array(n)].map((_, j) => Math.round((j + 1) * N / (n + 1)));
+  let j = 0;
+  return FASES.map((_, k) => d.slice(j, j += LEGS(k)));
+}
 function newCup(ligas, me, N){
   const b = ligas.B.slice().sort((x, y) => clubOf(y).st - clubOf(x).st).slice(0, 12);
   if (!ligas.A.includes(me) && !b.includes(me)) b[11] = me;
-  return { at: FASES.map((_, k) => Math.round((k + 1) * N / 6)), fase: 0, vivos: S.shuffle(ligas.A.concat(b)),
+  return { at: cupDates(N), fase: 0, leg: 0, ida: null, vivos: S.shuffle(ligas.A.concat(b)),
     jogos: [], meus: [], fora: false, campeao: null };
 }
+/* copas salvas antes da ida e volta: as fases que faltam seguem em jogo único */
+function fixCup(c){
+  if (!c || Array.isArray(c.at[0])) return;
+  c.at = c.at.map(r => [r]); c.leg = 0; c.ida = null;
+  c.jogos = c.jogos.map(([h, a, gh, ga, pen]) => ({ f: c.fase - 1, x: h, y: a, g: [[gh, ga]], pen }));
+  c.meus = c.meus.map(r => ({ f: r.fase, x: r.h, y: r.a, g: [[r.gh, r.ga]], pen: r.pen }));
+}
+if (season) fixCup(season.cup);
 const myId = () => season.clubs[season.team];
 const cupPairs = () => { const v = season.cup.vivos, p = []; for (let i = 0; i < v.length; i += 2) p.push([v[i], v[i + 1]]); return p; };
-const cupPending = () => !!season.cup && season.cup.fase < FASES.length && season.round >= season.cup.at[season.cup.fase];
+const nLegs = () => season.cup.at[season.cup.fase].length;
+const cupPending = () => { const c = season.cup; return !!c && c.fase < FASES.length && season.round >= c.at[c.fase][c.leg]; };
 const myCupTie = () => cupPairs().find(p => p.includes(myId()));
+/* mandante e visitante do jogo `leg` de um confronto */
+const legHA = ([x, y], leg) => leg ? [y, x] : [x, y];
+const legName = () => nLegs() < 2 ? 'jogo único' : season.cup.leg ? 'jogo de volta' : 'jogo de ida';
+const agg = t => t.g.reduce((s, [a, b]) => [s[0] + a, s[1] + b], [0, 0]);
+const tieWinner = t => { const [a, b] = agg(t); return a > b || (a === b && t.pen && t.pen[0] > t.pen[1]) ? t.x : t.y; };
 function shootout(h, a){
   const ph = clamp(.75 + (clubOf(h).st - clubOf(a).st) / 200, .6, .9), pa = clamp(.75 + (clubOf(a).st - clubOf(h).st) / 200, .6, .9);
   let gh = 0, ga = 0;
@@ -496,21 +701,28 @@ function shootout(h, a){
   while (gh === ga){ gh += Math.random() < ph; ga += Math.random() < pa; }
   return [gh, ga];
 }
-/* joga a fase atual: o placar do jogo do jogador vem de fora (mine), os demais são simulados */
-function playCupPhase(mine){
-  const c = season.cup, me = myId(), win = [], jogos = [];
-  for (const [h, a] of cupPairs()){
-    const mj = h === me || a === me;
-    const [gh, ga] = mj && mine ? mine : scoreBy(clubOf(h).st, clubOf(a).st);
-    const pen = gh === ga ? shootout(h, a) : null;
-    const w = gh > ga || (pen && pen[0] > pen[1]) ? h : a;
-    win.push(w); jogos.push([h, a, gh, ga, pen]);
-    if (mj){
-      c.meus.push({ fase: c.fase, h, a, gh, ga, pen });
-      if (w !== me) c.fora = true;
-    }
+/* joga o jogo atual da fase (ida, volta ou jogo único): o placar do jogador vem de fora
+   (mine = [mandante, visitante]), os demais são simulados. Depois da volta, decide o agregado. */
+function playCupLeg(mine){
+  const c = season.cup, me = myId(), leg = c.leg, pairs = cupPairs();
+  const res = pairs.map(p => {
+    const [h, a] = legHA(p, leg);
+    const [gh, ga] = p.includes(me) && mine ? mine : scoreBy(clubOf(h).st, clubOf(a).st);
+    return leg ? [ga, gh] : [gh, ga];
+  });
+  if (leg < nLegs() - 1){ c.ida = res; c.leg++; return; }
+  const ties = pairs.map((p, i) => {
+    const t = { f: c.fase, x: p[0], y: p[1], g: (c.ida ? [c.ida[i]] : []).concat([res[i]]), pen: null };
+    const [a, b] = agg(t);
+    if (a === b){ const pen = shootout(...legHA(p, leg)); t.pen = leg ? [pen[1], pen[0]] : pen; }
+    return t;
+  });
+  const win = ties.map(tieWinner);
+  for (const t of ties) if (t.x === me || t.y === me){
+    c.meus.push(t);
+    if (tieWinner(t) !== me) c.fora = true;
   }
-  c.vivos = win; c.jogos = jogos; c.fase++;
+  c.vivos = win; c.jogos = ties; c.fase++; c.leg = 0; c.ida = null;
   if (c.fase === FASES.length){
     c.campeao = win[0];
     if (win[0] === me){
@@ -521,39 +733,88 @@ function playCupPhase(mine){
 }
 /* fases em que o jogador já caiu são simuladas sozinhas quando o Brasileiro chega nelas */
 function advanceCup(){
-  while (cupPending() && season.cup.fora) playCupPhase(null);
+  while (cupPending() && season.cup.fora) playCupLeg(null);
 }
-function cupMsg(r){
-  const me = myId(), pen = r.pen ? ` (pên. ${r.pen[0]} × ${r.pen[1]})` : '';
-  const won = r.gh > r.ga || (r.pen && r.pen[0] > r.pen[1]) ? r.h === me : r.a === me;
-  return `${FASES[r.fase]}: ${clubOf(r.h).ab} ${r.gh} × ${r.ga} ${clubOf(r.a).ab}${pen} · ` +
-    (won ? (r.fase === FASES.length - 1 ? 'campeão!' : 'classificado!') : 'eliminado');
+const golTxt = n => n === 1 ? '1 gol' : `${n} gols`;
+function cupMsg(t){
+  const [a, b] = agg(t), pen = t.pen ? ` (pên. ${t.pen[0]} × ${t.pen[1]})` : '';
+  return `${FASES[t.f]}: ${t.g.length > 1 ? 'agregado ' : ''}${clubOf(t.x).ab} ${a} × ${b} ${clubOf(t.y).ab}${pen} · ` +
+    (tieWinner(t) === myId() ? (t.f === FASES.length - 1 ? 'campeão!' : 'classificado!') : 'eliminado');
 }
 function cupResult(score){
-  playCupPhase(score);
-  const r = season.cup.meus[season.cup.meus.length - 1];
-  if (r && season.cup.campeao !== myId()) S.toast('Copa do Brasil · ' + cupMsg(r), 3500);
+  const c = season.cup, f = c.fase, n = c.meus.length, p = myCupTie();
+  playCupLeg(score);
+  if (c.meus.length > n){ if (c.campeao !== myId()) S.toast('Copa do Brasil · ' + cupMsg(c.meus[n]), 3500); }
+  else if (c.ida && p){
+    const i = cupPairs().findIndex(q => q[0] === p[0] && q[1] === p[1]), [gx, gy] = c.ida[i];
+    S.toast(`Copa do Brasil · ${FASES[f]} · ida: ${clubOf(p[0]).ab} ${gx} × ${gy} ${clubOf(p[1]).ab}. A volta é na casa do ${clubOf(p[1]).n}.`, 3500);
+  }
   advanceCup(); saveSeason();
 }
+/* placar da ida do confronto do jogador, do ponto de vista dele (null fora da volta) */
+function myIda(){
+  const c = season.cup; if (!c || !c.ida) return null;
+  const pairs = cupPairs(), i = pairs.findIndex(p => p.includes(myId()));
+  if (i < 0) return null;
+  const [gx, gy] = c.ida[i];
+  return pairs[i][0] === myId() ? [gx, gy] : [gy, gx];
+}
+/* abas da tela da temporada: Campeonato (tabela) e Copa do Brasil (chaveamento) */
+let seasonTab = 'liga';
+function setSeasonTab(t){
+  if (t === 'copa' && !season?.cup) t = 'liga';
+  seasonTab = t;
+  $('sTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t));
+  $('tabLiga').hidden = t !== 'liga'; $('tabCopa').hidden = t !== 'copa';
+}
+$('sTabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  if (b.disabled || b.dataset.tab === seasonTab) return;
+  S.sfx('tick'); setSeasonTab(b.dataset.tab);
+}));
+/* confronto decidido: placar agregado (x × y), detalhe da ida e da volta e pênaltis */
+const cupLi = (t, me) => {
+  const [a, b] = agg(t), wx = tieWinner(t) === t.x;
+  const det = t.g.length > 1 ? `ida ${t.g[0][0]}×${t.g[0][1]} · volta ${t.g[1][0]}×${t.g[1][1]}` : '';
+  const pen = t.pen ? `${det ? ' · ' : ''}pên. ${t.pen[0]}×${t.pen[1]}` : '';
+  return `<li class="${wx ? 'wh' : 'wa'}${t.x === me || t.y === me ? ' me' : ''}"><span>${clubOf(t.x).n}</span><b>${a} × ${b}${det || pen ? `<small class="leg">${det}${pen}</small>` : ''}</b><span>${clubOf(t.y).n}</span></li>`;
+};
 function renderCup(){
-  const c = season.cup, el = $('cupCard');
-  if (!c){ el.hidden = true; return; }
-  el.hidden = false;
-  const me = myId();
-  const st = c.campeao != null ? (c.campeao === me ? 'Campeão!' : `Campeão: ${clubOf(c.campeao).n}`)
+  const c = season.cup, el = $('tabCopa'), tb = $('sTabs').querySelector('[data-tab="copa"]');
+  tb.disabled = !c;
+  if (!c){ setSeasonTab('liga'); el.innerHTML = ''; return; }
+  const me = myId(), fim = c.campeao != null;
+  const st = fim ? (c.campeao === me ? 'Campeão!' : `Campeão: ${clubOf(c.campeao).n}`)
     : c.fora ? `Eliminado · agora: ${FASES[c.fase]}`
-    : `${FASES[c.fase]} · antes da rodada ${c.at[c.fase] + 1}`;
-  el.innerHTML = `<p class="label">Copa do Brasil · ${st}</p>` + (c.meus.length ? '<ul class="results">' + c.meus.map(r =>
-    `<li class="me"><span>${clubOf(r.h).n}</span><b>${r.gh} × ${r.ga}${r.pen ? ` <small>(${r.pen[0]}×${r.pen[1]} pên.)</small>` : ''}</b><span>${clubOf(r.a).n}</span></li>`).join('') + '</ul>'
-    : `<p class="small" style="margin:0;color:var(--muted)">${clubOf(me).n} estreia na ${FASES[0].toLowerCase()}.</p>`);
+    : `${FASES[c.fase]} · ${legName().replace('jogo de ', '')} · antes da rodada ${c.at[c.fase][c.leg] + 1}`;
+  const fases = '<ul class="fases">' + FASES.map((f, k) =>
+    `<li class="${k < c.fase ? 'ok' : k === c.fase && !fim ? 'cur' : ''}">${f.replace(' de final', '')}<small>${c.at[k].map(r => 'R' + (r + 1)).join('·')}</small></li>`).join('') + '</ul>';
+  let h = `<div class="tblhead"><p class="label">Copa do Brasil</p><span>${st}</span></div>${fases}`;
+  if (!fim){
+    /* na volta, o mandante é o visitante da ida; "agr." mostra o agregado até aqui, mandante primeiro */
+    h += `<div class="copasec"><p class="label">${FASES[c.fase]} · ${nLegs() > 1 ? (c.leg ? 'jogos de volta' : 'jogos de ida') : 'jogo único'}</p><ul class="results">` +
+      cupPairs().map((p, i) => {
+        const [x, y] = legHA(p, c.leg), ag = c.leg && c.ida ? `<small class="leg">agr. ${c.ida[i][1]}×${c.ida[i][0]}</small>` : '';
+        return `<li class="${x === me || y === me ? 'me' : ''}"><span>${clubOf(x).n}</span><b>×${ag}</b><span>${clubOf(y).n}</span></li>`;
+      }).join('') + '</ul></div>';
+  }
+  if (c.jogos.length) h += `<div class="copasec"><p class="label">Resultados · ${FASES[c.fase - 1]}</p><ul class="results">${c.jogos.map(j => cupLi(j, me)).join('')}</ul></div>`;
+  let camp = c.meus.map(t => cupLi(t, -1)).join('');
+  if (!c.fora && c.ida){
+    const pairs = cupPairs(), i = pairs.findIndex(q => q.includes(me)), p = pairs[i];
+    if (p) camp += `<li class="me"><span>${clubOf(p[0]).n}</span><b>${c.ida[i][0]} × ${c.ida[i][1]}<small class="leg">${FASES[c.fase].toLowerCase()} · ida</small></b><span>${clubOf(p[1]).n}</span></li>`;
+  }
+  h += `<div class="copasec"><p class="label">Campanha de ${clubOf(me).n}</p>` + (camp
+    ? `<ul class="results">${camp}</ul>`
+    : `<p class="small" style="margin:0;color:var(--muted)">Estreia na ${FASES[0].toLowerCase()}, em jogos de ida e volta.</p>`) + '</div>';
+  el.innerHTML = h;
 }
 function playCupMatch(){
-  const [h, a] = myCupTie(), side = h === myId() ? 0 : 1, ht = clubOf(h), at = clubOf(a);
-  openPre(ht, at, side, `Copa do Brasil · ${FASES[season.cup.fase]}`, kits => startMatch(ht, at, side, {
+  const [h, a] = legHA(myCupTie(), season.cup.leg), side = h === myId() ? 0 : 1, ht = clubOf(h), at = clubOf(a);
+  openPre(ht, at, side, `Copa do Brasil · ${FASES[season.cup.fase]} · ${legName()}`, (kits, est) => startMatch(ht, at, side, {
     endLabel: 'Continuar', season: true,
     onEnd: (gh, ga) => { cupResult([gh, ga]); renderSeason(); show('scrSeason'); },
     onQuit: () => { renderSeason(); show('scrSeason'); }
-  }, kits), () => show('scrSeason'));
+  }, kits, est), () => show('scrSeason'));
 }
 /* sobe e desce 4: na divisão jogada vale a tabela; a outra é simulada pela força */
 function nextLeagues(){
@@ -629,31 +890,43 @@ function renderSeason(){
     if (!season.next){ season.next = nextLeagues(); saveSeason(); }
     const prox = season.next.A.includes(season.clubs[me]) ? 'A' : 'B';
     const c = season.cup, copa = !c ? '' : c.campeao === myId() ? ' Campeão da Copa do Brasil!'
-      : c.meus.length ? ` Na Copa do Brasil, caiu na ${FASES[c.meus[c.meus.length - 1].fase].toLowerCase()}.` : '';
+      : c.meus.length ? ` Na Copa do Brasil, caiu na ${FASES[c.meus[c.meus.length - 1].f].toLowerCase()}.` : '';
     $('nextCard').innerHTML = `<p class="label">Fim da Série ${season.div}</p><p class="final">${pos}º lugar · ${seasonMsg(pos)}</p>
       <p class="small">${TEAMS[me].n} terminou com ${my.P} pontos em ${my.J} jogos.${copa}</p>
       <div class="actions"><button class="btn primary" id="sNext">Próxima temporada · Série ${prox}</button><button class="btn" id="sNew">Outro clube</button></div>`;
     $('sNext').onclick = () => { S.sfx('tick'); nextSeason(); renderSeason(); };
     $('sNew').onclick = () => { S.sfx('tick'); openPick('season'); };
   } else if (cupPending() && !season.cup.fora){
-    const [h, a] = myCupTie(), ht = clubOf(h), at = clubOf(a);
-    $('nextCard').innerHTML = `<p class="label">Copa do Brasil · ${FASES[season.cup.fase]} · jogo único</p>
+    const c = season.cup, p = myCupTie(), [h, a] = legHA(p, c.leg), ht = clubOf(h), at = clubOf(a), ida = myIda();
+    let nota;
+    if (nLegs() < 2) nota = 'Final em jogo único. Empate leva para os pênaltis.';
+    else if (!ida) nota = `Jogo de ida. A volta será na casa do ${clubOf(p[1]).n}; vale o placar agregado.`;
+    else {
+      const d = ida[0] - ida[1];
+      nota = `Ida: ${clubOf(p[0]).ab} ${c.ida[cupPairs().findIndex(q => q.includes(myId()))].join(' × ')} ${clubOf(p[1]).ab}. ` +
+        (d > 0 ? `Vantagem de ${golTxt(d)}.` : d < 0 ? `Precisa tirar ${golTxt(-d)} de diferença.` : 'Tudo igual no agregado.') + ' Empate no agregado leva para os pênaltis.';
+    }
+    $('nextCard').innerHTML = `<p class="label">Copa do Brasil · ${FASES[c.fase]} · ${legName()}</p>
       <div class="fixture"><div class="side">${shirtSVG(ht.k1)}${ht.n}<small>Mandante</small></div><span class="x">×</span><div class="side">${shirtSVG(at.k1)}${at.n}<small>Visitante</small></div></div>
-      <p class="small" style="margin:6px 0 0;color:var(--muted)">Empate leva para os pênaltis.</p>
+      <p class="small" style="margin:6px 0 0;color:var(--muted)">${nota}<br>Estádio: ${estOf(ht).n}</p>
       <div class="actions"><button class="btn primary" id="sPlay">Jogar</button><button class="btn" id="sSim">Simular</button></div>`;
     $('sPlay').onclick = () => { S.sfx('tick'); playCupMatch(); };
-    $('sSim').onclick = () => { S.sfx('card'); cupResult(scoreBy(ht.st, at.st)); renderSeason(); };
+    $('sSim').onclick = () => {
+      S.sfx('tick');
+      simConfronto(ht, at, h === myId() ? 0 : 1, `Copa do Brasil · ${FASES[c.fase]} · ${legName()}`, scoreBy(ht.st, at.st),
+        (gh, ga) => { cupResult([gh, ga]); renderSeason(); });
+    };
   } else {
     const [h, a] = userFixture();
     $('nextCard').innerHTML = `<p class="label">Próximo jogo · Rodada ${season.round + 1}</p>
       <div class="fixture"><div class="side">${shirtSVG(TEAMS[h].k1)}${TEAMS[h].n}<small>Mandante</small></div><span class="x">×</span><div class="side">${shirtSVG(TEAMS[a].k1)}${TEAMS[a].n}<small>Visitante</small></div></div>
+      <p class="small" style="margin:6px 0 0;color:var(--muted)">Estádio: ${estOf(TEAMS[h]).n}</p>
       <div class="actions"><button class="btn primary" id="sPlay">Jogar</button><button class="btn" id="sSim">Simular</button></div>`;
     $('sPlay').onclick = () => { S.sfx('tick'); playSeasonMatch(); };
     $('sSim').onclick = () => {
-      const [gh, ga] = simScore(h, a);
-      finishRound(gh, ga);
-      S.toast(`Simulado: ${TEAMS[h].ab} ${gh} × ${ga} ${TEAMS[a].ab}`);
-      S.sfx('card'); renderSeason();
+      S.sfx('tick');
+      simConfronto(TEAMS[h], TEAMS[a], h === season.team ? 0 : 1, `Série ${season.div} · Rodada ${season.round + 1}`, simScore(h, a),
+        (gh, ga) => { finishRound(gh, ga); renderSeason(); });
     };
   }
   if (season.last){
@@ -665,14 +938,409 @@ function renderSeason(){
   $('seasonStats').innerHTML = `<div class="stat"><span>Posição</span><b>${pos}º</b></div><div class="stat"><span>Pontos</span><b>${my.P}</b></div><div class="stat"><span>Aprov.</span><b>${ap}%</b></div>`;
   $('form').innerHTML = season.form.slice(-5).map(f => `<i class="${f}">${f.toUpperCase()}</i>`).join('');
   renderCup();
+  /* foco na aba da competição do próximo jogo */
+  setSeasonTab(!season.done && cupPending() && !season.cup.fora ? 'copa' : 'liga');
 }
+/* ===== Confronto simulado =====
+   O placar sai antes (mesma conta de sempre) e vira uma linha do tempo de lances: gols, chances, escanteios,
+   cartões, impedimentos, VAR, substituições. A janela roda os 90 minutos + acréscimos em opts.simDur segundos
+   (1 a 6 min, padrão 2), com narração, campinho animado e estatísticas. O resultado só entra na tabela no fim. */
+const SIM_DURS = [60, 120, 240, 360];
+if (!SIM_DURS.includes(opts.simDur)) opts.simDur = 120;
+const sorte = a => a[Math.floor(Math.random() * a.length)];
+/* posições base (% do campo) do time que ataca para a direita; o visitante é espelhado */
+const FORM_SIM = [[4, 50], [20, 14], [17, 38], [17, 62], [20, 86], [36, 18], [32, 40], [32, 60], [36, 82], [46, 38], [46, 62]];
+const SIM_ATAQUE = new Set(['gol', 'chance', 'escanteio', 'impedimento', 'anulado', 'penalti', 'falta']);
+const SIM_ATA = [9, 9, 9, 10, 11, 11, 7, 7, 8, 19, 17, 20], SIM_DEF = [2, 3, 4, 5, 6, 8, 14, 15];
+let SIM = null;
+
+function simEventos(gh, ga, stH, stA){
+  const s1 = 1 + Math.floor(Math.random() * 4), s2 = 2 + Math.floor(Math.random() * 5);
+  const H1 = 45 + s1, FIM = 90 + s1 + s2, share = clamp(.5 + (stH - stA) / 90 + .03, .3, .7);
+  const sh = k => k ? 1 - share : share;
+  const used = [H1, 45, 90 + s1], ev = [];
+  const quando = (a, b) => {
+    a = a == null ? 1.2 : a; b = b == null ? FIM - .6 : b;
+    let t = 0;
+    for (let n = 0; n < 40; n++){ t = rnd(a, b); if (used.every(u => Math.abs(u - t) > .9)) break; }
+    used.push(t); return t;
+  };
+  const add = (t, tipo, o) => ev.push(Object.assign({ t, tipo }, o));
+  [gh, ga].forEach((n, k) => {
+    for (let i = 0; i < n; i++){
+      const t = quando(2.5), r = Math.random();
+      if (r < .1){ add(t - .6, 'penalti', { k, num: sorte(SIM_ATA) }); add(t, 'gol', { k, num: sorte([9, 10, 10, 11, 7]), modo: 'penalti' }); }
+      else if (r < .24){ add(t - .5, 'escanteio', { k }); add(t, 'gol', { k, num: sorte([9, 4, 3, 5, 9]), modo: 'cabeca' }); }
+      else if (r < .31){ add(t - .5, 'falta', { k, num: sorte(SIM_ATA) }); add(t, 'gol', { k, num: sorte([10, 8, 7, 11]), modo: 'falta' }); }
+      else if (r < .35) add(t, 'gol', { k, num: sorte(SIM_DEF), modo: 'contra' });
+      else add(t, 'gol', { k, num: sorte(SIM_ATA), modo: 'normal' });
+    }
+  });
+  for (const k of [0, 1]){
+    const p = sh(k);
+    for (let i = poisson(clamp(3 + (p - .5) * 12, 1.2, 7)); i > 0; i--){
+      const r = Math.random();
+      add(quando(), 'chance', { k, num: sorte(SIM_ATA), res: r < .4 ? 'fora' : r < .73 ? 'defesa' : r < .84 ? 'trave' : 'bloqueio' });
+    }
+    for (let i = poisson(1.5 + p * 7); i > 0; i--) add(quando(), 'escanteio', { k });
+    for (let i = poisson(1.2 + p * 2); i > 0; i--) add(quando(), 'impedimento', { k, num: sorte([9, 11, 7, 19]) });
+    for (let i = poisson(clamp(1.8 + (.5 - p) * 3, .8, 3.5)); i > 0; i--){
+      const t = quando(), num = sorte(SIM_DEF);
+      add(t, 'amarelo', { k, num });
+      if (Math.random() < .07 && t + 4 < FIM - .6) add(quando(t + 3, FIM - .6), 'vermelho', { k, num, segundo: true });
+    }
+    if (Math.random() < .045) add(quando(10), 'vermelho', { k, num: sorte(SIM_DEF) });
+    if (Math.random() < .2){ const t = quando(5); add(t, 'falta', { k, num: sorte(SIM_ATA) }); if (t + .5 < FIM) add(t + .5, 'chance', { k, num: sorte([10, 8, 7]), res: sorte(['fora', 'defesa', 'bloqueio']) }); }
+    if (Math.random() < .035){ const t = quando(5); add(t, 'penalti', { k, num: sorte(SIM_ATA) }); if (t + .6 < FIM) add(t + .6, 'chance', { k, num: sorte([9, 10]), res: 'pdef' }); }
+    const out = S.shuffle([5, 6, 7, 8, 9, 10, 11, 3]), ent = S.shuffle([16, 17, 18, 19, 20, 21, 22, 23]);
+    for (let i = 0; i < 2 + (Math.random() < .5); i++) add(quando(H1 + 8, FIM - 4), 'sub', { k, sai: out[i], entra: ent[i] });
+    for (let i = poisson(clamp(12 + (.5 - p) * 8, 7, 18)); i > 0; i--) add(rnd(1, FIM - .5), 'f', { k });
+  }
+  if (Math.random() < .12) add(quando(8), 'anulado', { k: Math.random() < share ? 0 : 1, num: sorte(SIM_ATA) });
+  add(0, 'inicio'); add(45, 'acr', { s: s1 }); add(H1, 'intervalo'); add(H1 + .001, 'reinicio'); add(90 + s1, 'acr', { s: s2 }); add(FIM, 'fim');
+  ev.sort((x, y) => x.t - y.t);
+  return { ev, H1, FIM, s1, share };
+}
+
+/* minuto mostrado: relógio (0', 45+2') ou minuto do lance (o 13º minuto é 13') */
+function simMin(t, lance){
+  const s = SIM, d = lance ? 1 : 0;
+  if (t < s.H1){ const m = Math.floor(t) + d; return m <= 45 ? m + "'" : `45+${m - 45}'`; }
+  const m = Math.floor(t - s.s1) + d; return m <= 90 ? m + "'" : `90+${m - 90}'`;
+}
+const simFz = x => x * clamp(opts.simDur / 120, .5, 1.25);
+const simPasso = () => clamp(opts.simDur / 120 * .9, .5, 1.5);
+
+function simConfronto(ht, at, eu, label, placar, onEnd){
+  const [gh, ga] = placar, est = estOf(ht), mk = matchKits(ht, 1, at), kits = [mk.uk, mk.ok];
+  const lin = simEventos(gh, ga, ht.st, at.st);
+  SIM = Object.assign(lin, { ht, at, eu, kits, gh, ga, onEnd, est, i: 0, gm: 0, frozen: 0, pausado: false, fim: false, intervalo: false,
+    gols: [0, 0], posse: 0, ultimo: 0, mv: 0, raf: 0, last: 0, dots: [],
+    st: { poss: [1, 1], fin: [0, 0], alvo: [0, 0], esc: [0, 0], fal: [0, 0], imp: [0, 0], ama: [0, 0], ver: [0, 0] } });
+  const pen = 'stroke="rgba(255,255,255,.78)" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none"';
+  const lado = k => `<div class="lado${k ? ' fora' : ''}${eu === k ? ' eu' : ''}">${shirtSVG(kits[k])}<span>${(k ? at : ht).n}</span></div>`;
+  const jog = [0, 1].map(k => FORM_SIM.map((_, i) =>
+    `<i class="jog" data-k="${k}" data-i="${i}" style="background:${i ? kits[k].a : (k ? '#8b5cf6' : '#ff9f1c')};border-color:${i ? kits[k].b : '#111'}"></i>`).join('')).join('');
+  const w = $('simWin');
+  w.innerHTML = `<div class="simbox" id="simBox" role="dialog" aria-modal="true" aria-label="Confronto simulado: ${ht.n} × ${at.n}">
+    <div class="simtop"><p class="label">${label}</p><small>${est.n}</small></div>
+    <div class="simplacar">${lado(0)}<div class="meio"><div class="gols"><b id="simG0">0</b> – <b id="simG1">0</b></div><span class="rel" id="simRel">0'</span></div>${lado(1)}</div>
+    <div class="simbarra"><i id="simProg"></i></div>
+    <div class="simgrid">
+      <div class="simesq">
+        <div class="campo" id="simCampo">
+          <svg class="linhas" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="1" y="1" width="103" height="66" ${pen}/><line x1="52.5" y1="1" x2="52.5" y2="67" ${pen}/><circle cx="52.5" cy="34" r="9.15" ${pen}/>
+            <rect x="1" y="13.85" width="16.5" height="40.3" ${pen}/><rect x="87.5" y="13.85" width="16.5" height="40.3" ${pen}/>
+            <rect x="1" y="24.85" width="5.5" height="18.3" ${pen}/><rect x="98.5" y="24.85" width="5.5" height="18.3" ${pen}/>
+            <circle cx="52.5" cy="34" r=".5" fill="#fff"/><circle cx="12" cy="34" r=".5" fill="#fff"/><circle cx="93" cy="34" r=".5" fill="#fff"/>
+          </svg>
+          <i class="rede l"></i><i class="rede r"></i>${jog}<i class="bola" id="simBola"></i><div class="fx" id="simFx"></div>
+        </div>
+        <p class="simnarr" id="simNarr" aria-live="polite"></p>
+        <div class="simstats" id="simStats"></div>
+      </div>
+      <ol class="simfeed" id="simFeed" aria-label="Lance a lance"></ol>
+    </div>
+    <div class="simctl" id="simCtl">
+      <div class="simvel"><span class="label">Duração</span><div class="seg" id="simVel">${SIM_DURS.map(d => `<button data-v="${d}">${d / 60} min</button>`).join('')}</div></div>
+      <div class="row"><button class="btn" id="simPausa">Pausar</button><button class="btn" id="simPular">Ir para o fim</button></div>
+    </div>
+  </div>`;
+  SIM.dots = [...w.querySelectorAll('.jog')].map(el => ({ el, k: +el.dataset.k, i: +el.dataset.i, off: false }));
+  const vel = () => {
+    $('simVel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === opts.simDur)));
+    $('simCampo').style.setProperty('--tr', simPasso() + 's');
+  };
+  $('simVel').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    opts.simDur = +b.dataset.v; S.store.set('brasileirao:opcoes', opts); S.sfx('tick'); vel();
+  }));
+  $('simPausa').onclick = () => {
+    if (!SIM || SIM.fim) return;
+    SIM.pausado = !SIM.pausado; $('simPausa').textContent = SIM.pausado ? 'Continuar' : 'Pausar'; S.sfx('tick');
+  };
+  $('simPular').onclick = () => { S.sfx('tick'); simPular(); };
+  vel();
+  w.hidden = false; document.body.style.overflow = 'hidden';
+  simBola(50, 50, null); simStats();
+  w.scrollTop = 0; $('simPausa').focus({ preventScroll: true });
+  cancelAnimationFrame(SIM.raf); SIM.raf = requestAnimationFrame(simTick);
+}
+
+function simTick(ts){
+  const s = SIM; if (!s) return;
+  const dt = s.last ? Math.min(.1, (ts - s.last) / 1000) : 0; s.last = ts;
+  if (!s.pausado && !s.fim){
+    if (s.frozen > 0) s.frozen -= dt;
+    else {
+      s.gm = Math.min(s.FIM, s.gm + dt * s.FIM / opts.simDur);
+      while (s.i < s.ev.length && s.ev[s.i].t <= s.gm && s.frozen <= 0 && !s.fim){
+        const e = s.ev[s.i++];
+        simLance(e, true);
+        if (s.frozen > 0) s.gm = e.t;
+      }
+      if (!s.fim && s.frozen <= 0 && !s.intervalo){
+        s.mv -= dt;
+        if (s.mv <= 0) simMove();
+        const nx = s.ev[s.i];
+        if (s.gm - s.ultimo > 6.5 && (!nx || nx.t - s.gm > 1.5)) simEnche();
+      }
+    }
+    simRelogio();
+  }
+  s.raf = requestAnimationFrame(simTick);
+}
+function simRelogio(){
+  const s = SIM;
+  $('simRel').textContent = s.fim ? 'Encerrado' : s.intervalo ? 'Intervalo' : simMin(s.gm);
+  $('simProg').style.width = (s.gm / s.FIM * 100).toFixed(2) + '%';
+}
+
+/* bola e jogadores: o time com a bola avança, o outro recua; perto de um lance, a bola já vai para o ataque de quem fará o lance */
+function simMove(){
+  const s = SIM, nx = s.ev[s.i];
+  const perto = nx && nx.k != null && nx.t - s.gm < 1.6 && SIM_ATAQUE.has(nx.tipo);
+  const k = perto ? nx.k : Math.random() < s.share ? 0 : 1;
+  const prof = perto ? rnd(66, 86) : rnd(22, 74);
+  simBola(k ? 100 - prof : prof, rnd(perto ? 24 : 8, perto ? 76 : 92), k);
+  s.st.poss[k]++; s.mv = simPasso();
+  if (Math.random() < .3) simStats();
+}
+function simBola(x, y, k){
+  const s = SIM, b = $('simBola');
+  b.style.left = x + '%'; b.style.top = y + '%';
+  b.style.setProperty('--halo', k == null ? 'transparent' : s.kits[k].a);
+  if (k != null) s.posse = k;
+  for (const d of s.dots){
+    const [fx, fy] = FORM_SIM[d.i], gk = !d.i;
+    let px = d.k ? 100 - fx : fx, py = fy;
+    if (k != null){
+      px += (x - 50) * (gk ? .06 : .42) + (gk ? 0 : (k === d.k ? 5 : -3) * (d.k ? -1 : 1) + rnd(-2.5, 2.5));
+      py += (y - fy) * (gk ? .25 : .18) + (gk ? 0 : rnd(-3, 3));
+    }
+    d.el.style.left = clamp(px, 2, 98) + '%'; d.el.style.top = clamp(py, 4, 96) + '%';
+  }
+}
+
+function simFx(cls, html, css, ms){
+  const el = document.createElement('div'); el.className = cls;
+  if (html) el.innerHTML = html;
+  if (css) for (const p in css) el.style.setProperty(p, css[p]);
+  $('simFx').appendChild(el); setTimeout(() => el.remove(), ms || 2000);
+  return el;
+}
+const simTag = (txt, x, y, forte) => simFx('tag' + (forte ? ' forte' : ''), txt, { '--x': clamp(x, 16, 84) + '%', '--y': clamp(y, 20, 96) + '%' }, 1950);
+const SIM_FLAG = c => `<svg viewBox="0 0 10 14" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="14" stroke="#fff" stroke-width="1.2"/><path d="M1.6 .5 L9.5 3 L1.6 5.6Z" fill="${c}"/></svg>`;
+const simFlag = (x, y, c) => simFx('flag', SIM_FLAG(c), { '--x': clamp(x, 2.5, 97.5) + '%', '--y': y + '%', '--ty': y > 50 ? '-100%' : '0%' }, 1950);
+function simRede(k, cls){
+  const r = $('simCampo').querySelector(k ? '.rede.l' : '.rede.r');
+  r.classList.remove('on', 'bate'); void r.offsetWidth; r.classList.add(cls);
+}
+function simTreme(){
+  if (calmo()) return;
+  const b = $('simBox'); b.classList.remove('treme'); void b.offsetWidth; b.classList.add('treme');
+}
+
+const SIM_ENCHE = [
+  t => `${t} troca passes no meio-campo.`, t => `${t} tenta sair jogando pela lateral.`, t => `Lançamento longo de ${t}; a zaga afasta.`,
+  () => 'Jogo estudado no meio-campo.', t => `${t} roda a bola, procurando espaço.`, () => 'Dividida forte no meio. O árbitro manda seguir.',
+  () => `A torcida de ${SIM.ht.n} canta alto nas arquibancadas.`, t => `${t} adianta a marcação e pressiona a saída de bola.`,
+  t => `Cruzamento de ${t}, mas ninguém alcança.`, () => 'Bola parada, atendimento médico em campo. Nada grave.', t => `${t} tem a posse e cadencia o jogo.`
+];
+function simEnche(){
+  const s = SIM, t = (s.posse ? s.at : s.ht).n;
+  simLinha(simMin(s.gm, true), '·', sorte(SIM_ENCHE)(t), 'calmo', true);
+}
+function simLinha(min, ic, txt, cls, viva){
+  const li = document.createElement('li'); li.className = cls || '';
+  li.innerHTML = `<span class="m">${min}</span><span class="ic">${ic}</span><span>${txt}</span>`;
+  $('simFeed').prepend(li);
+  if (viva){ const n = $('simNarr'); n.innerHTML = txt; n.classList.remove('novo'); void n.offsetWidth; n.classList.add('novo'); }
+  if (SIM) SIM.ultimo = SIM.gm;
+}
+
+function simTexto(e){
+  const s = SIM, N = k => (k ? s.at : s.ht).n, t = N(e.k), o = N(1 - e.k), n = e.num, pl = `<span class="pl">${s.ht.ab} ${s.gols[0]} × ${s.gols[1]} ${s.at.ab}</span>`;
+  switch (e.tipo){
+    case 'inicio': return `Rola a bola em ${s.est.n}! ${s.ht.n} e ${s.at.n} começam a partida.`;
+    case 'acr': return `Placa levantada: mais ${e.s} minuto${e.s > 1 ? 's' : ''} de acréscimo.`;
+    case 'intervalo': return `Fim do primeiro tempo. ${pl}`;
+    case 'reinicio': return `Começa o segundo tempo! ${s.at.n} dá a saída.`;
+    case 'fim': return `Fim de jogo! ${pl}`;
+    case 'gol': return sorte(({
+      normal: [`GOOOOL! O camisa ${n} recebe na área e bate cruzado, sem chances para o goleiro! ${t} marca!`,
+        `GOOOL! Que pintura! O camisa ${n} acerta de fora da área, no ângulo! Golaço de ${t}!`,
+        `GOL! Tabela rápida pelo meio e o camisa ${n} toca na saída do goleiro. ${t} balança a rede!`,
+        `GOOOL! Contra-ataque fulminante e o camisa ${n} só empurra para o fundo da rede. É de ${t}!`,
+        `GOL! O camisa ${n} dribla o zagueiro e fuzila! Explode a torcida de ${t}!`],
+      cabeca: [`GOOOL de cabeça! Escanteio na medida e o camisa ${n} sobe mais que todo mundo. ${t} marca!`,
+        `GOL! Cruzamento na área e o camisa ${n} testa firme, no canto. ${t} na rede!`],
+      falta: [`GOOOL de falta! O camisa ${n} coloca por cima da barreira e a bola morre na gaveta! Golaço de ${t}!`],
+      penalti: [`GOL! O camisa ${n} desloca o goleiro e converte a cobrança. ${t} marca de pênalti!`,
+        `GOL! Bola de um lado, goleiro do outro: o camisa ${n} não desperdiça. ${t} marca!`],
+      contra: [`GOL CONTRA! O camisa ${n} de ${o} tenta cortar o cruzamento e manda para o próprio gol! Ponto para ${t}.`]
+    })[e.modo]) + ' ' + pl;
+    case 'penalti': return sorte([`PÊNALTI! O camisa ${n} é derrubado na área. Pênalti para ${t}!`, `Toque de mão na área! O árbitro marca pênalti para ${t}.`]);
+    case 'chance': return sorte(({
+      fora: [`${t} chega com perigo: o camisa ${n} finaliza e a bola passa raspando a trave.`, `Chute de longe do camisa ${n}, de ${t}... por cima do gol.`],
+      defesa: [`Que defesa! O camisa ${n}, de ${t}, bate forte e o goleiro voa para espalmar.`, `${t} finaliza no canto e o goleiro segura firme.`],
+      trave: [`NA TRAVE! O camisa ${n}, de ${t}, acerta o poste! Quase!`, `Uhhh! Bola no travessão! ${t} assusta.`],
+      bloqueio: [`${t} ronda a área, o camisa ${n} chuta e a zaga bloqueia.`, `Bate-rebate na área de ${o}! A zaga se joga na frente e salva.`],
+      pdef: [`O GOLEIRO PEGA! Cobrança do camisa ${n}, de ${t}, defendida! A torcida de ${o} vai à loucura!`]
+    })[e.res]);
+    case 'escanteio': return sorte([`Escanteio para ${t}.`, `${t} pressiona e ganha escanteio.`, `Bola desviada na zaga: escanteio para ${t}.`]);
+    case 'amarelo': return sorte([`Cartão amarelo para o camisa ${n}, de ${t}, por falta dura.`, `Amarelo: o camisa ${n}, de ${t}, para o contra-ataque com falta.`, `O árbitro mostra o amarelo ao camisa ${n}, de ${t}, por reclamação.`]);
+    case 'vermelho': return e.segundo ? `Segundo amarelo! O camisa ${n}, de ${t}, recebe o vermelho e está expulso!` : `CARTÃO VERMELHO! Entrada violenta do camisa ${n}, de ${t}. Expulso!`;
+    case 'impedimento': return sorte([`Bandeira levantada: impedimento do camisa ${n}, de ${t}.`, `${t} lança em profundidade, mas o atacante estava adiantado. Impedimento.`]);
+    case 'anulado': return `Bola na rede! O camisa ${n} comemora por ${t}... mas o VAR chama! Impedimento milimétrico, gol anulado.`;
+    case 'falta': return sorte([`Falta perigosa na entrada da área para ${t}.`, `O camisa ${n} é derrubado perto da área. Falta para ${t}, boa chance.`]);
+    case 'sub': return `Substituição em ${t}: sai o camisa ${e.sai}, entra o ${e.entra}.`;
+  }
+  return '';
+}
+
+/* aplica um lance: placar, estatísticas, narração e, com anim, bola, efeitos, som e pausa dramática */
+function simLance(e, anim){
+  const s = SIM, k = e.k, st = s.st, kit = k == null ? null : s.kits[k], ab = k == null ? '' : (k ? s.at : s.ht).ab;
+  /* ax: posição no campo medida a partir do próprio gol de k (o mandante ataca para a direita) */
+  const ax = p => k ? 100 - p : p, meu = k === s.eu;
+  let ic = '', cls = '', fz = 0;
+  switch (e.tipo){
+    case 'inicio': ic = '⏱'; cls = 'marco'; if (anim){ apito(1); simBola(50, 50, null); } break;
+    case 'acr': ic = '⏱'; if (anim) simTag(`Acréscimos +${e.s}`, 50, 22); break;
+    case 'intervalo':
+      ic = '⏱'; cls = 'marco'; s.intervalo = true; s.gm = e.t;
+      if (anim){ apito(2); simBola(50, 50, null); simTag('Intervalo', 50, 50, true); fz = 2.2; }
+      break;
+    case 'reinicio': ic = '⏱'; cls = 'marco'; s.intervalo = false; if (anim){ apito(1); simBola(50, 50, null); } break;
+    case 'fim': ic = '⏱'; cls = 'marco'; break;
+    case 'f': st.fal[k]++; return;
+    case 'gol':
+      s.gols[k]++; st.fin[k]++; st.alvo[k]++; ic = '⚽'; cls = s.eu == null || meu ? 'gol' : 'sofrido';
+      $('simG' + k).textContent = s.gols[k];
+      if (anim){
+        simBola(ax(99.3), rnd(47, 53), k); simRede(k, 'on'); simTreme();
+        const b = $('simG' + k); b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula');
+        simFx('golfx', `<b>${e.modo === 'contra' ? 'GOL CONTRA!' : 'GOOOOL!'}</b>`, { '--c1': kit.a, '--c2': kit.b }, 2400);
+        if (!calmo()) for (let i = 0; i < 28; i++){
+          const a = Math.random() * TAU, r = rnd(50, 190);
+          simFx('conf', '', { '--dx': (Math.cos(a) * r).toFixed(0) + 'px', '--dy': (Math.sin(a) * r - 40).toFixed(0) + 'px', '--r': rnd(-500, 500).toFixed(0) + 'deg',
+            '--c': i % 3 ? kit.a : kit.b, 'animation-delay': rnd(0, .25).toFixed(2) + 's' }, 2000);
+        }
+        S.sfx('boom', .35); S.sfx(meu ? 'win' : k === 1 - s.eu ? 'lose' : 'score'); vibrar(meu ? [60, 40, 120] : 40);
+        S.sfx('whoosh', .6); fz = 2.6;
+      }
+      break;
+    case 'penalti':
+      st.fal[1 - k]++; ic = '❗'; cls = 'marco';
+      if (anim){ simBola(ax(88.6), 50, k); apito(1); simTag('PÊNALTI!', ax(88.6), 50, true); simFx('anel', '', { '--x': ax(88.6) + '%', '--y': '50%' }, 900); fz = 1.3; }
+      break;
+    case 'chance':
+      st.fin[k]++; if (e.res === 'defesa' || e.res === 'pdef') st.alvo[k]++;
+      ic = e.res === 'defesa' || e.res === 'pdef' ? '🧤' : e.res === 'trave' ? '💥' : '🎯';
+      if (anim){
+        const y = e.res === 'trave' ? sorte([44.6, 55.4]) : e.res === 'fora' ? sorte([rnd(30, 42), rnd(58, 70)]) : rnd(44, 56);
+        const x = e.res === 'bloqueio' ? ax(rnd(80, 84)) : e.res === 'fora' ? ax(99.6) : ax(97);
+        simBola(x, y, k);
+        if (e.res === 'defesa' || e.res === 'pdef'){ simFx('anel', '', { '--x': ax(97) + '%', '--y': y + '%' }, 900); simTag(e.res === 'pdef' ? 'PEGOU O PÊNALTI!' : 'Defesaça!', ax(90), y, e.res === 'pdef'); S.sfx('thud'); }
+        else if (e.res === 'trave'){ simRede(k, 'bate'); simTag('NA TRAVE!', ax(88), 50, true); S.sfx('clack', 1); simTreme(); }
+        else if (e.res === 'fora') simTag('Pra fora!', ax(86), y);
+        else { simTag('Bloqueado!', x, y); S.sfx('thud'); }
+        fz = e.res === 'pdef' ? 1.6 : e.res === 'fora' || e.res === 'bloqueio' ? .5 : .9;
+      }
+      break;
+    case 'escanteio':
+      st.esc[k]++; ic = '🚩';
+      if (anim){ const y = Math.random() < .5 ? 2 : 98; simBola(ax(98.6), y, k); simFlag(ax(98.6), y > 50 ? 98 : 2, '#ffe14d'); simTag(`Escanteio · ${ab}`, ax(84), y > 50 ? 88 : 22); S.sfx('tick'); fz = .6; }
+      break;
+    case 'amarelo': case 'vermelho': {
+      const ver = e.tipo === 'vermelho';
+      if (ver){ st.ver[k]++; if (e.segundo) st.ama[k]++; } else st.ama[k]++;
+      st.fal[k]++; ic = ver ? '🟥' : '🟨'; if (ver) cls = 'marco';
+      if (ver){
+        const d = s.dots.filter(d => d.k === k && d.i && !d.off);
+        if (d.length){ const x = sorte(d); x.off = true; x.el.classList.add('fora'); }
+      }
+      if (anim){
+        apito(1); S.sfx('card');
+        simFx('cartao', '', { '--c': ver ? '#e03131' : '#ffd43b' }, 1950);
+        simTag(`${ab} · camisa ${e.num}${ver ? ' · expulso' : ''}`, 50, 84);
+        if (ver){ simTreme(); vibrar(60); }
+        fz = ver ? 1.6 : .9;
+      }
+      break;
+    }
+    case 'impedimento': case 'anulado': {
+      st.imp[k]++; ic = e.tipo === 'anulado' ? '📺' : '🚩'; if (e.tipo === 'anulado'){ st.fin[k]++; cls = 'marco'; }
+      if (anim){
+        const lx = ax(rnd(74, 84));
+        if (e.tipo === 'anulado'){ simBola(ax(99.3), rnd(47, 53), k); simRede(k, 'on'); simTag('VAR · gol anulado', ax(70), 30, true); S.sfx('boom', .25); fz = 2; }
+        else { simBola(lx + (k ? -3 : 3), rnd(25, 75), k); simTag('Impedimento', lx, 30); fz = .7; }
+        simFx('impl', '', { '--x': lx + '%' }, 1950); simFlag(lx, 2, '#ffe14d'); apito(1);
+      }
+      break;
+    }
+    case 'falta':
+      st.fal[1 - k]++; ic = '⚠️';
+      if (anim){ simBola(ax(rnd(74, 78)), rnd(32, 68), k); apito(1); simTag('Falta perigosa', ax(70), 40); fz = .7; }
+      break;
+    case 'sub':
+      ic = '🔁'; if (anim) simTag(`⇅ ${ab} · sai ${e.sai}, entra ${e.entra}`, 50, 18);
+      break;
+  }
+  const txt = simTexto(e);
+  if (txt) simLinha(simMin(e.t, !['inicio', 'intervalo', 'reinicio', 'fim', 'acr'].includes(e.tipo)), ic, txt, cls, anim);
+  if (anim) simStats();
+  if (fz) s.frozen = simFz(fz);
+  if (e.tipo === 'fim') simFim(anim);
+}
+function simStats(){
+  const s = SIM, st = s.st, c0 = s.kits[0].a, c1 = s.kits[1].a;
+  const tp = st.poss[0] + st.poss[1], p0 = Math.round(st.poss[0] / tp * 100);
+  const rows = [['Posse', p0, 100 - p0, '%'], ['Finalizações', ...st.fin], ['No gol', ...st.alvo], ['Escanteios', ...st.esc], ['Faltas', ...st.fal],
+    ['Impedimentos', ...st.imp], ['Amarelos', ...st.ama], ['Vermelhos', ...st.ver]];
+  $('simStats').innerHTML = rows.map(([l, a, b, u]) => {
+    const z = !a && !b;
+    return `<b>${a}${u || ''}</b><div class="sbar"><small>${l}</small><div><i style="flex:${z ? 1 : a};background:${z ? 'var(--line)' : c0}"></i><i style="flex:${z ? 1 : b};background:${z ? 'var(--line)' : c1}"></i></div></div><b>${b}${u || ''}</b>`;
+  }).join('');
+}
+
+/* pula para o apito final: os lances que faltam entram no lance a lance, sem animação */
+function simPular(){
+  const s = SIM; if (!s || s.fim) return;
+  s.frozen = 0; s.pausado = false;
+  const resto = (s.FIM - s.gm) * 1.2; s.st.poss[0] += resto * s.share; s.st.poss[1] += resto * (1 - s.share);
+  while (s.i < s.ev.length && !s.fim) simLance(s.ev[s.i++], false);
+  simBola(50, 50, null);
+}
+function simFim(anim){
+  const s = SIM; s.fim = true; s.gm = s.FIM; s.intervalo = false;
+  for (const k of [0, 1]) $('simG' + k).textContent = s.gols[k];
+  simStats(); simRelogio();
+  const [g0, g1] = s.gols, venc = g0 === g1 ? -1 : g0 > g1 ? 0 : 1, N = k => (k ? s.at : s.ht).n;
+  const res = venc < 0 ? 'Empate' : venc === s.eu ? `Vitória de ${N(venc)}!` : `Vitória de ${N(venc)}`;
+  const n = $('simNarr'); n.innerHTML = `Fim de jogo! ${s.ht.n} ${g0} × ${g1} ${s.at.n}.`;
+  $('simCtl').innerHTML = `<p class="simres">${res} · ${s.ht.ab} ${g0} × ${g1} ${s.at.ab}</p><div class="row"><button class="btn primary" id="simOk">Continuar</button></div>`;
+  $('simOk').onclick = () => { S.sfx('tick'); simFechar(); };
+  $('simOk').focus({ preventScroll: true });
+  apito(3);
+  S.sfx(venc < 0 ? 'score' : venc === s.eu ? 'win' : 'lose');
+  if (anim) simTag('Fim de jogo', 50, 50, true);
+}
+function simFechar(){
+  const s = SIM; if (!s) return;
+  cancelAnimationFrame(s.raf); SIM = null;
+  $('simWin').hidden = true; $('simWin').innerHTML = ''; document.body.style.overflow = '';
+  s.onEnd(s.gh, s.ga);
+}
+
 function playSeasonMatch(){
   const [h, a] = userFixture(), side = h === season.team ? 0 : 1, ht = TEAMS[h], at = TEAMS[a];
-  openPre(ht, at, side, `Série ${season.div} · Rodada ${season.round + 1}`, kits => startMatch(ht, at, side, {
+  openPre(ht, at, side, `Série ${season.div} · Rodada ${season.round + 1}`, (kits, est) => startMatch(ht, at, side, {
     endLabel: 'Ver rodada', season: true,
     onEnd: (gh, ga) => { finishRound(gh, ga); renderSeason(); show('scrSeason'); },
     onQuit: () => { renderSeason(); show('scrSeason'); }
-  }, kits), () => show('scrSeason'));
+  }, kits, est), () => show('scrSeason'));
 }
 
 /* ===== Pré-jogo: escolha do uniforme ===== */
@@ -693,11 +1361,27 @@ function renderPre(){
   $('preKits').querySelectorAll('.kitbtn').forEach(b => b.addEventListener('click', () => { p.uc = +b.dataset.c; S.sfx('tick'); renderPre(); }));
   $('preNote').textContent = alt === 1 ? `${p.ot.n} joga com o 2º uniforme para não confundir as cores.`
     : alt === 2 ? `${p.ot.n} usa um uniforme reserva para não confundir as cores.` : '';
+  renderPreEst();
+}
+/* o jogo é sempre no estádio do mandante; quando o mandante é o jogador, ele escolhe o tipo do seu estádio */
+function renderPreEst(){
+  const home = pre.ht, e = estOf(home), mine = pre.side === 0;
+  $('preEstLbl').textContent = mine ? 'Seu estádio' : 'Estádio';
+  if (!mine){
+    $('preEst').innerHTML = `<div class="estinfo">${stadiumSVG(e.tipo, e.a, e.b)}<div><b>${e.n}</b><small>${TIPOS[e.tipo].label} · casa do ${home.n}</small></div></div>`;
+    return;
+  }
+  $('preEst').innerHTML = '<div class="ests">' + TIPO_IDS.map(t => `<button class="estbtn" data-t="${t}" aria-pressed="${t === e.tipo}">${stadiumSVG(t, e.a, e.b)}${e.custom ? TIPOS[t].label : `${TIPOS[t].nome} ${home.n}`}<small>${TIPOS[t].desc}</small></button>`).join('') + '</div>' +
+    (e.custom ? `<p class="small" style="margin:6px 0 0;color:var(--muted)">${e.n} · edite nome e cores em “Editar meu clube”.</p>` : '');
+  $('preEst').querySelectorAll('.estbtn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.t === e.tipo) return;
+    setTipo(home.custom ? (myClub() || home) : home, b.dataset.t); S.sfx('tick'); renderPreEst();
+  }));
 }
 $('preGo').addEventListener('click', () => {
   S.sfx('tick');
   const p = pre, { uk, ok } = matchKits(p.ut, p.uc, p.ot);
-  p.onGo(p.side ? [ok, uk] : [uk, ok]);
+  p.onGo(p.side ? [ok, uk] : [uk, ok], estOf(p.ht));
 });
 $('preBack').addEventListener('click', () => { S.sfx('tick'); pre.onBack(); });
 
@@ -747,28 +1431,50 @@ const soLetras = v => v.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase()
 const sigla = n => soLetras(n).slice(0, 3);
 const limpaNome = v => v.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').slice(0, 22);
 let bld = null;
-document.querySelectorAll('.kitrow select').forEach(s => s.innerHTML = PATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''));
+document.querySelectorAll('.kitrow[data-kit] select').forEach(s => s.innerHTML = PATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''));
+$('bEstRow').querySelector('select').innerHTML = TIPO_IDS.map(t => `<option value="${t}">${TIPOS[t].label}</option>`).join('');
+const limpaEst = v => v.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').slice(0, 26);
+const estPadraoNome = n => `Arena ${n.trim() || 'do clube'}`;
 function openBuilder(){
   const c = myClub();
   bld = c ? JSON.parse(JSON.stringify(c))
     : { n: '', ab: '', st: 77, k1: K('#1d7a3c', '#ffd23f', 'v'), k2: K('#f4f4f4', '#1d7a3c', 'solid'), custom: true };
   bld.abAuto = !c || c.ab === sigla(c.n);
+  /* estádio: nome e cores seguem o clube até o jogador mexer neles */
+  const e = c ? estOf(c) : null;
+  bld.est = e ? { n: c.est && c.est.n ? c.est.n : '', tipo: e.tipo, a: e.a, b: e.b } : { n: '', tipo: 'arena', a: bld.k1.a, b: bld.k1.b };
+  bld.estCorAuto = bld.est.a === bld.k1.a && bld.est.b === bld.k1.b;
   pick.build = true; renderPick();
   $('bName').focus();
 }
 function renderBuilder(){
   $('bName').value = bld.n; $('bAb').value = bld.ab;
-  document.querySelectorAll('.kitrow').forEach(r => {
+  document.querySelectorAll('.kitrow[data-kit]').forEach(r => {
     const k = bld[r.dataset.kit];
     r.querySelectorAll('[data-c]').forEach(el => el.value = k[el.dataset.c]);
   });
+  $('bEst').value = bld.est.n; $('bEst').placeholder = estPadraoNome(bld.n);
+  $('bEstRow').querySelectorAll('[data-e]').forEach(el => el.value = bld.est[el.dataset.e]);
   $('bSt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === bld.st)));
   bPreview();
 }
 function bPreview(){
-  $('bPrev').innerHTML = `<figure>${shirtSVG(bld.k1)}1º uniforme</figure><figure>${shirtSVG(bld.k2)}2º uniforme</figure>`;
+  const e = bld.est;
+  $('bPrev').innerHTML = `<figure>${shirtSVG(bld.k1)}1º uniforme</figure><figure>${shirtSVG(bld.k2)}2º uniforme</figure>` +
+    `<figure class="est">${stadiumSVG(e.tipo, e.a, e.b)}${limpaEst(e.n.trim() || estPadraoNome(bld.n))}</figure>`;
+  $('bEst').placeholder = estPadraoNome(bld.n);
   $('pickGo').disabled = bld.n.trim().length < 2;
 }
+$('bEst').addEventListener('input', () => {
+  const v = limpaEst($('bEst').value);
+  if (v !== $('bEst').value) $('bEst').value = v;
+  bld.est.n = v; bPreview();
+});
+$('bEstRow').querySelectorAll('[data-e]').forEach(el => el.addEventListener('input', () => {
+  bld.est[el.dataset.e] = el.value;
+  if (el.dataset.e !== 'tipo') bld.estCorAuto = false;
+  bPreview();
+}));
 $('bName').addEventListener('input', () => {
   const v = limpaNome($('bName').value);
   if (v !== $('bName').value) $('bName').value = v;
@@ -780,7 +1486,14 @@ $('bAb').addEventListener('input', () => {
   bld.ab = soLetras($('bAb').value).slice(0, 3); $('bAb').value = bld.ab; bld.abAuto = !bld.ab;
 });
 document.querySelectorAll('.kitrow [data-c]').forEach(el => el.addEventListener('input', () => {
-  bld[el.closest('.kitrow').dataset.kit][el.dataset.c] = el.value; bPreview();
+  const kit = el.closest('.kitrow').dataset.kit;
+  bld[kit][el.dataset.c] = el.value;
+  /* estádio acompanha as cores do 1º uniforme enquanto o jogador não escolher outras */
+  if (kit === 'k1' && bld.estCorAuto && el.dataset.c !== 'p'){
+    bld.est[el.dataset.c] = el.value;
+    $('bEstRow').querySelector(`[data-e="${el.dataset.c}"]`).value = el.value;
+  }
+  bPreview();
 }));
 $('bSt').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
   bld.st = +b.dataset.v; S.sfx('tick');
@@ -790,7 +1503,9 @@ function saveBuilder(){
   const n = limpaNome(bld.n).trim();
   if (n.length < 2){ $('bName').focus(); return; }
   const ab = bld.ab.length === 3 ? bld.ab : (bld.ab + sigla(n) + 'CLB').slice(0, 3);
-  S.store.set('brasileirao:clube', { n, ab, st: bld.st, k1: { ...bld.k1 }, k2: { ...bld.k2 }, custom: true });
+  const est = { n: limpaEst(bld.est.n).trim() || estPadraoNome(n), tipo: bld.est.tipo, a: bld.est.a, b: bld.est.b };
+  S.store.set('brasileirao:clube', { n, ab, st: bld.st, k1: { ...bld.k1 }, k2: { ...bld.k2 }, est, custom: true });
+  setTipo({ custom: true }, est.tipo);
   S.sfx('win'); S.toast(`${n} está pronto para jogar!`);
   pick.build = false; pick.sel = 0; renderPick();
 }
@@ -800,9 +1515,9 @@ $('pickGo').addEventListener('click', () => {
   if (pick.sel < 0) return;
   S.sfx('tick');
   const t = pick.list[pick.sel];
-  if (pick.mode === 'season'){ newSeason(t); renderSeason(); show('scrSeason'); }
+  if (pick.mode === 'season'){ newSeason(t); setSeasonTab('liga'); renderSeason(); show('scrSeason'); }
   else if (pick.mode === 'friendly'){ pick.first = t; pick.mode = 'friendly2'; openPick('friendly2'); }
-  else { const a = pick.first; openPre(a, t, 0, 'Amistoso', kits => startFriendly(a, t, kits), () => openPick('friendly2')); }
+  else { const a = pick.first; openPre(a, t, 0, 'Amistoso', (kits, est) => startFriendly(a, t, kits, est), () => openPick('friendly2')); }
 });
 $('pickBack').addEventListener('click', () => {
   S.sfx('tick');
@@ -821,12 +1536,12 @@ $('sQuit').addEventListener('click', () => {
   if (!confirm('Abandonar a temporada? O progresso será perdido.')) return;
   season = null; syncTeams(); S.store.set('brasileirao:temporada', null); show('scrMenu');
 });
-function startFriendly(a, b, kits){
+function startFriendly(a, b, kits, est){
   startMatch(a, b, 0, {
     endLabel: 'Revanche',
-    onEnd: () => startFriendly(a, b, kits),
+    onEnd: () => startFriendly(a, b, kits, est),
     onQuit: () => show('scrMenu')
-  }, kits);
+  }, kits, est);
 }
 
 /* ===== Motor da partida =====
@@ -856,10 +1571,11 @@ function apito(n){
 }
 
 const seedOf = tm => [...tm.n].reduce((s, c) => s + c.charCodeAt(0), 0);
-/* ht/at: objetos de clube; kits: [mandante, visitante] (do pré-jogo) */
-function startMatch(ht, at, userSide, cb, kits){
+/* ht/at: objetos de clube; kits: [mandante, visitante] (do pré-jogo); est: estádio (padrão: o do mandante) */
+function startMatch(ht, at, userSide, cb, kits, est){
   if (!initGL()){ S.toast('Não foi possível iniciar o 3D neste navegador.', 3500); return; }
   if (!kits){ const m = matchKits(ht, 1, at); kits = [m.uk, m.ok]; }
+  if (!est) est = estOf(ht);
   const off = { facil: -9, normal: 0, dificil: 7 }[opts.diff] || 0;
   const T = [ht, at].map((tm, k) => {
     const human = k === userSide, sd = seedOf(tm);
@@ -874,11 +1590,11 @@ function startMatch(ht, at, userSide, cb, kits){
     state: 'kick', timer: 0, clock: 0, len: opts.dur * 60, half: 1, first: Math.random() < .5 ? 0 : 1, cp: null, charge: 0, stam: 1,
     poss: [0, 0], shots: [0, 0], fouls: [0, 0], banner: null, t: 0, lastSwitch: 0, lockIdle: 0, paused: false, chase: [null, null], cover: [null, null],
     shake: 0, inp: null, nextKick: 0, restart: 'kick', wall: null, fkDirect: false, pending: null, pressUntil: 0, scorer: null, goalTeam: -1, celeb: null,
-    aimY: 0, netHit: null, excite: 0, night: Math.random() < .5,
+    aimY: 0, netHit: null, excite: 0, night: Math.random() < .5, est,
     lungeRate: { facil: .3, normal: .5, dificil: .75 }[opts.diff] || .5 };
   buildMatchScene();
   setupKickoff(M.first);
-  M.banner = { txt: 'Bola rolando!', sub: `${ht.n} × ${at.n}`, t: 2.4 };
+  M.banner = { txt: 'Bola rolando!', sub: `${ht.n} × ${at.n} · ${est.n}`, t: 2.4 };
   $('sbH').textContent = ht.ab; $('sbA').textContent = at.ab;
   $('sbHk').style.background = kits[0].a; $('sbAk').style.background = kits[1].a;
   hudCache = '';
@@ -1899,15 +2615,19 @@ function drawPitch(g, w, h){
   for (const [x, y, a] of [[0, 0, 0], [L, 0, Math.PI / 2], [L, W, Math.PI], [0, W, -Math.PI / 2]]){ g.beginPath(); g.arc(x, y, 10, a, a + Math.PI / 2); g.stroke(); }
   g.restore();
 }
-function adsTex(){
-  const t = canvasTex(1024, 64, (g, w, h) => {
-    const segs = [['BRASILEIRÃO', '#0e2a4a', '#ffd23f'], ['DUOTRI', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    segs.forEach(([txt, bg, fg], i) => {
-      const x = i * w / 4; g.fillStyle = bg; g.fillRect(x, 0, w / 4, h);
-      g.fillStyle = fg; g.font = '800 30px "Bricolage Grotesque", Manrope, sans-serif'; g.fillText(txt, x + w / 8, h / 2 + 2, w / 4 - 16);
-    });
+/* placas de LED: um dos blocos leva o nome do estádio nas cores dele */
+function drawAds(g, w, h, est){
+  const segs = [['BRASILEIRÃO', '#0e2a4a', '#ffd23f'], ['DUOTRI', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
+  if (est) segs[2] = [est.n.toUpperCase(), est.a, lum(est.a) > .55 ? '#141414' : '#ffffff'];
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  segs.forEach(([txt, bg, fg], i) => {
+    const x = i * w / 4; g.fillStyle = bg; g.fillRect(x, 0, w / 4, h);
+    if (est && i === 2){ g.fillStyle = est.b; g.fillRect(x, 0, w / 4, 4); g.fillRect(x, h - 4, w / 4, 4); }
+    g.fillStyle = fg; g.font = '800 30px "Bricolage Grotesque", Manrope, sans-serif'; g.fillText(txt, x + w / 8, h / 2 + 2, w / 4 - 16);
   });
+}
+function adsTex(){
+  const t = canvasTex(1024, 64, (g, w, h) => drawAds(g, w, h, null));
   t.wrapS = THREE.RepeatWrapping;
   return t;
 }
@@ -1934,13 +2654,18 @@ function skyTex(night){
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
 }
-function drawCrowd(g, w, h, main, other){
-  g.fillStyle = '#1c222b'; g.fillRect(0, 0, w, h);
+/* arquibancada: degraus na cor do estádio, cadeiras vazias aparecem nas cores dele (faixa de detalhe a cada 4 fileiras) */
+function drawCrowd(g, w, h, main, other, est){
+  const vazio = est ? TIPOS[est.tipo].vazio : .07;
+  g.fillStyle = est ? mixHex(est.a, '#11151c', .72) : '#1c222b'; g.fillRect(0, 0, w, h);
   const pal = [main.a, main.a, main.a, main.a, main.b, main.b, other.a, '#e9e2cf', '#2b2b2b', '#56677a', '#c9a36b'];
   for (let y = 0; y < h; y += 8){
     g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(0, y + 7, w, 1);
     for (let x = (y / 8 & 1) ? 4 : 0; x < w; x += 8){
-      if (Math.random() < .07) continue;
+      if (Math.random() < vazio){
+        if (est){ g.fillStyle = (y / 8) % 4 === 3 ? est.b : est.a; g.fillRect(x + 1, y + 2, 6, 5); }
+        continue;
+      }
       g.fillStyle = pal[(Math.random() * pal.length) | 0]; g.fillRect(x + 1.2, y + 4.2, 5.6, 3.6);
       g.fillStyle = SKINS[(Math.random() * 6) | 0]; g.beginPath(); g.arc(x + 4, y + 2.9, 1.7, 0, TAU); g.fill();
     }
@@ -1959,16 +2684,33 @@ function makeStand(len, depth, height, can){
   const seat = new THREE.Mesh(new THREE.PlaneGeometry(len, hyp), seatM);
   seat.rotation.x = -(Math.PI / 2 - th); seat.position.set(0, 12 + height / 2, -depth / 2);
   grp.add(seat);
-  const wallM = lam('#2a3240');
-  const front = new THREE.Mesh(new THREE.BoxGeometry(len, 12, 4), wallM); front.position.set(0, 6, 1); grp.add(front);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(len, height + 60, 8), lam('#1a2029')); back.position.set(0, (height + 60) / 2, -depth - 4); grp.add(back);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 20, 7, depth * .78), lam('#232a35')); roof.position.set(0, height + 64, -depth * .58); grp.add(roof);
+  /* materiais próprios: cada estádio pinta mureta, fundo e cobertura com as suas cores */
+  const front = new THREE.Mesh(new THREE.BoxGeometry(len, 12, 4), new THREE.MeshLambertMaterial({ color: '#2a3240' })); front.position.set(0, 6, 1); grp.add(front);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(len, height + 60, 8), new THREE.MeshLambertMaterial({ color: '#1a2029' })); back.position.set(0, (height + 60) / 2, -depth - 4); grp.add(back);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 20, 7, depth * .78), new THREE.MeshLambertMaterial({ color: '#232a35' })); roof.position.set(0, height + 64, -depth * .58); grp.add(roof);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(len - 40, 2.5, 5), basic('#c9cfd8')); strip.position.set(0, height + 60, -depth * .2); grp.add(strip);
   R.strips.push(strip);
+  const glows = [];
   for (let x = -len / 2 + 80; x < len / 2 - 40; x += 180){
-    const g = new THREE.Sprite(R.glowM); g.position.set(x, height + 58, -depth * .2 + 4); g.scale.set(70, 70, 1); grp.add(g); R.glows.push(g);
+    const g = new THREE.Sprite(R.glowM); g.position.set(x, height + 58, -depth * .2 + 4); g.scale.set(70, 70, 1); grp.add(g); R.glows.push(g); glows.push(g);
   }
+  R.stands.push({ grp, front, back, roof, strip, glows });
   return grp;
+}
+/* formato e cores do estádio da partida: altura/profundidade das arquibancadas, cobertura e pintura */
+function applyStadium(est){
+  const T = TIPOS[est.tipo] || TIPOS.arena;
+  R.stands.forEach((s, i) => {
+    s.grp.scale.set(1, T.h, T.d);
+    const teto = !!T.teto[i];
+    s.roof.visible = s.strip.visible = teto;
+    if (!teto) s.glows.forEach(g => g.visible = false);
+    s.front.material.color.set(est.a);
+    s.back.material.color.set(mixHex(est.a, '#0d1118', .78));
+    s.roof.material.color.set(mixHex(est.b, '#232a35', .45));
+  });
+  drawAds(R.ads.canvas.getContext('2d'), R.ads.canvas.width, R.ads.canvas.height, est);
+  R.ads.needsUpdate = true;
 }
 function buildWorld(){
   const { scene } = R;
@@ -2003,7 +2745,7 @@ function buildWorld(){
 
   /* arquibancadas */
   R.glowM = new THREE.SpriteMaterial({ map: glowTex(), color: '#fffbe8', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-  R.glows = []; R.strips = []; R.crowdT = []; R.seatMs = [];
+  R.glows = []; R.strips = []; R.crowdT = []; R.seatMs = []; R.stands = [];
   R.crowdCan = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; return c; });
   const far = makeStand(L + 2 * MG + 240, 300, 170, R.crowdCan[0]); far.position.set(0, 0, -(GY + MG + 10)); scene.add(far);
   const endA = makeStand(W + 2 * MG + 120, 250, 140, R.crowdCan[0]); endA.rotation.y = Math.PI / 2; endA.position.set(-(L / 2 + MG + 10), 0, 40); scene.add(endA);
@@ -2150,8 +2892,8 @@ function buildMatchScene(){
   R.shirtMats = [];
   for (const p of M.P){ makePlayer(p); R.shirtMats.push(p.mesh.shirtM); }
   const [h, a] = M.T;
-  drawCrowd(R.crowdCan[0].getContext('2d'), 256, 128, h.kit, a.kit);
-  drawCrowd(R.crowdCan[1].getContext('2d'), 256, 128, a.kit, h.kit);
+  drawCrowd(R.crowdCan[0].getContext('2d'), 256, 128, h.kit, a.kit, M.est);
+  drawCrowd(R.crowdCan[1].getContext('2d'), 256, 128, a.kit, h.kit, M.est);
   R.crowdT.forEach(t => t.needsUpdate = true);
   const n = M.night, s = R.scene;
   s.background = n ? R.skyN : R.skyD;
@@ -2163,6 +2905,7 @@ function buildMatchScene(){
   R.seatMs.forEach(m => m.color.set(n ? '#5f6a80' : '#ffffff'));
   R.glows.forEach(g => g.visible = n);
   R.strips.forEach(m => m.material.color.set(n ? '#fffbe8' : '#c4cad3'));
+  applyStadium(M.est);
   R.conf.life = 0; R.conf.pts.visible = false; R.trail.length = 0;
 }
 function burstConfetti(side, kit){
