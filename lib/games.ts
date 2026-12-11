@@ -32,6 +32,8 @@ export type Game = {
   art?: string;
   /** recorde salvo neste dispositivo (só chamar no cliente) */
   rec?: () => GameRecord;
+  /** data em que o jogo entrou na plataforma (AAAA-MM-DD); o mais recente vira a "Novidade" */
+  added?: string;
 };
 
 function recWins(id: string): GameRecord {
@@ -125,15 +127,18 @@ export const GAMES: Game[] = [
     desc: 'Fantasia em mundo aberto 3D: 12 missões do Vale Verde à Montanha de Fogo, com espada, arco, cavalo, elfos, anões, orcs, chefes e um Anel que deixa você invisível, mas cobra caro.', players: 'Solo', rec: () => recScore('terras-do-anel', 'Glória') },
   { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
     desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
-  { id: 'mare-pirata', name: 'Maré Pirata', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata',
+  { id: 'mare-pirata', name: 'Maré Pirata', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata', added: '2026-12-05',
     desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, personalize bandeira e navio, descubra 40 ilhas, relíquias e naufrágios e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
     rec: () => { const v = storeGet<number>('mare-pirata:recorde', 0); return v ? ['Fortuna', v.toLocaleString('pt-BR') + ' de ouro'] : null; } },
-  { id: 'ultimo-abrigo', name: 'Último Abrigo', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ultimo-abrigo/ultimo-abrigo.html', accent: '#ff8a5a', bg: '#1a1418', art: 'ultimoabrigo',
+  { id: 'ultimo-abrigo', name: 'Último Abrigo', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ultimo-abrigo/ultimo-abrigo.html', accent: '#ff8a5a', bg: '#1a1418', art: 'ultimoabrigo', added: '2026-12-06',
     desc: 'Mundo aberto 3D no apocalipse zumbi: revire casas, hospital, delegacia e base militar atrás de comida, água, remédio e sucata, transforme o sítio num forte com muros e torretas, resgate sobreviventes e aguente a horda que chega toda noite.', players: 'Solo',
     rec: () => { const v = storeGet<number>('ultimo-abrigo:recorde', 0); return v ? ['Noites', v] : null; } },
-  { id: 'ilha-do-naufrago', name: 'Ilha do Náufrago', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ilha-do-naufrago/ilha-do-naufrago.html', accent: '#4ad0e0', bg: '#0e3040', art: 'ilhadonaufrago',
+  { id: 'ilha-do-naufrago', name: 'Ilha do Náufrago', cat: 'mundo-aberto', tag: 'Sobrevivência', href: 'ilha-do-naufrago/ilha-do-naufrago.html', accent: '#4ad0e0', bg: '#0e3040', art: 'ilhadonaufrago', added: '2026-12-06',
     desc: 'Mundo aberto 3D numa ilha enorme e deserta: o avião caiu no mar e você precisa coletar, fabricar ferramentas, construir abrigo e fogueira, caçar e pescar, enfrentar onças, cobras, tubarões e a tribo dos mascarados, e acender o sinal no topo do vulcão para ser resgatado.', players: 'Solo',
     rec: () => { const m = storeGet<number>('ilha-do-naufrago:melhor', 0); if (m) return ['Resgate no dia', m]; const v = storeGet<number>('ilha-do-naufrago:recorde', 0); return v > 1 ? ['Dias', v] : null; } },
+  { id: 'plantao-190', name: 'Plantão 190', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'plantao-190/plantao-190.html', accent: '#5ab4ff', bg: '#0e1a30', art: 'plantao190', added: '2026-12-11',
+    desc: 'Mundo aberto 3D de polícia: atenda denúncias pelo rádio, flagre crimes nas ruas, persiga bandidos de viatura, moto ou a pé, dê voz de prisão, algeme e leve ao presídio. Administre a cadeia para evitar fugas e rebeliões, recapture foragidos e suba de Recruta a Coronel.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('plantao-190:recorde', 0); return v ? ['Carreira', v.toLocaleString('pt-BR') + ' pontos'] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'acao', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'acao', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
@@ -163,6 +168,7 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'terras-do-anel') return { id: g.id, name: g.name, key: 'terras-do-anel:recorde', label: 'Glória' };
   if (g.id === 'sangue-de-dragao') return { id: g.id, name: g.name, key: 'sangue-de-dragao:recorde', label: 'Glória' };
   if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
+  if (g.id === 'plantao-190') return { id: g.id, name: g.name, key: 'plantao-190:recorde', label: 'Carreira', fmt: (n: number) => n.toLocaleString('pt-BR') + ' pontos' };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };
@@ -189,6 +195,26 @@ export function searchGames(list: Game[], query: string): Game[] {
     })
     .filter((x): x is { g: Game; score: number } => x !== null);
   return scored.sort((a, b) => b.score - a.score).map(x => x.g);
+}
+
+/** Jogo lançado mais recentemente (maior `added`; sem data, o último do catálogo). */
+export function newestGame(): Game {
+  return GAMES.reduce((best, g) => ((g.added ?? '') > (best.added ?? '') ? g : best), GAMES[GAMES.length - 1]);
+}
+
+/** Quantas vezes cada jogo foi aberto (contado por `Salao.markPlayed`, chave `<id>:aberturas`). */
+export function playCounts(): Record<string, number> {
+  return Object.fromEntries(GAMES.map(g => [g.id, Number(storeGet<number>(g.id + ':aberturas', 0)) || 0]));
+}
+
+/** Jogo mais aberto neste dispositivo/conta, ou null se nada foi jogado ainda. */
+export function mostPlayed(counts: Record<string, number>): { game: Game; plays: number } | null {
+  let top: { game: Game; plays: number } | null = null;
+  for (const g of GAMES) {
+    const n = counts[g.id] || 0;
+    if (n > 0 && (!top || n > top.plays)) top = { game: g, plays: n };
+  }
+  return top;
 }
 
 /** Total de vitórias registradas em todos os jogos deste dispositivo. */

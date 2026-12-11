@@ -14,7 +14,7 @@
   // Preferências do aparelho: nunca sobem.
   const LOCAL_ONLY = new Set(['som', 'hub:filtro']);
   // Regras de mesclagem quando o mesmo dado mudou offline em dois aparelhos.
-  const COUNTERS = /:(vitorias|derrotas|partidas|titulos|gols|aparos)$/; // soma o que cada lado ganhou
+  const COUNTERS = /:(vitorias|derrotas|partidas|titulos|gols|aparos|aberturas)$/; // soma o que cada lado ganhou
   const HIGHER = /:(recorde|torre)$/;                                   // maior vence
   const LOWER = /:melhor$/;                                             // menor vence (tempo, palpites)
 

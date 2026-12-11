@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plantão 190 · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:max(min(440px, var(--palco-h)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:var(--bg)}
+#c,#marcas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none}#marcas{pointer-events:none;z-index:4}
+.hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
+.hud{z-index:5;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.hud > *{position:absolute}
+#mini{left:12px;bottom:12px;width:150px;height:150px;border-radius:50%}
+.esq{left:12px;top:12px;bottom:172px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:min(330px,40%)}
+#pat{background:rgba(8,12,20,.66);border-left:4px solid #5ab4ff;border-radius:8px;padding:6px 10px;min-width:190px}
+#pat b{display:block;font-size:.95rem;letter-spacing:.3px}
+#pat i{display:block;height:6px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden;margin:4px 0 2px}
+#pat i b{height:100%;width:0;background:#5ab4ff}
+#pat small{font-size:.68rem;color:#cfe2ff;font-family:var(--mono)}
+.barras{width:190px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:.68rem;font-weight:700}
+.barras i{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.6);overflow:hidden}
+.barras i b{display:block;height:100%;width:100%;background:#e8584a}
+#chamados{display:flex;flex-direction:column;gap:5px;width:100%;margin-top:auto}
+.ch{background:rgba(8,12,20,.66);border-left:4px solid #8a93a6;border-radius:8px;padding:5px 10px;font-size:.78rem;line-height:1.25}
+.ch b{display:block;font-size:.84rem}
+.ch span{display:block;color:#d6dce8;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch em{font-style:normal;font-family:var(--mono);font-size:.7rem;color:#ffe08a}
+.ch.sel{border-left-color:#ffd23f;background:rgba(30,26,8,.74)}
+.ch.fg{border-left-color:#ff9a3a}.ch.fl b{color:#ffd0a0}
+.ch.pr{border-left-color:#5ab4ff}.ch.mais{color:#c8d0dc;font-weight:600}
+.canto{right:14px;top:12px;text-align:right;font-size:.82rem;font-weight:700;line-height:1.45}
+#relogio{font-family:var(--mono);font-size:1.02rem}
+#din{font-family:var(--mono);color:#9affc0}
+#cadTxt{color:#cfe2ff}#cadTxt.mal{color:#ff8a7a}
+#forTxt{color:#ffb070;font-weight:800}
+#painel{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(8,12,20,.66);border-radius:999px;padding:6px 16px;font-size:.86rem;font-weight:700;white-space:nowrap}
+#pB{font-family:var(--mono);color:#ffe9b0}
+#feed{left:50%;top:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;max-width:46%;text-align:center}
+#feed div{background:rgba(8,12,20,.72);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;transition:opacity .6s;max-width:100%}
+#feed div.sai{opacity:0}
+#dica{left:50%;bottom:60px;transform:translateX(-50%);background:rgba(8,12,20,.84);border-radius:999px;padding:8px 18px;font-size:.92rem;font-weight:700;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#busca{left:50%;top:58%;transform:translateX(-50%);width:220px;text-align:center;font-weight:800}
+#busca i{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.65);overflow:hidden;margin-top:6px}
+#busca b{display:block;height:100%;width:0;background:#5ab4ff}
+#aviso{left:0;right:0;top:30%;text-align:center;opacity:0;transition:opacity .3s;padding:0 16px}
+#aviso.on{opacity:1}
+#aviso b{display:block;font:800 clamp(1.5rem,4.6vw,2.7rem)/1.05 var(--display);color:#dfeaff}
+#aviso.mal b{color:#ff6b5a}
+#aviso span{font-weight:700;display:block;max-width:640px;margin:6px auto 0;text-wrap:pretty}
+#dor{inset:0;opacity:0;box-shadow:inset 0 0 130px 30px rgba(200,20,10,.75)}
+#fraco{inset:0;opacity:0;box-shadow:inset 0 0 160px 50px rgba(120,0,0,.8);transition:opacity .2s}
+#toq{z-index:6;display:none}
+.stage.toque.jogando #toq{display:block}
+#toq button{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,20,.5);color:#fff;font:700 .64rem var(--body)}
+#toq button[hidden]{display:none}
+#toq button.on{background:rgba(90,180,255,.6)}
+#toq .p{width:50px;height:38px;border-radius:10px}
+#tA{width:78px;height:78px;right:18px;bottom:24px;font-size:.74rem!important}
+#tU{width:62px;height:62px;right:106px;bottom:18px}
+#tE{width:56px;height:56px;right:28px;bottom:114px}
+#tR{width:50px;height:50px;right:96px;bottom:96px}
+#tC{width:52px;height:52px;right:180px;bottom:20px}
+#tW{width:50px;height:50px;right:164px;bottom:88px}
+#tS{left:18px;bottom:162px}#tT{left:74px;bottom:162px}
+#tM{right:122px;top:10px}
+#tP{right:calc(50% - 25px);top:8px}
+#base{position:absolute;left:30px;bottom:24px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,12,20,.28)}
+#base i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stage.toque #mini{width:100px;height:100px;top:10px;bottom:auto;left:auto;right:12px}
+.stage.toque .canto{top:116px;font-size:.66rem}.stage.toque #relogio{font-size:.82rem}
+.stage.toque .esq{bottom:auto;width:min(260px,38%)}.stage.toque #chamados{margin-top:0}.stage.toque .ch span{display:none}
+.stage.toque #pat{min-width:150px;padding:4px 8px}.stage.toque #pat b{font-size:.8rem}
+.stage.toque #painel{bottom:auto;top:8px;font-size:.7rem;padding:4px 10px;transform:translateX(-50%) translateY(44px)}
+.stage.toque #feed{top:auto;bottom:150px}
+.stage.toque #dica{bottom:auto;top:62%}
+.stage.toque #busca{top:46%}
+@media (max-height:520px){#mini{width:110px;height:110px}.esq{bottom:130px}.ch span{display:none}.canto{font-size:.7rem}#relogio{font-size:.88rem}#pat small{display:none}}
+@media (orientation:portrait){
+  .stage.toque .esq{width:calc(100vw - 150px)}
+  .stage.toque #tP{display:none}
+  .stage.toque #tM{top:172px;right:12px}
+  .stage.toque #painel{top:auto;bottom:212px;transform:translateX(-50%)}
+  .stage.toque #feed{max-width:90%;bottom:262px}
+}
+.overlay{overflow:auto}
+.result{max-width:500px;width:100%}
+.result.largo{max-width:680px}
+.result p{text-wrap:pretty}
+.result p.mal{color:#ff8a7a;font-weight:700}
+#mapa{width:min(100%,52vh);aspect-ratio:1;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+.lista{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;text-align:left}
+.lista .btn{justify-content:space-between;text-align:left;gap:10px}
+.lista small{display:block;color:var(--muted);font-weight:500}
+.lista em{font-style:normal;font-family:var(--mono);color:var(--brand-hi);white-space:nowrap;font-size:.8rem}
+.lista p{color:var(--muted);font-size:.84rem;margin:0}
+.lista.pat p{padding:3px 8px;border-radius:6px}
+.lista.pat p.agora{background:var(--surface-2);color:var(--ink);border:1px solid var(--brand)}
+.lista.pat p.feito{opacity:.6}
+.abas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.abas .btn{padding:7px 12px}
+.abas .btn.on{border-color:var(--brand);color:var(--brand-hi)}
+.estoque{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-family:var(--mono);font-size:.82rem;color:var(--muted);margin-bottom:12px}
+.estoque b{color:var(--ink)}
+.presos{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:.78rem;color:var(--muted);margin-bottom:14px;max-height:150px;overflow:auto}
+.presos b{color:var(--ink);font-weight:600}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+</style>
+</head>
+<body data-game="plantao-190" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Plantão" data-em="190" data-sub="Mundo aberto de polícia: atenda chamados, prenda bandidos, cuide do presídio e suba de patente.">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 33 8v10c0 9-5.6 15.4-13 19C12.6 33.4 7 27 7 18V8z" fill="#1a3a8a"/><path d="M20 6.4 30 10.2v7.8c0 7.2-4.2 12.4-10 15.4-5.8-3-10-8.2-10-15.4v-7.8z" fill="#2a5ac8"/><path d="m20 11 2.4 5 5.4.6-4 3.7 1.1 5.4L20 23l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#ffd23f"/><rect x="11" y="2" width="7" height="3.4" rx="1" fill="#ff3a3a"/><rect x="22" y="2" width="7" height="3.4" rx="1" fill="#3a8aff"/></svg>
+  </header>
+  <div class="stage" id="stage" data-imersivo><div class="view">
+    <canvas id="c"></canvas><canvas id="marcas"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div id="fraco"></div><div id="dor"></div>
+      <div class="esq">
+        <div id="pat"><b id="patN"></b><i><b id="patB"></b></i><small id="patX"></small></div>
+        <div class="barras"><span>Vida</span><i><b id="bVida"></b></i></div>
+        <div id="chamados"></div>
+      </div>
+      <div class="canto"><div id="relogio"></div><div id="din"></div><div id="cadTxt"></div><div id="forTxt"></div></div>
+      <canvas id="mini" width="200" height="200"></canvas>
+      <div id="painel"><span id="pA"></span><span id="pB"></span></div>
+      <div id="feed"></div>
+      <div id="dica" hidden></div>
+      <div id="busca" hidden><span id="buscaN"></span><i><b id="buscaB"></b></i></div>
+      <div id="aviso"><b></b><span></span></div>
+    </div>
+    <div id="toq"><div id="base"><i></i></div>
+      <button id="tA">Atirar</button><button id="tU">Agir</button><button id="tE">Carro</button><button id="tR">Recar.</button><button id="tC">Correr</button><button id="tW">Arma</button>
+      <button id="tS" class="p">Sirene</button><button id="tT" class="p">Rádio</button>
+      <button id="tM" class="p">Mapa</button><button id="tP" class="p" aria-label="Pausa">II</button></div>
+    <div class="overlay" id="ov"><div class="result" id="cx"></div></div>
+  </div></div>
+  <div class="baixo">
+    <section class="card"><p class="label">Sua carreira</p><div class="stats">
+      <div class="stat"><span>Patente</span><b id="sPat">Recruta</b></div><div class="stat"><span>Pontos</span><b id="sXp">0</b></div><div class="stat"><span>Presos entregues</span><b id="sPresos">0</b></div><div class="stat"><span>Recapturas</span><b id="sRecap">0</b></div><div class="stat"><span>Recorde</span><b id="sRec">0</b></div></div></section>
+    <details class="card" open><summary>Controles</summary><ul>
+      <li><span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> andar ou dirigir · <span class="kbd">Shift</span> correr · mouse olha em volta</li>
+      <li><span class="kbd">E</span> entrar e sair da viatura · <span class="kbd">Espaço</span> freio de mão · <span class="kbd">H</span> sirene</li>
+      <li><span class="kbd">F</span> agir: voz de prisão, algemar (segure), colocar na viatura, entregar no presídio, entrar na delegacia</li>
+      <li><b>Clique</b> atira ou bate · <b>botão direito</b> mira · <span class="kbd">R</span> recarrega · <span class="kbd">1</span> a <span class="kbd">5</span> cassetete, taser, pistola, calibre 12 e fuzil</li>
+      <li><span class="kbd">T</span> troca o chamado do rádio · <span class="kbd">M</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
+      <li>No celular: direcional à esquerda, arraste a tela para olhar e use os botões. Controle de videogame: gatilhos aceleram e freiam na viatura, miram e atiram a pé.</li></ul></details>
+    <details class="card"><summary>Como trabalhar</summary><ul>
+      <li><b>Chamados:</b> as denúncias chegam pelo rádio com endereço e prazo. Siga o losango amarelo e a linha do GPS no minimapa.</li>
+      <li><b>Flagrantes:</b> crimes acontecem pela cidade sem aviso. Ao ver um, prenda em flagrante e ganhe 30% a mais.</li>
+      <li><b>Prender:</b> dê voz de prisão (mirando a arma ajuda), use o taser ou o cassetete, ou derrube correndo para cima. Depois segure F para algemar.</li>
+      <li><b>Força:</b> só atire em quem está armado e reagindo. Matar suspeito desarmado ou ferir civis custa pontos e multa.</li>
+      <li><b>Presídio:</b> leve os presos até o portão do Presídio Estadual. Superlotação, poucos guardas e falta de revista aumentam a tensão e causam fugas e rebeliões.</li>
+      <li><b>Foragidos:</b> fugitivos se escondem pela cidade e aparecem em denúncias. Recapture para ganhar mais; com câmeras no presídio eles aparecem no mapa.</li>
+      <li><b>Carreira:</b> pontos sobem a patente de Recruta a Coronel, liberam taser, moto, calibre 12, SUV, fuzil e camburão e aumentam o salário pago às 7h.</li>
+      <li>O jogo salva sozinho.</li></ul></details>
+  </div>
+</div>
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['up','Frente / acelerar','KeyW','ArrowUp'],['down','Trás / frear','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['run','Correr','ShiftLeft','ShiftRight'],['use','Agir (prender, algemar, entregar)','KeyF'],['car','Entrar / sair da viatura','KeyE'],['reload','Recarregar','KeyR'],['brake','Freio de mão','Space'],['siren','Sirene','KeyH'],['call','Trocar chamado','KeyT','Tab'],['w1','Cassetete','Digit1'],['w2','Taser','Digit2'],['w3','Pistola','Digit3'],['w4','Calibre 12','Digit4'],['w5','Fuzil','Digit5'],['pause','Pausa / mapa','KeyP','KeyM'],['full','Tela cheia','KeyG']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="mundo.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

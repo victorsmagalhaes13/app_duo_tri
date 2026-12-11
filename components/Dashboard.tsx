@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CATEGORIES, GAMES, searchGames, totalWins, type CategoryId, type Game, type GameRecord } from '@/lib/games';
+import { CATEGORIES, GAMES, mostPlayed, newestGame, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord } from '@/lib/games';
 import { salao, sfx, storeGet, storeSet } from '@/lib/store';
 import { ApelidoButton } from './Apelido';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
-import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon } from './Icons';
 import { Logo } from './Logo';
 
 type Filter = 'todos' | CategoryId;
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [recent, setRecent] = useState<string[]>([]);
   const [records, setRecords] = useState<Record<string, GameRecord>>({});
   const [wins, setWins] = useState(0);
+  const [plays, setPlays] = useState<Record<string, number>>({});
   const [soundOn, setSoundOn] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -34,6 +35,7 @@ export default function Dashboard() {
     setRecent(storeGet<string[]>('recentes', []).filter(id => GAMES.some(g => g.id === id)));
     setRecords(Object.fromEntries(GAMES.map(g => [g.id, g.rec ? g.rec() : null])));
     setWins(totalWins());
+    setPlays(playCounts());
     setSoundOn(storeGet('som', true));
   }, []);
 
@@ -110,13 +112,39 @@ export default function Dashboard() {
   const featured = mounted ? GAMES.find(g => g.id === lastId) || dailyPick() : null;
   const recentGames = recent.map(id => GAMES.find(g => g.id === id)!).slice(0, 6);
   const catOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!;
+  const newest = newestGame();
+  const top = mounted ? mostPlayed(plays) : null;
 
   const renderGrid = (list: Game[]) => (
     <div className="grid">
       {list.map((g, i) => (
-        <GameCard key={g.id} game={g} index={i} record={records[g.id] ?? null} lastPlayed={mounted && lastId === g.id} />
+        <GameCard
+          key={g.id}
+          game={g}
+          index={i}
+          record={records[g.id] ?? null}
+          lastPlayed={mounted && lastId === g.id}
+          isNew={newest.id === g.id}
+          isTop={top?.game.id === g.id}
+        />
       ))}
     </div>
+  );
+
+  const spotlight = (g: Game, kind: 'top' | 'new', label: string, note: string) => (
+    <a key={kind} className={`spot ${kind}`} href={g.href} style={{ '--accent': g.accent } as CSSProperties}>
+      <GameArt game={g} className="spot-art" />
+      <span className="spot-info">
+        <span className="spot-label">
+          {kind === 'top' ? <FlameIcon size={13} /> : <SparkIcon size={13} />} {label}
+        </span>
+        <strong>{g.name}</strong>
+        <small>{note}</small>
+      </span>
+      <span className="spot-go" aria-hidden>
+        <ArrowIcon size={16} />
+      </span>
+    </a>
   );
 
   return (
@@ -287,6 +315,13 @@ export default function Dashboard() {
           </section>
         ) : (
           <>
+            {filter === 'todos' && (
+              <section className="section spots" aria-label="Destaques">
+                {top && spotlight(top.game, 'top', 'Mais jogado', `${catOf(top.game.cat).name} · ${top.plays} ${top.plays === 1 ? 'partida aberta' : 'partidas abertas'}`)}
+                {spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · acabou de chegar`)}
+              </section>
+            )}
+
             {filter === 'todos' && recentGames.length > 1 && (
               <section className="section">
                 <div className="section-head">

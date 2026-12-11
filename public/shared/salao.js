@@ -127,7 +127,7 @@
 
   S.sleep = ms => new Promise(r => setTimeout(r, ms));
   S.shuffle = function(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  S.markPlayed = function(id){ const r = S.store.get('recentes', []).filter(x => x !== id); r.unshift(id); S.store.set('recentes', r.slice(0, 8)); };
+  S.markPlayed = function(id){ const r = S.store.get('recentes', []).filter(x => x !== id); r.unshift(id); S.store.set('recentes', r.slice(0, 8)); S.store.set(id + ':aberturas', (+S.store.get(id + ':aberturas', 0) || 0) + 1); };
 
   /* Baralho */
   S.SUITS = ['♠','♥','♦','♣'];

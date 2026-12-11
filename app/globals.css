@@ -226,11 +226,43 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .game .art svg { transition: transform 0.6s var(--ease); }
 .game:hover .art svg { transform: scale(1.06); }
 .game .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.35)); }
+.badges { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; }
 .badge {
-  position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
   background: rgba(8, 10, 14, 0.78); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.15);
   font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
 }
+.badge.top { color: #1a0d05; background: linear-gradient(95deg, #ffd166, #ff8a4c); border-color: transparent; }
+.badge.new { color: #061514; background: linear-gradient(95deg, #9fe58a, #5ad2e6); border-color: transparent; }
+.game[data-destaque="top"] { border-color: rgba(255, 170, 90, 0.55); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9), 0 0 32px -14px rgba(255, 150, 70, 0.55); }
+.game[data-destaque="new"] { border-color: rgba(110, 220, 190, 0.55); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9), 0 0 32px -14px rgba(90, 210, 230, 0.55); }
+
+/* ---------- Destaques: mais jogado + novidade ---------- */
+.spots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.spot {
+  --spot: #5ad2e6;
+  position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px 16px 12px 12px; border-radius: 20px;
+  background:
+    radial-gradient(360px 160px at 0% 0%, color-mix(in srgb, var(--spot) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--spot) 45%, transparent);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.9), 0 0 40px -20px color-mix(in srgb, var(--spot) 60%, transparent);
+  transition: transform 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s;
+}
+.spot.top { --spot: #ff9a4c; }
+.spot.new { --spot: #6fe0b4; }
+.spot:hover, .spot:focus-visible { transform: translateY(-3px); border-color: var(--spot); box-shadow: 0 24px 46px -26px rgba(0, 0, 0, 0.95), 0 0 50px -16px color-mix(in srgb, var(--spot) 70%, transparent); }
+.spot .spot-art { flex: none; width: clamp(96px, 26%, 150px); border-radius: 12px; }
+.spot .spot-art svg { transition: transform 0.5s var(--ease); }
+.spot:hover .spot-art svg { transform: scale(1.06); }
+.spot-info { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.spot-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 800; color: var(--spot); }
+.spot strong { font-family: var(--display); font-weight: 800; font-size: clamp(1.15rem, 2.4vw, 1.45rem); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot small { color: var(--muted); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot-go { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--spot); color: #0b0d11; }
+.spot-go svg { transition: transform 0.2s; }
+.spot:hover .spot-go svg { transform: translateX(2px); }
+@media (max-width: 420px) { .spot-go { display: none; } }
 .game-body { display: flex; flex-direction: column; gap: 7px; flex: 1; padding: 14px 16px 16px; }
 .game-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .game h3 { font-size: 1.3rem; font-weight: 800; line-height: 1.15; }

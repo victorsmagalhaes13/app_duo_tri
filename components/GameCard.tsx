@@ -1,24 +1,36 @@
 import type { CSSProperties } from 'react';
 import type { Game, GameRecord } from '@/lib/games';
 import { GameArt } from './GameArt';
-import { ArrowIcon, TrophyIcon, UsersIcon } from './Icons';
+import { ArrowIcon, FlameIcon, SparkIcon, TrophyIcon, UsersIcon } from './Icons';
 
 type Props = {
   game: Game;
   record: GameRecord;
   lastPlayed: boolean;
+  /** jogo lançado mais recentemente */
+  isNew?: boolean;
+  /** jogo mais jogado */
+  isTop?: boolean;
   index: number;
 };
 
-export function GameCard({ game, record, lastPlayed, index }: Props) {
+export function GameCard({ game, record, lastPlayed, isNew, isTop, index }: Props) {
+  const highlight = isTop ? 'top' : isNew ? 'new' : undefined;
   return (
     <a
       className="game"
+      data-destaque={highlight}
       href={game.href}
       style={{ '--accent': game.accent, animationDelay: `${Math.min(index, 12) * 35}ms` } as CSSProperties}
     >
       <div className="game-art">
-        {lastPlayed && <span className="badge">Último jogado</span>}
+        {(isNew || isTop || lastPlayed) && (
+          <div className="badges">
+            {isTop && <span className="badge top"><FlameIcon size={12} /> Mais jogado</span>}
+            {isNew && <span className="badge new"><SparkIcon size={12} /> Novo</span>}
+            {lastPlayed && <span className="badge">Último jogado</span>}
+          </div>
+        )}
         <GameArt game={game} />
       </div>
       <div className="game-body">

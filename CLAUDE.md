@@ -26,7 +26,7 @@ Estrutura:
 - `public/shared/vendor/` (`supabase.js`, `three.min.js`) é copiado de `node_modules` no `postinstall` (não versionado).
 - `public/sw.js` + `manifest.webmanifest`: PWA, funciona offline no navegador.
 - App nativo: Capacitor (`capacitor.config.ts`, pasta `android/`). `npm run app:android` gera o build e abre o Android Studio.
-- Mesclagem quando o mesmo dado muda em dois aparelhos é decidida pelo **sufixo da chave**: `:vitorias|derrotas|partidas|titulos|gols|aparos` somam; `:recorde|torre` maior vence; `:melhor` menor vence; o resto, o mais recente vence. `som` e `hub:filtro` nunca sobem.
+- Mesclagem quando o mesmo dado muda em dois aparelhos é decidida pelo **sufixo da chave**: `:vitorias|derrotas|partidas|titulos|gols|aparos|aberturas` somam (`<id>:aberturas` é gravado pelo `salao.js` a cada abertura do jogo e define o "Mais jogado" do dashboard); `:recorde|torre` maior vence; `:melhor` menor vence; o resto, o mais recente vence. `som` e `hub:filtro` nunca sobem.
 
 ## Regra: todo jogo novo
 
@@ -45,6 +45,6 @@ Sempre que criar um jogo:
    - **Teclas configuráveis** (todo jogo jogado com teclado): `<script src="../shared/teclas.js"></script>` logo depois de `salao.js` e `Salao.teclas.definir({ acoes: [['id','Nome','KeyX','Space'], ...] })` com as teclas padrão de cada ação (até 3; `e.code`). Jogos de 2 jogadores no mesmo teclado usam `perfis` + `ativos()` (ver guerreiros-do-ki). Esc nunca é configurável. Para ajuda que acompanha a troca, use `<span data-k="acao">` (ou `data-k1` só a 1ª tecla); `.kbd` com a tecla padrão também são atualizados
    - Sons via `Salao.sfx(...)`, recordes via `Salao.store` com chaves `<id>:...` (ex.: `<id>:vitorias`, `<id>:recorde`); use os sufixos padrão (ver "Contas e sincronização") para a nuvem mesclar certo, e nunca grave direto no `localStorage`
 3. **Adicionar ao Duotri**:
-   - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao` | `mundo-aberto`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, e `rec` se houver recorde)
+   - Nova entrada no array `GAMES` em [lib/games.ts](lib/games.ts) (`id`, `name`, `cat` = `tabuleiro` | `cartas` | `acao` | `mundo-aberto`, `tag`, `href`, `accent`, `bg`, `desc`, `players`, `added` com a data de hoje `AAAA-MM-DD` — o maior `added` vira a "Novidade" em destaque no dashboard — e `rec` se houver recorde)
    - Nova arte SVG em `ART` em [lib/art.js](lib/art.js) (viewBox `0 0 320 200`); se o `id` tiver hífen, usar `art:` com uma chave sem hífen
    - Contagens de jogos/categorias no dashboard são calculadas automaticamente
