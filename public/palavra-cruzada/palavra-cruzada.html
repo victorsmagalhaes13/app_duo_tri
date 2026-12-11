@@ -28,7 +28,8 @@
 }
 
 /* Grade */
-.board{container-type:inline-size;width:100%;max-width:600px;margin:0 auto}
+.board{--prop:1;--sobra:150px;container-type:inline-size;width:100%;max-width:min(600px, max(240px, calc((var(--palco-h) - var(--sobra)) * var(--prop))));margin:0 auto}
+@media (max-height:540px) and (orientation:landscape){.stage{padding:10px 12px 12px;gap:10px}.board{--sobra:80px}.chip{padding:4px 10px}}
 .grid{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:calc(100cqi / var(--w) * .07)}
 .cell{aspect-ratio:1;position:relative;border-radius:calc(100cqi / var(--w) * .14);display:grid;place-items:center;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;
   background:color-mix(in srgb,var(--ink) 8%,var(--surface));border:1px solid var(--line-2);transition:background .15s,border-color .15s}
@@ -816,6 +817,7 @@ function buildBoard(){
   const grid = $('grid');
   grid.classList.remove('done');
   grid.style.setProperty('--w', w);
+  grid.parentElement.style.setProperty('--prop', (w / h).toFixed(4));
   const nums = {};
   G.p.words.forEach(wd => { nums[key(wd.r, wd.c)] = wd.n; });
   let html = '';

@@ -107,16 +107,15 @@ function ContaPanel({ api, st, onClose }: { api: ContaAPI; st: ContaState; onClo
         <p className="conta-note">Sem internet. Seu progresso continua salvo neste aparelho e sincroniza quando a conexão voltar.</p>
       )}
 
-      {logado ? <Perfil api={api} st={st} /> : <Login api={api} />}
+      {logado ? <Perfil api={api} st={st} /> : <Login api={api} erroConta={st.erro} />}
 
       {st.user && <Ranking api={api} online={st.online} />}
     </div>
   );
 }
 
-function Login({ api }: { api: ContaAPI }) {
+function Login({ api, erroConta }: { api: ContaAPI; erroConta: string | null }) {
   const [email, setEmail] = useState('');
-  const [codigo, setCodigo] = useState('');
   const [enviado, setEnviado] = useState(false);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -137,11 +136,7 @@ function Login({ api }: { api: ContaAPI }) {
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (await run(() => api.enviarCodigo(email))) setEnviado(true);
-  };
-  const confirmar = async (e: FormEvent) => {
-    e.preventDefault();
-    await run(() => api.confirmarCodigo(email, codigo));
+    if (await run(() => api.enviarLink(email))) setEnviado(true);
   };
 
   return (
@@ -153,24 +148,20 @@ function Login({ api }: { api: ContaAPI }) {
         <form className="conta-form" onSubmit={enviar}>
           <input type="email" required placeholder="voce@email.com" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
           <button className="btn primary" disabled={busy || !email}>
-            Receber código
+            Receber link
           </button>
         </form>
       ) : (
-        <form className="conta-form" onSubmit={confirmar}>
+        <div className="conta-form">
           <p className="conta-hint">
-            Enviamos um código para <b>{email}</b>. Digite-o abaixo ou toque no link do e-mail.
+            Enviamos um link para <b>{email}</b>. Abra o e-mail neste aparelho e toque no link para entrar. Seu progresso de convidado vai junto.
           </p>
-          <input inputMode="numeric" autoComplete="one-time-code" required placeholder="Código" value={codigo} onChange={e => setCodigo(e.target.value)} maxLength={10} />
-          <button className="btn primary" disabled={busy || codigo.replace(/\D/g, '').length < 6}>
-            Entrar
-          </button>
-          <button type="button" className="link-btn" onClick={() => { setEnviado(false); setCodigo(''); }}>
+          <button type="button" className="link-btn" onClick={() => setEnviado(false)}>
             Usar outro e-mail
           </button>
-        </form>
+        </div>
       )}
-      {erro && <p className="conta-err">{erro}</p>}
+      {(erro || (!enviado && erroConta)) && <p className="conta-err">{erro || erroConta}</p>}
     </div>
   );
 }

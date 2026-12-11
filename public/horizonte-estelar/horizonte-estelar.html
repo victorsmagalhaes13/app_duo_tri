@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horizonte Estelar · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:max(min(440px, calc(var(--palco-h) - 20px)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:#02030a}
+#c,#marcas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none}#marcas{pointer-events:none;z-index:4}
+.hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.cheio .hud,.stage.cheio #toq{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);top:env(safe-area-inset-top)}
+.hud{z-index:5;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.hud > *{position:absolute}
+#radar{left:12px;bottom:12px;width:150px;height:150px;border-radius:50%}
+.barras{left:12px;bottom:172px;width:190px;display:flex;flex-direction:column;gap:3px;font-size:.72rem;font-weight:700}
+.barras i{display:block;height:9px;border-radius:5px;background:rgba(0,0,0,.6);overflow:hidden;margin-bottom:3px}
+.barras i b{display:block;height:100%;width:100%;transition:width .15s}
+.canto{right:14px;top:12px;text-align:right;font-size:.84rem;font-weight:700;line-height:1.45}
+#cred{font-family:var(--mono);font-size:1.15rem;color:#ffe27a}
+#carga,#comb{font-family:var(--mono);color:#e6ecf5}
+#local{color:#9ad8ff;letter-spacing:.5px}
+#tarefa{left:12px;top:12px;max-width:min(360px,46%);background:rgba(8,12,26,.66);border-left:4px solid #7affd8;border-radius:8px;padding:8px 12px;font-size:.88rem;font-weight:600}
+#tarefa small{display:block;color:#9affe0;font-weight:700}
+#tarefa em{display:block;font-style:normal;color:#ffe27a;font-size:.8rem;margin-top:4px}
+#painel{left:50%;bottom:12px;transform:translateX(-50%);background:rgba(8,12,26,.62);border-radius:999px;padding:6px 16px;font:600 .8rem var(--mono);white-space:nowrap;color:#d8ecff}
+#mira{left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}
+#mira::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}
+#dica{left:50%;bottom:54px;transform:translateX(-50%);background:rgba(8,12,26,.8);border-radius:999px;padding:8px 18px;font-size:.92rem;font-weight:700;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#chefe{left:50%;top:66px;transform:translateX(-50%);width:min(420px,44%);text-align:center;font:800 1rem var(--display);color:#ffb0e8}
+#chefe i{display:block;height:11px;border-radius:6px;background:rgba(0,0,0,.65);overflow:hidden;margin-top:4px}
+#chefe b{display:block;height:100%;background:#ff5ad2}
+#aviso{left:0;right:0;top:24%;text-align:center;opacity:0;transition:opacity .3s;padding:0 12px}
+#aviso.on{opacity:1}
+#aviso b{display:block;font:800 clamp(1.6rem,5vw,2.9rem)/1.05 var(--display);color:#d8f4ff}
+#aviso.mal b{color:#ff7a6a}
+#aviso span{font-weight:700}
+#dor{inset:0;opacity:0;box-shadow:inset 0 0 130px 30px rgba(255,60,40,.75)}
+#cava{left:50%;top:58%;transform:translateX(-50%);width:220px;text-align:center;font-weight:800}
+#cava i{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.65);overflow:hidden;margin-top:6px}
+#cava b{display:block;height:100%;width:0;background:#7affd8}
+#veu{position:absolute;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+#veu.on{opacity:1}
+#toq{z-index:6;display:none}
+.stage.toque.jogando #toq{display:block}
+#toq button{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,26,.5);color:#fff;font:700 .64rem var(--body)}
+#toq button[hidden]{display:none}
+#toq button.on{background:rgba(90,210,255,.55)}
+#tFogo{width:76px;height:76px;right:18px;bottom:96px}
+#tAcel{width:64px;height:64px;right:104px;bottom:26px}
+#tFrear{width:52px;height:52px;right:178px;bottom:20px}
+#tUsa{width:60px;height:60px;right:22px;bottom:22px}
+#tPulo{width:62px;height:62px;right:104px;bottom:26px;display:none!important}
+#tMis{width:50px;height:50px;right:104px;bottom:100px}
+#tDobra{width:48px;height:48px;right:166px;bottom:88px}
+#tRumo{width:44px;height:44px;right:160px;bottom:146px}
+#tMapa{width:46px;height:40px;right:calc(50% - 23px);top:8px;border-radius:10px!important}
+.stage.solo #tPulo{display:grid!important}
+.stage.solo #tAcel,.stage.solo #tFrear,.stage.solo #tDobra,.stage.solo #tRumo{display:none}
+#base{position:absolute;left:30px;bottom:30px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(8,12,26,.28)}
+#base i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stage.toque #radar{width:96px;height:96px;top:10px;bottom:auto;left:auto;right:12px}
+.stage.toque .canto{top:112px;font-size:.7rem}.stage.toque #cred{font-size:.9rem}
+.stage.toque .barras{left:50%;right:auto;top:auto;bottom:6px;transform:translateX(-50%);width:min(200px,28%);font-size:.6rem;gap:1px}
+.stage.toque .barras i{height:7px;margin-bottom:2px}
+.stage.toque #aviso b{font-size:clamp(1.2rem,4vw,2.1rem)}
+.stage.toque #aviso{top:30%}
+.stage.toque #tarefa{max-width:40%;font-size:.72rem;padding:5px 9px}
+.stage.toque #painel{bottom:auto;top:52px;font-size:.66rem;padding:3px 10px}
+.stage.toque #dica{bottom:auto;top:40%;font-size:.8rem}
+.stage.toque #chefe{top:84px}
+@media (max-height:520px){#radar{width:110px;height:110px}.barras{bottom:130px;width:150px}#tarefa{font-size:.76rem;padding:5px 9px}.canto{font-size:.72rem}#cred{font-size:.95rem}.stage.toque .barras{bottom:6px}.stage.toque .canto{top:100px}.stage.toque #radar{width:84px;height:84px}}
+.overlay{overflow:auto}
+.result{max-width:480px;width:100%}
+.result.largo{max-width:700px}
+.result p{text-wrap:pretty}
+.result .info{font-size:.9rem;color:var(--muted);margin:0 0 12px}
+.result .info b{color:var(--ink)}
+#mapa{width:min(100%,56vh);aspect-ratio:1;border-radius:12px;border:1px solid var(--line);margin-bottom:10px;cursor:crosshair;display:block;margin-inline:auto}
+.abas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.abas .btn{padding:7px 12px}
+.abas .btn.on{border-color:var(--brand);color:var(--brand-hi)}
+.estoque{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-family:var(--mono);font-size:.84rem;color:var(--muted);margin-bottom:12px}
+.estoque b{color:var(--ink)}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.lista{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;text-align:left}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.linha small{display:block;color:var(--muted);font-weight:500;font-size:.8rem}
+.linha .bts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.linha .btn{padding:7px 12px;font-size:.84rem;white-space:nowrap}
+.nv{font-family:var(--mono);color:var(--brand-hi);font-size:.8rem;letter-spacing:1px}
+.cat{max-height:min(46vh,420px);overflow:auto;text-align:left;margin-bottom:12px;padding-right:4px}
+.cat h3{font:700 .8rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:10px 0 6px}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:6px}
+.pl canvas{width:40px;height:40px;flex:none}
+.pl > div{flex:1;min-width:0}
+.pl small{display:block;color:var(--muted);font-size:.78rem}
+.pl .btn{padding:6px 10px;font-size:.8rem}
+.techs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:12px;text-align:left}
+.tc{padding:7px 10px;border:1px dashed var(--line);border-radius:10px;font-size:.84rem;color:var(--muted)}
+.tc.on{border-style:solid;border-color:var(--brand);color:var(--ink);background:var(--surface)}
+.tc small{display:block;font-size:.74rem;color:var(--muted)}
+.mini-pl{display:block;width:120px;height:120px;margin:0 auto 6px}
+.nomeia{display:flex;gap:8px;justify-content:center;margin:0 auto 14px;max-width:380px}
+.nomeia input{flex:1;min-width:0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 1.05rem var(--body)}
+.nomeia input:focus{outline:2px solid var(--brand);outline-offset:1px}
+#previa{display:block;width:100%;max-width:min(440px,calc(40vh * 440 / 240));aspect-ratio:440/240;margin:0 auto 12px;border-radius:12px;border:1px solid var(--line);background:radial-gradient(circle at 50% 40%,var(--surface-2),var(--bg))}
+.sub-op{margin:0 0 6px;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.opcoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}
+.opcoes .cor{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer;transition:transform .15s}
+.opcoes .cor:hover{transform:scale(1.12)}
+.opcoes .cor.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--brand)}
+.opcoes .chip{padding:6px 12px;font-size:.84rem;flex-direction:column;gap:0;line-height:1.2}
+.opcoes .chip.on{border-color:var(--brand);color:var(--brand-hi)}
+.opcoes .chip em{font-style:normal;font-size:.7rem;color:var(--muted);font-weight:500}
+.baixo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+</style>
+</head>
+<body data-game="horizonte-estelar" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Horizonte" data-em="Estelar" data-sub="Mundo aberto no espaço: descubra e batize planetas, evolua a nave e enfrente o que vive lá fora.">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="27" cy="13" r="8" fill="#5a3a98"/><path d="M19 13a8 8 0 0 0 16 0" fill="#8a6ac8"/><ellipse cx="27" cy="13" rx="13" ry="3.2" fill="none" stroke="#d0b0ff" stroke-width="1.6" transform="rotate(-18 27 13)"/><path d="M6 32l9-15 4 9 6 2z" fill="#d8dce4"/><path d="M15 17l4 9-7 2z" fill="#3a6ad8"/><path d="M4 35l5-3" stroke="#5ad2ff" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="8" r="1.2" fill="#fff"/><circle cx="35" cy="30" r="1" fill="#fff"/></svg>
+  </header>
+  <div class="stage" id="stage" data-imersivo><div class="view">
+    <canvas id="c"></canvas><canvas id="marcas"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div id="dor"></div>
+      <div id="mira"></div>
+      <div id="tarefa" hidden></div>
+      <div class="canto"><div id="cred"></div><div id="carga"></div><div id="comb"></div><div id="local"></div></div>
+      <div class="barras"><span id="nB1"></span><i><b id="b1"></b></i><span id="nB2"></span><i><b id="b2"></b></i></div>
+      <canvas id="radar" width="240" height="240"></canvas>
+      <div id="painel"></div>
+      <div id="dica" hidden></div>
+      <div id="cava" hidden>Segurando…<i><b id="cavaB"></b></i></div>
+      <div id="chefe" hidden><span id="chefeN"></span><i><b id="chefeB"></b></i></div>
+      <div id="aviso"><b></b><span></span></div>
+    </div>
+    <div id="toq"><div id="base"><i></i></div>
+      <button id="tFogo">Atirar</button><button id="tAcel">Acelerar</button><button id="tFrear">Frear</button><button id="tPulo">Pular</button><button id="tUsa">Usar</button><button id="tMis" hidden>Míssil</button><button id="tDobra">Dobra</button><button id="tRumo">Rumo</button><button id="tMapa" aria-label="Mapa e pausa">☰</button></div>
+    <div id="veu"></div>
+    <div class="overlay" id="ov"><div class="result" id="cx"></div></div>
+  </div></div>
+  <div class="baixo">
+    <section class="card"><p class="label">Diário de bordo</p><div class="stats">
+      <div class="stat"><span>Planetas</span><b id="sPla">0</b></div><div class="stat"><span>Sistemas</span><b id="sSis">0</b></div><div class="stat"><span>Tecnologias</span><b id="sTec">0</b></div><div class="stat"><span>Espécies</span><b id="sEsp">0</b></div><div class="stat"><span>Abates</span><b id="sAba">0</b></div></div></section>
+    <details class="card" open><summary>Controles</summary><ul>
+      <li><b>Na nave:</b> <span class="kbd">W</span> <span class="kbd">S</span> acelerar e frear · mouse, <span class="kbd">A</span> <span class="kbd">D</span> e as setas pilotam · <span class="kbd">Shift</span> turbo</li>
+      <li><b>Clique</b>, <span class="kbd">Espaço</span> ou <span class="kbd">J</span> atiram · <span class="kbd">Q</span> ou botão direito disparam míssil (com a tecnologia)</li>
+      <li><span class="kbd">F</span> escanear (segure), pousar, atracar e coletar gás · <span class="kbd">R</span> dobra estelar · <span class="kbd">T</span> aponta para o destino</li>
+      <li><b>A pé:</b> <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> andar · <span class="kbd">Shift</span> correr · <span class="kbd">Espaço</span> pular (segure para a mochila a jato) · mouse mira · <span class="kbd">F</span> extrair, catalogar, pegar artefatos e embarcar</li>
+      <li><span class="kbd">M</span> mapa galáctico, catálogo e pausa · <span class="kbd">G</span> tela cheia · roda do mouse afasta a câmera</li>
+      <li>No celular: o direcional pilota (ou anda), arraste a tela para mirar. Controle de videogame também funciona.</li></ul></details>
+    <details class="card"><summary>Como funciona</summary><ul>
+      <li><b>Descobrir:</b> chegue perto de um planeta e segure <span class="kbd">F</span> para escanear. Ele entra no catálogo com o nome que você escolher, e dá para renomear depois.</li>
+      <li><b>Pousar:</b> só em planetas já escaneados. Gigantes gasosos não têm chão, mas dá para coletar gás para a dobra.</li>
+      <li><b>A pé:</b> extraia minério, cristal e plasma, catalogue as espécies e cuidado com o suporte de vida em mundos quentes, gelados ou tóxicos. Perto da nave ele recarrega.</li>
+      <li><b>Tecnologias:</b> ruínas dos Antigos guardam 14 tecnologias, protegidas por robôs: trajes contra calor, frio e toxinas, mochila a jato, mísseis, íons, escudo defletor, novos chassis e mais.</li>
+      <li><b>Estações:</b> venda carga e dados do catálogo, conserte, abasteça, melhore lasers, escudo, casco, propulsores, porão e tanque, e no hangar troque chassi, asas, cores e nome da nave. Na aba Traje, escolha capacete, mochila e as cores do seu astronauta.</li>
+      <li><b>Dobra estelar:</b> marque um destino no mapa, aponte a nave e ative a dobra. Ela gasta combustível e desliga sozinha ao chegar.</li>
+      <li><b>Perigo:</b> quanto mais perto do Núcleo, mais piratas e drones dos Antigos. Com 6 tecnologias o campo de força do Núcleo cai e a Sentinela espera por você.</li>
+      <li>O jogo salva sozinho. Se a nave explodir, o seguro a reconstrói na última estação, mas parte da carga se perde.</li></ul></details>
+  </div>
+</div>
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['up','Acelerar / andar','KeyW'],['down','Frear / recuar','KeyS'],['left','Virar / andar à esquerda','KeyA','ArrowLeft'],['right','Virar / andar à direita','KeyD','ArrowRight'],['nUp','Nariz para cima','ArrowUp'],['nDown','Nariz para baixo','ArrowDown'],['fire','Atirar','KeyJ'],['jump','Pular (a pé) / atirar (nave)','Space'],['boost','Turbo / correr','ShiftLeft','ShiftRight'],['missil','Míssil','KeyQ'],['use','Usar / escanear / pousar','KeyF','KeyE'],['dobra','Dobra estelar','KeyR'],['rumo','Apontar para o destino','KeyT'],['pause','Mapa / pausa','KeyM','KeyP'],['full','Tela cheia','KeyG']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="galaxia.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../shared/salao.css">
 <style>
 .stage{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-.view{position:relative;height:max(min(440px, var(--palco-h)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:var(--bg)}
+.view{position:relative;height:max(min(440px, calc(var(--palco-h) - 20px)), calc(var(--palco-h) - 20px));border-radius:14px;overflow:hidden;background:var(--bg)}
 #c,#marcas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #c{touch-action:none}#marcas{pointer-events:none;z-index:4}
 .hud,#toq{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

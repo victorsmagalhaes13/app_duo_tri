@@ -1,9 +1,13 @@
-/* Duotri — configuração da conta na nuvem (Supabase).
-   Deixe vazio para o modo só-local (sem login, tudo salvo no aparelho).
-   A "anon key" é pública por natureza: quem protege os dados é o RLS (supabase/migrations). */
+/* Duotri — configuração da nuvem (Firebase). Passo a passo em firebase/README.md.
+   Deixe firebase.apiKey/projectId vazios para o modo só-local (sem login, visitas nem painel na nuvem).
+   A apiKey do Firebase é pública por natureza: quem protege os dados são as regras (firebase/firestore.rules). */
 window.DUOTRI_CONFIG = {
-  contas: false,          // temporario: desliga login, banco e ranking; todos entram como convidado
-  supabaseUrl: 'https://iuuxmkdieukrmvkaijij.supabase.co',
-  supabaseAnonKey: 'sb_publishable_wnnY4WunMWTz4Mdf2SMqVA_pinVGy9h',
+  contas: false,          // temporario: desliga login, sincronização e ranking; todos entram como convidado
+  firebase: {
+    apiKey: 'AIzaSyCcZjFQoRDERMHBJxm3KkrwMjcjlRD-D6o',
+    authDomain: 'appduotri.firebaseapp.com',
+    projectId: 'appduotri',
+    appId: '1:70225353193:web:e229045a4f2ad35c785378',
+  },
   anonymous: true,        // cria um convidado anônimo para ranking/sincronização antes do login
 };

@@ -53,6 +53,24 @@ button.at:focus-visible{outline-offset:-3px;outline-color:#241c12}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:16px;min-height:44px}
 .pot{font-weight:700;color:var(--brand-hi);font-size:.9rem}
 @media (max-width:900px){.layout{gap:14px}.panel{display:contents}.status{order:-1}}
+/* Celular pequeno em pé: cartas mais baixas para caberem abaixo do status */
+@media (max-width:520px) and (max-height:720px) and (orientation:portrait){
+  .tc,.empty{min-height:0}
+  .tc-art{aspect-ratio:auto;height:clamp(48px,calc(var(--palco-h) - 330px),110px)}
+  .at,button.at{min-height:30px;padding:2px 8px;font-size:.8rem}
+  .bar{margin-top:10px}
+}
+/* Paisagem baixa (celular deitado): painel ao lado das cartas e cartas achatadas para caber na altura */
+@media (max-height:540px) and (orientation:landscape) and (min-width:640px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(220px,34%);gap:14px}
+  .panel{display:flex}
+  .stage{padding:10px}
+  .table,.table[data-n]{gap:10px}
+  .tc,.empty{min-height:0}
+  .tc-art{aspect-ratio:auto;height:clamp(44px,calc(var(--palco-h) - 280px),170px)}
+  .at,button.at{min-height:28px;padding:2px 8px;font-size:.8rem}
+  .bar{margin-top:8px}
+}
 
 dialog{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);color:var(--ink);width:min(1000px,calc(100% - 24px));max-height:88vh;max-height:88dvh;padding:0}
 dialog::backdrop{background:rgba(6,8,11,.75)}

@@ -2,20 +2,37 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CATEGORIES, GAMES, mostPlayed, newestGame, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord } from '@/lib/games';
-import { salao, sfx, storeGet, storeSet } from '@/lib/store';
+import { MAX_DESTAQUES, usePlataforma } from '@/lib/plataforma';
+import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { ApelidoButton } from './Apelido';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
-import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 
 type Filter = 'todos' | CategoryId;
 const FILTERS: Filter[] = ['todos', ...CATEGORIES.map(c => c.id)];
 
+/** Regra da página: no máximo esta quantidade de jogos listados por vez, somando todas as seções. */
+const PAGE_SIZE = 20;
+
+/** Números de página com reticências: 1 … 4 5 6 … 12 */
+function pageList(page: number, total: number): (number | '…')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const out: (number | '…')[] = [1];
+  const from = Math.max(2, page - 1);
+  const to = Math.min(total - 1, page + 1);
+  if (from > 2) out.push('…');
+  for (let p = from; p <= to; p++) out.push(p);
+  if (to < total - 1) out.push('…');
+  out.push(total);
+  return out;
+}
+
 /** Sugestão estável por dia, para quem ainda não jogou nada. */
-function dailyPick(): Game {
+function dailyPick(list: Game[]): Game | null {
   const day = Math.floor(Date.now() / 86_400_000);
-  return GAMES[day % GAMES.length];
+  return list.length ? list[day % list.length] : null;
 }
 
 export default function Dashboard() {
@@ -27,8 +44,23 @@ export default function Dashboard() {
   const [wins, setWins] = useState(0);
   const [plays, setPlays] = useState<Record<string, number>>({});
   const [soundOn, setSoundOn] = useState(true);
+  const [visitas, setVisitas] = useState<Visitas | null>(null);
+  const [page, setPage] = useState(1);
+  const [tabEdges, setTabEdges] = useState({ start: false, end: false });
   const searchRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
+  // Âncora fora da barra (que é sticky): scrollIntoView na própria barra grudada não rola.
+  const gamesTopRef = useRef<HTMLDivElement>(null);
+  const scrollOnPage = useRef(false);
+  const tabsRef = useRef<HTMLElement>(null);
+
+  // Jogos desativados e destaques escolhidos em /painel_admin (lib/plataforma.ts).
+  const plataforma = usePlataforma();
+  const ativos = useMemo(() => GAMES.filter(g => !plataforma.desativados.includes(g.id)), [plataforma]);
+  const destaques = useMemo(
+    () => plataforma.destaques.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g).slice(0, MAX_DESTAQUES),
+    [plataforma, ativos],
+  );
 
   // Dados salvos no dispositivo: só existem no navegador, então são lidos após montar.
   const loadLocal = useCallback(() => {
@@ -56,6 +88,15 @@ export default function Dashboard() {
     };
   }, [loadLocal]);
 
+  // Contador geral de visitas (public/shared/salao.js); sem internet/config, o card não aparece.
+  useEffect(() => {
+    const atual = salao()?.visitas;
+    if (atual) setVisitas(atual);
+    const onVisitas = (e: Event) => setVisitas((e as CustomEvent<Visitas>).detail);
+    window.addEventListener('duotri:visitas', onVisitas);
+    return () => window.removeEventListener('duotri:visitas', onVisitas);
+  }, []);
+
   // "/" ou Ctrl+K focam a busca; Esc limpa.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -72,22 +113,83 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const matches = useMemo(() => searchGames(GAMES, query), [query]);
+  const matches = useMemo(() => searchGames(ativos, query), [ativos, query]);
   const searching = query.trim().length > 0;
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { todos: matches.length, tabuleiro: 0, cartas: 0, acao: 0, 'mundo-aberto': 0 };
+    const c = Object.fromEntries(FILTERS.map(f => [f, 0])) as Record<Filter, number>;
+    c.todos = matches.length;
     matches.forEach(g => c[g.cat]++);
     return c;
   }, [matches]);
 
   const visible = filter === 'todos' ? matches : matches.filter(g => g.cat === filter);
 
+  // Lista plana do que aparece na página (na ordem das seções), para paginar no total.
+  const listed = useMemo(
+    () => (searching ? visible : CATEGORIES.filter(c => filter === 'todos' || filter === c.id).flatMap(c => ativos.filter(g => g.cat === c.id))),
+    [searching, visible, filter, ativos],
+  );
+  const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
+  const curPage = Math.min(page, pages);
+  const pageGames = listed.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+
+  // Trocar filtro ou busca volta para a primeira página.
+  useEffect(() => setPage(1), [filter, query]);
+
+  // Abas: mostra as setas só quando há o que rolar (celular) e mantém a aba ativa à vista.
+  const updateTabEdges = useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setTabEdges({ start: el.scrollLeft > 4, end: el.scrollLeft < max - 4 });
+  }, []);
+
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    updateTabEdges();
+    el.addEventListener('scroll', updateTabEdges, { passive: true });
+    const ro = new ResizeObserver(updateTabEdges);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', updateTabEdges);
+      ro.disconnect();
+    };
+  }, [updateTabEdges]);
+
+  useEffect(() => {
+    const el = tabsRef.current;
+    const active = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+    el.scrollTo({ left, behavior: mounted ? 'smooth' : 'auto' });
+  }, [filter, mounted]);
+
+  const scrollTabs = (dir: 1 | -1) => {
+    const el = tabsRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: 'smooth' });
+  };
+
   const pickFilter = (f: Filter) => {
     setFilter(f);
     storeSet('hub:filtro', f);
     sfx('tick');
   };
+
+  const goToPage = (p: number) => {
+    if (p < 1 || p > pages || p === curPage) return;
+    scrollOnPage.current = true;
+    setPage(p);
+    sfx('tick');
+  };
+
+  // Ao trocar de página, sobe até a busca/categorias depois que a nova página renderizou.
+  useEffect(() => {
+    if (!scrollOnPage.current) return;
+    scrollOnPage.current = false;
+    gamesTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [curPage]);
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -98,22 +200,25 @@ export default function Dashboard() {
   };
 
   const scrollToGames = () => {
-    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    gamesTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const playRandom = () => {
-    const pool = visible.length ? visible : GAMES;
+    const pool = visible.length ? visible : ativos;
     const g = pool[Math.floor(Math.random() * pool.length)];
+    if (!g) return;
     sfx('dice');
     setTimeout(() => (window.location.href = g.href), 180);
   };
 
   const lastId = recent[0];
-  const featured = mounted ? GAMES.find(g => g.id === lastId) || dailyPick() : null;
-  const recentGames = recent.map(id => GAMES.find(g => g.id === id)!).slice(0, 6);
+  const featured = mounted ? ativos.find(g => g.id === lastId) || dailyPick(ativos) : null;
+  const continuar = !!featured && featured.id === lastId;
+  const recentGames = recent.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g).slice(0, 6);
+  const nCategorias = CATEGORIES.filter(c => ativos.some(g => g.cat === c.id)).length;
   const catOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!;
-  const newest = newestGame();
-  const top = mounted ? mostPlayed(plays) : null;
+  const newest = ativos.length ? newestGame(ativos) : null;
+  const top = mounted ? mostPlayed(plays, ativos) : null;
 
   const renderGrid = (list: Game[]) => (
     <div className="grid">
@@ -124,7 +229,7 @@ export default function Dashboard() {
           index={i}
           record={records[g.id] ?? null}
           lastPlayed={mounted && lastId === g.id}
-          isNew={newest.id === g.id}
+          isNew={newest?.id === g.id}
           isTop={top?.game.id === g.id}
         />
       ))}
@@ -162,19 +267,39 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {/* ---------- Em destaque (escolhidos em /painel_admin, até 6) ---------- */}
+      {destaques.length > 0 && (
+        <section className="destaques" aria-labelledby="destaques-titulo">
+          <h2 id="destaques-titulo" className="destaques-titulo">
+            <StarIcon size={15} filled /> Em destaque
+          </h2>
+          <div className="destaques-row">
+            {destaques.map(g => (
+              <a key={g.id} className="destaque" href={g.href} style={{ '--accent': g.accent } as CSSProperties}>
+                <GameArt game={g} className="destaque-art" />
+                <span className="destaque-info">
+                  <strong>{g.name}</strong>
+                  <small>{catOf(g.cat).name} · {g.tag}</small>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ---------- Destaque ---------- */}
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">
-            <span className="dot" /> {GAMES.length} jogos · {CATEGORIES.length} mesas
+            <span className="dot" /> {ativos.length} jogos
           </p>
           <h1>
-            Escolha a mesa.
+            Escolha seu jogo.
             <br />
             <span className="grad">A partida já começou.</span>
           </h1>
           <p className="lead">
-            Tabuleiro, cartas, ação e mundo aberto num só lugar. Jogue contra a IA ou chame alguém para dividir a tela — seus recordes ficam salvos neste dispositivo.
+            Tabuleiro, cartas, quiz, arcade, corrida, luta, tiro, esporte, simulação e mundo aberto num só lugar. Jogue contra a IA ou chame alguém para dividir a tela — seus recordes ficam salvos neste dispositivo.
           </p>
           <div className="hero-cta">
             <button className="btn primary" onClick={scrollToGames}>
@@ -185,18 +310,29 @@ export default function Dashboard() {
             </button>
           </div>
           <dl className="hero-stats">
-            {CATEGORIES.map(c => (
-              <div key={c.id} style={{ '--c': c.color } as CSSProperties}>
-                <dt>
-                  <CategoryIcon id={c.id} size={14} /> {c.name}
-                </dt>
-                <dd>{GAMES.filter(g => g.cat === c.id).length}</dd>
-              </div>
-            ))}
+            <div style={{ '--c': '#e9b75f' } as CSSProperties}>
+              <dt>
+                <GridIcon size={14} /> Jogos
+              </dt>
+              <dd>{ativos.length}</dd>
+            </div>
+            <div style={{ '--c': '#8fb8ff' } as CSSProperties}>
+              <dt>Categorias</dt>
+              <dd>{nCategorias}</dd>
+            </div>
             <div style={{ '--c': '#9fe58a' } as CSSProperties}>
               <dt>Vitórias</dt>
               <dd>{mounted ? wins : '–'}</dd>
             </div>
+            {visitas && (
+              <div
+                style={{ '--c': '#b9a4ff' } as CSSProperties}
+                title={`${visitas.total.toLocaleString('pt-BR')} visitas de ${visitas.visitantes.toLocaleString('pt-BR')} ${visitas.visitantes === 1 ? 'visitante' : 'visitantes'}`}
+              >
+                <dt>Visitas</dt>
+                <dd>{visitas.total.toLocaleString('pt-BR')}</dd>
+              </div>
+            )}
           </dl>
         </div>
 
@@ -206,7 +342,7 @@ export default function Dashboard() {
               <GameArt game={featured} className="feature-art" />
               <div className="feature-info">
                 <span className="feature-label">
-                  {lastId ? (
+                  {continuar ? (
                     <>
                       <ClockIcon size={13} /> Continue de onde parou
                     </>
@@ -219,7 +355,7 @@ export default function Dashboard() {
                   {catOf(featured.cat).name} · {featured.tag}
                 </span>
                 <span className="feature-go">
-                  {lastId ? 'Continuar' : 'Jogar agora'} <ArrowIcon size={15} />
+                  {continuar ? 'Continuar' : 'Jogar agora'} <ArrowIcon size={15} />
                 </span>
               </div>
             </a>
@@ -230,6 +366,7 @@ export default function Dashboard() {
       </section>
 
       {/* ---------- Busca + categorias ---------- */}
+      <div ref={gamesTopRef} aria-hidden="true" style={{ height: 0 }} />
       <div className="toolbar" ref={toolbarRef}>
         <label className="search">
           <SearchIcon size={18} />
@@ -259,7 +396,11 @@ export default function Dashboard() {
           )}
         </label>
 
-        <nav className="tabs" aria-label="Categorias">
+        <div className={`tabs-wrap${tabEdges.start ? ' has-prev' : ''}${tabEdges.end ? ' has-next' : ''}`}>
+        <button className="tabs-arrow prev" onClick={() => scrollTabs(-1)} aria-label="Categorias anteriores" tabIndex={-1} hidden={!tabEdges.start}>
+          <ArrowIcon size={15} />
+        </button>
+        <nav className="tabs" aria-label="Categorias" ref={tabsRef}>
           {FILTERS.map(f => {
             const cat = f === 'todos' ? null : catOf(f);
             return (
@@ -277,6 +418,10 @@ export default function Dashboard() {
             );
           })}
         </nav>
+        <button className="tabs-arrow next" onClick={() => scrollTabs(1)} aria-label="Mais categorias" tabIndex={-1} hidden={!tabEdges.end}>
+          <ArrowIcon size={15} />
+        </button>
+        </div>
       </div>
 
       {/* ---------- Conteúdo ---------- */}
@@ -294,7 +439,7 @@ export default function Dashboard() {
               </div>
             </div>
             {visible.length ? (
-              renderGrid(visible)
+              renderGrid(pageGames)
             ) : (
               <div className="empty">
                 <SearchIcon size={28} />
@@ -315,14 +460,14 @@ export default function Dashboard() {
           </section>
         ) : (
           <>
-            {filter === 'todos' && (
+            {filter === 'todos' && curPage === 1 && (
               <section className="section spots" aria-label="Destaques">
                 {top && spotlight(top.game, 'top', 'Mais jogado', `${catOf(top.game.cat).name} · ${top.plays} ${top.plays === 1 ? 'partida aberta' : 'partidas abertas'}`)}
-                {spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · acabou de chegar`)}
+                {newest && spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · acabou de chegar`)}
               </section>
             )}
 
-            {filter === 'todos' && recentGames.length > 1 && (
+            {filter === 'todos' && curPage === 1 && recentGames.length > 1 && (
               <section className="section">
                 <div className="section-head">
                   <div className="section-title">
@@ -350,7 +495,10 @@ export default function Dashboard() {
             )}
 
             {CATEGORIES.filter(c => filter === 'todos' || filter === c.id).map(c => {
-              const list = GAMES.filter(g => g.cat === c.id);
+              const all = ativos.filter(g => g.cat === c.id);
+              const list = pageGames.filter(g => g.cat === c.id);
+              if (!list.length) return null;
+              const cont = all.indexOf(list[0]) > 0;
               return (
                 <section key={c.id} className="section" id={c.id} style={{ '--c': c.color } as CSSProperties}>
                   <div className="section-head">
@@ -359,12 +507,17 @@ export default function Dashboard() {
                         <CategoryIcon id={c.id} size={20} />
                       </span>
                       <div>
-                        <h2>{c.name}</h2>
+                        <h2>
+                          {c.name}
+                          {cont && <span className="section-cont"> (continuação)</span>}
+                        </h2>
                         <p>{c.blurb}</p>
                       </div>
                     </div>
                     <span className="section-count">
-                      {list.length} {list.length === 1 ? 'jogo' : 'jogos'}
+                      {list.length < all.length
+                        ? `${all.indexOf(list[0]) + 1}–${all.indexOf(list[list.length - 1]) + 1} de ${all.length}`
+                        : `${all.length} ${all.length === 1 ? 'jogo' : 'jogos'}`}
                     </span>
                   </div>
                   {renderGrid(list)}
@@ -372,6 +525,37 @@ export default function Dashboard() {
               );
             })}
           </>
+        )}
+
+        {pages > 1 && (
+          <nav className="pager" aria-label="Páginas de jogos">
+            <button className="pager-btn prev" onClick={() => goToPage(curPage - 1)} disabled={curPage === 1} aria-label="Página anterior">
+              <ArrowIcon size={15} /> <span>Anterior</span>
+            </button>
+            <div className="pager-nums">
+              {pageList(curPage, pages).map((p, i) =>
+                p === '…' ? (
+                  <span key={`e${i}`} className="pager-gap" aria-hidden>…</span>
+                ) : (
+                  <button
+                    key={p}
+                    className="pager-num"
+                    aria-current={p === curPage ? 'page' : undefined}
+                    aria-label={`Página ${p}`}
+                    onClick={() => goToPage(p)}
+                  >
+                    {p}
+                  </button>
+                ),
+              )}
+            </div>
+            <span className="pager-info">
+              {(curPage - 1) * PAGE_SIZE + 1}–{Math.min(curPage * PAGE_SIZE, listed.length)} de {listed.length} jogos
+            </span>
+            <button className="pager-btn next" onClick={() => goToPage(curPage + 1)} disabled={curPage === pages} aria-label="Próxima página">
+              <span>Próxima</span> <ArrowIcon size={15} />
+            </button>
+          </nav>
         )}
       </main>
 

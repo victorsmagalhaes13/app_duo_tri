@@ -26,7 +26,8 @@
 
 /* Grade de cartas */
 .board{flex:1;display:flex;align-items:center;justify-content:center}
-.grid{display:grid;gap:clamp(6px,1.4vw,12px);width:100%;margin:0 auto}
+.grid{--sobra:150px;display:grid;gap:clamp(6px,1.4vw,12px);width:100%;margin:0 auto}
+@media (max-height:540px) and (orientation:landscape){.stage{padding:10px 12px 12px;gap:8px}.grid{--sobra:96px;gap:6px}.chip{padding:4px 10px}}
 .mc{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer;perspective:800px;container-type:inline-size;touch-action:manipulation;border-radius:12px}
 .mc .in{position:absolute;inset:0;transition:transform .42s var(--ease);transform-style:preserve-3d}
 .mc.up .in{transform:rotateY(180deg)}
@@ -270,7 +271,8 @@ function newGame(){
 function buildGrid(){
   const sz = SIZES[size], grid = $('grid');
   grid.style.gridTemplateColumns = `repeat(${sz.c}, minmax(0, 1fr))`;
-  grid.style.maxWidth = (sz.c * (sz.r > 4 ? 92 : 118)) + 'px';
+  // Largura limitada também pela altura do palco, para a grade inteira caber na tela (cartas 3:4)
+  grid.style.maxWidth = `min(${sz.c * (sz.r > 4 ? 92 : 118)}px, max(170px, calc((var(--palco-h) - var(--sobra)) * ${(sz.c * 3 / (sz.r * 4)).toFixed(4)})))`;
   grid.innerHTML = G.deck.map((c, i) =>
     `<button class="mc" data-i="${i}" aria-label="Carta ${i + 1}, virada para baixo"><span class="in"><span class="b"></span><span class="f"><span>${c.k}</span></span></span></button>`).join('');
 }

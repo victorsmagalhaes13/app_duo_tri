@@ -39,8 +39,8 @@ export type ContaAPI = {
   state: () => ContaState;
   onChange: (fn: (s: ContaState) => void) => () => void;
   sync: () => Promise<boolean>;
-  enviarCodigo: (email: string) => Promise<void>;
-  confirmarCodigo: (email: string, codigo: string) => Promise<void>;
+  /** Envia o link de entrada por e-mail (Firebase Auth); ao abri-lo, conta.js conclui o login. */
+  enviarLink: (email: string) => Promise<void>;
   sair: () => Promise<void>;
   definirApelido: (nome: string) => Promise<void>;
   ranking: (key: string, limite?: number) => Promise<RankingRow[]>;
@@ -51,7 +51,11 @@ type SalaoAPI = {
   setSound: (on: boolean) => void;
   isSoundOn: () => boolean;
   conta?: ContaAPI;
+  /** Contador geral da plataforma (null até a resposta do servidor chegar). */
+  visitas?: Visitas | null;
 };
+
+export type Visitas = { total: number; visitantes: number };
 
 /** API de som carregada via /shared/salao.js (pode ainda não estar disponível). */
 export function salao(): SalaoAPI | undefined {

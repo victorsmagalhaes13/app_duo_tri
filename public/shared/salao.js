@@ -289,8 +289,75 @@
     });
   };
 
-  /* Conta e sincronização na nuvem (shared/config.js + shared/conta.js), sem bloquear o jogo */
-  S.loadScript('config.js').catch(() => {}).then(() => S.loadScript('conta.js')).catch(() => {});
+  /* Nuvem (Firebase: shared/config.js + shared/nuvem.js) e conta (shared/conta.js), sem bloquear o jogo */
+  S.loadScript('config.js').catch(() => {})
+    .then(() => S.loadScript('nuvem.js').catch(() => {}))
+    .then(() => { contarVisita(); lerPlataforma(); return S.loadScript('conta.js'); })
+    .catch(() => {});
+
+  /* Configuração geral editada em /painel_admin (documento plataforma/config no Firestore):
+     { desativados: [ids], destaques: [ids] }. Fica em S.plataforma, sai no evento "duotri:plataforma"
+     e é guardada no aparelho (fora do Salao.store, para não ir para a conta) para valer offline. */
+  const PLAT_KEY = 'duotri-plataforma';
+  S.plataforma = null;
+  try { const c = JSON.parse(localStorage.getItem(PLAT_KEY) || 'null'); if (c && Array.isArray(c.desativados)) S.plataforma = c; } catch(e){}
+  function aplicarPlataforma(p){
+    S.plataforma = p;
+    window.dispatchEvent(new CustomEvent('duotri:plataforma', { detail: p }));
+    const id = document.body && document.body.dataset.game;
+    const fora = !!(id && p && p.desativados.indexOf(id) >= 0);
+    let aviso = document.getElementById('duotri-indisponivel');
+    if (!fora){ if (aviso) aviso.remove(); return; }
+    if (aviso) return;
+    aviso = document.createElement('div');
+    aviso.id = 'duotri-indisponivel';
+    aviso.className = 'indisponivel';
+    aviso.setAttribute('role', 'alertdialog');
+    aviso.innerHTML = '<div><strong>Jogo indisponível</strong><p>Este jogo foi desativado temporariamente na plataforma.</p><a class="btn" href="../">Ver todos os jogos</a></div>';
+    document.body.appendChild(aviso);
+  }
+  if (S.plataforma){
+    if (document.body) aplicarPlataforma(S.plataforma);
+    else document.addEventListener('DOMContentLoaded', () => aplicarPlataforma(S.plataforma));
+  }
+  function lerPlataforma(){
+    if (!S.nuvem || !S.nuvem.ativo) return;
+    S.nuvem.ler('plataforma/config')
+      .then(p => {
+        if (!p || !Array.isArray(p.desativados) || !Array.isArray(p.destaques)) return;
+        const novo = { desativados: p.desativados, destaques: p.destaques };
+        try { localStorage.setItem(PLAT_KEY, JSON.stringify(novo)); } catch(e){}
+        aplicarPlataforma(novo);
+      })
+      .catch(() => {});
+  }
+
+  /* Contador geral de visitas (documento visitas/geral no Firestore): uma por sessão do navegador.
+     total = sessões; visitantes = navegadores diferentes. Incremento atômico, limitado a +1 pelas regras.
+     O resultado fica em S.visitas = { total, visitantes } e sai no evento "duotri:visitas". */
+  S.visitas = null;
+  function contarVisita(){
+    const cfg = window.DUOTRI_CONFIG || {};
+    const N = S.nuvem;
+    if (!N || !N.ativo || cfg.visitas === false) return;
+    let nova = false, visitante = false;
+    try { nova = !sessionStorage.getItem('duotri-visita'); } catch(e){}
+    try { visitante = !localStorage.getItem('duotri-visitante'); } catch(e){}
+    const pedido = nova || visitante
+      ? N.gravar([N.escrita('visitas/geral', {}, { mesclar: true, somar: { total: nova ? 1 : 0, visitantes: visitante ? 1 : 0 } })])
+          .then(r => ({ total: r[0][0], visitantes: r[0][1] }))
+      : N.ler('visitas/geral').then(d => d && { total: d.total || 0, visitantes: d.visitantes || 0 });
+    pedido
+      .then(v => {
+        if (!v || typeof v.total !== 'number') return;
+        // só marca depois de gravar: offline, a visita é contada na próxima vez
+        try { sessionStorage.setItem('duotri-visita', '1'); } catch(e){}
+        try { localStorage.setItem('duotri-visitante', '1'); } catch(e){}
+        S.visitas = v;
+        window.dispatchEvent(new CustomEvent('duotri:visitas', { detail: v }));
+      })
+      .catch(() => {});
+  }
 
   /* Funcionar offline no navegador: service worker na raiz do site (não usado dentro do app nativo) */
   if ('serviceWorker' in navigator && !window.Capacitor && (location.protocol === 'https:' || location.hostname === 'localhost')){

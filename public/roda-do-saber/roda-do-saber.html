@@ -34,7 +34,14 @@
 
 /* Roda */
 .view{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-.wheelwrap{position:relative;width:min(400px,84vw);aspect-ratio:1}
+.wheelwrap{position:relative;width:min(400px,84vw,max(180px, calc(var(--palco-h) - 190px)));aspect-ratio:1}
+/* Celular deitado: roda ao lado do botão, para caber na altura */
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:10px 14px 12px;gap:8px}
+  #vSpin{flex-direction:row;flex-wrap:wrap;gap:8px 18px}
+  #vSpin .wheelwrap{width:max(170px, calc(var(--palco-h) - 70px))}
+  #vSpin .spinhint{display:none}
+}
 .wheelwrap svg{width:100%;height:100%;display:block;overflow:visible}
 .wheelwrap .rot{cursor:pointer}
 .lights circle{fill:#fff6d8;animation:blink 1.2s infinite steps(1)}

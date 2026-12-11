@@ -1,14 +1,16 @@
-/* Duotri — conta e sincronização na nuvem (Supabase). Carregado por salao.js.
+/* Duotri — conta e sincronização na nuvem (Firebase). Carregado por salao.js depois do nuvem.js.
    Offline-first: os jogos continuam lendo/gravando só no localStorage (Salao.store).
-   Este módulo espelha essas chaves na tabela user_kv quando há conta e internet.
-   Sem configuração em shared/config.js, fica desligado e nada muda. */
+   Este módulo espelha essas chaves no Firestore (usuarios/{uid}/kv) quando há conta e internet.
+   Login: Firebase Auth (convidado anônimo + link no e-mail); dados pela API REST (Salao.nuvem).
+   Sem config.firebase em shared/config.js, fica desligado e nada muda. */
 (function(){
   'use strict';
   const S = window.Salao;
   if (!S || S.conta) return;
 
   const cfg = window.DUOTRI_CONFIG || {};
-  const enabled = cfg.contas !== false && !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const N = S.nuvem;
+  const enabled = cfg.contas !== false && !!(N && N.ativo);
   const P = 'salao:', M = 'duotri-sync:';
 
   // Preferências do aparelho: nunca sobem.
@@ -17,6 +19,8 @@
   const COUNTERS = /:(vitorias|derrotas|partidas|titulos|gols|aparos|aberturas)$/; // soma o que cada lado ganhou
   const HIGHER = /:(recorde|torre)$/;                                   // maior vence
   const LOWER = /:melhor$/;                                             // menor vence (tempo, palpites)
+  // Chaves de placar publicadas no ranking (placares/{chave}/jogadores/{uid}); iguais às de firestore.rules.
+  const RANKEIA = k => /:(recorde|vitorias|titulos|melhor)$/.test(k) || k === '21:saldo';
 
   const listeners = new Set();
   const st = {
@@ -27,7 +31,7 @@
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
-  let client = null, running = null, again = false, timer = 0;
+  let auth = null, running = null, again = false, timer = 0;
 
   function readJ(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } }
   function writeJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -37,8 +41,12 @@
     if (v && typeof v === 'object'){ const o = {}; Object.keys(v).sort().forEach(k => { o[k] = sortK(v[k]); }); return o; }
     return v;
   }
-  // jsonb reordena chaves: comparamos sempre a forma canônica.
+  // Comparamos sempre a forma canônica (chaves ordenadas).
   const canon = v => JSON.stringify(sortK(v));
+  // Horários do Firestore vêm com 0, 3, 6 ou 9 casas: normaliza para 9 e compara como texto.
+  const tsNorm = s => String(s || '').replace(/(?:\.(\d{1,9}))?Z$/, (_, f) => '.' + (f || '').padEnd(9, '0') + 'Z');
+  const tsMs = s => Date.parse(String(s || '').replace(/(\.\d{3})\d+/, '$1')) || 0;
+  const padrao = uid => 'Jogador ' + String(uid).slice(0, 4).toUpperCase();
 
   /** Chaves sincronizáveis do aparelho, em forma canônica. */
   function snapshot(){
@@ -86,31 +94,47 @@
     return lt >= rt ? l : r; // o mais recente vence
   }
 
+  const token = () => auth.currentUser.getIdToken();
+
+  /** Gravação do placar público de uma chave (ou null se ela não entra no ranking). */
+  function placar(uid, key, v, apelido){
+    if (!RANKEIA(key) || typeof v !== 'number' || !isFinite(v) || v <= 0) return null;
+    return N.escrita('placares/' + N.id(key) + '/jogadores/' + uid, { apelido: apelido || padrao(uid), valor: v }, { agora: ['atualizado'] });
+  }
+  async function gravarTudo(escritas, tk){
+    for (let i = 0; i < escritas.length; i += 400) await N.gravar(escritas.slice(i, i + 400), tk);
+  }
+
   async function syncOnce(){
-    const uid = st.user.id;
+    const uid = st.user.id, tk = await token();
     const baseK = M + 'base:' + uid, curK = M + 'cursor:' + uid;
     const base = readJ(baseK, {}), ts = readJ(M + 'ts', {});
     let cur = readJ(curK, null);
 
-    // 1) Puxa o que mudou na nuvem desde a última vez.
-    let q = client.from('user_kv').select('key,value,updated_at').eq('user_id', uid).order('updated_at', { ascending: true }).limit(1000);
-    if (cur) q = q.gt('updated_at', cur);
-    const { data, error } = await q;
-    if (error) throw error;
+    // 1) Puxa o que mudou na nuvem desde a última vez (horário do servidor como cursor).
+    const q = {
+      from: [{ collectionId: 'kv' }],
+      orderBy: [{ field: { fieldPath: 'atualizado' }, direction: 'ASCENDING' }],
+      limit: 1000,
+    };
+    if (cur) q.where = { fieldFilter: { field: { fieldPath: 'atualizado' }, op: 'GREATER_THAN', value: { timestampValue: cur } } };
+    const data = await N.consultar('usuarios/' + uid, q, tk);
 
     const local = snapshot();
     let mudou = false;
-    for (const row of data || []){
-      const k = row.key;
-      if (!cur || row.updated_at > cur) cur = row.updated_at;
-      if (LOCAL_ONLY.has(k)) continue;
-      const rs = canon(row.value), ls = local[k], bs = base[k];
-      if (ls === rs){ base[k] = rs; continue; }
+    for (const row of data){
+      const k = row.dados.k, at = tsNorm(row.dados.atualizado);
+      if (at && (!cur || at > cur)) cur = at;
+      if (typeof k !== 'string' || LOCAL_ONLY.has(k)) continue;
+      const rv = parse(row.dados.v);
+      if (rv === undefined) continue;
+      const rs = canon(rv), ls = local[k], bs = base[k];
+      if (ls === rs || rs === bs){ base[k] = rs; continue; } // igual, ou a nuvem não mudou desde a base
       if (ls === undefined || ls === bs){ // só a nuvem mudou
         writeLocal(k, rs); local[k] = rs; base[k] = rs; mudou = true; continue;
       }
       // Os dois lados mudaram: mescla e o resultado sobe no passo 2.
-      const m = canon(merge(k, parse(ls), row.value, bs === undefined ? undefined : parse(bs), ts[k] || 0, Date.parse(row.updated_at) || 0));
+      const m = canon(merge(k, parse(ls), rv, bs === undefined ? undefined : parse(bs), ts[k] || 0, tsMs(row.dados.atualizado)));
       base[k] = rs;
       if (m !== ls){ writeLocal(k, m); local[k] = m; mudou = true; }
     }
@@ -118,12 +142,16 @@
     writeJ(baseK, base); writeJ(curK, cur);
     if (mudou){ try { window.dispatchEvent(new CustomEvent('duotri:dados')); } catch(e){} }
 
-    // 2) Envia o que mudou no aparelho.
+    // 2) Envia o que mudou no aparelho (e o placar público das chaves de ranking).
     const keys = Object.keys(local).filter(k => local[k] !== base[k]);
     if (keys.length){
-      const rows = keys.map(k => ({ user_id: uid, key: k, value: parse(local[k]) }));
-      const { error: e2 } = await client.from('user_kv').upsert(rows, { onConflict: 'user_id,key' });
-      if (e2) throw e2;
+      const escritas = [];
+      keys.forEach(k => {
+        escritas.push(N.escrita('usuarios/' + uid + '/kv/' + N.id(k), { k, v: local[k] }, { agora: ['atualizado'] }));
+        const p = placar(uid, k, parse(local[k]), st.apelido);
+        if (p) escritas.push(p);
+      });
+      await gravarTudo(escritas, tk);
       keys.forEach(k => { base[k] = local[k]; });
       writeJ(baseK, base);
     }
@@ -131,7 +159,7 @@
 
   /** Sincroniza agora (no máximo uma por vez; pedidos durante a execução viram mais uma rodada). */
   C.sync = function(){
-    if (!client || !st.user) return Promise.resolve(false);
+    if (!auth || !st.user) return Promise.resolve(false);
     if (!navigator.onLine){ emit({ status: 'offline' }); return Promise.resolve(false); }
     if (running){ again = true; return running; }
     emit({ status: 'sincronizando' });
@@ -160,77 +188,151 @@
   };
 
   function msg(e){
-    const m = (e && (e.message || e.error_description || e.msg)) || String(e || 'Erro desconhecido');
-    if (/fetch|network|Failed to/i.test(m)) return 'Sem conexão com o servidor.';
-    if (/rate limit|security purposes/i.test(m)) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
-    if (/expired|invalid/i.test(m) && /otp|token/i.test(m)) return 'Código inválido ou expirado.';
-    if (/anonymous sign-ins are disabled/i.test(m)) return 'Login anônimo desativado no Supabase.';
+    const code = (e && e.code) || '';
+    const m = (e && e.message) || String(e || 'Erro desconhecido');
+    if (code === 'rede' || code === 'auth/network-request-failed' || /fetch|network|Failed to/i.test(m)) return 'Sem conexão com o servidor.';
+    if (code === 'auth/too-many-requests' || code === 'RESOURCE_EXHAUSTED') return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+    if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') return 'Link inválido ou expirado. Peça outro.';
+    if (code === 'auth/invalid-email') return 'E-mail inválido.';
+    if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') return 'Esse tipo de login está desativado no Firebase (Authentication → Sign-in method).';
+    if (code === 'auth/unauthorized-continue-uri' || code === 'auth/unauthorized-domain') return 'Domínio do site não autorizado no Firebase (Authentication → Settings → Authorized domains).';
+    if (code === 'PERMISSION_DENIED') return 'Sem permissão no banco: publique as regras de firebase/firestore.rules.';
     return m;
   }
-  function falhou(r){ if (r && r.error) throw new Error(msg(r.error)); return r ? r.data : null; }
-  function exigir(){ if (!client) throw new Error(enabled ? 'Conta ainda carregando. Tente de novo.' : 'Contas não configuradas.'); }
+  function exigir(){ if (!auth) throw new Error(enabled ? 'Conta ainda carregando. Tente de novo.' : 'Contas não configuradas.'); }
   // Volta para o dashboard (pasta acima de shared/).
   const inicio = () => new URL('../', S.base || location.href).href;
 
   function setUser(u){
     const prev = st.user && st.user.id;
-    const meta = (u && u.user_metadata) || {};
-    const user = u ? { id: u.id, email: u.email || null, anonimo: !!u.is_anonymous, nome: meta.full_name || meta.name || null } : null;
+    const user = u ? { id: u.uid, email: u.email || null, anonimo: !!u.isAnonymous, nome: u.displayName || null } : null;
     emit({ user, apelido: user && prev === user.id ? st.apelido : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
     if (user && !user.anonimo){ try { localStorage.removeItem(M + 'semAnonimo'); } catch(e){} }
-    if (user && prev !== user.id){ carregarPerfil(); C.sync(); }
+    if (user && prev !== user.id) carregarPerfil(u).then(() => C.sync());
   }
-  async function carregarPerfil(){
+  /** Lê o apelido; na primeira vez cria o perfil (nome da conta ou "Jogador XXXX"). */
+  async function carregarPerfil(u){
+    const uid = u.uid;
     try {
-      const { data } = await client.from('profiles').select('apelido').eq('id', st.user.id).maybeSingle();
-      if (data) emit({ apelido: data.apelido });
+      const tk = await token();
+      const p = await N.ler('perfis/' + uid, tk);
+      if (st.user && st.user.id !== uid) return;
+      if (p && p.apelido){ emit({ apelido: p.apelido }); return; }
+      let nome = String(u.displayName || '').trim().slice(0, 24);
+      if (nome.length < 2) nome = padrao(uid);
+      await N.gravar([N.escrita('perfis/' + uid, { apelido: nome })], tk);
+      if (st.user && st.user.id === uid) emit({ apelido: nome });
     } catch(e){}
   }
 
+  /* ---------------- Login por link no e-mail ---------------- */
+  function limparUrl(){
+    try {
+      const u = new URL(location.href);
+      ['apiKey', 'oobCode', 'mode', 'continueUrl', 'lang', 'tenantId'].forEach(p => u.searchParams.delete(p));
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch(e){}
+  }
+  /** Ao abrir o link do e-mail: entra (convidado vira conta, mantendo o progresso) ou troca de conta. */
+  async function concluirLink(){
+    const href = location.href;
+    if (!auth.isSignInWithEmailLink(href)) return;
+    let email = readJ(M + 'email', null);
+    if (!email) email = window.prompt('Confirme o e-mail usado para entrar no Duotri:') || '';
+    limparUrl();
+    if (!email) return;
+    try {
+      const atual = auth.currentUser;
+      if (atual && atual.isAnonymous){
+        const cred = window.firebase.auth.EmailAuthProvider.credentialWithLink(email, href);
+        try {
+          await atual.linkWithCredential(cred);
+          await atual.reload();
+          setUser(auth.currentUser);
+        } catch(e){
+          if (!/credential-already-in-use|email-already-in-use|provider-already-linked/.test(e.code || '')) throw e;
+          await auth.signInWithEmailLink(email, href); // e-mail já tem conta: entra nela
+        }
+      } else {
+        await auth.signInWithEmailLink(email, href);
+      }
+      try { localStorage.removeItem(M + 'email'); } catch(e){}
+    } catch(e){
+      emit({ erro: msg(e) });
+    }
+  }
+
   /* ---------------- API pública ---------------- */
-  /** Envia um e-mail com link e código de 6 dígitos (o código funciona também no app). */
-  C.enviarCodigo = async function(email){
+  /** Envia um e-mail com o link de entrada (abra no mesmo aparelho/navegador). */
+  C.enviarLink = async function(email){
     exigir();
-    falhou(await client.auth.signInWithOtp({ email: String(email).trim(), options: { emailRedirectTo: inicio(), shouldCreateUser: true } }));
-  };
-  C.confirmarCodigo = async function(email, codigo){
-    exigir();
-    falhou(await client.auth.verifyOtp({ email: String(email).trim(), token: String(codigo).replace(/\D/g, ''), type: 'email' }));
+    email = String(email).trim();
+    try {
+      await auth.sendSignInLinkToEmail(email, { url: inicio(), handleCodeInApp: true });
+    } catch(e){ throw new Error(msg(e)); }
+    writeJ(M + 'email', email);
+    emit({ erro: null });
   };
   C.sair = async function(){
     exigir();
     writeJ(M + 'semAnonimo', true); // depois de sair, não cria convidado sozinho
-    falhou(await client.auth.signOut());
+    try { await auth.signOut(); } catch(e){ throw new Error(msg(e)); }
   };
   C.definirApelido = async function(nome){
     exigir();
     nome = String(nome || '').trim().slice(0, 24);
     if (nome.length < 2) throw new Error('O apelido precisa de pelo menos 2 letras.');
-    falhou(await client.from('profiles').update({ apelido: nome }).eq('id', st.user.id));
+    const uid = st.user.id;
+    const escritas = [N.escrita('perfis/' + uid, { apelido: nome })];
+    // Atualiza o nome nos placares que já estão no ranking.
+    const local = snapshot();
+    Object.keys(local).forEach(k => { const p = placar(uid, k, parse(local[k]), nome); if (p) escritas.push(p); });
+    try { await gravarTudo(escritas, await token()); } catch(e){ throw new Error(msg(e)); }
     emit({ apelido: nome });
   };
-  /** Ranking de uma chave do Salao.store (ex.: 'pinball:recorde'). */
+  /** Ranking de uma chave do Salao.store (ex.: 'pinball:recorde'): top N e, se fora dele, a posição de quem pergunta. */
   C.ranking = async function(key, limite){
     exigir();
     if (st.user) await C.sync(); // envia o próprio placar antes de ler
-    return falhou(await client.rpc('ranking', { p_key: key, p_limite: limite || 10 })) || [];
+    limite = Math.min(Math.max(limite || 10, 1), 50);
+    const menor = LOWER.test(key);
+    const pai = 'placares/' + N.id(key);
+    const de = [{ collectionId: 'jogadores' }];
+    try {
+      const top = await N.consultar(pai, { from: de, orderBy: [{ field: { fieldPath: 'valor' }, direction: menor ? 'ASCENDING' : 'DESCENDING' }], limit: limite });
+      const uid = st.user && st.user.id;
+      const rows = top.map((d, i) => ({ posicao: i + 1, apelido: d.dados.apelido, valor: d.dados.valor, eu: d.id === uid }));
+      if (uid && !rows.some(r => r.eu)){
+        const meu = await N.ler(pai + '/jogadores/' + uid);
+        if (meu && meu.valor > 0){
+          const antes = await N.contar(pai, {
+            from: de,
+            where: { fieldFilter: { field: { fieldPath: 'valor' }, op: menor ? 'LESS_THAN' : 'GREATER_THAN', value: N.enc(meu.valor) } },
+          });
+          rows.push({ posicao: antes + 1, apelido: meu.apelido, valor: meu.valor, eu: true });
+        }
+      }
+      return rows;
+    } catch(e){ throw new Error(msg(e)); }
   };
 
   S.conta = C;
 
   async function init(){
-    await S.loadScript('vendor/supabase.js');
-    client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'duotri-auth' },
-    });
-    // Não chamar o Supabase dentro do callback (trava o auth): adia para o próximo tick.
-    client.auth.onAuthStateChange((_ev, session) => setTimeout(() => setUser(session ? session.user : null), 0));
-    const { data } = await client.auth.getSession();
-    if (!data.session){
+    await S.loadScript('vendor/firebase-app-compat.js');
+    await S.loadScript('vendor/firebase-auth-compat.js');
+    const fb = window.firebase;
+    const app = fb.apps.length ? fb.app() : fb.initializeApp(cfg.firebase);
+    auth = app.auth();
+    auth.useDeviceLanguage();
+    // Espera a sessão salva ser restaurada antes de decidir o que fazer.
+    await new Promise(ok => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
+    await concluirLink();
+    auth.onAuthStateChanged(u => setUser(u));
+    if (!auth.currentUser){
       emit({ status: navigator.onLine ? 'ok' : 'offline' });
       if (cfg.anonymous !== false && navigator.onLine && !readJ(M + 'semAnonimo', false)){
-        const r = await client.auth.signInAnonymously();
-        if (r.error) emit({ erro: msg(r.error) });
+        try { await auth.signInAnonymously(); } catch(e){ emit({ erro: msg(e) }); }
       }
     }
   }

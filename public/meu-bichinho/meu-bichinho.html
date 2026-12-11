@@ -81,6 +81,7 @@ canvas.minigame{position:absolute;inset:0;width:100%;height:100%;z-index:15;touc
 /* Barra de ações */
 .acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 @media (max-width:560px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-height:540px) and (orientation:landscape){.stage{padding:10px;gap:10px}.room{height:max(160px, calc(var(--palco-h) - 130px))}.act{padding:6px 4px;gap:2px}}
 .act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);cursor:pointer;
   font-weight:700;font-size:.8rem;color:var(--ink);transition:border-color .2s,background .2s,transform .1s,opacity .2s;touch-action:manipulation;position:relative}
 .act:hover:not(:disabled){border-color:var(--brand);background:rgba(255,255,255,.07)}

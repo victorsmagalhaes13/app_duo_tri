@@ -63,6 +63,19 @@
 @media (max-width:420px){.kb .row{gap:4px}.key{height:44px;font-size:.95rem;border-radius:8px}}
 /* Forca proporcional à altura disponível, para o teclado caber na tela */
 @media (max-width:620px){.gallows{max-width:min(190px, calc(var(--palco-h) * .3))}}
+/* Celular pequeno em pé: tudo mais compacto para forca, palavra e teclado caberem juntos */
+@media (max-width:620px) and (max-height:720px) and (orientation:portrait){
+  .stage{padding:12px 12px 14px;gap:10px}
+  .hud{gap:6px}
+  .chip{padding:4px 10px}
+  .gallows{max-width:min(150px, calc(var(--palco-h) * .24))}
+  .side{gap:8px}
+  .word{min-height:44px;gap:8px 16px}
+  .slot{height:36px}
+  .wrongs{min-height:22px}
+  .kb{gap:5px}
+  .key{height:38px}
+}
 @media (max-height:540px) and (orientation:landscape){
   .stage{padding:12px 16px 14px;gap:10px}
   .play{grid-template-columns:minmax(90px, calc(var(--palco-h) * .42)) minmax(0,1fr);gap:14px}
