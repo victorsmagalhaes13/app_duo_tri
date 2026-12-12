@@ -20,7 +20,7 @@ export const CATEGORIES: Category[] = [
   { id: 'corrida', name: 'Corrida', blurb: 'Pé no acelerador: kart, racha de rua e telhados.', color: '#ffe066' },
   { id: 'luta', name: 'Luta', blurb: 'Duelos um contra um, contra a CPU ou um amigo.', color: '#ff6b4a' },
   { id: 'tiro', name: 'Tiro', blurb: 'Mira firme: tiro tático, atirador de elite e combate espacial.', color: '#5ad2e6' },
-  { id: 'esporte', name: 'Esporte', blurb: 'Futebol e sinuca com física de verdade.', color: '#6fdc8c' },
+  { id: 'esporte', name: 'Esporte', blurb: 'Futebol, sinuca e bobsled com física de verdade.', color: '#6fdc8c' },
   { id: 'simulacao', name: 'Simulação', blurb: 'Cuide, produza e administre: bichinho, lanchonete e fazenda.', color: '#ffb347' },
   { id: 'mundo-aberto', name: 'Mundo aberto', blurb: 'Mapas 3D para explorar no seu ritmo: cidades, reinos, mares e o espaço.', color: '#b99cff' },
   { id: 'sobrevivencia', name: 'Sobrevivência', blurb: 'Mundos 3D onde é preciso coletar, construir e aguentar até o fim.', color: '#d9926a' },
@@ -42,8 +42,9 @@ export type Game = {
   art?: string;
   /** recorde salvo neste dispositivo (só chamar no cliente) */
   rec?: () => GameRecord;
-  /** data em que o jogo entrou na plataforma (AAAA-MM-DD); o mais recente vira a "Novidade" */
-  added?: string;
+  /** Data de criação/lançamento na plataforma: `AAAA-MM-DD` ou `AAAA-MM-DDTHH:mm` (hora de Brasília/local).
+   *  Por NOVIDADE_DIAS dias o jogo é "Novidade": selo no card e lugar no começo de "Em destaque" (o mais novo primeiro). */
+  added: string;
 };
 
 function recWins(id: string): GameRecord {
@@ -59,83 +60,85 @@ export function fmtTime(s: number) {
 }
 
 export const GAMES: Game[] = [
-  { id: 'dama', name: 'Dama', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'dama/dama.html', accent: '#d6ab52', bg: '#3b2315',
+  { id: 'dama', name: 'Dama', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'dama/dama.html', accent: '#d6ab52', bg: '#3b2315', added: '2026-12-01',
     desc: 'Dama brasileira com dama voadora, lei da maioria e IA em três níveis.', players: '1–2 jogadores' },
-  { id: 'xadrez', name: 'Xadrez', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'xadrez/xadrez.html', accent: '#a9cf8a', bg: '#2c3a24',
+  { id: 'xadrez', name: 'Xadrez', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'xadrez/xadrez.html', accent: '#a9cf8a', bg: '#2c3a24', added: '2026-12-01',
     desc: 'Regras completas: roque, en passant, promoção e xeque-mate. IA ajustável.', players: '1–2 jogadores', rec: () => recWins('xadrez') },
-  { id: 'domino', name: 'Dominó', cat: 'tabuleiro', tag: 'Peças', href: 'domino/domino.html', accent: '#9fd8c0', bg: '#1d4d3b',
+  { id: 'domino', name: 'Dominó', cat: 'tabuleiro', tag: 'Peças', href: 'domino/domino.html', accent: '#9fd8c0', bg: '#1d4d3b', added: '2026-12-02',
     desc: 'Encaixe as pontas e bata primeiro, com carroça, lá-e-lô e cruzada. Duelo com monte, quatro jogadores ou duplas, com CPU em três níveis.', players: 'Solo vs. 1 ou 3 CPU', rec: () => recWins('domino') },
-  { id: 'ludo', name: 'Ludo', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'ludo/ludo.html', accent: '#ff8a7a', bg: '#f5efe1',
+  { id: 'ludo', name: 'Ludo', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'ludo/ludo.html', accent: '#ff8a7a', bg: '#f5efe1', added: '2026-12-01',
     desc: 'Corra com seus quatro peões até o centro. Tire 6 para sair e capture rivais.', players: '2–4 jogadores', rec: () => recWins('ludo') },
-  { id: 'magnata', name: 'Magnata', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'magnata/magnata.html', accent: '#7fd1e6', bg: '#1d3a4a',
+  { id: 'magnata', name: 'Magnata', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'magnata/magnata.html', accent: '#7fd1e6', bg: '#1d3a4a', added: '2026-12-01',
     desc: 'Compre ruas da Vila Aurora, construa casas e hotéis, negocie e cobre aluguel até levar os rivais à falência.', players: '2–4 jogadores', rec: () => recWins('magnata') },
-  { id: 'detetive', name: 'Detetive', cat: 'tabuleiro', tag: 'Dedução', href: 'detetive/detetive.html', accent: '#f0c674', bg: '#1f1b2e',
+  { id: 'detetive', name: 'Detetive', cat: 'tabuleiro', tag: 'Dedução', href: 'detetive/detetive.html', accent: '#f0c674', bg: '#1f1b2e', added: '2026-12-01',
     desc: 'Uma relíquia sumiu na Vila Aurora. Ande pela cidade, interrogue e descubra quem levou, o quê e onde antes dos rivais.', players: 'Solo vs. 2–5 CPU', rec: () => recWins('detetive') },
-  { id: 'roda-do-saber', name: 'Roda do Saber', cat: 'palavras', tag: 'Quiz', href: 'roda-do-saber/roda-do-saber.html', accent: '#8fb8ff', bg: '#1c1a3a', art: 'rodadosaber',
+  { id: 'roda-do-saber', name: 'Roda do Saber', cat: 'palavras', tag: 'Quiz', href: 'roda-do-saber/roda-do-saber.html', accent: '#8fb8ff', bg: '#1c1a3a', art: 'rodadosaber', added: '2026-12-01',
     desc: 'Gire a roda e responda perguntas de conhecimentos gerais em 6 categorias. Conquiste os 6 selos, duele com um amigo ou encare o Relâmpago.', players: '1–2 jogadores',
     rec: () => recWins('roda-do-saber') || recScore('roda-do-saber', 'Relâmpago') },
-  { id: 'forca', name: 'Forca', cat: 'palavras', tag: 'Palavras', href: 'forca/forca.html', accent: '#f6e7b0', bg: '#22303a',
+  { id: 'forca', name: 'Forca', cat: 'palavras', tag: 'Palavras', href: 'forca/forca.html', accent: '#f6e7b0', bg: '#22303a', added: '2026-12-01',
     desc: 'Adivinhe a palavra letra por letra antes que o boneco seja enforcado. Oito temas no solo ou duelo de palavras secretas com um amigo.', players: '1–2 jogadores', rec: () => recWins('forca') },
-  { id: 'palavra-cruzada', name: 'Palavra Cruzada', cat: 'palavras', tag: 'Palavras', href: 'palavra-cruzada/palavra-cruzada.html', accent: '#7ee0c3', bg: '#173238', art: 'palavracruzada',
+  { id: 'palavra-cruzada', name: 'Palavra Cruzada', cat: 'palavras', tag: 'Palavras', href: 'palavra-cruzada/palavra-cruzada.html', accent: '#7ee0c3', bg: '#173238', art: 'palavracruzada', added: '2026-12-01',
     desc: 'Leia as dicas e preencha a grade. Cada cruzada é montada na hora, em três tamanhos, com verificar, revelar e melhor tempo.', players: 'Solo', rec: () => recWins('palavra-cruzada') },
-  { id: 'quem-sou-eu', name: 'Quem Sou Eu?', cat: 'palavras', tag: 'Adivinhação', href: 'quem-sou-eu/quem-sou-eu.html', accent: '#ffd166', bg: '#3a1f33', art: 'quemsoueu',
+  { id: 'quem-sou-eu', name: 'Quem Sou Eu?', cat: 'palavras', tag: 'Adivinhação', href: 'quem-sou-eu/quem-sou-eu.html', accent: '#ffd166', bg: '#3a1f33', art: 'quemsoueu', added: '2026-12-01',
     desc: 'Descubra o bicho, o lugar ou o personagem do folclore com o mínimo de pistas, ou ponha o celular na testa e jogue com a turma contra o relógio.', players: 'Solo ou em grupo', rec: () => recScore('quem-sou-eu') },
-  { id: 'memoria', name: 'Jogo da Memória', cat: 'quebra-cabeca', tag: 'Memória', href: 'memoria/memoria.html', accent: '#b99cff', bg: '#241a3f',
+  { id: 'memoria', name: 'Jogo da Memória', cat: 'quebra-cabeca', tag: 'Memória', href: 'memoria/memoria.html', accent: '#b99cff', bg: '#241a3f', added: '2026-12-02',
     desc: 'Vire as cartas e encontre os pares em quatro tamanhos e quatro temas. Bata seu recorde de tempo, desafie a CPU que nunca esquece ou jogue com um amigo.', players: '1–2 jogadores', rec: () => recWins('memoria') },
-  { id: 'docinhos', name: 'Docinhos', cat: 'quebra-cabeca', tag: 'Combinar 3', href: 'docinhos/docinhos.html', accent: '#ff9fb0', bg: '#3a1530',
+  { id: 'docinhos', name: 'Docinhos', cat: 'quebra-cabeca', tag: 'Combinar 3', href: 'docinhos/docinhos.html', accent: '#ff9fb0', bg: '#3a1530', added: '2026-12-02',
     desc: 'Troque doces vizinhos e alinhe três ou mais. Crie listrados, bombons e confetes, cumpra os objetivos de 60 fases ou corra contra o relógio.', players: 'Solo',
     rec: () => { const f = storeGet<number>('docinhos:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('docinhos'); } },
-  { id: 'paciencia', name: 'Paciência', cat: 'cartas', tag: 'Cartas', href: 'paciencia/paciencia.html', accent: '#7fd1a0', bg: '#1f5d45',
+  { id: 'paciencia', name: 'Paciência', cat: 'cartas', tag: 'Cartas', href: 'paciencia/paciencia.html', accent: '#7fd1a0', bg: '#1f5d45', added: '2026-12-01',
     desc: 'Klondike clássico com arrastar e soltar, compra de 1 ou 3 e desfazer ilimitado.', players: 'Solo',
     rec: () => { const t = storeGet<number | null>('paciencia:melhor', null); return t ? ['Melhor tempo', fmtTime(t)] : null; } },
-  { id: 'vinte-e-um', name: '21', cat: 'cartas', tag: 'Cartas', href: 'vinte-e-um/vinte-e-um.html', accent: '#f2d28b', bg: '#145c3c', art: 'vinteeum',
+  { id: 'vinte-e-um', name: '21', cat: 'cartas', tag: 'Cartas', href: 'vinte-e-um/vinte-e-um.html', accent: '#f2d28b', bg: '#145c3c', art: 'vinteeum', added: '2026-12-01',
     desc: 'Blackjack contra a banca: aposte fichas, peça carta, pare ou dobre.', players: 'Solo', rec: () => ['Fichas', storeGet<number>('21:saldo', 1000)] },
-  { id: 'mexe-mexe', name: 'Mexe-Mexe', cat: 'cartas', tag: 'Cartas', href: 'mexe-mexe/mexe-mexe.html', accent: '#c9a7ff', bg: '#3b2a52', art: 'mexemexe',
+  { id: 'mexe-mexe', name: 'Mexe-Mexe', cat: 'cartas', tag: 'Cartas', href: 'mexe-mexe/mexe-mexe.html', accent: '#c9a7ff', bg: '#3b2a52', art: 'mexemexe', added: '2026-12-01',
     desc: 'Baixe trincas e sequências e mexa nos jogos da mesa para se livrar das cartas.', players: '2–4 jogadores', rec: () => recWins('mexe-mexe') },
-  { id: 'buraco', name: 'Buraco', cat: 'cartas', tag: 'Cartas', href: 'buraco/buraco.html', accent: '#8fe0a8', bg: '#4a1d2c',
+  { id: 'buraco', name: 'Buraco', cat: 'cartas', tag: 'Cartas', href: 'buraco/buraco.html', accent: '#8fe0a8', bg: '#4a1d2c', added: '2026-12-01',
     desc: 'Baixe sequências com o 2 de curinga, pegue o morto e feche canastras limpas para bater. Lixo aberto ou fechado, no mano a mano ou em duplas.', players: '1 contra 1 ou 2 contra 2', rec: () => recWins('buraco') },
-  { id: 'ultima-carta', name: 'Última Carta', cat: 'cartas', tag: 'Cartas', href: 'ultima-carta/ultima-carta.html', accent: '#ff8a5c', bg: '#173f3a', art: 'ultimacarta',
+  { id: 'ultima-carta', name: 'Última Carta', cat: 'cartas', tag: 'Cartas', href: 'ultima-carta/ultima-carta.html', accent: '#ff8a5c', bg: '#173f3a', art: 'ultimacarta', added: '2026-12-01',
     desc: 'Combine cor ou número, solte +2, +4 e curingas, acumule castigos e grite "Última!" antes de bater.', players: '2–4 jogadores', rec: () => recWins('ultima-carta') },
-  { id: 'truco', name: 'Truco', cat: 'cartas', tag: 'Cartas', href: 'truco/truco.html', accent: '#7cc4ff', bg: '#173a5c',
+  { id: 'truco', name: 'Truco', cat: 'cartas', tag: 'Cartas', href: 'truco/truco.html', accent: '#7cc4ff', bg: '#173a5c', added: '2026-12-01',
     desc: 'Truco paulista com vira e manilhas: peça truco, seis, nove ou doze e blefe contra a CPU, no mano a mano ou em dupla.', players: '1 contra 1 ou 2 contra 2', rec: () => recWins('truco') },
-  { id: 'poker', name: 'Poker', cat: 'cartas', tag: "Texas Hold'em", href: 'poker/poker.html', accent: '#ffcf5c', bg: '#1b2440',
+  { id: 'poker', name: 'Poker', cat: 'cartas', tag: "Texas Hold'em", href: 'poker/poker.html', accent: '#ffcf5c', bg: '#1b2440', added: '2026-12-01',
     desc: "Torneio de Texas Hold'em contra a CPU: blinds que sobem, all-in, potes paralelos e rivais que blefam. Fique com todas as fichas da mesa.", players: 'Solo vs. 1, 3 ou 5 CPU', rec: () => recWins('poker') },
-  { id: 'super-trunfo', name: 'Super Trunfo', cat: 'cartas', tag: 'Cartas', href: 'super-trunfo/super-trunfo.html', accent: '#f2c14e', bg: '#241a3a', art: 'supertrunfo',
+  { id: 'super-trunfo', name: 'Super Trunfo', cat: 'cartas', tag: 'Cartas', href: 'super-trunfo/super-trunfo.html', accent: '#f2c14e', bg: '#241a3a', art: 'supertrunfo', added: '2026-12-02',
     desc: 'Homens, anões, elfos e orcs em 32 cartas: escolha o melhor atributo, tome as cartas dos rivais e use o Super Trunfo na hora certa.', players: 'Solo vs. 1–3 CPU', rec: () => recWins('super-trunfo') },
-  { id: 'sinuca', name: 'Sinuca', cat: 'esporte', tag: 'Mesa', href: 'sinuca/sinuca.html', accent: '#5fd3a6', bg: '#127a55',
+  { id: 'duelo-arcano', name: 'Duelo Arcano', cat: 'cartas', tag: 'Duelo de monstros', href: 'duelo-arcano/duelo-arcano.html', accent: '#b08cff', bg: '#1a1030', art: 'dueloarcano', added: '2026-12-11T20:19',
+    desc: 'Duelo de cartas de monstros: invoque feras com ATK e DEF, sacrifique para trazer dragões, ative feitiços, arme ciladas e zere os 8000 PV do rival. Três baralhos: Vulcânico, Marés e Eclipse.', players: 'Solo vs. CPU', rec: () => recWins('duelo-arcano') },
+  { id: 'sinuca', name: 'Sinuca', cat: 'esporte', tag: 'Mesa', href: 'sinuca/sinuca.html', accent: '#5fd3a6', bg: '#127a55', added: '2026-12-01',
     desc: 'Bola 8 com física realista. Mire, puxe o taco e encaçape seu grupo.', players: '1–2 jogadores', rec: () => recWins('sinuca') },
-  { id: 'pinball', name: 'Pinball', cat: 'arcade', tag: 'Arcade', href: 'pinball/pinball.html', accent: '#ff5fd2', bg: '#120a24',
+  { id: 'pinball', name: 'Pinball', cat: 'arcade', tag: 'Arcade', href: 'pinball/pinball.html', accent: '#ff5fd2', bg: '#120a24', added: '2026-12-01',
     desc: 'Mesa neon com bumpers, rampas de estilingue e multiplicador. Três bolas.', players: 'Solo', rec: () => recScore('pinball') },
-  { id: 'serpentes', name: 'Serpentes', cat: 'arcade', tag: 'Arcade', href: 'serpentes/serpentes.html', accent: '#9be15d', bg: '#0e1d17',
+  { id: 'serpentes', name: 'Serpentes', cat: 'arcade', tag: 'Arcade', href: 'serpentes/serpentes.html', accent: '#9be15d', bg: '#0e1d17', added: '2026-12-01',
     desc: 'Arena com rivais: coma luzes para crescer, use o turbo e faça os outros baterem no seu corpo.', players: 'Solo', rec: () => recScore('serpentes') },
-  { id: 'fatia-tropical', name: 'Fatia Tropical', cat: 'arcade', tag: 'Arcade', href: 'fatia-tropical/fatia-tropical.html', accent: '#ff6b4a', bg: '#0f2f2a', art: 'fatiatropical',
+  { id: 'fatia-tropical', name: 'Fatia Tropical', cat: 'arcade', tag: 'Arcade', href: 'fatia-tropical/fatia-tropical.html', accent: '#ff6b4a', bg: '#0f2f2a', art: 'fatiatropical', added: '2026-12-01',
     desc: 'Deslize para fatiar melancia, manga, abacaxi e maracujá no ar. Faça combos, pegue a carambola dourada e fuja dos ninhos de marimbondo.', players: 'Solo', rec: () => recScore('fatia-tropical') },
-  { id: 'bolinha-de-papel', name: 'Bolinha de Papel', cat: 'arcade', tag: 'Pontaria', href: 'bolinha-de-papel/bolinha-de-papel.html', accent: '#8fc7e8', bg: '#2b4257', art: 'bolinhadepapel',
+  { id: 'bolinha-de-papel', name: 'Bolinha de Papel', cat: 'arcade', tag: 'Pontaria', href: 'bolinha-de-papel/bolinha-de-papel.html', accent: '#8fc7e8', bg: '#2b4257', art: 'bolinhadepapel', added: '2026-12-02',
     desc: 'Arremesse a bolinha na lixeira do escritório, da sala de aula, do depósito, da biblioteca e do terraço. Desconte o vento, desvie dos obstáculos e vença 25 fases.', players: 'Solo',
     rec: () => { const f = storeGet<number>('bolinha-de-papel:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('bolinha-de-papel'); } },
-  { id: 'meu-bichinho', name: 'Meu Bichinho', cat: 'simulacao', tag: 'Bichinho virtual', href: 'meu-bichinho/meu-bichinho.html', accent: '#ffb347', bg: '#25304a', art: 'meubichinho',
+  { id: 'meu-bichinho', name: 'Meu Bichinho', cat: 'simulacao', tag: 'Bichinho virtual', href: 'meu-bichinho/meu-bichinho.html', accent: '#ffb347', bg: '#25304a', art: 'meubichinho', added: '2026-12-01',
     desc: 'Choque um ovo e cuide do bichinho em tempo real: comida, banho, remédio, soneca e minijogos. Ele cresce e evolui conforme o seu cuidado.', players: 'Solo',
     rec: () => { const a = storeGet<number>('meu-bichinho:recorde', 0); return a ? ['Maior idade', a + (a === 1 ? ' ano' : ' anos')] : null; } },
-  { id: 'chapa-quente', name: 'Chapa Quente', cat: 'simulacao', tag: 'Lanchonete', href: 'chapa-quente/chapa-quente.html', accent: '#ffb347', bg: '#3a1f14', art: 'chapaquente',
+  { id: 'chapa-quente', name: 'Chapa Quente', cat: 'simulacao', tag: 'Lanchonete', href: 'chapa-quente/chapa-quente.html', accent: '#ffb347', bg: '#3a1f14', art: 'chapaquente', added: '2026-12-02',
     desc: 'Asse a carne no ponto, monte o hambúrguer do jeito que o cliente pediu, sirva com fritas e refri e bata a meta de lucro do dia. Invista nas melhorias e cresça a lanchonete.', players: 'Solo',
     rec: () => { const v = storeGet<number>('chapa-quente:recorde', 0); return v ? ['Maior lucro', 'R$ ' + v.toLocaleString('pt-BR')] : null; } },
-  { id: 'fazenda-aurora', name: 'Fazenda Aurora', cat: 'simulacao', tag: 'Fazenda', href: 'fazenda-aurora/fazenda-aurora.html', accent: '#a8d86a', bg: '#2f5a2a', art: 'fazendaaurora',
+  { id: 'fazenda-aurora', name: 'Fazenda Aurora', cat: 'simulacao', tag: 'Fazenda', href: 'fazenda-aurora/fazenda-aurora.html', accent: '#a8d86a', bg: '#2f5a2a', art: 'fazendaaurora', added: '2026-12-02',
     desc: 'Plante, regue e colha, cuide de galinhas, vacas, ovelhas e porcos, fabrique queijo e bolo, compre recursos e venda a produção no mercado.', players: 'Solo',
     rec: () => { const v = storeGet<number>('fazenda-aurora:recorde', 0); return v ? ['Vendas', 'R$ ' + v.toLocaleString('pt-BR')] : null; } },
-  { id: 'parkour', name: 'Parkour', cat: 'corrida', tag: 'Corrida', href: 'parkour/parkour.html', accent: '#f2a15e', bg: '#2a1830',
+  { id: 'parkour', name: 'Parkour', cat: 'corrida', tag: 'Corrida', href: 'parkour/parkour.html', accent: '#f2a15e', bg: '#2a1830', added: '2026-12-01',
     desc: 'Corra pelos telhados ao entardecer: pule caixotes e vãos, deslize sob canos e escale muros.', players: 'Solo', rec: () => recScore('parkour') },
-  { id: 'pulo-do-gato', name: 'Pulo do Gato', cat: 'arcade', tag: 'Plataforma', href: 'pulo-do-gato/pulo-do-gato.html', accent: '#ffb347', bg: '#5db8ec', art: 'pulodogato',
+  { id: 'pulo-do-gato', name: 'Pulo do Gato', cat: 'arcade', tag: 'Plataforma', href: 'pulo-do-gato/pulo-do-gato.html', accent: '#ffb347', bg: '#5db8ec', art: 'pulodogato', added: '2026-12-01',
     desc: 'Plataforma 2D em 4 fases: pise nos bichos, abra caixotes-estrela, cresça com o peixe dourado, cuspa fogo com a pimenta e derrote o Rato Rei.', players: 'Solo', rec: () => recScore('pulo-do-gato') },
-  { id: 'kart-maluco', name: 'Kart Maluco', cat: 'corrida', tag: 'Corrida', href: 'kart-maluco/kart-maluco.html', accent: '#ff9f2e', bg: '#4a8534', art: 'kartmaluco',
+  { id: 'kart-maluco', name: 'Kart Maluco', cat: 'corrida', tag: 'Corrida', href: 'kart-maluco/kart-maluco.html', accent: '#ff9f2e', bg: '#4a8534', art: 'kartmaluco', added: '2026-12-01',
     desc: 'Kart com galinha, batata, capivara zen e outros pilotos sem noção: casca de banana, torta na cara e chinelo teleguiado.', players: 'Solo vs. CPU', rec: () => recWins('kart-maluco') },
-  { id: 'racha-noturno', name: 'Racha Noturno', cat: 'corrida', tag: 'Corrida de rua', href: 'racha-noturno/racha-noturno.html', accent: '#ff3d7f', bg: '#140c2a', art: 'rachanoturno',
+  { id: 'racha-noturno', name: 'Racha Noturno', cat: 'corrida', tag: 'Corrida de rua', href: 'racha-noturno/racha-noturno.html', accent: '#ff3d7f', bg: '#140c2a', art: 'rachanoturno', added: '2026-12-02',
     desc: 'Racha de rua à noite contra três rivais: costure o trânsito, pegue o vácuo, ganhe nitro nos raspões e cruze a linha em primeiro no Centro, no Porto ou na Serra.', players: 'Solo vs. 3 CPU', rec: () => recWins('racha-noturno') },
-  { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei',
+  { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei', added: '2026-12-02',
     desc: 'Explore duas cidades 3D a pé, de carro, moto, bicicleta ou helicóptero: 20 missões com recompensa, gangues, casas para comprar, prédios para escalar, táxi, lojas, tiroteio, rádio, dia e noite e polícia com cinco estrelas na sua cola.', players: 'Solo',
     rec: () => { const v = storeGet<number>('cidade-sem-lei:recorde', 0); return v ? ['Total ganho', '$ ' + v.toLocaleString('pt-BR')] : null; } },
-  { id: 'terras-do-anel', name: 'Terras do Anel', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'terras-do-anel/terras-do-anel.html', accent: '#ffd23f', bg: '#2a1a22', art: 'terrasdoanel',
+  { id: 'terras-do-anel', name: 'Terras do Anel', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'terras-do-anel/terras-do-anel.html', accent: '#ffd23f', bg: '#2a1a22', art: 'terrasdoanel', added: '2026-12-02',
     desc: 'Fantasia em mundo aberto 3D: 12 missões do Vale Verde à Montanha de Fogo, com espada, arco, cavalo, elfos, anões, orcs, chefes e um Anel que deixa você invisível, mas cobra caro.', players: 'Solo', rec: () => recScore('terras-do-anel', 'Glória') },
-  { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao',
+  { id: 'sangue-de-dragao', name: 'Sangue de Dragão', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'sangue-de-dragao/sangue-de-dragao.html', accent: '#ff9a3a', bg: '#2a1014', art: 'sanguededragao', added: '2026-12-02',
     desc: 'Mundo aberto 3D: monte seu dragão, escolha entre os Negros e os Verdes, queime frotas, conquiste castelos, dome feras selvagens e decida a guerra pelo trono em 12 missões.', players: 'Solo', rec: () => recScore('sangue-de-dragao', 'Glória') },
   { id: 'mare-pirata', name: 'Maré Pirata', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'mare-pirata/mare-pirata.html', accent: '#ffd23f', bg: '#0f3a52', art: 'marepirata', added: '2026-12-05',
     desc: 'Mundo aberto 3D no mar: comece num bote, construa chalupa, brigue e galeão, contrate a tripulação na taverna, saqueie e aborde navios, personalize bandeira e navio, descubra 40 ilhas, relíquias e naufrágios e desenterre tesouros até a Coroa Afogada.', players: 'Solo',
@@ -152,18 +155,27 @@ export const GAMES: Game[] = [
   { id: 'horizonte-estelar', name: 'Horizonte Estelar', cat: 'mundo-aberto', tag: 'Exploração espacial', href: 'horizonte-estelar/horizonte-estelar.html', accent: '#7affd8', bg: '#120e2a', art: 'horizonteestelar', added: '2026-12-11',
     desc: 'Mundo aberto 3D no espaço: pilote sua nave por 44 sistemas, escaneie e dê nome a mais de 150 planetas, pouse para explorar a pé, catalogue espécies, recupere tecnologias dos Antigos, personalize a nave e o seu traje e enfrente piratas, robôs guardiões e a Sentinela do Núcleo.', players: 'Solo',
     rec: () => { const v = storeGet<number>('horizonte-estelar:recorde', 0); return v ? ['Planetas', v] : null; } },
-  { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'tiro', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo',
+  { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'tiro', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo', added: '2026-12-01',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 3 mapas, loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
-  { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'tiro', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia',
+  { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'tiro', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia', added: '2026-12-01',
     desc: 'Sniper de elite em 10 missões de resgate: segure o fôlego, compense o vento, adiante a mira e neutralize os sequestradores sem ferir os reféns.', players: 'Solo', rec: () => recScore('olho-de-aguia') },
-  { id: 'samurai-oni', name: 'Samurai x Oni', cat: 'luta', tag: 'Luta', href: 'samurai-oni/samurai-oni.html', accent: '#e8584a', bg: '#1a0e22', art: 'samuraioni',
+  { id: 'samurai-oni', name: 'Samurai x Oni', cat: 'luta', tag: 'Luta', href: 'samurai-oni/samurai-oni.html', accent: '#e8584a', bg: '#1a0e22', art: 'samuraioni', added: '2026-12-01',
     desc: 'Duelo X1 de espadas: apare golpes, quebre a guarda e suba a Torre dos Onis. Contra a CPU ou em 2 jogadores.', players: '1–2 jogadores', rec: () => recWins('samurai-oni') },
-  { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'luta', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros',
+  { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'luta', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros', added: '2026-12-01',
     desc: 'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players: '1–2 jogadores', rec: () => recWins('guerreiros-do-ki') },
-  { id: 'brasileirao', name: 'Brasileirão de Futebol', cat: 'esporte', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34',
+  { id: 'brasileirao', name: 'Brasileirão de Futebol', cat: 'esporte', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34', added: '2026-12-01',
     desc: 'Futebol 3D 11 contra 11 com câmera de TV e os 20 clubes da Série A: faltas, pênaltis, dribles e chutes com efeito. Dispute a temporada ou marque um amistoso.', players: 'Solo',
     rec: () => { const t = storeGet<number>('brasileirao:titulos', 0); return t ? ['Títulos', t] : recWins('brasileirao'); } },
-  { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'tiro', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao',
+  { id: 'futebol-americano', name: 'Futebol Americano', cat: 'esporte', tag: 'Futebol americano', href: 'futebol-americano/futebol-americano.html', accent: '#f2c200', bg: '#1d4f2c', art: 'futebolamericano', added: '2026-12-11T22:00',
+    desc: 'Futebol americano 3D 11 contra 11 com câmera de TV: escolha a jogada a cada descida, lance passes, rompa a linha na corrida e acerte o field goal contra o vento. Temporada com 16 franquias, playoffs e Grande Final, ou amistoso.', players: 'Solo',
+    rec: () => { const t = storeGet<number>('futebol-americano:titulos', 0); return t ? ['Títulos', t] : recWins('futebol-americano'); } },
+  { id: 'bobsled', name: 'Bobsled', cat: 'esporte', tag: 'Inverno', href: 'bobsled/bobsled.html', accent: '#7cd4ff', bg: '#16304f', added: '2026-12-11T21:01',
+    desc: 'Bobsled 3D na Copa do Mundo: escolha entre 16 países, empurre o trenó na largada, pule para dentro e segure a força G nas curvas de três pistas, de dia ou à noite. Bob a 2 ou a 4, em 4 descidas contra a CPU ou no treino.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('bobsled:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'atletismo', name: 'Atletismo', cat: 'esporte', tag: 'Atletismo', href: 'atletismo/atletismo.html', accent: '#ff7a4d', bg: '#7a2e22', added: '2026-12-12T12:46',
+    desc: 'Monte seu atleta (pele, cabelo, porte, uniforme, tênis e acessórios), escolha entre 28 países e dispute 100 m, 110 m com barreiras, salto em distância e dardo. Final valendo medalha ou campeonato com as 4 provas.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('atletismo:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'tiro', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao', added: '2026-12-01',
     desc: 'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players: 'Solo', rec: () => recScore('esquadrao-estelar') },
 ];
 
@@ -183,6 +195,8 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
   if (g.id === 'plantao-190') return { id: g.id, name: g.name, key: 'plantao-190:recorde', label: 'Carreira', fmt: (n: number) => n.toLocaleString('pt-BR') + ' pontos' };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
+  if (g.id === 'bobsled') return { id: g.id, name: g.name, key: 'bobsled:vitorias', label: 'Ouros' };
+  if (g.id === 'atletismo') return { id: g.id, name: g.name, key: 'atletismo:vitorias', label: 'Ouros' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };
 });
@@ -210,9 +224,30 @@ export function searchGames(list: Game[], query: string): Game[] {
   return scored.sort((a, b) => b.score - a.score).map(x => x.g);
 }
 
-/** Jogo lançado mais recentemente (maior `added`; sem data, o último do catálogo). */
-export function newestGame(list: Game[] = GAMES): Game {
-  return list.reduce((best, g) => ((g.added ?? '') > (best.added ?? '') ? g : best), list[list.length - 1]);
+/** Quantos dias um jogo recém-lançado fica como "Novidade". */
+export const NOVIDADE_DIAS = 7;
+
+/** Momento de lançamento (ms). Só data = meia-noite local daquele dia. */
+export function addedTime(g: Game): number {
+  const t = new Date(g.added.length === 10 ? g.added + 'T00:00' : g.added).getTime();
+  return Number.isFinite(t) ? t : 0;
+}
+
+/** Do mais novo para o mais antigo; mesmo momento → quem está mais abaixo no catálogo é o mais novo. */
+export function byNewest(list: Game[]): Game[] {
+  const idx = (g: Game) => GAMES.indexOf(g);
+  return [...list].sort((a, b) => addedTime(b) - addedTime(a) || idx(b) - idx(a));
+}
+
+/** Lançado há menos de NOVIDADE_DIAS dias (datas futuras não contam até chegarem). */
+export function isNovidade(g: Game, now = Date.now()): boolean {
+  const t = addedTime(g);
+  return t <= now && now - t < NOVIDADE_DIAS * 86_400_000;
+}
+
+/** Novidades da semana, a mais recente primeiro. Depende do relógio: só chamar no cliente. */
+export function novidades(list: Game[] = GAMES, now = Date.now()): Game[] {
+  return byNewest(list.filter(g => isNovidade(g, now)));
 }
 
 /** Quantas vezes cada jogo foi aberto (contado por `Salao.markPlayed`, chave `<id>:aberturas`). */

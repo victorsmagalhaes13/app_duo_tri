@@ -350,6 +350,11 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .destaque:hover, .destaque:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.95), 0 0 36px -14px color-mix(in srgb, var(--accent) 70%, transparent); }
 .destaque .destaque-art svg { transition: transform 0.5s var(--ease); }
 .destaque:hover .destaque-art svg { transform: scale(1.06); }
+.destaque-novo {
+  position: absolute; top: 8px; left: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+  border-radius: 999px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  color: #061514; background: linear-gradient(95deg, #9fe58a, #5ad2e6);
+}
 .destaque-info { display: grid; gap: 1px; padding: 9px 12px 11px; border-top: 2px solid var(--accent); }
 .destaque strong { font-family: var(--display); font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .destaque small { color: var(--muted); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

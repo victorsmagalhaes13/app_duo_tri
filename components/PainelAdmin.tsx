@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
-import { CATEGORIES, GAMES, searchGames, type CategoryId, type Game } from '@/lib/games';
+import { CATEGORIES, GAMES, NOVIDADE_DIAS, searchGames, type CategoryId, type Game } from '@/lib/games';
 import {
   MAX_DESTAQUES,
   PLATAFORMA_VAZIA,
@@ -281,7 +281,10 @@ export default function PainelAdmin() {
             </span>
             <div>
               <h2>Em destaque</h2>
-              <p>Aparecem nesta ordem no topo da página principal. Marque a estrela na lista abaixo.</p>
+              <p>
+                Aparecem nesta ordem no topo da página principal. Marque a estrela na lista abaixo. Jogos lançados há menos de {NOVIDADE_DIAS} dias
+                entram sozinhos antes destes (o mais novo primeiro), dentro do limite de {MAX_DESTAQUES}.
+              </p>
             </div>
           </div>
           <span className="section-count">
