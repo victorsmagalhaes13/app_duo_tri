@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord } from '@/lib/games';
-import { MAX_DESTAQUES, usePlataforma } from '@/lib/plataforma';
+import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord, type Lancamentos } from '@/lib/games';
+import { montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
+import { Anuncio } from './Anuncio';
 import { ApelidoButton } from './Apelido';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
@@ -36,9 +37,9 @@ function dailyPick(list: Game[]): Game | null {
 }
 
 /** "lançado hoje", "lançado ontem", "lançado há 3 dias". */
-function lancadoHa(g: Game): string {
+function lancadoHa(g: Game, lanc?: Lancamentos): string {
   const dia = (t: number) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000; };
-  const n = Math.max(0, Math.round(dia(Date.now()) - dia(addedTime(g))));
+  const n = Math.max(0, Math.round(dia(Date.now()) - dia(addedTime(g, lanc))));
   return n === 0 ? 'lançado hoje' : n === 1 ? 'lançado ontem' : `lançado há ${n} dias`;
 }
 
@@ -72,12 +73,10 @@ export default function Dashboard() {
     const id = setInterval(() => setAgora(Date.now()), 60 * 60_000);
     return () => clearInterval(id);
   }, []);
-  const novidades = useMemo(() => (agora === null ? [] : novidadesDe(ativos, agora)), [ativos, agora]);
-  // "Em destaque": novidades da semana primeiro (o lançamento mais recente é sempre o 1º), depois os do painel admin.
-  const destaques = useMemo(() => {
-    const doAdmin = plataforma.destaques.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g);
-    return [...new Set([...novidades, ...doAdmin])].slice(0, MAX_DESTAQUES);
-  }, [plataforma, ativos, novidades]);
+  // Data e marca de "Novo" vêm do registro no banco (plataforma.lancamentos), com o `added` do catálogo como reserva.
+  const novidades = useMemo(() => (agora === null ? [] : novidadesDe(ativos, agora, plataforma.lancamentos)), [ativos, agora, plataforma]);
+  // "Em destaque": novidades primeiro (a mais recente é a 1ª), depois os do painel admin; até 6, sai o mais antigo.
+  const destaques = useMemo(() => (agora === null ? [] : montarDestaques(ativos, plataforma, agora)), [plataforma, ativos, agora]);
 
   // Dados salvos no dispositivo: só existem no navegador, então são lidos após montar.
   const loadLocal = useCallback(() => {
@@ -486,7 +485,7 @@ export default function Dashboard() {
             {filter === 'todos' && curPage === 1 && (
               <section className="section spots" aria-label="Destaques">
                 {top && spotlight(top.game, 'top', 'Mais jogado', `${catOf(top.game.cat).name} · ${top.plays} ${top.plays === 1 ? 'partida aberta' : 'partidas abertas'}`)}
-                {newest && spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · ${lancadoHa(newest)}`)}
+                {newest && spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · ${lancadoHa(newest, plataforma.lancamentos)}`)}
               </section>
             )}
 
@@ -516,6 +515,9 @@ export default function Dashboard() {
                 </div>
               </section>
             )}
+
+            {/* Anúncio (ligado/desligado no /painel_admin) entre os destaques e a lista de jogos */}
+            <Anuncio anuncios={plataforma.anuncios} posicao="meio" />
 
             {CATEGORIES.filter(c => filter === 'todos' || filter === c.id).map(c => {
               const all = ativos.filter(g => g.cat === c.id);
@@ -580,6 +582,8 @@ export default function Dashboard() {
             </button>
           </nav>
         )}
+
+        <Anuncio anuncios={plataforma.anuncios} posicao="rodape" />
       </main>
 
       <footer className="foot">

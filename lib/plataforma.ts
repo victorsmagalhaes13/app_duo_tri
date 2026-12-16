@@ -1,19 +1,77 @@
-/* Configuração geral da plataforma (jogos desativados e destaques), editada em /painel_admin.
+/* Configuração geral da plataforma (jogos desativados, destaques e registro de lançamento dos jogos), editada em /painel_admin.
    Fica no Firestore (documento plataforma/config; regras em firebase/firestore.rules); o public/shared/salao.js lê ao abrir
    qualquer página, guarda em localStorage "duotri-plataforma" e avisa com o evento "duotri:plataforma". */
 
 import { useEffect, useState } from 'react';
+import { addedTime, novidades, type Game, type Lancamentos } from './games';
 
-export type Plataforma = { desativados: string[]; destaques: string[] };
+/** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
+ *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
+export type Anuncios = { ativo: boolean; banners: boolean; intervalos: boolean; frequencia: number };
+
+/** lancamentos: registro de cada jogo no banco com a data de criação e a marca de "Novo" (ver Lancamento em lib/games.ts). */
+export type Plataforma = { desativados: string[]; destaques: string[]; lancamentos: Lancamentos; anuncios: Anuncios };
 
 export const MAX_DESTAQUES = 6;
-export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [] };
+export const FREQUENCIAS = [1, 2, 3, 4, 5, 6, 8, 10];
+export const ANUNCIOS_PADRAO: Anuncios = { ativo: false, banners: true, intervalos: true, frequencia: 3 };
+export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [], lancamentos: {}, anuncios: ANUNCIOS_PADRAO };
 const CACHE_KEY = 'duotri-plataforma';
+
+/** IDs do AdSense em public/shared/config.js (anuncios: { adsense, banner }). Sem `adsense`, nada de anúncio. */
+export type AnunciosConfig = { adsense: string; banner: string; teste: boolean };
+export function anunciosConfig(): AnunciosConfig | null {
+  if (typeof window === 'undefined') return null;
+  const c = (window as unknown as { DUOTRI_CONFIG?: { anuncios?: Partial<AnunciosConfig> } }).DUOTRI_CONFIG?.anuncios;
+  if (!c || typeof c.adsense !== 'string' || !/^ca-pub-\d+$/.test(c.adsense.trim())) return null;
+  return { adsense: c.adsense.trim(), banner: String(c.banner || '').trim(), teste: !!c.teste };
+}
+
+export function validaAnuncios(v: unknown): Anuncios {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<Record<keyof Anuncios, unknown>>;
+  const f = Number(o.frequencia);
+  return {
+    ativo: o.ativo === true,
+    banners: o.banners !== false,
+    intervalos: o.intervalos !== false,
+    frequencia: FREQUENCIAS.includes(f) ? f : ANUNCIOS_PADRAO.frequencia,
+  };
+}
+
+function validaLancamentos(v: unknown): Lancamentos {
+  const out: Lancamentos = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [id, x] of Object.entries(v as Record<string, unknown>)) {
+    const o = x as { data?: unknown; novo?: unknown } | null;
+    if (o && typeof o.data === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(o.data)) out[id] = { data: o.data, novo: o.novo !== false };
+  }
+  return out;
+}
 
 function valida(p: unknown): Plataforma | null {
   const o = p as Partial<Plataforma> | null;
   if (!o || !Array.isArray(o.desativados) || !Array.isArray(o.destaques)) return null;
-  return { desativados: o.desativados.map(String), destaques: o.destaques.map(String) };
+  return {
+    desativados: o.desativados.map(String),
+    destaques: o.destaques.map(String),
+    lancamentos: validaLancamentos(o.lancamentos),
+    anuncios: validaAnuncios(o.anuncios),
+  };
+}
+
+/** Faixa "Em destaque" do dashboard: novidades (marcadas e lançadas há até NOVIDADE_DIAS dias) primeiro, da mais
+ *  recente para a mais antiga, depois os escolhidos no painel, na ordem do painel. Passou de MAX_DESTAQUES, sai
+ *  o de lançamento mais antigo (empate: o que está mais no fim). `ativos` = jogos não desativados. */
+export function montarDestaques(ativos: Game[], p: Plataforma, now = Date.now()): Game[] {
+  const novos = novidades(ativos, now, p.lancamentos);
+  const doAdmin = p.destaques.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g);
+  const lista = [...new Set([...novos, ...doAdmin])];
+  while (lista.length > MAX_DESTAQUES) {
+    let i = lista.length - 1;
+    for (let j = lista.length - 2; j >= 0; j--) if (addedTime(lista[j], p.lancamentos) < addedTime(lista[i], p.lancamentos)) i = j;
+    lista.splice(i, 1);
+  }
+  return lista;
 }
 
 /** Última configuração conhecida neste aparelho (ou null). */
@@ -211,12 +269,14 @@ export async function adminSalvar(p: Plataforma): Promise<Plataforma> {
   // desativados sem repetidos; destaques sem repetidos, sem jogos desativados, na ordem, no máximo 6
   const desativados = [...new Set(p.desativados.filter(Boolean))];
   const destaques = [...new Set(p.destaques.filter(x => x && !desativados.includes(x)))].slice(0, MAX_DESTAQUES);
+  const lancamentos = validaLancamentos(p.lancamentos);
+  const anuncios = validaAnuncios(p.anuncios);
   try {
-    await n.gravar([n.escrita('plataforma/config', { desativados, destaques }, { agora: ['atualizado'] })], s.idToken);
+    await n.gravar([n.escrita('plataforma/config', { desativados, destaques, lancamentos, anuncios }, { agora: ['atualizado'] })], s.idToken);
   } catch (e) {
     throw erroNuvem(e);
   }
-  const salvo = { desativados, destaques };
+  const salvo = { desativados, destaques, lancamentos, anuncios };
   guardaLocal(salvo);
   return salvo;
 }

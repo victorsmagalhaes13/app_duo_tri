@@ -1,32 +1,67 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
-import { CATEGORIES, GAMES, NOVIDADE_DIAS, searchGames, type CategoryId, type Game } from '@/lib/games';
 import {
+  CATEGORIES,
+  GAMES,
+  NOVIDADE_DIAS,
+  addedTime,
+  dataAgora,
+  dataLancamento,
+  dataTime,
+  dentroDaNovidade,
+  isNovidade,
+  novidades,
+  searchGames,
+  type CategoryId,
+  type Game,
+  type Lancamentos,
+} from '@/lib/games';
+import {
+  FREQUENCIAS,
   MAX_DESTAQUES,
   PLATAFORMA_VAZIA,
+  anunciosConfig,
+  type Anuncios,
+  type AnunciosConfig,
   SESSAO_EXPIRADA,
   adminCarregar,
   adminEntrar,
   adminRetomar,
   adminSair,
   adminSalvar,
+  montarDestaques,
   type Plataforma,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChevronIcon, CloseIcon, LockIcon, SearchIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChevronIcon, CloseIcon, LockIcon, MegaphoneIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 
 /* Painel admin (/painel_admin): sem link no site; o login é um usuário do Firebase listado em
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
    é só conveniência, não a proteção. */
 
-type Visao = 'todos' | 'ativos' | 'desativados' | 'destaques';
+type Visao = 'todos' | 'ativos' | 'desativados' | 'destaques' | 'novos';
 
+const DIA = 86_400_000;
 const catOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!;
 const porId = (id: string) => GAMES.find(g => g.id === id);
+const lancTxt = (l: Lancamentos) =>
+  Object.keys(l)
+    .sort()
+    .map(k => `${k}=${l[k].data}/${l[k].novo}`)
+    .join();
 const igual = (a: Plataforma, b: Plataforma) =>
-  a.destaques.join() === b.destaques.join() && [...a.desativados].sort().join() === [...b.desativados].sort().join();
+  a.destaques.join() === b.destaques.join() &&
+  [...a.desativados].sort().join() === [...b.desativados].sort().join() &&
+  lancTxt(a.lancamentos) === lancTxt(b.lancamentos) &&
+  JSON.stringify(a.anuncios) === JSON.stringify(b.anuncios);
+/** 14/12/2026 10:30 (ou só a data, se não houver hora). */
+const fmtData = (s: string) => {
+  const [d, h] = s.split('T');
+  const [a, m, dd] = d.split('-');
+  return `${dd}/${m}/${a}${h ? ' ' + h : ''}`;
+};
 
 export default function PainelAdmin() {
   const [fase, setFase] = useState<'inicio' | 'login' | 'pronto'>('inicio');
@@ -40,16 +75,52 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
+  const [agora, setAgora] = useState(() => Date.now());
+  // IDs do AdSense em public/shared/config.js (já carregado quando o painel abre: vem antes do nuvem.js)
+  const [adsense, setAdsense] = useState<AnunciosConfig | null>(null);
 
   const sujo = !igual(salvo, rascunho);
+
+  // O "Novo" depende do relógio: atualiza a cada minuto.
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const carregar = async () => {
     const p = await adminCarregar();
     // ids que não existem mais no catálogo são descartados na próxima gravação
-    const limpo = { desativados: p.desativados.filter(porId), destaques: p.destaques.filter(porId) };
-    setSalvo(limpo);
-    setRascunho(limpo);
+    const limpo: Plataforma = {
+      ...p,
+      desativados: p.desativados.filter(porId),
+      destaques: p.destaques.filter(porId),
+      lancamentos: Object.fromEntries(Object.entries(p.lancamentos).filter(([id]) => porId(id))),
+    };
+    // Todo jogo do catálogo fica registrado no banco com a data de criação (o `added` de lib/games.ts).
+    const faltando = GAMES.filter(g => !limpo.lancamentos[g.id]);
+    const completo: Plataforma = {
+      ...limpo,
+      lancamentos: { ...limpo.lancamentos, ...Object.fromEntries(faltando.map(g => [g.id, { data: g.added, novo: true }])) },
+    };
+    setAgora(Date.now());
+    setAdsense(anunciosConfig());
     setFase('pronto');
+    if (!faltando.length) {
+      setSalvo(limpo);
+      setRascunho(limpo);
+      return;
+    }
+    try {
+      const salvoAgora = await adminSalvar(completo);
+      setSalvo(salvoAgora);
+      setRascunho(salvoAgora);
+      setAviso(faltando.length === 1 ? `${faltando[0].name} registrado no banco com a data de criação.` : `${faltando.length} jogos registrados no banco com a data de criação.`);
+    } catch (err) {
+      // sem gravar agora: o registro fica como alteração pendente
+      setSalvo(limpo);
+      setRascunho(completo);
+      setErro(err instanceof Error ? err.message : 'Não foi possível registrar os jogos novos.');
+    }
   };
 
   // Sessão da aba: volta direto ao painel ao recarregar a página.
@@ -129,7 +200,7 @@ export default function PainelAdmin() {
     setRascunho(r =>
       r.desativados.includes(id)
         ? { ...r, desativados: r.desativados.filter(x => x !== id) }
-        : { desativados: [...r.desativados, id], destaques: r.destaques.filter(x => x !== id) },
+        : { ...r, desativados: [...r.desativados, id], destaques: r.destaques.filter(x => x !== id) },
     );
 
   const alternarDestaque = (id: string) => {
@@ -155,19 +226,67 @@ export default function PainelAdmin() {
 
   const todosAtivos = () => setRascunho(r => ({ ...r, desativados: [] }));
 
+  const mudarAnuncios = (m: Partial<Anuncios>) => setRascunho(r => ({ ...r, anuncios: { ...r.anuncios, ...m } }));
+  const an = rascunho.anuncios;
+
+  /* Novidade: jogo marcado como novo e criado há no máximo NOVIDADE_DIAS dias. */
+  const ehNovo = (g: Game) => isNovidade(g, agora, rascunho.lancamentos);
+  const dataDe = (g: Game) => dataLancamento(g, rascunho.lancamentos);
+
+  const alternarNovo = (g: Game) => {
+    const data = dataDe(g);
+    if (ehNovo(g)) {
+      setRascunho(r => ({ ...r, lancamentos: { ...r.lancamentos, [g.id]: { data, novo: false } } }));
+    } else if (dentroDaNovidade(dataTime(data), agora) || dataTime(data) > agora) {
+      setRascunho(r => ({ ...r, lancamentos: { ...r.lancamentos, [g.id]: { data, novo: true } } }));
+    } else {
+      // criado há mais de NOVIDADE_DIAS dias: marcar como novo relança o jogo com a data de agora
+      setRascunho(r => ({ ...r, lancamentos: { ...r.lancamentos, [g.id]: { data: dataAgora(agora), novo: true } } }));
+      setAviso(`${g.name} relançado hoje: fica como novo por ${NOVIDADE_DIAS} dias.`);
+    }
+  };
+
+  const mudarData = (g: Game, valor: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor)) return;
+    setRascunho(r => ({ ...r, lancamentos: { ...r.lancamentos, [g.id]: { data: valor, novo: r.lancamentos[g.id]?.novo ?? true } } }));
+  };
+
+  /** "criado hoje · novo por mais 6 dias" */
+  const situacao = (g: Game) => {
+    const t = addedTime(g, rascunho.lancamentos);
+    if (t > agora) return `entra como novo em ${Math.ceil((t - agora) / DIA)} dia(s)`;
+    const resta = Math.max(0, NOVIDADE_DIAS * DIA - (agora - t));
+    const dias = Math.ceil(resta / DIA);
+    const passou = Math.floor((agora - t) / DIA);
+    return `${passou === 0 ? 'criado hoje' : passou === 1 ? 'criado ontem' : `criado há ${passou} dias`} · novo por mais ${dias === 1 ? '1 dia' : `${dias} dias`}`;
+  };
+
   const lista = useMemo(() => {
     const achados = searchGames(GAMES, busca);
     const filtrados = achados.filter(g =>
-      visao === 'ativos' ? ativo(g.id) : visao === 'desativados' ? !ativo(g.id) : visao === 'destaques' ? emDestaque(g.id) : true,
+      visao === 'ativos'
+        ? ativo(g.id)
+        : visao === 'desativados'
+          ? !ativo(g.id)
+          : visao === 'destaques'
+            ? emDestaque(g.id)
+            : visao === 'novos'
+              ? ehNovo(g)
+              : true,
     );
     // sem busca, na ordem das categorias do dashboard
     if (busca.trim()) return filtrados;
     return CATEGORIES.flatMap(c => filtrados.filter(g => g.cat === c.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busca, visao, rascunho]);
+  }, [busca, visao, rascunho, agora]);
 
   const nAtivos = GAMES.length - rascunho.desativados.length;
   const destaqueJogos = rascunho.destaques.map(porId).filter((g): g is Game => !!g);
+  const ativosJogos = GAMES.filter(g => ativo(g.id));
+  const novosJogos = novidades(ativosJogos, agora, rascunho.lancamentos);
+  // Como a faixa "Em destaque" vai ficar no site com o rascunho atual.
+  const noSite = montarDestaques(ativosJogos, rascunho, agora);
+  const nNovos = GAMES.filter(ehNovo).length;
 
   /* ---------- Telas ---------- */
 
@@ -250,7 +369,10 @@ export default function PainelAdmin() {
       <section className="admin-head">
         <div>
           <h1>Painel admin</h1>
-          <p>Ative ou desative jogos e escolha até {MAX_DESTAQUES} destaques para o topo do dashboard. Nada muda para os jogadores até você salvar.</p>
+          <p>
+            Ligue os anúncios, ative ou desative jogos, marque os novos e escolha até {MAX_DESTAQUES} destaques para o topo do dashboard. Nada muda para os jogadores até
+            você salvar.
+          </p>
         </div>
         <dl className="hero-stats admin-stats">
           <div style={{ '--c': '#9fe58a' } as CSSProperties}>
@@ -272,6 +394,76 @@ export default function PainelAdmin() {
         </dl>
       </section>
 
+      {/* ---------- Anúncios (public/shared/anuncios.js + components/Anuncio.tsx) ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div className="section-title">
+            <span className="section-icon" style={{ '--c': '#8fb8ff' } as CSSProperties}>
+              <MegaphoneIcon size={18} />
+            </span>
+            <div>
+              <h2>Anúncios</h2>
+              <p>Google AdSense no site. Desligado, o script do Google nem é carregado. Dentro do app Android os anúncios não aparecem.</p>
+            </div>
+          </div>
+          <label className="admin-switch" title={an.ativo ? 'Desligar anúncios' : 'Ligar anúncios'}>
+            <input type="checkbox" role="switch" checked={an.ativo} onChange={() => mudarAnuncios({ ativo: !an.ativo })} aria-label="Anúncios ligados" />
+            <span className="admin-switch-ui" aria-hidden />
+            <span className="admin-switch-txt">{an.ativo ? 'Ligados' : 'Desligados'}</span>
+          </label>
+        </div>
+        {!adsense ? (
+          <p className="admin-alerta">
+            Falta o ID do AdSense: preencha <code>anuncios.adsense</code> (ca-pub-…) em <code>public/shared/config.js</code> e publique o site. Até lá,
+            nenhum anúncio aparece, mesmo ligado aqui.
+          </p>
+        ) : (
+          adsense.teste && <p className="admin-alerta">Modo de teste ligado em config.js: o Google mostra anúncios de teste, sem gerar receita.</p>
+        )}
+        <ul className="admin-anuncios">
+          <li className={an.ativo ? '' : 'off'}>
+            <span className="admin-nome">
+              <strong>Faixas no dashboard</strong>
+              <small>
+                Banner entre os destaques e a lista de jogos e outro no fim da página. Nunca dentro dos jogos.
+                {adsense && !adsense.banner && ' Falta o ID do bloco (anuncios.banner) em config.js.'}
+              </small>
+            </span>
+            <label className="admin-switch">
+              <input type="checkbox" role="switch" checked={an.banners} disabled={!an.ativo} onChange={() => mudarAnuncios({ banners: !an.banners })} aria-label="Faixas no dashboard" />
+              <span className="admin-switch-ui" aria-hidden />
+              <span className="admin-switch-txt">{an.banners ? 'Ligadas' : 'Desligadas'}</span>
+            </label>
+          </li>
+          <li className={an.ativo ? '' : 'off'}>
+            <span className="admin-nome">
+              <strong>Intervalos em tela cheia</strong>
+              <small>Ao sair de um jogo para a plataforma e no fim de partida dos jogos que pedem. O Google também limita a frequência.</small>
+            </span>
+            <span className="admin-acoes">
+              <select
+                className="admin-select"
+                value={an.frequencia}
+                disabled={!an.ativo || !an.intervalos}
+                onChange={e => mudarAnuncios({ frequencia: Number(e.target.value) })}
+                aria-label="Frequência dos intervalos"
+              >
+                {FREQUENCIAS.map(f => (
+                  <option key={f} value={f}>
+                    {f === 1 ? 'Toda vez' : `1 a cada ${f}`}
+                  </option>
+                ))}
+              </select>
+              <label className="admin-switch">
+                <input type="checkbox" role="switch" checked={an.intervalos} disabled={!an.ativo} onChange={() => mudarAnuncios({ intervalos: !an.intervalos })} aria-label="Intervalos em tela cheia" />
+                <span className="admin-switch-ui" aria-hidden />
+                <span className="admin-switch-txt">{an.intervalos ? 'Ligados' : 'Desligados'}</span>
+              </label>
+            </span>
+          </li>
+        </ul>
+      </section>
+
       {/* ---------- Destaques (ordem do dashboard) ---------- */}
       <section className="section">
         <div className="section-head">
@@ -282,8 +474,8 @@ export default function PainelAdmin() {
             <div>
               <h2>Em destaque</h2>
               <p>
-                Aparecem nesta ordem no topo da página principal. Marque a estrela na lista abaixo. Jogos lançados há menos de {NOVIDADE_DIAS} dias
-                entram sozinhos antes destes (o mais novo primeiro), dentro do limite de {MAX_DESTAQUES}.
+                Marque a estrela na lista abaixo. Os jogos novos (criados há até {NOVIDADE_DIAS} dias) entram sozinhos antes destes, o mais recente
+                primeiro. Passou de {MAX_DESTAQUES}, sai o de criação mais antiga.
               </p>
             </div>
           </div>
@@ -291,15 +483,32 @@ export default function PainelAdmin() {
             {destaqueJogos.length}/{MAX_DESTAQUES}
           </span>
         </div>
+        <div className="admin-preview">
+          <span className="admin-preview-titulo">No site:</span>
+          {noSite.length ? (
+            <ol>
+              {noSite.map(g => (
+                <li key={g.id} className={novosJogos.includes(g) ? 'novo' : ''}>
+                  {novosJogos.includes(g) && <SparkIcon size={11} />} {g.name}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <span className="admin-muted">a faixa “Em destaque” não aparece.</span>
+          )}
+        </div>
         {destaqueJogos.length ? (
           <ol className="admin-destaques">
             {destaqueJogos.map((g, i) => (
-              <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+              <li key={g.id} style={{ '--accent': g.accent } as CSSProperties} className={noSite.includes(g) ? '' : 'fora'}>
                 <span className="admin-pos">{i + 1}</span>
                 <GameArt game={g} className="admin-art" />
                 <span className="admin-nome">
                   <strong>{g.name}</strong>
-                  <small>{catOf(g.cat).name}</small>
+                  <small>
+                    {catOf(g.cat).name}
+                    {!noSite.includes(g) && ' · fora do site (limite de ' + MAX_DESTAQUES + ' com os novos)'}
+                  </small>
                 </span>
                 <span className="admin-acoes">
                   <button className="icon-x" onClick={() => mover(i, -1)} disabled={i === 0} aria-label={`Subir ${g.name}`}>
@@ -319,7 +528,59 @@ export default function PainelAdmin() {
           <div className="empty admin-empty">
             <StarIcon size={24} />
             <strong>Nenhum destaque</strong>
-            <span>Sem destaques, a faixa “Em destaque” não aparece no dashboard.</span>
+            <span>Nenhum jogo escolhido: só os novos aparecem em “Em destaque”.</span>
+          </div>
+        )}
+      </section>
+
+      {/* ---------- Novidades (registro no banco: data de criação + marca "Novo") ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div className="section-title">
+            <span className="section-icon" style={{ '--c': '#7ee0c3' } as CSSProperties}>
+              <SparkIcon size={18} />
+            </span>
+            <div>
+              <h2>Novos</h2>
+              <p>
+                Cada jogo fica registrado no banco com a data de criação. Marcado como “Novo” e criado há até {NOVIDADE_DIAS} dias, ganha o selo e
+                entra em “Em destaque”. Marcar um jogo mais antigo o relança com a data de agora; ajuste a data aqui se precisar.
+              </p>
+            </div>
+          </div>
+          <span className="section-count">{novosJogos.length}</span>
+        </div>
+        {nNovos ? (
+          <ul className="admin-destaques">
+            {GAMES.filter(ehNovo)
+              .sort((a, b) => addedTime(b, rascunho.lancamentos) - addedTime(a, rascunho.lancamentos))
+              .map(g => (
+                <li key={g.id} style={{ '--accent': g.accent } as CSSProperties} className={ativo(g.id) ? '' : 'fora'}>
+                  <GameArt game={g} className="admin-art" />
+                  <span className="admin-nome">
+                    <strong>{g.name}</strong>
+                    <small>{ativo(g.id) ? situacao(g) : 'desativado: não aparece no site'}</small>
+                  </span>
+                  <span className="admin-acoes">
+                    <input
+                      className="admin-data"
+                      type="datetime-local"
+                      value={dataDe(g).length === 10 ? dataDe(g) + 'T00:00' : dataDe(g)}
+                      onChange={e => mudarData(g, e.target.value)}
+                      aria-label={`Data de criação de ${g.name}`}
+                    />
+                    <button className="icon-x" onClick={() => alternarNovo(g)} aria-label={`Tirar ${g.name} dos novos`}>
+                      <CloseIcon size={16} />
+                    </button>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <div className="empty admin-empty">
+            <SparkIcon size={24} />
+            <strong>Nenhum jogo novo</strong>
+            <span>Use “Novo” na lista abaixo para marcar um jogo.</span>
           </div>
         )}
       </section>
@@ -350,6 +611,7 @@ export default function PainelAdmin() {
                 ['ativos', 'Ativos', nAtivos],
                 ['desativados', 'Desativados', rascunho.desativados.length],
                 ['destaques', 'Destaques', rascunho.destaques.length],
+                ['novos', 'Novos', nNovos],
               ] as [Visao, string, number][]
             ).map(([v, nome, n]) => (
               <button key={v} className="tab" aria-pressed={visao === v} onClick={() => setVisao(v)} style={{ '--c': 'var(--ink)' } as CSSProperties}>
@@ -364,6 +626,7 @@ export default function PainelAdmin() {
             {lista.map(g => {
               const on = ativo(g.id);
               const star = emDestaque(g.id);
+              const novo = ehNovo(g);
               const cat = catOf(g.cat);
               return (
                 <li key={g.id} className={on ? '' : 'off'} style={{ '--accent': g.accent, '--c': cat.color } as CSSProperties}>
@@ -371,10 +634,20 @@ export default function PainelAdmin() {
                   <span className="admin-nome">
                     <strong>{g.name}</strong>
                     <small>
-                      <CategoryIcon id={g.cat} size={12} /> {cat.name} · {g.tag}
+                      <CategoryIcon id={g.cat} size={12} /> {cat.name} · {g.tag} · criado em {fmtData(dataDe(g))}
                     </small>
                   </span>
                   <span className="admin-acoes">
+                    <button
+                      className={`admin-star admin-novo${novo ? ' on' : ''}`}
+                      onClick={() => alternarNovo(g)}
+                      aria-pressed={novo}
+                      disabled={!on}
+                      title={!on ? 'Jogo desativado' : novo ? 'Tirar a marca de novo' : `Marcar como novo por ${NOVIDADE_DIAS} dias`}
+                    >
+                      <SparkIcon size={15} />
+                      <span>Novo</span>
+                    </button>
                     <button
                       className={`admin-star${star ? ' on' : ''}`}
                       onClick={() => alternarDestaque(g.id)}

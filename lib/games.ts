@@ -175,6 +175,9 @@ export const GAMES: Game[] = [
   { id: 'atletismo', name: 'Atletismo', cat: 'esporte', tag: 'Atletismo', href: 'atletismo/atletismo.html', accent: '#ff7a4d', bg: '#7a2e22', added: '2026-12-12T12:46',
     desc: 'Monte seu atleta (pele, cabelo, porte, uniforme, tênis e acessórios), escolha entre 28 países e dispute 100 m, 110 m com barreiras, salto em distância e dardo. Final valendo medalha ou campeonato com as 4 provas.', players: 'Solo vs. CPU',
     rec: () => { const o = storeGet<number>('atletismo:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'fortaleza', name: 'Fortaleza', cat: 'arcade', tag: 'Defesa de castelo', href: 'fortaleza/fortaleza.html', accent: '#f0b44c', bg: '#1b2436', added: '2026-12-14T12:00',
+    desc: 'Defenda o castelo dos cercos que chegam de tempo em tempo: atire com o arco, erga torres de arqueiros, canhão, mago e balista, reforce a muralha de madeira até cristal arcano e use magias. Personalize estandarte, emblema, pedra e telhados e resista a 30 ataques com chefes.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('fortaleza:recorde', 0); return v ? ['Ataques', v] : null; } },
   { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'tiro', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao', added: '2026-12-01',
     desc: 'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players: 'Solo', rec: () => recScore('esquadrao-estelar') },
 ];
@@ -195,6 +198,7 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
   if (g.id === 'plantao-190') return { id: g.id, name: g.name, key: 'plantao-190:recorde', label: 'Carreira', fmt: (n: number) => n.toLocaleString('pt-BR') + ' pontos' };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
+  if (g.id === 'fortaleza') return { id: g.id, name: g.name, key: 'fortaleza:recorde', label: 'Ataques vencidos' };
   if (g.id === 'bobsled') return { id: g.id, name: g.name, key: 'bobsled:vitorias', label: 'Ouros' };
   if (g.id === 'atletismo') return { id: g.id, name: g.name, key: 'atletismo:vitorias', label: 'Ouros' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
@@ -227,27 +231,55 @@ export function searchGames(list: Game[], query: string): Game[] {
 /** Quantos dias um jogo recém-lançado fica como "Novidade". */
 export const NOVIDADE_DIAS = 7;
 
-/** Momento de lançamento (ms). Só data = meia-noite local daquele dia. */
-export function addedTime(g: Game): number {
-  const t = new Date(g.added.length === 10 ? g.added + 'T00:00' : g.added).getTime();
+/** Registro de cada jogo no banco (plataforma/config → lancamentos, editado em /painel_admin):
+ *  `data` = criação/lançamento (`AAAA-MM-DD` ou `AAAA-MM-DDTHH:mm`, hora local) e `novo` = marcado como novidade.
+ *  Jogo sem registro usa o `added` do catálogo e conta como marcado. */
+export type Lancamento = { data: string; novo: boolean };
+export type Lancamentos = Record<string, Lancamento>;
+
+/** Texto de data (`AAAA-MM-DD` ou `AAAA-MM-DDTHH:mm`) → ms; só data = meia-noite local. */
+export function dataTime(s: string): number {
+  const t = new Date(s.length === 10 ? s + 'T00:00' : s).getTime();
   return Number.isFinite(t) ? t : 0;
 }
 
-/** Do mais novo para o mais antigo; mesmo momento → quem está mais abaixo no catálogo é o mais novo. */
-export function byNewest(list: Game[]): Game[] {
-  const idx = (g: Game) => GAMES.indexOf(g);
-  return [...list].sort((a, b) => addedTime(b) - addedTime(a) || idx(b) - idx(a));
+/** Agora como `AAAA-MM-DDTHH:mm` (hora local), o formato de `added`. */
+export function dataAgora(now = Date.now()): string {
+  const d = new Date(now);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** Lançado há menos de NOVIDADE_DIAS dias (datas futuras não contam até chegarem). */
-export function isNovidade(g: Game, now = Date.now()): boolean {
-  const t = addedTime(g);
-  return t <= now && now - t < NOVIDADE_DIAS * 86_400_000;
+/** Data de lançamento do jogo: a registrada no banco, senão a do catálogo. */
+export function dataLancamento(g: Game, lanc?: Lancamentos): string {
+  return lanc?.[g.id]?.data || g.added;
+}
+
+/** Momento de lançamento (ms). */
+export function addedTime(g: Game, lanc?: Lancamentos): number {
+  return dataTime(dataLancamento(g, lanc));
+}
+
+/** Do mais novo para o mais antigo; mesmo momento → quem está mais abaixo no catálogo é o mais novo. */
+export function byNewest(list: Game[], lanc?: Lancamentos): Game[] {
+  const idx = (g: Game) => GAMES.indexOf(g);
+  return [...list].sort((a, b) => addedTime(b, lanc) - addedTime(a, lanc) || idx(b) - idx(a));
+}
+
+/** Data dentro da janela de novidade: há no máximo NOVIDADE_DIAS dias (datas futuras não contam até chegarem). */
+export function dentroDaNovidade(t: number, now = Date.now()): boolean {
+  return t > 0 && t <= now && now - t <= NOVIDADE_DIAS * 86_400_000;
+}
+
+/** Marcado como novo (padrão) e lançado há no máximo NOVIDADE_DIAS dias. */
+export function isNovidade(g: Game, now = Date.now(), lanc?: Lancamentos): boolean {
+  if (lanc?.[g.id]?.novo === false) return false;
+  return dentroDaNovidade(addedTime(g, lanc), now);
 }
 
 /** Novidades da semana, a mais recente primeiro. Depende do relógio: só chamar no cliente. */
-export function novidades(list: Game[] = GAMES, now = Date.now()): Game[] {
-  return byNewest(list.filter(g => isNovidade(g, now)));
+export function novidades(list: Game[] = GAMES, now = Date.now(), lanc?: Lancamentos): Game[] {
+  return byNewest(list.filter(g => isNovidade(g, now, lanc)), lanc);
 }
 
 /** Quantas vezes cada jogo foi aberto (contado por `Salao.markPlayed`, chave `<id>:aberturas`). */

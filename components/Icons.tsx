@@ -40,7 +40,10 @@ export const StarIcon = ({ size, filled }: P & { filled?: boolean }) => (
 export const LockIcon = ({ size }: P) => (
   <svg {...base(size)}><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
 );
-export const ChevronIcon = ({ size, dir = 'up' }: P & { dir?: 'up' | 'down' }) => (
+export const MegaphoneIcon = ({ size }: P) => (
+  <svg {...base(size)}><path d="M3.5 10v4a1.5 1.5 0 0 0 1.5 1.5h2L13 19V5L7 8.5H5A1.5 1.5 0 0 0 3.5 10zM7 15.5l1.2 4M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+);
+export const ChevronIcon =({ size, dir = 'up' }: P & { dir?: 'up' | 'down' }) => (
   <svg {...base(size)} strokeWidth={2.4}><path d={dir === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
 );
 export const UsersIcon =({ size }: P) => (

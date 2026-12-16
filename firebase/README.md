@@ -17,7 +17,7 @@ Coleções criadas pelo site:
 
 | Caminho | O que guarda |
 |---|---|
-| `plataforma/config` | `desativados` e `destaques`, editados no painel admin |
+| `plataforma/config` | `desativados`, `destaques` e `lancamentos` (`{ id: { data, novo } }`: data de criação de cada jogo e a marca "Novo"), editados no painel admin |
 | `admins/{uid}` | quem pode usar o painel; é criado à mão (ver abaixo) |
 | `visitas/geral` | `total` (sessões) e `visitantes` (navegadores) |
 | `perfis/{uid}` | apelido no ranking |

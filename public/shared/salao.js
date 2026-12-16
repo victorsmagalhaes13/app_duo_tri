@@ -292,11 +292,19 @@
   /* Nuvem (Firebase: shared/config.js + shared/nuvem.js) e conta (shared/conta.js), sem bloquear o jogo */
   S.loadScript('config.js').catch(() => {})
     .then(() => S.loadScript('nuvem.js').catch(() => {}))
-    .then(() => { contarVisita(); lerPlataforma(); return S.loadScript('conta.js'); })
+    .then(() => { contarVisita(); lerPlataforma(); carregarAnuncios(); return S.loadScript('conta.js'); })
     .catch(() => {});
 
+  /* Anúncios (shared/anuncios.js): só com o ID do AdSense em config.js, fora do app nativo e do painel admin.
+     Ligar/desligar fica em plataforma.anuncios (painel admin); o módulo decide sozinho a cada mudança. */
+  function carregarAnuncios(){
+    const a = (window.DUOTRI_CONFIG || {}).anuncios;
+    if (!a || !/^ca-pub-\d+$/.test(String(a.adsense || '').trim()) || window.Capacitor || /painel_admin/.test(location.pathname)) return;
+    S.loadScript('anuncios.js').catch(() => {});
+  }
+
   /* Configuração geral editada em /painel_admin (documento plataforma/config no Firestore):
-     { desativados: [ids], destaques: [ids] }. Fica em S.plataforma, sai no evento "duotri:plataforma"
+     { desativados: [ids], destaques: [ids], lancamentos: { id: { data, novo } }, anuncios: { ativo, banners, intervalos, frequencia } }. Fica em S.plataforma, sai no evento "duotri:plataforma"
      e é guardada no aparelho (fora do Salao.store, para não ir para a conta) para valer offline. */
   const PLAT_KEY = 'duotri-plataforma';
   S.plataforma = null;
@@ -325,7 +333,13 @@
     S.nuvem.ler('plataforma/config')
       .then(p => {
         if (!p || !Array.isArray(p.desativados) || !Array.isArray(p.destaques)) return;
-        const novo = { desativados: p.desativados, destaques: p.destaques };
+        const l = p.lancamentos;
+        const an = p.anuncios;
+        const novo = {
+          desativados: p.desativados, destaques: p.destaques,
+          lancamentos: l && typeof l === 'object' && !Array.isArray(l) ? l : {},
+          anuncios: an && typeof an === 'object' && !Array.isArray(an) ? an : { ativo: false },
+        };
         try { localStorage.setItem(PLAT_KEY, JSON.stringify(novo)); } catch(e){}
         aplicarPlataforma(novo);
       })

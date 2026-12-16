@@ -17,7 +17,13 @@ Estrutura:
 - `public/shared/teclas.js` — depois de `salao.js`: `Salao.teclas` (teclas configuráveis; botão "Teclas" no cabeçalho, editor, salvo em `<id>:teclas`). O jogo segue escutando as teclas originais; o módulo traduz as escolhidas pelo jogador para elas
 - `public/<id>/` — cada jogo
 - `components/Conta.tsx` — botão/painel de conta, sincronização e ranking no dashboard
-- `app/painel_admin/` + `components/PainelAdmin.tsx` — painel admin (sem link no site, só pela rota): ativa/desativa jogos e escolhe até 6 destaques (faixa "Em destaque" no topo do dashboard; os jogos lançados nos últimos 7 dias entram automaticamente na frente). Dados no Firestore (`plataforma/config`; login é um usuário e-mail/senha do Firebase listado em `admins/{uid}`, conferido pelas regras); `salao.js` lê ao abrir qualquer página, guarda em `localStorage` `duotri-plataforma` e cobre jogo desativado com "Jogo indisponível". No Next, use `usePlataforma()` de `lib/plataforma.ts` e filtre `GAMES` pelos ativos
+- `app/painel_admin/` + `components/PainelAdmin.tsx` — painel admin (sem link no site, só pela rota): ativa/desativa jogos, marca jogos como "Novo" e escolhe até 6 destaques (faixa "Em destaque" no topo do dashboard). Cada jogo é registrado no banco (`lancamentos: { id: { data, novo } }`, criado com o `added` ao abrir o painel); marcado e criado há até 7 dias = novo, entra na frente dos destaques, do mais recente ao mais antigo; passou de 6, sai o de data mais antiga (`montarDestaques` em `lib/plataforma.ts`). Dados no Firestore (`plataforma/config`; login é um usuário e-mail/senha do Firebase listado em `admins/{uid}`, conferido pelas regras); `salao.js` lê ao abrir qualquer página, guarda em `localStorage` `duotri-plataforma` e cobre jogo desativado com "Jogo indisponível". No Next, use `usePlataforma()` de `lib/plataforma.ts` e filtre `GAMES` pelos ativos
+
+## Anúncios
+
+- Google AdSense (H5 Games Ads). IDs em `public/shared/config.js` (`anuncios: { adsense: 'ca-pub-…', banner: '<id do bloco>', teste }`; sem `adsense` = nunca há anúncio). Ligar/desligar, faixas, intervalos e frequência ficam no painel admin (`plataforma/config` → `anuncios: { ativo, banners, intervalos, frequencia }`).
+- `public/shared/anuncios.js` (carregado pelo `salao.js`; nunca no app nativo nem no painel admin): só baixa o script do Google com anúncios ligados. `Salao.anuncios.intervalo(nome)` (Promise; chame no fim de partida/"jogar de novo" e siga depois que resolver) e `Salao.anuncios.recompensa(nome)` (Promise<boolean>). Sair de um jogo por `href="../"` já conta como oportunidade de intervalo. Durante o anúncio o áudio do `Salao` é suspenso e sai o evento `duotri:anuncio` (`'inicio'`/`'fim'`).
+- Faixas só no dashboard (`components/Anuncio.tsx`), nunca sobre a área de jogo. Em localhost os anúncios são sempre de teste.
 
 ## Contas e sincronização (offline-first)
 

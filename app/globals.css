@@ -432,6 +432,22 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .admin-star:hover:not(:disabled) { color: var(--brand); border-color: var(--brand); }
 .admin-star.on { color: var(--bg); background: var(--brand); border-color: var(--brand); }
 .admin-star:disabled { opacity: 0.35; cursor: default; }
+.admin-novo { --n: #7ee0c3; }
+.admin-novo:hover:not(:disabled) { color: var(--n); border-color: var(--n); }
+.admin-novo.on { color: var(--bg); background: var(--n); border-color: var(--n); }
+.admin-destaques li.fora { opacity: 0.55; border-style: dashed; }
+.admin-data {
+  height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2);
+  color: var(--ink); font: inherit; font-size: 0.8rem; color-scheme: dark; min-width: 0;
+}
+.admin-data:focus { outline: 0; border-color: var(--brand); }
+.admin-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.84rem; }
+.admin-preview-titulo { font-weight: 800; color: var(--muted); }
+.admin-preview ol { display: contents; }
+.admin-preview li { list-style: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 700; counter-increment: pos; }
+.admin-preview li::before { content: counter(pos) ". "; color: var(--muted); font-family: var(--mono); font-weight: 500; }
+.admin-preview li.novo { border-color: #7ee0c3; color: #7ee0c3; }
+.admin-preview { counter-reset: pos; }
 
 .admin-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .admin-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -450,7 +466,36 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
   .admin-destaques .admin-art { display: none; }
   .admin-destaques .icon-x { width: 32px; height: 32px; }
 }
+@media (max-width: 560px) {
+  .admin-destaques li:has(.admin-data) { flex-wrap: wrap; }
+  .admin-destaques li:has(.admin-data) .admin-acoes { flex: 1 1 100%; justify-content: space-between; }
+  .admin-data { flex: 1; }
+}
 @media (max-width: 360px) { .admin-star span { display: none; } }
+
+/* Painel admin: anúncios */
+.admin-anuncios { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.admin-anuncios li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
+}
+.admin-anuncios li.off { opacity: 0.55; }
+.admin-anuncios .admin-nome small { white-space: normal; }
+.admin-select {
+  height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2);
+  color: var(--ink); font: inherit; font-size: 0.84rem; color-scheme: dark;
+}
+.admin-select:focus { outline: 0; border-color: var(--brand); }
+.admin-alerta { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 0.84rem; color: #e9b75f; background: color-mix(in srgb, #e9b75f 10%, transparent); border: 1px solid color-mix(in srgb, #e9b75f 35%, transparent); }
+.admin-alerta code { font-family: var(--mono); font-size: 0.8rem; }
+
+/* Faixa de anúncio no dashboard (components/Anuncio.tsx); some quando o Google não tem anúncio */
+.anuncio { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.anuncio-rotulo { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.anuncio ins { width: 100%; max-width: 970px; min-height: 0; }
+.anuncio:has(ins[data-ad-status="unfilled"]) { display: none; }
+/* o rótulo só aparece com o anúncio já na tela (bloqueado/carregando = nada visível; o <ins> precisa de largura para carregar) */
+.anuncio:not(:has(ins[data-ad-status="filled"])) .anuncio-rotulo { display: none; }
 
 .admin-bar {
   position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40; transform: translate(-50%, 140%);

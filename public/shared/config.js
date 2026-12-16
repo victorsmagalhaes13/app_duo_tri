@@ -10,4 +10,14 @@ window.DUOTRI_CONFIG = {
     appId: '1:70225353193:web:e229045a4f2ad35c785378',
   },
   anonymous: true,        // cria um convidado anônimo para ranking/sincronização antes do login
+  /* Anúncios (Google AdSense; shared/anuncios.js). Ligar/desligar e a frequência ficam no /painel_admin.
+     adsense: ID do editor (ca-pub-...); vazio = nunca mostra anúncio.
+     banner: ID do bloco de anúncio "display" criado no AdSense, usado nas faixas do dashboard.
+     teste: true = anúncios de teste do Google (sem contar impressões); em localhost já é sempre teste.
+     Lembre de pôr o mesmo pub-... no public/ads.txt. Dentro do app nativo (Capacitor) não aparece: lá é AdMob. */
+  anuncios: {
+    adsense: '',
+    banner: '',
+    teste: false,
+  },
 };
