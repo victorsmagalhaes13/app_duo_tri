@@ -20,7 +20,7 @@ export const CATEGORIES: Category[] = [
   { id: 'corrida', name: 'Corrida', blurb: 'Pé no acelerador: kart, racha de rua e telhados.', color: '#ffe066' },
   { id: 'luta', name: 'Luta', blurb: 'Duelos um contra um, contra a CPU ou um amigo.', color: '#ff6b4a' },
   { id: 'tiro', name: 'Tiro', blurb: 'Mira firme: tiro tático, atirador de elite e combate espacial.', color: '#5ad2e6' },
-  { id: 'esporte', name: 'Esporte', blurb: 'Futebol, sinuca e bobsled com física de verdade.', color: '#6fdc8c' },
+  { id: 'esporte', name: 'Esporte', blurb: 'Futebol, sinuca e esportes de inverno com física de verdade.', color: '#6fdc8c' },
   { id: 'simulacao', name: 'Simulação', blurb: 'Cuide, produza e administre: bichinho, lanchonete e fazenda.', color: '#ffb347' },
   { id: 'mundo-aberto', name: 'Mundo aberto', blurb: 'Mapas 3D para explorar no seu ritmo: cidades, reinos, mares e o espaço.', color: '#b99cff' },
   { id: 'sobrevivencia', name: 'Sobrevivência', blurb: 'Mundos 3D onde é preciso coletar, construir e aguentar até o fim.', color: '#d9926a' },
@@ -175,6 +175,21 @@ export const GAMES: Game[] = [
   { id: 'atletismo', name: 'Atletismo', cat: 'esporte', tag: 'Atletismo', href: 'atletismo/atletismo.html', accent: '#ff7a4d', bg: '#7a2e22', added: '2026-12-12T12:46',
     desc: 'Monte seu atleta (pele, cabelo, porte, uniforme, tênis e acessórios), escolha entre 28 países e dispute 100 m, 110 m com barreiras, salto em distância e dardo. Final valendo medalha ou campeonato com as 4 provas.', players: 'Solo vs. CPU',
     rec: () => { const o = storeGet<number>('atletismo:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'curling', name: 'Curling', cat: 'esporte', tag: 'Inverno', href: 'curling/curling.html', accent: '#ff6b74', bg: '#14304e', added: '2026-12-16T21:03',
+    desc: 'Curling 3D no torneio olímpico: mire com a vassoura do capitão, dose o peso, escolha o giro e segure para a equipe varrer. Batidas, guardas e o martelo no último lançamento, contra rivais de 20 países.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('curling:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'hoquei-no-gelo', name: 'Hóquei no gelo', cat: 'esporte', tag: 'Inverno', href: 'hoquei-no-gelo/hoquei-no-gelo.html', accent: '#7cd4ff', bg: '#102a46', art: 'hoquei', added: '2026-12-16T21:04',
+    desc: 'Hóquei 3D 3 contra 3 com goleiros e câmera de TV: drible, passe, tranco e chute carregado no ângulo. Torneio com quartas, semi e final, prorrogação com gol de ouro e disputa de pênaltis.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('hoquei-no-gelo:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'esqui', name: 'Esqui', cat: 'esporte', tag: 'Inverno', href: 'esqui/esqui.html', accent: '#ff5f5f', bg: '#1a3d66', added: '2026-12-16T21:05',
+    desc: 'Esqui alpino 3D: descida com saltos, slalom gigante e slalom noturno. Faça as curvas entre as portas, agache nas retas e some duas manches contra 11 esquiadores.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('esqui:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'patinacao-velocidade', name: 'Patinação de velocidade', cat: 'esporte', tag: 'Inverno', href: 'patinacao-velocidade/patinacao-velocidade.html', accent: '#ffb347', bg: '#123a5e', art: 'patinacao', added: '2026-12-16T21:06',
+    desc: 'Oval de 400 m em 3D: largada no tiro, passadas no ritmo certo, inclinação nas curvas e troca de raia a cada volta. 500, 1000 e 1500 m ou o campeonato completo.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('patinacao-velocidade:vitorias', 0); return o ? ['Ouros', o] : null; } },
+  { id: 'snowboard', name: 'Snowboard', cat: 'esporte', tag: 'Inverno', href: 'snowboard/snowboard.html', accent: '#ff5fd2', bg: '#2a1f5c', added: '2026-12-16T21:07',
+    desc: 'Snowboard 3D no halfpipe e no big air: bombeie para voar alto, combine giros, corks e grabs e pouse limpo para a nota dos juízes. Final com 3 voltas contra 9 riders.', players: 'Solo vs. CPU',
+    rec: () => { const o = storeGet<number>('snowboard:vitorias', 0); return o ? ['Ouros', o] : null; } },
   { id: 'fortaleza', name: 'Fortaleza', cat: 'arcade', tag: 'Defesa de castelo', href: 'fortaleza/fortaleza.html', accent: '#f0b44c', bg: '#1b2436', added: '2026-12-14T12:00',
     desc: 'Defenda o castelo dos cercos que chegam de tempo em tempo: atire com o arco, erga torres de arqueiros, canhão, mago e balista, reforce a muralha de madeira até cristal arcano e use magias. Personalize estandarte, emblema, pedra e telhados e resista a 30 ataques com chefes.', players: 'Solo',
     rec: () => { const v = storeGet<number>('fortaleza:recorde', 0); return v ? ['Ataques', v] : null; } },
@@ -201,6 +216,7 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'fortaleza') return { id: g.id, name: g.name, key: 'fortaleza:recorde', label: 'Ataques vencidos' };
   if (g.id === 'bobsled') return { id: g.id, name: g.name, key: 'bobsled:vitorias', label: 'Ouros' };
   if (g.id === 'atletismo') return { id: g.id, name: g.name, key: 'atletismo:vitorias', label: 'Ouros' };
+  if (['curling', 'hoquei-no-gelo', 'esqui', 'patinacao-velocidade', 'snowboard'].includes(g.id)) return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Ouros' };
   if (SCORE_GAMES.has(g.id)) return { id: g.id, name: g.name, key: g.id + ':recorde', label: 'Recorde' };
   return { id: g.id, name: g.name, key: g.id + ':vitorias', label: 'Vitórias' };
 });

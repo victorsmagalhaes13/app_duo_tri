@@ -5,30 +5,18 @@ import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, pla
 import { montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
-import { ApelidoButton } from './Apelido';
+import { ContaButton } from './Conta';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
+import { Pager } from './Pager';
 
 type Filter = 'todos' | CategoryId;
 const FILTERS: Filter[] = ['todos', ...CATEGORIES.map(c => c.id)];
 
 /** Regra da página: no máximo esta quantidade de jogos listados por vez, somando todas as seções. */
 const PAGE_SIZE = 20;
-
-/** Números de página com reticências: 1 … 4 5 6 … 12 */
-function pageList(page: number, total: number): (number | '…')[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const out: (number | '…')[] = [1];
-  const from = Math.max(2, page - 1);
-  const to = Math.min(total - 1, page + 1);
-  if (from > 2) out.push('…');
-  for (let p = from; p <= to; p++) out.push(p);
-  if (to < total - 1) out.push('…');
-  out.push(total);
-  return out;
-}
 
 /** Sugestão estável por dia, para quem ainda não jogou nada. */
 function dailyPick(list: Game[]): Game | null {
@@ -279,8 +267,7 @@ export default function Dashboard() {
             <SoundIcon on={soundOn} size={16} />
             <span>{soundOn ? 'Som ligado' : 'Som desligado'}</span>
           </button>
-          {/* Contas desligadas por enquanto (contas: false em public/shared/config.js); para voltar, usar <ContaButton /> */}
-          <ApelidoButton />
+          <ContaButton />
         </div>
       </header>
 
@@ -552,36 +539,7 @@ export default function Dashboard() {
           </>
         )}
 
-        {pages > 1 && (
-          <nav className="pager" aria-label="Páginas de jogos">
-            <button className="pager-btn prev" onClick={() => goToPage(curPage - 1)} disabled={curPage === 1} aria-label="Página anterior">
-              <ArrowIcon size={15} /> <span>Anterior</span>
-            </button>
-            <div className="pager-nums">
-              {pageList(curPage, pages).map((p, i) =>
-                p === '…' ? (
-                  <span key={`e${i}`} className="pager-gap" aria-hidden>…</span>
-                ) : (
-                  <button
-                    key={p}
-                    className="pager-num"
-                    aria-current={p === curPage ? 'page' : undefined}
-                    aria-label={`Página ${p}`}
-                    onClick={() => goToPage(p)}
-                  >
-                    {p}
-                  </button>
-                ),
-              )}
-            </div>
-            <span className="pager-info">
-              {(curPage - 1) * PAGE_SIZE + 1}–{Math.min(curPage * PAGE_SIZE, listed.length)} de {listed.length} jogos
-            </span>
-            <button className="pager-btn next" onClick={() => goToPage(curPage + 1)} disabled={curPage === pages} aria-label="Próxima página">
-              <span>Próxima</span> <ArrowIcon size={15} />
-            </button>
-          </nav>
-        )}
+        <Pager page={curPage} total={listed.length} size={PAGE_SIZE} onGo={goToPage} label="Páginas de jogos" />
 
         <Anuncio anuncios={plataforma.anuncios} posicao="rodape" />
       </main>

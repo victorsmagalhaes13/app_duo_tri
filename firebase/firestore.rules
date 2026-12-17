@@ -69,9 +69,11 @@ service cloud.firestore {
 
     // Ranking público: placares/{chave}/jogadores/{uid}, só para chaves de placar
     // (":" vira "~3A" no id do documento; ver Salao.nuvem.id).
+    // Só quem entrou com uma conta (Google ou link no e-mail) pontua; convidado anônimo nunca.
     match /placares/{chave}/jogadores/{uid} {
       allow read: if true;
       allow create, update: if dono(uid)
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && (chave.matches('.+~3A(recorde|vitorias|titulos|melhor)') || chave == '21~3Asaldo')
         && so(['apelido', 'valor', 'atualizado'])
         && request.resource.data.apelido is string

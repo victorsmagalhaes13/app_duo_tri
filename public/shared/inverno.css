@@ -1,0 +1,78 @@
+/* Duotri — base visual dos jogos de inverno (depois de salao.css). Palco 3D imersivo, HUD, toque, países e tabela. */
+.stage{position:relative;border-radius:20px;padding:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:calc(var(--palco-h) - 16px);min-height:min(380px, calc(var(--palco-h) - 16px));border-radius:13px;overflow:hidden;background:var(--bg);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .overlay{border-radius:13px}
+.stage.cheio .overlay{border-radius:0}
+
+/* HUD */
+.hud{position:absolute;inset:0;pointer-events:none;z-index:3;color:#fff;font-family:var(--display);text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.hud[hidden]{display:none}
+.hud .caixa{background:rgba(6,10,20,.55);padding:6px 10px;border-radius:10px}
+.hud .num{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.h-tl{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.h-tl b{font-family:var(--mono);font-weight:600;font-size:1.6rem;line-height:1;background:rgba(6,10,20,.55);padding:6px 10px;border-radius:10px;font-variant-numeric:tabular-nums}
+.h-tl small{font-family:var(--mono);font-size:.88rem;font-weight:600;padding:3px 8px;border-radius:7px;background:rgba(6,10,20,.55);min-height:1.3em}
+.h-tl small:empty{display:none}
+.h-tl .bom{color:#7dffa8}.h-tl .ruim{color:#ff8a7a}
+.h-rot{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.9;padding-left:2px;font-family:var(--body)}
+.h-tr{position:absolute;right:12px;top:58px;text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.h-msg{position:absolute;left:0;right:0;top:32%;text-align:center;font-weight:800;font-size:clamp(1.4rem,5vw,2.6rem);letter-spacing:.01em;transition:opacity .25s;padding:0 12px;opacity:0}
+.h-msg small{display:block;font-family:var(--body);font-weight:600;font-size:clamp(.8rem,2.4vw,1rem);margin-top:6px;opacity:.95}
+.h-top{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(6,10,20,.55);padding:5px 12px;border-radius:999px;font-size:.86rem;font-weight:700;white-space:nowrap;transition:opacity .4s}
+.h-top em{font-style:normal;color:var(--brand-hi)}
+.h-bar{position:absolute;left:50%;bottom:92px;width:min(280px,60%);transform:translateX(-50%);text-align:center}
+.h-bar[hidden]{display:none}
+.h-bar p{margin:0 0 6px;font-size:.82rem;font-family:var(--body);font-weight:700}
+.h-bar .bar{position:relative;height:14px;border-radius:8px;background:rgba(6,10,20,.6);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.h-bar .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand-hi));border-radius:8px}
+.h-bar .bar u{position:absolute;top:0;bottom:0;background:rgba(125,255,168,.35);border-left:2px solid #7dffa8;border-right:2px solid #7dffa8}
+.vbtns{position:absolute;right:10px;top:10px;z-index:4;display:flex;gap:6px}
+.vbtns .icon-btn{background:rgba(9,13,22,.55);color:#fff;border-color:rgba(255,255,255,.22)}
+.stage.cheio .vbtns{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}
+.stage.cheio .h-tl{left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+.stage.cheio .h-tr{right:calc(12px + env(safe-area-inset-right))}
+
+/* toque */
+.tbtns{position:absolute;left:12px;right:12px;bottom:14px;z-index:4;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.view.toque .tbtns{display:flex}
+.view.toque .so-teclado{display:none}
+.tbtn{pointer-events:auto;width:72px;height:64px;border-radius:18px;border:2px solid rgba(255,255,255,.5);background:rgba(6,10,20,.38);color:#fff;font:inherit;font-weight:800;font-size:.8rem;
+  touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);padding:0 6px;line-height:1.1}
+.tbtn svg{width:28px;height:28px}
+.tbtn.on{background:color-mix(in srgb,var(--brand) 70%,transparent);color:var(--on-brand)}
+.tbtn[hidden]{display:none}
+.tgrp{display:flex;gap:10px;align-items:flex-end}
+@media (max-width:420px){.tbtn{width:56px;height:52px;font-size:.7rem}.tgrp{gap:6px}.h-tl b{font-size:1.2rem}.h-top{font-size:.74rem}}
+@media (max-height:560px){.h-msg{top:22%;font-size:1.5rem}.h-msg small{font-size:.8rem}}
+@media (max-height:420px){.h-bar{bottom:76px}.h-msg{top:18%;font-size:1.25rem}.tbtn{height:50px}}
+
+/* painel */
+.flags{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.flagbtn{border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:10px;padding:6px 4px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-size:.66rem;font-weight:700;color:var(--muted);min-width:0;transition:border-color .2s,background .2s}
+.flagbtn img{width:100%;max-width:46px;aspect-ratio:3/2;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35);display:block}
+.flagbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.flagbtn:hover{border-color:var(--brand-hi)}
+.flagbtn[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--ink)}
+.pais{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pais img{width:48px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.pais b{display:block;font-family:var(--display);font-size:1.05rem}
+.pais small{color:var(--muted);font-size:.78rem}
+.cores{display:flex;gap:4px;margin-top:3px}
+.cores i{width:16px;height:8px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.tdesc{margin:8px 0 0;color:var(--muted);font-size:.8rem}
+
+/* resultados */
+.result.larga{max-width:min(440px,100%)}
+.tabela{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+.tabela li{display:flex;align-items:center;gap:8px;padding:4px 9px;border-radius:9px;background:rgba(0,0,0,.22);font-size:.84rem}
+.tabela li.eu{background:color-mix(in srgb,var(--brand) 22%,transparent);outline:1px solid color-mix(in srgb,var(--brand) 60%,transparent)}
+.tabela .pl{font-family:var(--mono);font-weight:600;width:22px;color:var(--muted);flex:none}
+.tabela .md{width:12px;height:12px;border-radius:50%;flex:none}
+.tabela img{width:24px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.tabela .nm{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabela .tm{font-family:var(--mono);font-size:.78rem;color:var(--muted);white-space:nowrap}
+.tabela .tm b{color:var(--ink);font-weight:600}
+.medalha{font-size:2.6rem;line-height:1;margin:2px 0 4px}
+.result .bandeira{width:38px;vertical-align:-3px;border-radius:3px;margin-right:8px}

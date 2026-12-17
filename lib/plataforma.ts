@@ -114,7 +114,7 @@ export function usePlataforma(): Plataforma {
 }
 
 /* ---------- Painel admin ----------
-   Login: usuário e-mail/senha do Firebase Auth (API REST), que só é admin se existir o documento
+   Login: conta Google ou usuário e-mail/senha do Firebase Auth (API REST), que só é admin se existir o documento
    admins/{uid} no Firestore. Quem garante isso são as regras (firebase/firestore.rules): sem ser
    admin, a gravação de plataforma/config é recusada no servidor. */
 
@@ -229,6 +229,70 @@ export async function adminEntrar(email: string, senha: string): Promise<void> {
   const s: Sessao = { idToken: r.idToken, refreshToken: r.refreshToken, exp: Date.now() + Number(r.expiresIn) * 1000 - 60_000, uid: r.localId, email: r.email };
   await conferirAdmin(n, s);
   guardaSessao(s);
+}
+
+/* Login com Google: o SDK do Firebase (já em shared/vendor/, o mesmo do conta.js) abre a janela do Google
+   numa instância separada ("admin", sem guardar sessão), e o resto segue pela API REST como no login com senha. */
+type FbUser = { uid: string; email: string | null; refreshToken: string; getIdTokenResult: () => Promise<{ token: string; expirationTime: string }> };
+type FbAuth = { setPersistence: (p: unknown) => Promise<void>; signInWithPopup: (p: unknown) => Promise<{ user: FbUser }>; signOut: () => Promise<void> };
+type FbApp = { name: string; auth: () => FbAuth };
+type Firebase = {
+  apps: FbApp[];
+  initializeApp: (cfg: object, nome: string) => FbApp;
+  auth: { GoogleAuthProvider: new () => { setCustomParameters: (p: object) => void }; Auth: { Persistence: { NONE: unknown } } };
+};
+
+async function sdkFirebase(): Promise<Firebase> {
+  const w = window as unknown as { firebase?: Partial<Firebase>; Salao?: { loadScript: (s: string) => Promise<void> } };
+  const pronto = () => (w.firebase?.auth ? (w.firebase as Firebase) : null);
+  const ja = () => !!document.querySelector('script[src*="firebase-auth-compat"]');
+  // conta.js pode já estar carregando o SDK: espera em vez de carregar de novo.
+  for (let i = 0; i < 50 && !pronto() && ja(); i++) await new Promise(r => setTimeout(r, 100));
+  if (!pronto()) {
+    const S = w.Salao;
+    if (!S) throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.');
+    if (!w.firebase) await S.loadScript('vendor/firebase-app-compat.js');
+    await S.loadScript('vendor/firebase-auth-compat.js');
+  }
+  const fb = pronto();
+  if (!fb) throw new Error('Não foi possível carregar o login do Google.');
+  return fb;
+}
+
+/** Carrega o SDK antes do clique: a janela do Google só abre sem bloqueio logo depois do toque. */
+export function adminPrepararGoogle() {
+  sdkFirebase().catch(() => {});
+}
+
+/** Entra com a conta Google de um admin (precisa do provedor Google ativo no Firebase e do documento admins/{uid}). */
+export async function adminEntrarGoogle(): Promise<boolean> {
+  const n = await nuvem();
+  const fb = await sdkFirebase();
+  const cfg = (window as unknown as { DUOTRI_CONFIG?: { firebase?: object } }).DUOTRI_CONFIG?.firebase;
+  if (!cfg) throw new Error('O Firebase não está configurado em public/shared/config.js.');
+  const app = fb.apps.find(a => a.name === 'admin') || fb.initializeApp(cfg, 'admin');
+  const auth = app.auth();
+  let user: FbUser;
+  try {
+    await auth.setPersistence(fb.auth.Auth.Persistence.NONE);
+    const p = new fb.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    user = (await auth.signInWithPopup(p)).user;
+  } catch (e) {
+    const code = (e as { code?: string }).code || '';
+    if (/popup-closed-by-user|cancelled-popup-request/.test(code)) return false;
+    if (code === 'auth/popup-blocked') throw new Error('O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente de novo.');
+    if (code === 'auth/operation-not-allowed') throw new Error('Ative o login com Google no Firebase (Authentication → Sign-in method).');
+    if (code === 'auth/unauthorized-domain') throw new Error('Domínio não autorizado no Firebase (Authentication → Settings → Authorized domains).');
+    if (code === 'auth/network-request-failed') throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.');
+    throw e instanceof Error ? e : new Error(String(e));
+  }
+  const t = await user.getIdTokenResult();
+  const s: Sessao = { idToken: t.token, refreshToken: user.refreshToken, exp: Date.parse(t.expirationTime) - 60_000, uid: user.uid, email: user.email || '' };
+  await auth.signOut().catch(() => {}); // a sessão do painel fica só na aba (sessionStorage), como no login com senha
+  await conferirAdmin(n, s);
+  guardaSessao(s);
+  return true;
 }
 
 /** Retoma a sessão salva na aba; null se não houver ou não valer mais. */

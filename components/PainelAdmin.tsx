@@ -27,6 +27,8 @@ import {
   SESSAO_EXPIRADA,
   adminCarregar,
   adminEntrar,
+  adminEntrarGoogle,
+  adminPrepararGoogle,
   adminRetomar,
   adminSair,
   adminSalvar,
@@ -36,6 +38,7 @@ import {
 import { GameArt } from './GameArt';
 import { ArrowIcon, CategoryIcon, ChevronIcon, CloseIcon, LockIcon, MegaphoneIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
+import { GoogleIcon } from './Conta';
 
 /* Painel admin (/painel_admin): sem link no site; o login é um usuário do Firebase listado em
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
@@ -160,6 +163,24 @@ export default function PainelAdmin() {
       await adminEntrar(email, digitada);
       await carregar();
       setDigitada('');
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Não foi possível entrar.');
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // Na tela de login, já carrega o SDK para a janela do Google abrir sem bloqueio.
+  useEffect(() => {
+    if (fase === 'login') adminPrepararGoogle();
+  }, [fase]);
+
+  const entrarGoogle = async () => {
+    if (ocupado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      if (await adminEntrarGoogle()) await carregar();
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível entrar.');
     } finally {
@@ -308,6 +329,13 @@ export default function PainelAdmin() {
             <p className="admin-muted">Verificando sessão…</p>
           ) : (
             <>
+              <button type="button" className="btn ghost wide google-btn" disabled={ocupado} onClick={entrarGoogle}>
+                <GoogleIcon />
+                Entrar com Google
+              </button>
+              <p className="conta-ou">
+                <span>ou com e-mail e senha</span>
+              </p>
               <label className="admin-label" htmlFor="admin-email">
                 E-mail
               </label>
@@ -318,7 +346,6 @@ export default function PainelAdmin() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   autoComplete="username"
-                  autoFocus
                   required
                 />
               </div>

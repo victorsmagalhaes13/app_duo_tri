@@ -99,6 +99,9 @@
     return w;
   }
 
+  /** Monta a remoção de um documento para gravar(). */
+  const apagar = caminho => ({ delete: RAIZ + '/' + caminho });
+
   /** Grava várias de uma vez (atômico, até 500). Devolve os resultados das transformações. */
   async function gravar(escritas, token){
     const r = await req('POST', RAIZ + ':commit', { writes: escritas }, token);
@@ -123,5 +126,5 @@
     return a ? Number(dec(a.n)) || 0 : 0;
   }
 
-  S.nuvem = { ativo, apiKey: fb.apiKey || '', projectId: fb.projectId || '', id, enc, dec, objeto, ler, escrita, gravar, consultar, contar };
+  S.nuvem = { ativo, apiKey: fb.apiKey || '', projectId: fb.projectId || '', id, enc, dec, objeto, ler, escrita, apagar, gravar, consultar, contar };
 })();

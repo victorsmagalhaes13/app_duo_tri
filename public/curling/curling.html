@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curling · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/inverno.css">
+<style>
+.placar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(6,10,20,.62);padding:5px 12px;border-radius:999px;font-weight:800;white-space:nowrap}
+.placar img{width:24px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.placar .pts{font-family:var(--mono);font-size:1.2rem;min-width:1.2ch;text-align:center}
+.placar .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.placar .mid{font-family:var(--body);font-size:.72rem;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.08em;padding:0 4px}
+.placar .ham{font-size:.8rem}
+#casa{position:absolute;right:12px;bottom:12px;width:120px;height:160px;border-radius:12px;background:rgba(6,10,20,.45)}
+.h-tl{top:54px}
+.stage.cheio .h-tl{top:calc(54px + env(safe-area-inset-top))}
+.pedras{display:flex;gap:3px;margin-top:2px}
+.pedras i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.pedras i.usada{opacity:.22}
+.h-peso{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(320px,52%);text-align:center}
+.h-peso[hidden]{display:none}
+.h-peso p{margin:0 0 5px;font-size:.84rem;font-family:var(--body);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.h-peso .bar{position:relative;height:14px;border-radius:8px;background:rgba(6,10,20,.6);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.h-peso .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7cd4ff,#ffcf6a 55%,#ff6a5a);border-radius:8px}
+.h-peso .bar u{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.6)}
+.h-varrer{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-family:var(--body);font-weight:800;font-size:.95rem;background:rgba(6,10,20,.55);padding:6px 14px;border-radius:999px}
+.h-varrer.on{background:color-mix(in srgb,var(--brand) 75%,transparent);color:var(--on-brand)}
+.h-varrer[hidden]{display:none}
+.tgrid{display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:none}
+.view.toque #casa{width:84px;height:112px;top:58px;bottom:auto}
+.view.toque .h-peso{bottom:auto;top:52px;width:min(260px,46%)}
+.view.toque .h-varrer{bottom:auto;top:56px}
+@media (max-width:420px){.placar{font-size:.8rem;gap:5px;padding:4px 8px}.placar .pts{font-size:1rem}.placar img{width:18px}#casa{width:110px;height:146px}}
+</style>
+</head>
+<body data-game="curling" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Cur" data-em="ling" data-sub="Torneio olímpico no gelo: mire, dose o peso e varra">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#14304e"/><circle cx="22" cy="30" r="13" fill="#2f6fd0"/><circle cx="22" cy="30" r="8.5" fill="#fff"/><circle cx="22" cy="30" r="4.5" fill="#d8323c"/><ellipse cx="22" cy="17" rx="10" ry="5" fill="#8d96a3"/><path d="M12 17v-2.6a10 5 0 0 1 20 0V17" fill="#b9c1cc"/><path d="M17 12.5v-3h11" stroke="#d8323c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+  </header>
+  <div class="layout">
+    <div class="stage" id="stage" data-imersivo><div class="view" id="view">
+      <canvas id="cv" aria-label="Pista de curling em 3D"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="placar" id="placar"></div>
+        <div class="h-tl"><span class="h-rot" id="hEnd"></span><small id="hVez"></small><div class="pedras" id="pedrasA"></div><div class="pedras" id="pedrasB"></div></div>
+        <div class="h-msg" id="hMsg"></div>
+        <div class="h-peso" id="hPeso" hidden><p><span id="hPesoTxt">Peso</span><span id="hGiro">↻ horário</span></p><div class="bar"><i id="hPesoBar"></i><u style="left:5.5%"></u><u style="left:13%"></u><u style="left:22.7%"></u><u style="left:38.6%"></u></div></div>
+        <div class="h-varrer" id="hVarrer" hidden>Segure <span data-k1="acao">Espaço</span> para varrer</div>
+        <canvas id="casa" width="300" height="400"></canvas>
+      </div>
+      <div class="vbtns">
+        <button class="icon-btn" id="camBtn" aria-label="Trocar câmera" title="Trocar câmera (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="icon-btn" id="pauseBtnV" aria-label="Pausar" title="Pausar (P)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+        <button class="icon-btn" data-tela-cheia-btn aria-label="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g data-fs-in><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g data-fs-out style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
+      </div>
+      <div class="tbtns" id="tbtns">
+        <div class="tgrp"><button class="tbtn" id="tL" aria-label="Mirar à esquerda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><button class="tbtn" id="tR" aria-label="Mirar à direita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+        <div class="tgrid"><button class="tbtn" id="tMenos" aria-label="Menos peso">Peso −</button><button class="tbtn" id="tMais" aria-label="Mais peso">Peso +</button><button class="tbtn" id="tGiro">Giro</button><button class="tbtn" id="tAcao">Lançar</button></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="result" id="result">
+          <div class="eyebrow">Torneio olímpico de curling</div>
+          <h2>Curling</h2>
+          <p>Escolha o país no painel e comece.</p>
+          <div class="row"><button class="btn primary" id="goBtn">Começar</button></div>
+        </div>
+      </div>
+    </div></div>
+    <aside class="panel">
+      <section class="card status">
+        <p class="label">Partida</p>
+        <div class="stats">
+          <div class="stat"><span>End</span><b id="stEnd">–</b></div>
+          <div class="stat"><span>Placar</span><b id="stPlacar">–</b></div>
+        </div>
+        <div class="stats" style="margin-top:8px">
+          <div class="stat"><span>Fase</span><b id="stFase">–</b></div>
+          <div class="stat"><span>Ouros</span><b id="stGold">0</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="pauseBtn" disabled>Pausar</button>
+          <button class="btn primary" id="newBtn">Nova partida</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">País</p>
+        <div class="flags" id="flags"></div>
+        <div class="pais" id="paisInfo"></div>
+      </section>
+      <section class="card">
+        <div class="group"><p class="label">Modo</p><div class="seg" id="segModo"></div></div>
+        <div class="group"><p class="label">Formato</p><div class="seg" id="segFormato"></div></div>
+        <div class="group"><p class="label">Nível dos rivais</p><div class="seg" id="segNivel"></div><p class="tdesc" id="nivelDesc"></p></div>
+      </section>
+      <details class="card">
+        <summary>Controles e dicas</summary>
+        <ul>
+          <li><b>Mira</b>: <span data-k="esq"><span class="kbd">←</span></span> e <span data-k="dir"><span class="kbd">→</span></span> movem a vassoura do capitão na casa. A pedra sai em direção a ela e faz a curva no caminho.</li>
+          <li><b>Peso</b>: <span data-k="mais"><span class="kbd">↑</span></span> e <span data-k="menos"><span class="kbd">↓</span></span>. Guarda para na frente da casa; draw para dentro dela; batida tira pedras do caminho.</li>
+          <li><b>Giro</b>: <span data-k="giro"><span class="kbd">Q</span></span> troca o sentido. Horário curva para a direita, anti-horário para a esquerda. Quanto mais devagar a pedra, mais ela curva.</li>
+          <li><b>Lançar e varrer</b>: <span data-k="acao"><span class="kbd">Espaço</span></span> lança. Com a pedra andando, segure para a equipe varrer: ela vai mais longe e curva menos.</li>
+          <li>Pedra que não passa da linha de hog do outro lado sai do jogo, a não ser que tenha batido em outra.</li>
+          <li>No fim do end, pontua só quem tem a pedra mais perto do centro: 1 ponto por pedra à frente da melhor pedra rival, dentro da casa. Quem pontua perde o martelo (a última pedra).</li>
+          <li><span data-k="rapido"><span class="kbd">F</span></span> acelera as pedras · <span data-k="camera"><span class="kbd">C</span></span> troca a câmera · <span data-k="pausa"><span class="kbd">P</span></span> ou <span class="kbd">Esc</span> pausa.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['esq','Mirar à esquerda','ArrowLeft','KeyA'],['dir','Mirar à direita','ArrowRight','KeyD'],['mais','Mais peso','ArrowUp','KeyW'],['menos','Menos peso','ArrowDown','KeyS'],['giro','Trocar giro','KeyQ','KeyE'],['acao','Lançar / varrer','Space','Enter'],['rapido','Acelerar pedras','KeyF'],['camera','Trocar câmera','KeyC'],['pausa','Pausar','KeyP']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="../shared/inverno.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, I = S.inverno;
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ================= Regras e física =================
+   Coordenadas da pista: x lateral (direita +), z ao longo da pista a partir da linha de hog de lançamento. */
+const R = .145, MU = .093, V0C = .35, KC = .012, SW_DEC = .93, SW_CURL = .6, E = .9;
+const HOG = 21.95, TEE = 28.35, BACK = 30.18, W2 = 2.375, HOUSE = 1.83, HACK = -8.23, NEAR_TEE = -6.4;
+const TS = 2.2;                       // aceleração do tempo (a pedra real leva ~25 s)
+const COR = ['#d8323c', '#f2c230'];   // pedras: jogador vermelho, rival amarelo
+const FORCA = {ca:.98, se:.95, gb:.93, ch:.92, no:.86, us:.82, it:.8, jp:.78, kr:.78, cn:.7, de:.68, cz:.6, fi:.55, nl:.45, at:.45};
+const LEVELS = {
+  amador: {label:'Amador', aim:.16, w:.05, top:4, path:1, desc:'Rivais erram bastante. A linha da pedra aparece inteira na casa.'},
+  pro:    {label:'Profissional', aim:.08, w:.026, top:2, path:.5, desc:'Rivais mais precisos. Só o começo da linha aparece.'},
+  olimp:  {label:'Olímpico', aim:.04, w:.013, top:1, path:0, desc:'Rivais de elite e nenhuma ajuda de linha: calcule a curva.'},
+};
+const FORMATOS = {rapido: {ends: 3, pedras: 4, label: 'Rápido (3 ends · 4 pedras)'}, padrao: {ends: 6, pedras: 8, label: 'Padrão (6 ends · 8 pedras)'}};
+const PESOS = [[2.02, 'Curta'], [2.19, 'Guarda'], [2.4, 'Draw'], [2.75, 'Batida leve'], [3.3, 'Batida'], [9, 'Batida forte']];
+const VMIN = 1.9, VMAX = 4.1;
+const nomePeso = v => PESOS.find(p => v < p[0])[1];
+
+const distC = s => Math.hypot(s.x, s.z - TEE);
+function novaPedra(team, aim, v, spin){
+  const dz = TEE, dx = aim, l = Math.hypot(dx, dz);
+  return {team, x: 0, z: 0, vx: v * dx / l, vz: v * dz / l, spin, on: true, mov: true, hit: false, fora: false};
+}
+/* um passo de física em todas as pedras; devolve se alguma ainda anda */
+function passo(st, dt, varrida, onHit){
+  let alguma = false;
+  for (const s of st){
+    if (!s.on || !s.mov) continue;
+    const v = Math.hypot(s.vx, s.vz);
+    if (v < .004){ s.vx = s.vz = 0; s.mov = false; continue; }
+    const sw = s === varrida;
+    const nv = Math.max(0, v - MU * (sw ? SW_DEC : 1) * dt);
+    const ang = s.spin * KC * (sw ? SW_CURL : 1) / (v + V0C) / Math.max(v, .05) * dt;
+    const hx = s.vx / v, hz = s.vz / v, c = Math.cos(-ang), sn = Math.sin(-ang);
+    s.vx = (hx * c - hz * sn) * nv; s.vz = (hx * sn + hz * c) * nv;
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    if (Math.abs(s.x) > W2 - R || s.z > BACK + R * 2){ s.on = false; s.mov = false; s.fora = true; continue; }
+    alguma = true;
+  }
+  for (let i = 0; i < st.length; i++){
+    const a = st[i]; if (!a.on) continue;
+    for (let j = i + 1; j < st.length; j++){
+      const b = st[j]; if (!b.on || (!a.mov && !b.mov)) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+      if (d2 >= 4 * R * R || d2 < 1e-9) continue;
+      const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
+      const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      const ov = (2 * R - d) / 2;
+      a.x -= nx * ov; a.z -= nz * ov; b.x += nx * ov; b.z += nz * ov;
+      if (rel <= 0) continue;
+      const j2 = rel * (1 + E) / 2;
+      a.vx -= j2 * nx; a.vz -= j2 * nz; b.vx += j2 * nx; b.vz += j2 * nz;
+      a.mov = b.mov = true; a.hit = b.hit = true; alguma = true;
+      if (onHit) onHit(rel, a, b);
+    }
+  }
+  return alguma;
+}
+/* pontos do end: [pontos, time que pontua] */
+function contar(st){
+  const dentro = st.filter(s => s.on && distC(s) < HOUSE + R).sort((a, b) => distC(a) - distC(b));
+  if (!dentro.length) return [0, -1];
+  const t = dentro[0].team; let n = 0;
+  for (const s of dentro){ if (s.team !== t) break; n++; }
+  return [n, t];
+}
+
+/* ================= CPU ================= */
+function avaliar(st, T, temMartelo, restam){
+  const [n, t] = contar(st);
+  let v = t === T ? n : t >= 0 ? -n * 1.1 : 0;
+  const dentro = st.filter(s => s.on && distC(s) < HOUSE + R).sort((a, b) => distC(a) - distC(b));
+  if (dentro.length) v += (dentro[0].team === T ? 1 : -1) * (HOUSE + R - distC(dentro[0])) * .35;
+  for (const s of st){
+    if (!s.on) continue;
+    v += (s.team === T ? .04 : -.04);
+    if (restam > 2 && s.z > HOG + 1 && s.z < TEE - HOUSE - .1 && Math.abs(s.x) < 1.1) v += s.team === T ? (temMartelo ? .06 : .16) : -.1;
+  }
+  return v;
+}
+function simular(st, aim, v, spin, T){
+  const c = st.map(s => Object.assign({}, s));
+  const p = novaPedra(T, aim, v, spin); c.push(p);
+  for (let k = 0; k < 2200; k++) if (!passo(c, .025)) break;
+  if (p.on && p.z < HOG && !p.hit) p.on = false;
+  return c;
+}
+function pensarCPU(st, T, temMartelo, restam, nivel, forca){
+  const L = LEVELS[nivel], cands = [];
+  const vs = [2.1, 2.2, 2.27, 2.31, 2.35, 2.55, 2.9, 3.4];
+  for (let aim = -1.9; aim <= 1.91; aim += .15) for (const v of vs) for (const spin of [-1, 1]){
+    const r = simular(st, aim, v, spin, T);
+    cands.push({aim, v, spin, val: avaliar(r, T, temMartelo, restam)});
+  }
+  cands.sort((a, b) => b.val - a.val);
+  const pick = cands[Math.floor(Math.random() * Math.min(L.top, cands.length))];
+  const k = 1.5 - forca * .7;
+  return {aim: pick.aim + I.randn() * L.aim * k, v: clamp(pick.v * (1 + I.randn() * L.w * k / 2.3), VMIN, VMAX), spin: pick.spin};
+}
+
+/* ================= Estado / preferências ================= */
+const sel = {
+  pais: S.store.get('curling:pais', 'br'), modo: S.store.get('curling:modo', 'torneio'),
+  formato: S.store.get('curling:formato', 'rapido'), nivel: S.store.get('curling:nivel', 'amador'),
+};
+if (!I.CBY[sel.pais]) sel.pais = 'br';
+if (sel.modo !== 'amistoso') sel.modo = 'torneio';
+if (!FORMATOS[sel.formato]) sel.formato = 'rapido';
+if (!LEVELS[sel.nivel]) sel.nivel = 'amador';
+let camMode = 'auto';
+
+let state = 'menu';       // menu | mira | lance | corre | espera | pausa
+let prevState = 'mira';
+let comp = null;          // torneio
+let M = null;             // partida
+let mira = {aim: 0, v: 2.3, spin: 1};
+let lanc = null;          // pedra lançada atual
+let lanceT = 0, esperaT = 0, msgT = 0, varrendo = false, rapido = false, cpuPlano = null;
+const keys = {esq: false, dir: false, mais: false, menos: false, acao: false};
+const touch = {esq: false, dir: false, mais: false, menos: false, acao: false};
+let holdT = 0;
+
+/* ================= Three.js ================= */
+const view = $('#view'), cv = $('#cv');
+const toqueAtivo = I.toque(view);
+const renderer = I.renderer(cv);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d1320');
+scene.fog = new THREE.Fog('#0d1320', 60, 140);
+const camera = new THREE.PerspectiveCamera(40, 16 / 9, .1, 400);
+scene.add(new THREE.HemisphereLight(0xeef4ff, 0x445066, .9));
+const key = new THREE.DirectionalLight(0xffffff, .55); key.position.set(10, 30, 10); scene.add(key);
+const P = (x, z, y) => new THREE.Vector3(x, y || 0, -z);   // pista → mundo (a pista corre para −Z)
+
+/* textura do gelo: x ∈ [−W2, W2], z ∈ [Z0, Z1] */
+const Z0 = HACK - 2.2, Z1 = BACK + 3.2;
+const iceTex = I.canvasTex(512, 4096, (c, w, h) => {
+  const X = x => (x + W2) / (2 * W2) * w, Y = z => (Z1 - z) / (Z1 - Z0) * h, sc = w / (2 * W2);
+  c.fillStyle = '#f2f7fb'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++){ c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '170,190,210'},${Math.random() * .25})`; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  const casa = z => {
+    [[HOUSE, '#2f6fd0'], [1.22, '#ffffff'], [.61, '#d8323c'], [.15, '#ffffff']].forEach(([r, col]) => { c.fillStyle = col; c.beginPath(); c.arc(X(0), Y(z), r * sc, 0, TAU); c.fill(); });
+    c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(X(0), Y(z), HOUSE * sc, 0, TAU); c.fill();
+  };
+  casa(TEE); casa(NEAR_TEE);
+  const linha = (z, col, lw) => { c.fillStyle = col; c.fillRect(0, Y(z) - lw / 2, w, lw); };
+  linha(HOG, '#c8283a', 14); linha(0, '#c8283a', 14);
+  linha(TEE, '#1d2a44', 4); linha(NEAR_TEE, '#1d2a44', 4); linha(BACK, '#1d2a44', 4); linha(NEAR_TEE - HOUSE, '#1d2a44', 4);
+  c.fillStyle = '#1d2a44'; c.fillRect(X(0) - 2, Y(Z1), 4, Y(HACK) - Y(Z1));
+  c.fillStyle = '#20242c'; c.fillRect(X(-.22), Y(HACK) - 10, 28, 20); c.fillRect(X(.22) - 28, Y(HACK) - 10, 28, 20);
+  c.fillStyle = 'rgba(29,79,143,.85)'; c.font = "800 96px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.save(); c.translate(X(0), Y(12)); c.rotate(-Math.PI / 2); c.globalAlpha = .18; c.fillText('DUOTRI', 0, 0); c.restore();
+});
+const iceMat = new THREE.MeshPhongMaterial({map: iceTex, specular: 0x99aabb, shininess: 90});
+function pista(ox){
+  const g = new THREE.PlaneGeometry(2 * W2, Z1 - Z0); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, iceMat); m.position.set(ox, 0, -(Z0 + Z1) / 2); scene.add(m);
+  const borda = new THREE.MeshLambertMaterial({color: 0x1d4f8f});
+  for (const sx of [-1, 1]){ const b = new THREE.Mesh(new THREE.BoxGeometry(.12, .14, Z1 - Z0), borda); b.position.set(ox + sx * (W2 + .06), .07, -(Z0 + Z1) / 2); scene.add(b); }
+}
+pista(0); pista(-5.2); pista(5.2);
+/* chão, muretas, arquibancada e luzes */
+{
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(40, 70), new THREE.MeshLambertMaterial({color: 0x2a3240})); chao.rotation.x = -Math.PI / 2; chao.position.set(0, -.01, -(Z0 + Z1) / 2); scene.add(chao);
+  const placa = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.fillRect(0, 0, w, 5); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; for (let i = 0; i < 4; i++) c.fillText(i % 2 ? 'CURLING' : 'DUOTRI', w * (i + .5) / 4, h / 2 + 3); }, true);
+  placa.repeat.set(4, 1);
+  const pm = new THREE.MeshLambertMaterial({map: placa});
+  for (const sx of [-1, 1]){
+    const mur = new THREE.Mesh(new THREE.BoxGeometry(.2, 1.1, 66), pm); mur.position.set(sx * 8.4, .55, -(Z0 + Z1) / 2); scene.add(mur);
+    // arquibancada em degraus com torcida
+    const deg = new THREE.MeshLambertMaterial({color: 0x39455a});
+    for (let r = 0; r < 7; r++){ const d = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 66), deg); d.position.set(sx * (9.2 + r * 1.1), .4 + r * .55, -(Z0 + Z1) / 2); scene.add(d); }
+  }
+  const fanG = new THREE.CylinderGeometry(.22, .26, .9, 6), fans = [];
+  for (const sx of [-1, 1]) for (let r = 0; r < 7; r++) for (let z = Z0; z < Z1; z += .9) if (Math.random() < .55) fans.push([sx * (9.2 + r * 1.1) + (Math.random() - .5) * .3, .65 + r * .55 + .45, -z]);
+  const fanI = new THREE.InstancedMesh(fanG, new THREE.MeshLambertMaterial({color: 0xffffff}), fans.length);
+  const cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#ecf0f1', '#9b59b6', '#e67e22', '#1abc9c'], mm = new THREE.Matrix4();
+  fans.forEach(([x, y, z], i) => { mm.makeTranslation(x, y, z); fanI.setMatrixAt(i, mm); fanI.setColorAt(i, new THREE.Color(cols[i % cols.length])); });
+  scene.add(fanI);
+  const lampM = new THREE.MeshBasicMaterial({color: 0xfff6e0});
+  for (let z = Z0; z < Z1; z += 6) for (const x of [-5, 0, 5]){ const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .5), lampM); l.position.set(x, 12, -z); scene.add(l); }
+  const fundoM = new THREE.MeshLambertMaterial({color: 0x1b2433});
+  for (const z of [Z0 - 3, Z1 + 3]){ const f = new THREE.Mesh(new THREE.BoxGeometry(40, 14, .4), fundoM); f.position.set(0, 7, -z); scene.add(f); }
+  const tel = I.canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#0b1220'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd23f'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#fff'; c.font = "800 64px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textAlign = 'center'; c.fillText('CURLING', w / 2, h / 2 - 8); c.font = "600 34px 'Manrope',sans-serif"; c.fillStyle = '#7cd4ff'; c.fillText('Torneio olímpico', w / 2, h / 2 + 44); });
+  const telao = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({map: tel})); telao.position.set(0, 7.5, -(Z1 + 2.7)); scene.add(telao);
+}
+
+/* pedras 3D */
+const pedraG = (() => {
+  const pts = [[0, 0], [.1, 0], [.135, .02], [.145, .05], [.145, .065], [.135, .09], [.1, .11], [0, .112]].map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.LatheGeometry(pts, 28);
+})();
+const granito = I.canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#7d8590'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++){ const g = 90 + Math.random() * 110 | 0; c.fillStyle = `rgba(${g},${g},${g + 8},.7)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } c.fillStyle = '#4b525c'; c.fillRect(0, h * .42, w, h * .16); });
+const pedraM = new THREE.MeshPhongMaterial({map: granito, shininess: 60, specular: 0x555555});
+const handleM = COR.map(c => new THREE.MeshPhongMaterial({color: c, shininess: 80}));
+const topoG = new THREE.CylinderGeometry(.095, .095, .012, 20);
+const alcaG = new THREE.BoxGeometry(.05, .035, .17); alcaG.translate(0, 0, -.04);
+const postG = new THREE.BoxGeometry(.045, .05, .045);
+const sombraTex = I.canvasTex(64, 64, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(20,40,60,.5)'); g.addColorStop(1, 'rgba(20,40,60,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+const sombraM = new THREE.MeshBasicMaterial({map: sombraTex, transparent: true, depthWrite: false});
+const sombraG = new THREE.PlaneGeometry(.5, .5); sombraG.rotateX(-Math.PI / 2);
+function pedraMesh(team){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(pedraG, pedraM));
+  const t = new THREE.Mesh(topoG, handleM[team]); t.position.y = .114; g.add(t);
+  const p = new THREE.Mesh(postG, handleM[team]); p.position.set(0, .14, .02); g.add(p);
+  const a = new THREE.Mesh(alcaG, handleM[team]); a.position.set(0, .17, .02); g.add(a);
+  const sh = new THREE.Mesh(sombraG, sombraM); sh.position.y = .004; g.add(sh);
+  return g;
+}
+const pedraObjs = [];   // malhas por pedra (mesma ordem de M.st)
+function syncPedras(){
+  while (pedraObjs.length > M.st.length){ scene.remove(pedraObjs.pop()); }
+  M.st.forEach((s, i) => {
+    let o = pedraObjs[i];
+    if (!o || o.userData.team !== s.team){ if (o) scene.remove(o); o = pedraObjs[i] = pedraMesh(s.team); o.userData.team = s.team; o.userData.rot = 0; scene.add(o); }
+    o.visible = s.on;
+    o.position.copy(P(s.x, s.z, .003));
+    o.rotation.y = o.userData.rot;
+  });
+}
+/* atletas: lançador e 2 varredores */
+const vassG = new THREE.CylinderGeometry(.016, .016, 1.25, 6), padG = new THREE.BoxGeometry(.22, .04, .08);
+function equipe(team, pais){
+  const C = I.pais(pais), cols = team === 0 ? [C.cols[0], C.cols[1], C.cols[2]] : [C.cols[0], C.cols[1], C.cols[2]];
+  const mk = (comVass) => {
+    const a = I.atleta(cols); scene.add(a.g);
+    if (comVass){
+      const v = new THREE.Group(); const cabo = new THREE.Mesh(vassG, new THREE.MeshLambertMaterial({color: 0x222831})); cabo.position.y = .62; v.add(cabo);
+      const pad = new THREE.Mesh(padG, new THREE.MeshLambertMaterial({color: new THREE.Color(COR[team])})); v.add(pad);
+      a.vass = v; scene.add(v);
+    }
+    return a;
+  };
+  return {lancador: mk(true), v1: mk(true), v2: mk(true), skip: mk(true)};
+}
+let EQ = [null, null];
+function limparEquipes(){ for (const e of EQ) if (e) for (const a of Object.values(e)){ scene.remove(a.g); if (a.vass) scene.remove(a.vass); a.dispose(); } }
+function poseParado(a, x, z, rotY){
+  a.g.position.copy(P(x, z)); a.g.rotation.set(0, rotY, 0);
+  a.hip.position.y = .95; a.torso.rotation.x = .1; a.legL.rotation.x = a.legR.rotation.x = 0; a.shinL.rotation.x = a.shinR.rotation.x = 0;
+  a.armL.rotation.set(-.5, 0, 0); a.armR.rotation.set(-.5, 0, 0);
+  if (a.vass){ a.vass.position.copy(P(x + .25 * Math.cos(rotY), z, 0)); a.vass.rotation.set(0, rotY, .15); a.vass.position.y = 0; }
+}
+function poseVarrendo(a, x, z, t, forte){
+  a.g.position.copy(P(x, z)); a.g.rotation.set(0, Math.PI, 0);
+  a.hip.position.y = .82; a.torso.rotation.x = .75; a.legL.rotation.x = Math.sin(t * 6) * .4 - .2; a.legR.rotation.x = -Math.sin(t * 6) * .4 - .2;
+  a.shinL.rotation.x = a.shinR.rotation.x = .3;
+  a.armL.rotation.set(-1.1, 0, 0); a.armR.rotation.set(-1.3, 0, 0);
+  const sw = forte ? Math.sin(t * 22) * .28 : 0;
+  a.vass.position.copy(P(x + (x > lanc.x ? -.3 : .3) + sw, z + .55, 0)); a.vass.rotation.set(-.9, 0, 0);
+  a.vass.rotation.z = (x > lanc.x ? .5 : -.5);
+}
+function poseLance(a, x, z, k){
+  a.g.position.copy(P(x, z - .7)); a.g.rotation.set(0, Math.PI, 0);
+  a.hip.position.y = .55; a.torso.rotation.x = .9; a.legL.rotation.x = -1.3; a.shinL.rotation.x = 1.6; a.legR.rotation.x = .9 + k * .3; a.shinR.rotation.x = .2;
+  a.armR.rotation.set(-1.4, 0, 0); a.armL.rotation.set(-1.2, 0, -.5);
+  if (a.vass){ a.vass.position.copy(P(x - .55, z - .6, .05)); a.vass.rotation.set(-1.4, 0, 0); }
+}
+let vassouraSkip = null;
+{
+  const g = new THREE.Group();
+  const anel = new THREE.Mesh(new THREE.RingGeometry(.16, .21, 24), new THREE.MeshBasicMaterial({color: 0x111111, transparent: true, opacity: .7, side: THREE.DoubleSide})); anel.rotation.x = -Math.PI / 2; anel.position.y = .006; g.add(anel);
+  const seta = new THREE.Mesh(new THREE.ConeGeometry(.08, .22, 10), new THREE.MeshBasicMaterial({color: 0xffd23f})); seta.position.y = 1.4; seta.rotation.x = Math.PI; g.add(seta);
+  g.userData.seta = seta; vassouraSkip = g; scene.add(g);
+}
+/* linha da mira */
+const miraGeo = new THREE.BufferGeometry(); miraGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(400 * 3), 3));
+const miraLinha = new THREE.Line(miraGeo, new THREE.LineDashedMaterial({color: 0xffd23f, dashSize: .25, gapSize: .18, transparent: true, opacity: .9}));
+miraLinha.frustumCulled = false; scene.add(miraLinha);
+const prevGeo = new THREE.BufferGeometry(); prevGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600 * 3), 3));
+const prevLinha = new THREE.Line(prevGeo, new THREE.LineBasicMaterial({color: 0x7cd4ff, transparent: true, opacity: .8}));
+prevLinha.frustumCulled = false; scene.add(prevLinha);
+let previsao = [];
+
+function atualizaMira(){
+  const show = state === 'mira' && M && vez() === 0;
+  miraLinha.visible = show; vassouraSkip.visible = state === 'mira' || state === 'lance';
+  vassouraSkip.position.copy(P(mira.aim, TEE));
+  if (!show){ prevLinha.visible = false; return; }
+  const a = miraGeo.attributes.position.array, n = 2;
+  const p0 = P(0, 0, .02), p1 = P(mira.aim, TEE, .02);
+  a[0] = p0.x; a[1] = p0.y; a[2] = p0.z; a[3] = p1.x; a[4] = p1.y; a[5] = p1.z;
+  miraGeo.setDrawRange(0, n); miraGeo.attributes.position.needsUpdate = true; miraLinha.computeLineDistances();
+  // previsão da trajetória sem varrer e sem choques
+  const frac = LEVELS[sel.nivel].path;
+  const s = novaPedra(0, mira.aim, mira.v, mira.spin), pts = [];
+  for (let k = 0; k < 4000 && s.mov && s.on; k++){ passo([s], 1 / 40); if (k % 3 === 0) pts.push([s.x, s.z]); }
+  previsao = pts;
+  const lim = frac >= 1 ? pts.length : Math.floor(pts.length * frac);
+  const pa = prevGeo.attributes.position.array; let m = 0;
+  for (let i = 0; i < Math.min(lim, 600); i++){ const v = P(pts[i][0], pts[i][1], .02); pa[m++] = v.x; pa[m++] = v.y; pa[m++] = v.z; }
+  prevGeo.setDrawRange(0, m / 3); prevGeo.attributes.position.needsUpdate = true;
+  prevLinha.visible = frac > 0 && m > 3;
+}
+
+/* ================= Câmera ================= */
+const camPos = new THREE.Vector3(0, 6, -4), camLook = new THREE.Vector3(0, 0, -28), tP = new THREE.Vector3(), tL = new THREE.Vector3();
+let camInit = false;
+function camCasa(){ tP.copy(P(0, TEE - 11.5, 8.5)); tL.copy(P(0, TEE - 1.4, 0)); }
+function updateCamera(dt){
+  if (state === 'mira' || state === 'menu' || state === 'lance' || state === 'espera' && !lanc){
+    if (camMode === 'casa') camCasa();
+    else { tP.copy(P(0, -14.5, 5.6)); tL.copy(P(mira.aim * .4, TEE - 6, 0)); }
+  } else if (lanc){
+    const z = state === 'lance' ? lanc.z : lanc.z;
+    const k = camMode === 'casa' ? 1 : clamp((z - 14) / 7, 0, 1);
+    const fx = lanc.x * .6;
+    tP.copy(P(fx, z - 7, 3.3)); tL.copy(P(lanc.x, z + 7, 0));
+    if (k > 0){ const a = tP.clone(), b = tL.clone(); camCasa(); a.lerp(tP, k); b.lerp(tL, k); tP.copy(a); tL.copy(b); }
+  }
+  const s = !camInit ? 1 : 1 - Math.exp(-dt * 4);
+  camPos.lerp(tP, s); camLook.lerp(tL, s); camInit = true;
+  camera.position.copy(camPos); camera.lookAt(camLook);
+}
+
+/* ================= Casa (mapa) ================= */
+const casa = $('#casa'), cctx = casa.getContext('2d');
+function desenhaCasa(){
+  if (casa.offsetParent === null) return;
+  const W = casa.width, H = casa.height, c = cctx;
+  const zTop = BACK + .5, zBot = TEE - 4.2, sc = H / (zTop - zBot);
+  const X = x => W / 2 + x * sc, Y = z => (zTop - z) * sc;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(236,244,250,.92)'; c.fillRect(X(-W2), 0, (2 * W2) * sc, H);
+  [[HOUSE, '#2f6fd0'], [1.22, '#ffffff'], [.61, '#d8323c'], [.15, '#ffffff']].forEach(([r, col]) => { c.fillStyle = col; c.beginPath(); c.arc(X(0), Y(TEE), r * sc, 0, TAU); c.fill(); });
+  c.fillStyle = '#1d2a44'; c.fillRect(0, Y(TEE) - 1, W, 2); c.fillRect(0, Y(BACK) - 1, W, 2); c.fillRect(X(0) - 1, 0, 2, H);
+  c.fillStyle = '#c8283a'; c.fillRect(0, Y(HOG) - 3, W, 6);
+  if (state === 'mira' && vez() === 0){
+    const frac = LEVELS[sel.nivel].path, lim = frac >= 1 ? previsao.length : Math.floor(previsao.length * frac);
+    c.strokeStyle = 'rgba(40,120,220,.85)'; c.lineWidth = 3; c.setLineDash([]); c.beginPath();
+    for (let i = 0; i < lim; i++){ const [x, z] = previsao[i]; if (z > zBot) c.lineTo(X(x), Y(z)); } c.stroke();
+    c.strokeStyle = '#111'; c.lineWidth = 3; c.beginPath(); c.arc(X(mira.aim), Y(TEE), 10, 0, TAU); c.stroke();
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(X(mira.aim), Y(TEE), 4, 0, TAU); c.fill();
+  }
+  for (const s of M.st){
+    if (!s.on || s.z < zBot - .3) continue;
+    c.fillStyle = '#5b636e'; c.beginPath(); c.arc(X(s.x), Y(s.z), R * sc + 2, 0, TAU); c.fill();
+    c.fillStyle = COR[s.team]; c.beginPath(); c.arc(X(s.x), Y(s.z), R * sc * .62, 0, TAU); c.fill();
+  }
+  const [n, t] = contar(M.st);
+  if (n){ c.fillStyle = COR[t]; c.font = "800 26px 'Bricolage Grotesque',sans-serif"; c.textAlign = 'left'; c.fillText('+' + n, 8, H - 10); }
+}
+
+/* ================= Som de pedra rolando ================= */
+let snd = null;
+function soundTick(){
+  const a = S.audio();
+  if (!a || a.state !== 'running'){ if (snd) snd.g.gain.value = 0; return; }
+  if (!snd || snd.ctx !== a){
+    const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    let l = 0; for (let i = 0; i < len; i++){ l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 7; }
+    const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 220;
+    const g = a.createGain(); g.gain.value = 0;
+    const nb = a.createBufferSource(); const nbuf = a.createBuffer(1, len, a.sampleRate), nd = nbuf.getChannelData(0); for (let i = 0; i < len; i++) nd[i] = Math.random() * 2 - 1;
+    nb.buffer = nbuf; nb.loop = true; const nf = a.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2400; nf.Q.value = .8; const ng = a.createGain(); ng.gain.value = 0;
+    src.connect(f).connect(g).connect(a.destination); src.start(); nb.connect(nf).connect(ng).connect(a.destination); nb.start();
+    snd = {ctx: a, f, g, ng};
+  }
+  let v = 0;
+  if (M && (state === 'corre')) for (const s of M.st) if (s.on && s.mov) v = Math.max(v, Math.hypot(s.vx, s.vz));
+  snd.g.gain.setTargetAtTime(document.hidden ? 0 : clamp(v / 3, 0, 1) * .25, a.currentTime, .1);
+  snd.ng.gain.setTargetAtTime(state === 'corre' && varrendo && !document.hidden ? .05 : 0, a.currentTime, .05);
+}
+
+/* ================= Partida ================= */
+const vez = () => { if (!M) return 0; const i = M.lance; return i % 2 === 0 ? 1 - M.martelo : M.martelo; };
+function novaPartida(rival, fase){
+  const F = FORMATOS[sel.formato];
+  M = {rival, fase, ends: F.ends, pedras: F.pedras, end: 1, placar: [0, 0], parciais: [], martelo: Math.random() < .5 ? 0 : 1, lance: 0, st: [], extra: false};
+  limparEquipes(); EQ = [equipe(0, sel.pais), equipe(1, rival)];
+  iniciarEnd(true);
+}
+function iniciarEnd(primeiro){
+  M.st = []; M.lance = 0; lanc = null;
+  syncPedras();
+  $('#overlay').hidden = true; $('#hud').hidden = false; $('#pauseBtn').disabled = false;
+  showMsg(M.extra ? 'End extra!' : `End ${M.end}`, `${M.martelo === 0 ? 'Você tem' : I.pais(M.rival).name + ' tem'} o martelo (última pedra)`, 2.2);
+  if (primeiro) S.sfx('whoosh');
+  proximoLance();
+}
+function proximoLance(){
+  lanc = null; varrendo = false;
+  const T = vez();
+  if (T === 0){
+    state = 'mira';
+    mira.v = clamp(mira.v, VMIN, VMAX);
+    atualizaMira();
+  } else {
+    state = 'espera'; esperaT = .9; cpuPlano = null;
+    showMsg(I.pais(M.rival).name + ' está mirando...', '', 1.4);
+  }
+  refreshHud(); refreshPanel();
+}
+function lancar(aim, v, spin){
+  const T = vez();
+  mira.aim = aim;
+  lanc = novaPedra(T, aim, v, spin);
+  lanc.x = 0; lanc.z = HACK + .6; lanc.v0 = {vx: lanc.vx, vz: lanc.vz}; lanc.vx = lanc.vz = 0; lanc.mov = false;
+  M.st.push(lanc);
+  state = 'lance'; lanceT = 0;
+  syncPedras(); atualizaMira();
+  $('#hPeso').hidden = true;
+  S.sfx('whoosh', .5);
+}
+function fimLance(){
+  // regra da linha de hog
+  if (lanc.on && lanc.z < HOG && !lanc.hit){ lanc.on = false; showMsg('Não passou da hog', 'A pedra sai do jogo', 1.6); S.sfx('error'); }
+  else if (lanc.fora && !lanc.hit) showMsg('Fora!', 'A pedra passou da linha de fundo', 1.4);
+  M.lance++;
+  syncPedras();
+  if (M.lance >= M.pedras * 2){ state = 'espera'; esperaT = 1.4; lanc = null; M.fimEnd = true; return; }
+  state = 'espera'; esperaT = 1.1; M.fimEnd = false;
+}
+function fimEnd(){
+  const [n, t] = contar(M.st);
+  const par = [0, 0]; if (n) par[t] = n;
+  M.parciais.push(par); M.placar[0] += par[0]; M.placar[1] += par[1];
+  if (n) M.martelo = 1 - t;           // quem pontua perde o martelo; end em branco mantém
+  const acabou = M.end >= M.ends && M.placar[0] !== M.placar[1];
+  S.sfx(n ? (t === 0 ? 'score' : 'error') : 'tick');
+  if (acabou) return fimPartida();
+  state = 'menu';
+  $('#hud').hidden = false;
+  const C = I.pais(sel.pais), Rv = I.pais(M.rival);
+  const box = $('#result'); box.className = 'result larga';
+  const extra = M.end >= M.ends;
+  box.innerHTML = `<div class="eyebrow">Fim do end ${M.end}${M.extra ? ' (extra)' : ''}</div>
+    <h2>${n ? (t === 0 ? `+${n} para ${C.name}` : `+${n} para ${Rv.name}`) : 'End em branco'}</h2>
+    ${tabelaEnds()}
+    <p>${extra ? 'Empate no fim: vai para o end extra!' : `Próximo: end ${M.end + 1} de ${M.ends}.`} ${M.martelo === 0 ? 'Você fica com o martelo.' : Rv.name + ' fica com o martelo.'}</p>
+    <div class="row"><button class="btn primary" data-act="end">${extra ? 'Jogar end extra' : 'Próximo end'}</button></div>`;
+  $('#overlay').hidden = false;
+  M.end++; if (M.end > M.ends) M.extra = true;
+  refreshPanel();
+}
+function tabelaEnds(){
+  const C = I.pais(sel.pais), Rv = I.pais(M.rival);
+  const cel = 'style="padding:3px 6px;text-align:center;font-family:var(--mono)"';
+  const cab = M.parciais.map((_, i) => `<th ${cel}>${i < M.ends ? i + 1 : 'X'}</th>`).join('');
+  const lin = (k, p) => `<tr><td style="padding:3px 6px;white-space:nowrap">${I.flagImg(p.id, 'width:20px;vertical-align:-3px;border-radius:2px;margin-right:4px')}<span style="color:${COR[k]}">●</span></td>${M.parciais.map(x => `<td ${cel}>${x[k] || '·'}</td>`).join('')}<td ${cel}><b>${M.placar[k]}</b></td></tr>`;
+  return `<div style="overflow-x:auto;margin:0 0 10px"><table style="margin:0 auto;border-collapse:collapse;font-size:.85rem"><tr><th></th>${cab}<th ${cel}>Σ</th></tr>${lin(0, C)}${lin(1, Rv)}</table></div>`;
+}
+function fimPartida(){
+  state = 'menu';
+  const venceu = M.placar[0] > M.placar[1], Rv = I.pais(M.rival), C = I.pais(sel.pais);
+  S.store.set('curling:partidas', S.store.get('curling:partidas', 0) + 1);
+  const box = $('#result'); box.className = 'result larga';
+  let titulo, extraHtml = '', botoes;
+  if (M.fase === 'amistoso'){
+    titulo = venceu ? 'Vitória!' : 'Derrota';
+    botoes = `<button class="btn primary" data-act="nova">Jogar de novo</button>`;
+  } else {
+    const prox = M.fase === 'semi' ? (venceu ? 'final' : 'bronze') : null;
+    if (prox){
+      comp.prox = prox;
+      titulo = venceu ? 'Vaga na final!' : 'Derrota na semifinal';
+      extraHtml = `<p>${venceu ? 'Vale a medalha de ouro.' : 'Ainda dá para lutar pelo bronze.'}</p>`;
+      botoes = `<button class="btn primary" data-act="prox">${venceu ? 'Jogar a final' : 'Disputar o bronze'}</button>`;
+    } else {
+      const pos = M.fase === 'final' ? (venceu ? 1 : 2) : (venceu ? 3 : 4);
+      if (pos === 1) S.store.set('curling:vitorias', S.store.get('curling:vitorias', 0) + 1);
+      if (pos <= 3) S.fx.vibrar([60, 40, 120]);
+      titulo = pos <= 3 ? `${I.nomeMedalha(pos)} para ${C.name}!` : '4º lugar';
+      extraHtml = `<div class="medalha">${I.medalha(pos)}</div>`;
+      botoes = `<button class="btn primary" data-act="novo-torneio">Novo torneio</button>`;
+      comp = null;
+    }
+  }
+  S.sfx(venceu ? 'win' : 'lose');
+  box.innerHTML = `<div class="eyebrow">${faseNome(M.fase)} · ${C.name} × ${Rv.name}</div>${extraHtml}
+    <h2>${titulo}</h2><p>Placar final: <b>${M.placar[0]} × ${M.placar[1]}</b></p>${tabelaEnds()}
+    <div class="row">${botoes}</div>`;
+  $('#overlay').hidden = false; $('#pauseBtn').disabled = true;
+  refreshPanel();
+}
+const faseNome = f => ({semi: 'Semifinal', final: 'Final', bronze: 'Disputa do bronze', amistoso: 'Amistoso'})[f] || '';
+function rivalDe(excluir){
+  const pool = I.paises.filter(p => p.id !== sel.pais && !excluir.includes(p.id));
+  pool.sort((a, b) => I.forca(FORCA, b.id) - I.forca(FORCA, a.id) + (Math.random() - .5) * .5);
+  return pool[Math.floor(Math.random() * Math.min(6, pool.length))].id;
+}
+function comecar(){
+  if (sel.modo === 'torneio'){ comp = {usados: []}; const r = rivalDe([]); comp.usados.push(r); novaPartida(r, 'semi'); }
+  else { comp = null; novaPartida(rivalDe([]), 'amistoso'); }
+}
+$('#overlay').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  S.sfx('tick');
+  const a = b.dataset.act;
+  if (a === 'end') iniciarEnd(false);
+  else if (a === 'nova' || a === 'novo-torneio') comecar();
+  else if (a === 'prox' && comp){ const r = rivalDe(comp.usados); comp.usados.push(r); novaPartida(r, comp.prox); }
+});
+
+/* ================= HUD ================= */
+function showMsg(t, sub, dur){ $('#hMsg').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); $('#hMsg').style.opacity = 1; msgT = dur || 1.6; }
+function refreshHud(){
+  if (!M) return;
+  const C = I.pais(sel.pais), Rv = I.pais(M.rival);
+  $('#placar').innerHTML = `${I.flagImg(C.id)}<span class="dot" style="background:${COR[0]}"></span>${M.martelo === 0 ? '<span class="ham" title="Martelo">🔨</span>' : ''}<span class="pts">${M.placar[0]}</span>
+    <span class="mid">${M.extra ? 'Extra' : 'End ' + Math.min(M.end, M.ends) + '/' + M.ends}</span><span class="pts">${M.placar[1]}</span>${M.martelo === 1 ? '<span class="ham" title="Martelo">🔨</span>' : ''}<span class="dot" style="background:${COR[1]}"></span>${I.flagImg(Rv.id)}`;
+  const T = vez();
+  $('#hEnd').textContent = `Pedra ${Math.min(M.lance + 1, M.pedras * 2)} de ${M.pedras * 2}`;
+  $('#hVez').textContent = T === 0 ? 'Sua vez' : 'Vez de ' + Rv.name;
+  for (const [k, el] of [[0, '#pedrasA'], [1, '#pedrasB']]){
+    const usadas = M.st.filter(s => s.team === k).length;
+    $(el).innerHTML = Array.from({length: M.pedras}, (_, i) => `<i class="${i < usadas ? 'usada' : ''}" style="background:${COR[k]}"></i>`).join('');
+  }
+  const mostraPeso = state === 'mira' && T === 0;
+  $('#hPeso').hidden = !mostraPeso;
+  if (mostraPeso){
+    $('#hPesoTxt').textContent = `Peso: ${nomePeso(mira.v)} · ${mira.v.toFixed(2).replace('.', ',')} m/s`;
+    $('#hPesoBar').style.width = (mira.v - VMIN) / (VMAX - VMIN) * 100 + '%';
+    $('#hGiro').textContent = mira.spin > 0 ? '↻ horário' : '↺ anti-horário';
+  }
+  $('#tAcao').textContent = state === 'corre' && lanc && lanc.team === 0 ? 'Varrer' : 'Lançar';
+}
+
+/* ================= Atualização ================= */
+const STEP = 1 / 120;
+function update(dt){
+  if (state === 'menu' || state === 'pausa') return;
+  if (msgT > 0){ msgT -= dt; if (msgT <= 0) $('#hMsg').style.opacity = 0; }
+  if (state === 'mira'){
+    const dir = (keys.dir || touch.dir ? 1 : 0) - (keys.esq || touch.esq ? 1 : 0);
+    const pes = (keys.mais || touch.mais ? 1 : 0) - (keys.menos || touch.menos ? 1 : 0);
+    if (dir || pes){
+      holdT += dt; const ac = 1 + Math.min(3, holdT * 1.5);
+      if (dir) mira.aim = clamp(mira.aim + dir * dt * .55 * ac, -2.1, 2.1);
+      if (pes) mira.v = clamp(mira.v + pes * dt * .09 * ac, VMIN, VMAX);
+      atualizaMira(); refreshHud();
+    } else holdT = 0;
+    return;
+  }
+  if (state === 'espera'){
+    esperaT -= dt;
+    if (lanc === null && vez() === 1 && !M.fimEnd && !cpuPlano && esperaT < .5){
+      const T = 1, restam = M.pedras * 2 - M.lance - 1;
+      cpuPlano = pensarCPU(M.st, T, M.martelo === 1, restam, sel.nivel, I.forca(FORCA, M.rival));
+    }
+    if (esperaT <= 0){
+      if (M.fimEnd){ M.fimEnd = false; fimEnd(); return; }
+      if (lanc === null && vez() === 1 && cpuPlano){ const p = cpuPlano; cpuPlano = null; lancar(p.aim, p.v, p.spin); return; }
+      if (lanc) proximoLance();
+    }
+    return;
+  }
+  if (state === 'lance'){
+    lanceT += dt;
+    const k = clamp(lanceT / 1.5, 0, 1), e = 1 - Math.pow(1 - k, 2);
+    lanc.z = lerp(HACK + .6, 0, e); lanc.x = 0;
+    if (k >= 1){
+      lanc.vx = lanc.v0.vx; lanc.vz = lanc.v0.vz; lanc.mov = true;
+      if (lanc.team === 0){ lanc.vx += I.randn() * .006; lanc.vz *= 1 + I.randn() * .003; }
+      state = 'corre';
+      if (lanc.team === 0) $('#hVarrer').hidden = false;
+      refreshHud();
+    }
+    return;
+  }
+  if (state === 'corre'){
+    varrendo = lanc.team === 0 && (keys.acao || touch.acao) && lanc.on && lanc.mov && lanc.z < BACK;
+    $('#hVarrer').classList.toggle('on', varrendo);
+    const sc = TS * (rapido || lanc.team === 1 && (keys.acao || touch.acao) ? 3 : 1);
+    let mov = false;
+    for (let t = 0; t < sc * dt - 1e-9; t += 1 / 120){
+      mov = passo(M.st, Math.min(1 / 120, sc * dt - t), varrendo ? lanc : null, (rel) => {
+        const now = performance.now();
+        if (now - (update.lastHit || 0) > 90){ S.sfx('clack', clamp(rel / 2, .25, 1)); S.fx.vibrar(25); update.lastHit = now; }
+      });
+    }
+    for (let i = 0; i < M.st.length; i++){ const s = M.st[i], o = pedraObjs[i]; if (o && s.mov) o.userData.rot += s.spin * dt * .9 * sc; }
+    syncPedras();
+    if (!mov && M.st.every(s => !s.mov)){
+      $('#hVarrer').hidden = true; varrendo = false;
+      fimLance();
+    }
+  }
+}
+
+/* ================= Laço ================= */
+let last = performance.now(), acc = 0, frames = 0, hudAcc = 0;
+function animaEquipes(t){
+  if (!M || !EQ[0]) return;
+  for (let k = 0; k < 2; k++){
+    const e = EQ[k], ativo = (lanc ? lanc.team : vez()) === k && state !== 'menu';
+    // skip na casa segurando a vassoura (do time da vez)
+    if (ativo && (state === 'mira' || state === 'lance' || state === 'espera')){
+      poseParado(e.skip, mira.aim + .35, TEE + .35, 0);
+      e.skip.vass.position.copy(P(mira.aim, TEE, 0)); e.skip.vass.rotation.set(0, 0, 0);
+    } else poseParado(e.skip, (k ? 1 : -1) * 1.4, BACK + 2.6, 0);
+    // lançador
+    if (ativo && state === 'lance') poseLance(e.lancador, lanc.x, lanc.z, lanceT);
+    else if (ativo && lanc && state === 'corre') poseParado(e.lancador, -1.5, Math.min(1.5, lanc.z), Math.PI);
+    else if (ativo && state === 'mira') { poseLance(e.lancador, 0, HACK + .6, 0); }
+    else poseParado(e.lancador, (k ? 1 : -1) * 1.6, HACK - 1.6, Math.PI);
+    // varredores
+    if (ativo && lanc && state === 'corre' && lanc.on && lanc.z < TEE + 1.5){
+      poseVarrendo(e.v1, lanc.x - .55, lanc.z + .35, t, varrendo || (k === 1 && lanc.mov && lanc.z > 8 && Math.hypot(lanc.vx, lanc.vz) < .9));
+      poseVarrendo(e.v2, lanc.x + .55, lanc.z + .1, t + .4, varrendo || (k === 1 && lanc.mov && lanc.z > 8 && Math.hypot(lanc.vx, lanc.vz) < .9));
+    } else {
+      poseParado(e.v1, (k ? 1 : -1) * 1.9, HACK - 2.4, Math.PI);
+      poseParado(e.v2, (k ? 1 : -1) * 1.1, HACK - 2.8, Math.PI);
+    }
+  }
+  if (vassouraSkip.visible) vassouraSkip.userData.seta.position.y = 1.4 + Math.sin(t * 4) * .08;
+}
+function loop(now){
+  const fdt = Math.min(.05, (now - last) / 1000); last = now;
+  pollPad();
+  if (state !== 'pausa' && state !== 'menu'){ acc += fdt; while (acc >= 1 / 60){ update(1 / 60); acc -= 1 / 60; } }
+  else acc = 0;
+  animaEquipes(now / 1000);
+  updateCamera(state === 'pausa' ? 0 : fdt);
+  hudAcc += fdt;
+  if (M && hudAcc > 1 / 20){ hudAcc = 0; desenhaCasa(); }
+  if (++frames % 4 === 0) soundTick();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+I.ajustar(view, renderer, camera);
+
+/* ================= Entrada ================= */
+const CODES = {esq: ['ArrowLeft', 'KeyA'], dir: ['ArrowRight', 'KeyD'], mais: ['ArrowUp', 'KeyW'], menos: ['ArrowDown', 'KeyS'], giro: ['KeyQ', 'KeyE'], acao: ['Space', 'Enter'], rapido: ['KeyF'], camera: ['KeyC'], pausa: ['KeyP']};
+const actOf = code => Object.keys(CODES).find(k => CODES[k].includes(code));
+function acao(){
+  if (state === 'mira' && vez() === 0){ lancar(mira.aim, mira.v, mira.spin); return; }
+  if (state === 'menu' && !$('#overlay').hidden){ const b = $('#overlay .btn.primary'); if (b) b.click(); }
+}
+function trocaGiro(){ if (state !== 'mira') return; mira.spin = -mira.spin; S.sfx('tick'); atualizaMira(); refreshHud(); }
+document.addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code === 'Escape'){ if (state !== 'menu'){ togglePause(); e.preventDefault(); } return; }
+  const a = actOf(e.code); if (!a) return;
+  if (state !== 'menu' || a === 'acao') e.preventDefault();
+  if (a in keys) keys[a] = true;
+  if (a === 'rapido') rapido = true;
+  if (e.repeat) return;
+  if (a === 'pausa'){ if (state !== 'menu') togglePause(); return; }
+  if (state === 'pausa') return;
+  if (a === 'camera') toggleCam();
+  else if (a === 'giro') trocaGiro();
+  else if (a === 'acao') acao();
+});
+document.addEventListener('keyup', e => { const a = actOf(e.code); if (a in keys) keys[a] = false; if (a === 'rapido') rapido = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false; rapido = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'corre') togglePause(true); });
+I.botao($('#tL'), on => { touch.esq = on; });
+I.botao($('#tR'), on => { touch.dir = on; });
+I.botao($('#tMais'), on => { touch.mais = on; });
+I.botao($('#tMenos'), on => { touch.menos = on; });
+I.botao($('#tGiro'), on => { if (on) trocaGiro(); });
+I.botao($('#tAcao'), on => { touch.acao = on; if (on) acao(); });
+
+const pollPad = S.fx.controle({esq: [14], dir: [15], mais: [12], menos: [13], giro: [2, 4, 5], acao: [0], rapido: [7], camera: [3], pausa: [9]}, (a, on) => {
+  if (a in keys) keys[a] = on;
+  if (a === 'rapido') rapido = on;
+  if (!on) return;
+  if (a === 'acao') acao(); else if (a === 'giro') trocaGiro(); else if (a === 'camera') toggleCam(); else if (a === 'pausa' && state !== 'menu') togglePause();
+});
+function toggleCam(){ camMode = camMode === 'auto' ? 'casa' : 'auto'; S.sfx('tick'); }
+$('#camBtn').addEventListener('click', toggleCam);
+function togglePause(forceOn){
+  if (state === 'menu') return;
+  if (state === 'pausa'){ if (forceOn === true) return; state = prevState; $('#overlay').hidden = true; last = performance.now(); $('#pauseBtn').textContent = 'Pausar'; return; }
+  prevState = state; state = 'pausa'; for (const k in keys) keys[k] = false;
+  $('#pauseBtn').textContent = 'Continuar';
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${faseNome(M.fase)}</div><h2>Pausado</h2><p>${I.pais(sel.pais).name} ${M.placar[0]} × ${M.placar[1]} ${I.pais(M.rival).name}</p>
+    <div class="row"><button class="btn primary" id="contBtn">Continuar</button><button class="btn" id="quitBtn">Abandonar</button></div>`;
+  $('#overlay').hidden = false;
+  $('#contBtn').onclick = () => togglePause();
+  $('#quitBtn').onclick = () => { $('#pauseBtn').textContent = 'Pausar'; showMenu(); };
+}
+$('#pauseBtn').addEventListener('click', () => togglePause());
+$('#pauseBtnV').addEventListener('click', () => togglePause());
+
+/* ================= Painel ================= */
+function buildPanel(){
+  I.seletorPais($('#flags'), $('#paisInfo'), sel.pais, v => { sel.pais = v; S.store.set('curling:pais', v); showMenu(); }, 'Sua equipe joga com as pedras vermelhas');
+  I.seg($('#segModo'), [['torneio', 'Torneio'], ['amistoso', 'Amistoso']], sel.modo, v => { sel.modo = v; S.store.set('curling:modo', v); showMenu(); });
+  I.seg($('#segFormato'), Object.entries(FORMATOS).map(([k, f]) => [k, f.label]), sel.formato, v => { sel.formato = v; S.store.set('curling:formato', v); showMenu(); });
+  I.seg($('#segNivel'), Object.entries(LEVELS).map(([k, l]) => [k, l.label]), sel.nivel, v => { sel.nivel = v; S.store.set('curling:nivel', v); $('#nivelDesc').textContent = LEVELS[v].desc; if (state === 'menu' && !M) showMenu(); });
+  $('#nivelDesc').textContent = LEVELS[sel.nivel].desc;
+}
+function showMenu(){
+  state = 'menu'; comp = null; M = {st: [], placar: [0, 0], parciais: [], ends: 0, pedras: 0, rival: 'ca', martelo: 0, lance: 0, end: 1, fase: ''};
+  lanc = null; syncPedras(); limparEquipes(); EQ = [null, null]; M = null;
+  $('#hud').hidden = true; $('#pauseBtn').disabled = true; $('#pauseBtn').textContent = 'Pausar';
+  vassouraSkip.visible = false; miraLinha.visible = prevLinha.visible = false;
+  const C = I.pais(sel.pais), F = FORMATOS[sel.formato];
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${sel.modo === 'torneio' ? 'Torneio olímpico · ' + LEVELS[sel.nivel].label : 'Amistoso · ' + LEVELS[sel.nivel].label}</div>
+    <h2>${I.flagImg(C.id, '').replace('<img', '<img class="bandeira"')}${C.name}</h2>
+    <p>${F.label}.<br>${sel.modo === 'torneio' ? 'Semifinal e depois final (ou disputa do bronze). Vença a final para levar o ouro.' : 'Uma partida contra um país sorteado.'}</p>
+    <div class="row"><button class="btn primary" id="goBtn">${sel.modo === 'torneio' ? 'Começar o torneio' : 'Jogar'}</button></div>`;
+  $('#goBtn').onclick = () => { S.sfx('tick'); comecar(); };
+  $('#overlay').hidden = false;
+  refreshPanel();
+}
+$('#newBtn').addEventListener('click', () => { S.sfx('tick'); comecar(); });
+function refreshPanel(){
+  $('#stEnd').textContent = M ? (M.extra ? 'Extra' : Math.min(M.end, M.ends) + '/' + M.ends) : '–';
+  $('#stPlacar').textContent = M ? M.placar[0] + ' × ' + M.placar[1] : '–';
+  $('#stFase').textContent = M ? faseNome(M.fase) : '–';
+  $('#stGold').textContent = S.store.get('curling:vitorias', 0);
+}
+
+/* ================= Início ================= */
+buildPanel();
+showMenu();
+requestAnimationFrame(loop);
+window.__testeCurling = {get state(){ return state; }, get M(){ return M; }, get mira(){ return mira; }, passo, contar, pensarCPU, novaPedra, comecar, lancar, renderer};
+})();
+</script>
+</body>
+</html>

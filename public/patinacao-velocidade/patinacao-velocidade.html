@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patinação de velocidade · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/inverno.css">
+<style>
+.h-spd b{font-family:var(--mono);font-weight:600;font-size:1.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.h-spd span{font-size:.72rem;font-family:var(--body);font-weight:700;opacity:.8;margin-left:3px}
+.h-dist{font-family:var(--mono);font-size:.86rem;font-weight:600}
+.h-riv{font-family:var(--mono);font-size:.86rem;font-weight:600;display:flex;align-items:center;gap:6px}
+.h-riv img{width:20px;border-radius:2px}
+.medidores{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(360px,58%);display:flex;flex-direction:column;gap:6px}
+.medidor{display:flex;align-items:center;gap:8px;font-family:var(--body);font-weight:700;font-size:.74rem}
+.medidor>span{width:64px;text-align:right;opacity:.9}
+.medidor .bar{position:relative;flex:1;height:12px;border-radius:7px;background:rgba(6,10,20,.6);border:1px solid rgba(255,255,255,.35);overflow:hidden}
+.medidor .bar i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,var(--brand),var(--brand-hi))}
+.medidor .bar u{position:absolute;top:0;bottom:0;background:rgba(125,255,168,.35);border-left:2px solid #7dffa8;border-right:2px solid #7dffa8}
+.medidor .bar b{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.medidor[hidden]{display:none}
+#mFol i{background:linear-gradient(90deg,#ff6a5a,#ffcf6a 30%,#7dffa8 60%)}
+.view.toque .medidores{bottom:auto;top:56px;width:min(300px,52%)}
+</style>
+</head>
+<body data-game="patinacao-velocidade" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Patinação" data-em="de velocidade" data-sub="Oval de 400 m: ritmo nas passadas e equilíbrio nas curvas">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#123a5e"/><rect x="4" y="10" width="36" height="24" rx="12" fill="none" stroke="#e8f2fb" stroke-width="3"/><rect x="9" y="15" width="26" height="14" rx="7" fill="none" stroke="#7cd4ff" stroke-width="2"/><circle cx="16" cy="13" r="3" fill="#ffd23f"/><path d="M16 16l6 5-8 3" stroke="#ff7a4d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 27h10" stroke="#c9d1d9" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </header>
+  <div class="layout">
+    <div class="stage" id="stage" data-imersivo><div class="view" id="view">
+      <canvas id="cv" aria-label="Oval de patinação em 3D"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="h-tl"><span class="h-rot" id="hProva"></span><b id="hTime">0:00.00</b><small id="hVolta"></small></div>
+        <div class="h-tr"><div class="caixa h-spd"><b id="hSpd">0</b><span>km/h</span></div><div class="caixa h-dist" id="hDist"></div><div class="caixa h-riv" id="hRiv"></div></div>
+        <div class="h-msg" id="hMsg"></div>
+        <div class="medidores">
+          <div class="medidor" id="mRit"><span>Ritmo</span><div class="bar"><u style="left:50%;width:22%"></u><b id="ritB"></b></div></div>
+          <div class="medidor" id="mInc" hidden><span>Curva</span><div class="bar"><u id="incZona"></u><b id="incB"></b></div></div>
+          <div class="medidor" id="mFol"><span>Fôlego</span><div class="bar"><i id="folB"></i></div></div>
+        </div>
+      </div>
+      <div class="vbtns">
+        <button class="icon-btn" id="camBtn" aria-label="Trocar câmera" title="Trocar câmera (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="icon-btn" id="pauseBtnV" aria-label="Pausar" title="Pausar (P)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+        <button class="icon-btn" data-tela-cheia-btn aria-label="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g data-fs-in><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g data-fs-out style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
+      </div>
+      <div class="tbtns" id="tbtns">
+        <div class="tgrp"><button class="tbtn" id="tL">Esq.</button><button class="tbtn" id="tR">Dir.</button></div>
+        <div class="tgrp"><button class="tbtn" id="tC">Curva</button></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="result" id="result">
+          <div class="eyebrow">Patinação de velocidade</div>
+          <h2>Patinação de velocidade</h2>
+          <p>Escolha o país e a distância no painel.</p>
+          <div class="row"><button class="btn primary" id="goBtn">Começar</button></div>
+        </div>
+      </div>
+    </div></div>
+    <aside class="panel">
+      <section class="card status">
+        <p class="label">Prova</p>
+        <div class="stats">
+          <div class="stat"><span>Distância</span><b id="stDist">–</b></div>
+          <div class="stat"><span>Posição</span><b id="stPos">–</b></div>
+        </div>
+        <div class="stats" style="margin-top:8px">
+          <div class="stat"><span>Melhor tempo</span><b id="stBest">–</b></div>
+          <div class="stat"><span>Ouros</span><b id="stGold">0</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="pauseBtn" disabled>Pausar</button>
+          <button class="btn primary" id="newBtn">Nova prova</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">País</p>
+        <div class="flags" id="flags"></div>
+        <div class="pais" id="paisInfo"></div>
+      </section>
+      <section class="card">
+        <div class="group"><p class="label">Distância</p><div class="seg" id="segDist"></div></div>
+        <div class="group"><p class="label">Modo</p><div class="seg" id="segModo"></div><p class="tdesc" id="modoDesc"></p></div>
+        <div class="group"><p class="label">Nível dos rivais</p><div class="seg" id="segNivel"></div></div>
+      </section>
+      <details class="card">
+        <summary>Controles e dicas</summary>
+        <ul>
+          <li><b>Passadas</b>: alterne <span data-k="esq"><span class="kbd">←</span></span> e <span data-k="dir"><span class="kbd">→</span></span>. Dê a próxima passada quando o marcador do <b>Ritmo</b> estiver na faixa verde: cedo demais gasta fôlego à toa, tarde demais perde o embalo.</li>
+          <li><b>Largada</b>: espere o tiro. Sair antes é queima de largada; a segunda desclassifica.</li>
+          <li><b>Curvas</b>: segure <span data-k="curva"><span class="kbd">↑</span></span> para inclinar o corpo para dentro e mantenha o marcador da <b>Curva</b> na faixa verde. Quanto mais rápido, mais é preciso inclinar. Errar muito derruba.</li>
+          <li>Na reta oposta os dois patinadores trocam de raia, como nas provas de verdade.</li>
+          <li>O <b>Fôlego</b> cai a cada passada forte e volta no deslize. Nos 1500 m, dose o ritmo para não morrer no fim.</li>
+          <li><span data-k="camera"><span class="kbd">C</span></span> troca a câmera · <span data-k="pausa"><span class="kbd">P</span></span> ou <span class="kbd">Esc</span> pausa.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['esq','Passada esquerda','ArrowLeft','KeyA'],['dir','Passada direita','ArrowRight','KeyD'],['curva','Inclinar na curva','ArrowUp','KeyW','Space'],['camera','Trocar câmera','KeyC'],['pausa','Pausar','KeyP']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="../shared/inverno.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, I = S.inverno;
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+const fmtS = t => t.toFixed(2).replace('.', ',');
+const fmtD = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2).replace('.', ',');
+
+/* ================= Oval =================
+   Reta de 100 m, raias com raio 28 (interna) e 32 (externa). Distância nominal: 400 m por volta. */
+const SR = 100, RI = 28, RO = 32, RN = 30, LN = 2 * SR + 2 * Math.PI * RN;
+const FIN = 380;              // linha de chegada (distância nominal na volta)
+const DISTS = {500: '500 m', 1000: '1000 m', 1500: '1500 m'};
+const FORCA = {nl:.99, no:.9, jp:.88, kr:.86, cn:.84, us:.84, ca:.83, de:.78, it:.72, cz:.7, at:.6, fi:.55, ch:.5, se:.5, fr:.45};
+const LEVELS = {
+  amador: {label:'Amador', q:.78, lean:.12, off:.07, spread:.06},
+  pro:    {label:'Profissional', q:.88, lean:.08, off:.025, spread:.04},
+  olimp:  {label:'Olímpico', q:.95, lean:.05, off:.002, spread:.025},
+};
+/* seção da volta: devolve {sec, t} com sec 0 reta de chegada, 1 curva, 2 reta oposta (troca), 3 curva */
+function secao(p){
+  p = ((p % 400) + 400) % 400;
+  let s = p / 400 * LN;
+  if (s < SR) return {sec: 0, t: s / SR};
+  s -= SR; if (s < Math.PI * RN) return {sec: 1, t: s / (Math.PI * RN)};
+  s -= Math.PI * RN; if (s < SR) return {sec: 2, t: s / SR};
+  s -= SR; return {sec: 3, t: s / (Math.PI * RN)};
+}
+/* posição (x, z) e direção para um raio r numa posição de volta p */
+function ponto(p, r){
+  const {sec, t} = secao(p);
+  if (sec === 0) return {x: -SR / 2 + t * SR, z: r, dx: 1, dz: 0};
+  if (sec === 2) return {x: SR / 2 - t * SR, z: -r, dx: -1, dz: 0};
+  const f = sec === 1 ? Math.PI / 2 - t * Math.PI : -Math.PI / 2 - t * Math.PI, cx = sec === 1 ? SR / 2 : -SR / 2;
+  return {x: cx + r * Math.cos(f), z: r * Math.sin(f), dx: Math.sin(f), dz: -Math.cos(f)};
+}
+/* raio do patinador: troca de raia na reta oposta */
+const MID = (SR + Math.PI * RN + SR / 2) / LN * 400, CW = 70;   // meio da reta oposta e extensão da troca
+function raio(pk, p){
+  // soma as trocas (suaves) de cada reta oposta depois da largada
+  let f = 0;
+  for (let k = Math.ceil((pk.p0 + CW / 2 - MID) / 400); MID + 400 * k - CW / 2 <= p; k++) f += sstep((p - (MID + 400 * k - CW / 2)) / CW);
+  const n = Math.floor(f), fr = f - n, a = (pk.lane0 + n) % 2;
+  return lerp(a ? RO : RI, a ? RI : RO, fr);
+}
+const curvaNa = p => { const s = secao(p).sec; return s === 1 || s === 3; };
+
+/* ================= Física do patinador ================= */
+const VCAP = 17.2, IMAX = 1.62, CD = .0028, FR = .05;
+const periodo = v => .3 + v * .029;
+function novoPat(lane0, dist){
+  const p0 = FIN - dist;
+  return {d: 0, v: 0, p0, lane0, last: 0, lado: 0, tPass: 0, fol: 100, lean: 0, req: 0, queda: 0, quedas: 0, q: 0, fase: 0, lapT: [], vmax: 0, fim: 0};
+}
+/* uma passada: devolve a qualidade */
+function passada(pk, lado, t){
+  const T = periodo(pk.v), ph = pk.lado === 0 ? 1 : (t - pk.tPass) / T;
+  let q;
+  if (pk.lado === lado) q = .15;
+  else if (ph < .55) q = .35 + ph * .4;
+  else if (ph < .8) q = lerp(.7, 1, (ph - .55) / .25);
+  else if (ph <= 1.15) q = 1;
+  else if (ph < 1.7) q = lerp(1, .6, (ph - 1.15) / .55);
+  else q = .55;
+  const fol = pk.fol < 25 ? .5 + .5 * pk.fol / 25 : 1;
+  pk.v += IMAX * (pk.pot || 1) * q * fol * Math.max(0, 1 - Math.pow(pk.v / VCAP, 2)) * (pk.queda > 0 ? .2 : 1) * (pk.v < 4 ? 1.35 : 1);
+  pk.fol = Math.max(0, pk.fol - (1.4 + 1.2 * q) * (ph < .55 ? 1.8 : 1) * (.5 + pk.v / 28));
+  pk.lado = lado; pk.tPass = t; pk.q = q; pk.fase = 0;
+  return {q, ph};
+}
+function passoPat(pk, dt, curvaOn, t){
+  const p = pk.p0 + pk.d;
+  const sc = secao(p), naCurva = sc.sec === 1 || sc.sec === 3, r = raio(pk, p);
+  const rampa = naCurva ? sstep(sc.t / .14) * sstep((1 - sc.t) / .1) : 0;
+  pk.req = clamp(pk.v * pk.v / (r * 9.81), 0, 1) * rampa;
+  pk.lean = clamp(pk.lean + (curvaOn ? 1 : -1) * dt * 1.5, 0, 1);
+  let extra = 0;
+  if (pk.queda > 0){ pk.queda -= dt; pk.v = Math.max(0, pk.v - 6 * dt); }
+  else {
+    const e = Math.abs(pk.lean - pk.req);
+    if (e > .2) extra = (e - .2) * pk.v * (naCurva ? .6 : .25);
+    pk.err = naCurva && e > .45 && pk.v > 8 ? (pk.err || 0) + dt : Math.max(0, (pk.err || 0) - dt);
+    if (pk.err > .4){ pk.err = 0; pk.queda = 1.6; pk.quedas++; pk.v *= .45; return 'queda'; }
+  }
+  pk.v = Math.max(0, pk.v - (CD * pk.v * pk.v + FR + extra) * dt);
+  const lado = pk.lado === 0 ? 1 : (t - pk.tPass) / periodo(pk.v);
+  pk.fol = Math.min(100, pk.fol + dt * (lado > 1.1 ? 6 : 2.2));
+  pk.d += pk.v * dt; pk.vmax = Math.max(pk.vmax, pk.v);
+  return extra > .5 ? 'derrapa' : '';
+}
+/* IA: decide quando dar passadas e inclinar */
+function iaPat(pk, dt, t, q, leanErr){
+  const T = periodo(pk.v);
+  const alvo = pk.fol < 30 ? 1.25 : .95 + (1 - q) * .3;
+  if (pk.lado === 0 || (t - pk.tPass) / T >= alvo + (pk.ruido || 0)){
+    passada(pk, pk.lado === 1 ? 2 : 1, t);
+    pk.q = clamp(q + I.randn() * .07, .3, 1);
+    pk.v -= IMAX * (1 - pk.q) * .5 * Math.max(0, 1 - Math.pow(pk.v / VCAP, 2));
+    pk.ruido = I.randn() * (1 - q) * .3;
+  }
+  const want = pk.req + (pk.erroLean || 0);
+  if (Math.random() < dt * .6) pk.erroLean = I.randn() * leanErr;
+  return pk.lean < want;
+}
+/* potência de um rival: mais fraco = impulso menor (tempo ~ 1 + atraso) */
+function potencia(id){
+  const L = LEVELS[sel.nivel], f = I.forca(FORCA, id);
+  return 1 / Math.pow(1 + L.off + (1 - f) * L.spread + I.randn() * .006, 2.2);
+}
+function simularIA(dist, q, lean, pot){
+  const pk = novoPat(0, dist); pk.pot = pot || 1; let t = 0, curva = false;
+  while (pk.d < dist && t < 300){ curva = iaPat(pk, 1 / 60, t, q, lean); passoPat(pk, 1 / 60, curva, t); t += 1 / 60; }
+  return t;
+}
+
+/* ================= Estado / preferências ================= */
+const sel = {pais: S.store.get('patinacao-velocidade:pais', 'br'), dist: Number(S.store.get('patinacao-velocidade:dist', 500)), modo: S.store.get('patinacao-velocidade:modo', 'prova'), nivel: S.store.get('patinacao-velocidade:nivel', 'amador')};
+if (!I.CBY[sel.pais]) sel.pais = 'br';
+if (!DISTS[sel.dist]) sel.dist = 500;
+if (sel.modo !== 'campeonato') sel.modo = 'prova';
+if (!LEVELS[sel.nivel]) sel.nivel = 'amador';
+let camMode = S.store.get('patinacao-velocidade:camera', 'atras') === 'tv' ? 'tv' : 'atras';
+const bestKey = d => `patinacao-velocidade:${d}:melhor`;
+
+let state = 'menu', prevState = 'run';
+let me = null, rv = null, clock = 0, tiroT = 0, msgT = 0, queimadas = 0, endT = 0, comp = null, distAtual = 500, rvInfo = null;
+const keys = {curva: false}, touch = {curva: false};
+
+/* ================= Three.js ================= */
+const view = $('#view'), cv = $('#cv');
+const toqueAtivo = I.toque(view);
+const renderer = I.renderer(cv);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d1424');
+scene.fog = new THREE.Fog('#0d1424', 90, 260);
+const camera = new THREE.PerspectiveCamera(58, 16 / 9, .1, 600);
+scene.add(new THREE.HemisphereLight(0xeef4ff, 0x445066, .95));
+const dl = new THREE.DirectionalLight(0xffffff, .5); dl.position.set(20, 40, 30); scene.add(dl);
+{
+  const AW = SR + 2 * (RO + 8), AH = 2 * (RO + 8);
+  const tex = I.canvasTex(2048, Math.round(2048 * AH / AW), (c, w, h) => {
+    const sc = w / AW, X = x => (x + AW / 2) * sc, Y = z => (z + AH / 2) * sc;
+    c.fillStyle = '#dfe9f2'; c.fillRect(0, 0, w, h);
+    // pista de gelo (anel)
+    const anel = (r1, r2, cor) => { c.fillStyle = cor; c.beginPath(); for (let p = 0; p <= 400; p += 1){ const q = ponto(p, r2); c.lineTo(X(q.x), Y(q.z)); } for (let p = 400; p >= 0; p -= 1){ const q = ponto(p, r1); c.lineTo(X(q.x), Y(q.z)); } c.closePath(); c.fill(); };
+    anel(RI - 6, RO + 2, '#f4f8fc');
+    anel(RI - 6, RI - 2, '#e6eef6');                // raia de aquecimento
+    const linha = (r, cor, lw, dash) => { c.strokeStyle = cor; c.lineWidth = lw; c.setLineDash(dash || []); c.beginPath(); for (let p = 0; p <= 400; p += 1){ const q = ponto(p, r); c.lineTo(X(q.x), Y(q.z)); } c.closePath(); c.stroke(); c.setLineDash([]); };
+    linha(RI - 2, '#2f6fd0', 3); linha(RN, '#d8323c', 2.5); linha(RO + 2, '#2f6fd0', 3);
+    for (let i = 0; i < 9000; i++){ c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '170,190,210'},${Math.random() * .2})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    // zona de troca
+    c.fillStyle = 'rgba(255,210,63,.35)'; const a = ponto(SR + Math.PI * RN + 8, RI - 2), b = ponto(SR + Math.PI * RN + SR * .9, RO + 2);
+    // marcas de largada e chegada
+    const cruz = (p, cor, lw) => { const q1 = ponto(p / 400 * 400, RI - 2), q2 = ponto(p, RO + 2); c.strokeStyle = cor; c.lineWidth = lw; c.beginPath(); c.moveTo(X(q1.x), Y(q1.z)); c.lineTo(X(q2.x), Y(q2.z)); c.stroke(); };
+    // a linha de chegada é medida na volta nominal; desenhada no ponto correspondente
+    const fp = FIN / 400 * 400;
+    cruz(fp, '#d8323c', 6);
+    for (const d of [500, 1000, 1500]) cruz(((FIN - d) % 400 + 400) % 400, '#1d2a44', 3);
+    c.font = `800 ${3 * sc}px 'Bricolage Grotesque','Segoe UI',sans-serif`; c.fillStyle = 'rgba(29,79,143,.3)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('DUOTRI', X(0), Y(0));
+    c.fillStyle = 'rgba(29,79,143,.22)'; c.fillText('400 m', X(0), Y(9));
+  });
+  const ice = new THREE.Mesh(new THREE.PlaneGeometry(AW, AH), new THREE.MeshPhongMaterial({map: tex, specular: 0x8899aa, shininess: 80}));
+  ice.rotation.x = -Math.PI / 2; scene.add(ice);
+  // blocos de borracha nas curvas
+  const blk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .09, .1, 8), new THREE.MeshLambertMaterial({color: 0x15181e}), 60), mm = new THREE.Matrix4();
+  let k = 0; for (const base of [SR / LN * 400, (2 * SR + Math.PI * RN) / LN * 400]) for (let i = 0; i < 30; i++){ const q = ponto(base + i / 29 * (Math.PI * RN / LN * 400), RI - 2); mm.makeTranslation(q.x, .05, q.z); blk.setMatrixAt(k++, mm); }
+  scene.add(blk);
+  // muretas acolchoadas
+  const pad = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; ['DUOTRI', '400 m', 'DUOTRI', 'OVAL'].forEach((t, i) => c.fillText(t, w * (i + .5) / 4, h / 2 + 2)); }, true);
+  pad.repeat.set(10, 1);
+  const pts = []; for (let p = 0; p <= 400; p += 2){ const q = ponto(p, RO + 5); pts.push(q); }
+  const pp = [], uu = [], ix = [];
+  pts.forEach((q, i) => { pp.push(q.x, 0, q.z, q.x, 1, q.z); uu.push(i / pts.length, 0, i / pts.length, 1); if (i){ const a = (i - 1) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); pg.setIndex(ix); pg.computeVertexNormals();
+  scene.add(new THREE.Mesh(pg, new THREE.MeshLambertMaterial({map: pad, side: THREE.DoubleSide})));
+  // arquibancadas em degraus ao longo das retas e curvas
+  const deg = new THREE.MeshLambertMaterial({color: 0x323d52}), fans = [];
+  for (let r = 0; r < 8; r++){
+    const R = RO + 8 + r * 1.3, y = .5 + r * .6, gp = [], gi = [];
+    for (let p = 0; p <= 400; p += 2){ const q = ponto(p, R); const o = ponto(p, R + 1.3); gp.push(q.x, y, q.z, o.x, y, o.z); if (Math.random() < .62) fans.push([lerp(q.x, o.x, .5), y, lerp(q.z, o.z, .5)]); }
+    for (let i = 0; i < gp.length / 6 - 1; i++){ const a = i * 2; gi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); g.setIndex(gi); g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({color: 0x39455a, side: THREE.DoubleSide})));
+  }
+  const fanI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.24, .28, .9, 6), new THREE.MeshLambertMaterial({color: 0xffffff}), fans.length);
+  const cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#ecf0f1', '#9b59b6', '#ff7a1a', '#1abc9c'];
+  fans.forEach(([x, y, z], i) => { mm.makeTranslation(x, y + .45, z); fanI.setMatrixAt(i, mm); fanI.setColorAt(i, new THREE.Color(cols[i % cols.length])); });
+  scene.add(fanI); scene.userData.fans = fanI; scene.userData.fanBase = fans;
+  // teto com luzes e telão
+  const lampM = new THREE.MeshBasicMaterial({color: 0xfff6e0});
+  for (let x = -60; x <= 60; x += 15) for (const z of [-25, 0, 25]){ const l = new THREE.Mesh(new THREE.BoxGeometry(3, .12, .8), lampM); l.position.set(x, 24, z); scene.add(l); }
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshLambertMaterial({color: 0x4a5670})); piso.rotation.x = -Math.PI / 2; piso.position.y = -.02; scene.add(piso);
+}
+/* patinadores */
+function patinador(pais, cols){
+  const a = I.atleta(cols, {oculos: true});
+  const lm = new THREE.MeshPhongMaterial({color: 0xd9dee5, shininess: 120});
+  for (const sh of [a.shinL, a.shinR]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.02, .04, .5), lm); l.position.set(0, -.57, .08); sh.add(l); }
+  scene.add(a.g);
+  return a;
+}
+let aMe = null, aRv = null;
+function limpaPats(){ for (const a of [aMe, aRv]) if (a){ scene.remove(a.g); a.dispose(); } aMe = aRv = null; }
+function kitRival(id, contra){
+  let cols = I.pais(id).cols.slice();
+  const a = new THREE.Color(I.corViva(contra)), b = new THREE.Color(I.corViva(id));
+  if (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < .5) cols = ['#f4f6f8', I.corViva(id), I.corViva(id)];
+  return cols;
+}
+function posePat(a, pk, t){
+  const p = pk.p0 + pk.d, r = raio(pk, p), q = ponto(p, r);
+  a.g.position.set(q.x, 0, q.z);
+  a.g.rotation.set(0, Math.atan2(q.dx, q.dz), 0);
+  const naCurva = curvaNa(p), ph = pk.lado === 0 ? 0 : clamp((t - pk.tPass) / periodo(pk.v), 0, 1.4);
+  const lean = naCurva ? pk.lean * .55 : 0;
+  a.g.rotateZ(-lean);
+  if (pk.queda > 0){ a.hip.position.y = .3; a.torso.rotation.x = 1.5; a.g.rotateZ(.8); return; }
+  const parado = pk.v < .2 && state !== 'run';
+  a.hip.position.y = parado ? .78 : .62;
+  a.torso.rotation.x = parado ? .9 : 1.28;
+  a.head.rotation.x = parado ? -.6 : -1.05;
+  const s = pk.lado === 1 ? -1 : 1, push = Math.sin(clamp(ph, 0, 1) * Math.PI);
+  a.legL.rotation.set(-1 + (s < 0 ? push * .4 : 0), 0, s < 0 ? push * .55 : .05);
+  a.legR.rotation.set(-1 + (s > 0 ? push * .4 : 0), 0, s > 0 ? -push * .55 : -.05);
+  a.shinL.rotation.x = a.shinR.rotation.x = 1.15;
+  const curvaBraco = naCurva || pk.v < 9;
+  if (curvaBraco){ a.armL.rotation.set(-.4 + s * .9 * push, 0, .2); a.armR.rotation.set(-.4 - s * .9 * push, 0, -.2); }
+  else { a.armL.rotation.set(2.4, 0, -.9); a.armR.rotation.set(2.4, 0, .9); }
+}
+
+/* ================= Câmera ================= */
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+let camInit = false;
+function updateCamera(dt){
+  const pk = me || {p0: FIN - distAtual, d: 0, lane0: 0};
+  const p = pk.p0 + pk.d, r = raio(pk, p), q = ponto(p, r), qa = ponto(p + 10, RN);
+  let tp, tl;
+  if (camMode === 'atras'){ const b = ponto(p - 6.5, r); tp = new THREE.Vector3(b.x, 2.6, b.z); tl = new THREE.Vector3(lerp(q.x, qa.x, .6), .9, lerp(q.z, qa.z, .6)); }
+  else { const nx = q.dz, nz = -q.dx; tp = new THREE.Vector3(q.x - nx * 16 + q.dx * 4, 7, q.z - nz * 16 + q.dz * 4); tl = new THREE.Vector3(q.x + q.dx * 3, .8, q.z + q.dz * 3); if (rv){ const p2 = rv.p0 + rv.d, q2 = ponto(p2, raio(rv, p2)); tl.lerp(new THREE.Vector3(q2.x, .8, q2.z), .3); } }
+  if (state === 'menu' && !me){ tp = new THREE.Vector3(0, 40, 75); tl = new THREE.Vector3(0, 0, 0); }
+  const k = !camInit ? 1 : 1 - Math.exp(-dt * 5);
+  camPos.lerp(tp, k); camLook.lerp(tl, k); camInit = true;
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  const fov = 56 + clamp(pk.v / 16, 0, 1) * 10;
+  if (Math.abs(camera.fov - fov) > .05){ camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 3)); camera.updateProjectionMatrix(); }
+}
+
+/* ================= Som ================= */
+let snd = null;
+function soundTick(){
+  const a = S.audio();
+  if (!a || a.state !== 'running'){ if (snd) snd.g.gain.value = 0; return; }
+  if (!snd || snd.ctx !== a){
+    const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .8;
+    const g = a.createGain(); g.gain.value = 0;
+    const f2 = a.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 500; const g2 = a.createGain(); g2.gain.value = 0;
+    src.connect(f).connect(g).connect(a.destination); src.connect(f2).connect(g2).connect(a.destination); src.start();
+    snd = {ctx: a, g, g2};
+  }
+  const on = state === 'run' && !document.hidden, v = me ? me.v : 0;
+  snd.g.gain.setTargetAtTime(on ? clamp(v / 15, 0, 1) * .05 : 0, a.currentTime, .1);
+  snd.g2.gain.setTargetAtTime(on ? .03 + (me && me.d > distAtual - 100 ? .04 : 0) : 0, a.currentTime, .3);
+}
+
+/* ================= Prova ================= */
+const DISTS_CAMP = [500, 1000, 1500];
+function comecar(){
+  const rivals = I.sortear(I.paises.filter(c => c.id !== sel.pais), 11);
+  comp = {modo: sel.modo, dists: sel.modo === 'campeonato' ? DISTS_CAMP.slice() : [sel.dist], idx: 0,
+    field: [{id: sel.pais, me: true, t: {}}, ...rivals.map(c => ({id: c.id, me: false, t: {}}))], par: rivals[Math.floor(Math.random() * 3)].id};
+  iniciarProva();
+}
+function iniciarProva(){
+  distAtual = comp.dists[comp.idx];
+  const L = LEVELS[sel.nivel];
+  const ladoMe = Math.random() < .5 ? 0 : 1;
+  me = novoPat(ladoMe, distAtual); rv = novoPat(1 - ladoMe, distAtual);
+  me.marca = distAtual % 400 || 400; me.marcaT = 0; rv.reac = .15 + Math.random() * .12;
+  const par = comp.field.find(e => e.id === comp.par) || comp.field[1];
+  rvInfo = {id: par.id, q: clamp(L.q + (I.forca(FORCA, par.id) - .7) * .12, .5, .99)};
+  rv.pot = potencia(par.id);
+  limpaPats(); aMe = patinador(sel.pais, I.pais(sel.pais).cols); aRv = patinador(par.id, kitRival(par.id, sel.pais));
+  clock = 0; tiroT = 1.6 + Math.random() * 1.4; queimadas = 0; endT = 0;
+  state = 'pronto'; camInit = false;
+  $('#overlay').hidden = true; $('#hud').hidden = false; $('#pauseBtn').disabled = false;
+  $('#hProva').textContent = (comp.modo === 'campeonato' ? `Campeonato · ` : '') + DISTS[distAtual] + ` · raia ${ladoMe ? 'externa' : 'interna'}`;
+  $('#hVolta').textContent = '';
+  showMsg('Prontos...', '', 99);
+  refreshPanel();
+}
+function queimou(){
+  queimadas++; S.sfx('error');
+  if (queimadas >= 2){ me.dsq = true; me.fim = -1; state = 'fim'; endT = 0; showMsg('Desclassificado', 'Segunda queima de largada', 2.5); return; }
+  showMsg('Queima de largada!', 'Mais uma e você está fora', 2);
+  state = 'pronto'; tiroT = 2.4 + Math.random() * 1.2;
+}
+function passadaJog(lado){
+  if (state === 'pronto'){ queimou(); return; }
+  if (state !== 'set' && state !== 'run') return;
+  if (state === 'set'){ state = 'run'; }
+  const r = passada(me, lado, clock);
+  S.sfx('step', .4 + r.q * .5, r.q > .9 ? 1.15 : .9);
+  if (r.q < .3) showMsg('Tropeçou', 'Alterne esquerda e direita', .8);
+}
+function fimProva(){
+  state = 'menu';
+  const e0 = comp.field[0];
+  const t = me.dsq ? null : Math.round(me.fim * 100) / 100;
+  e0.t[distAtual] = t;
+  const prev = S.store.get(bestKey(distAtual), 0);
+  const novo = t != null && (!prev || t < prev);
+  if (novo) S.store.set(bestKey(distAtual), t);
+  // rivais: o par correu ao vivo; os outros são simulados
+  for (const e of comp.field){
+    if (e.me) continue;
+    if (e.id === rvInfo.id){ e.t[distAtual] = Math.round((rv.fim || simularIA(distAtual, rvInfo.q, .08, rv.pot)) * 100) / 100; continue; }
+    const q = clamp(LEVELS[sel.nivel].q + (I.forca(FORCA, e.id) - .7) * .12 + I.randn() * .02, .5, .99);
+    e.t[distAtual] = Math.round(simularIA(distAtual, q, LEVELS[sel.nivel].lean, potencia(e.id)) * 100) / 100;
+  }
+  comp.idx++;
+  mostraResultado(novo, prev);
+}
+const pontos = e => { let s = 0; for (const d of comp.dists.slice(0, comp.idx)){ const t = e.t[d]; if (t == null) return Infinity; s += t / (d / 500); } return s; };
+function mostraResultado(novo, prev){
+  const box = $('#result'), fimTudo = comp.idx >= comp.dists.length, e0 = comp.field[0];
+  const camp = comp.modo === 'campeonato';
+  const valor = e => camp ? pontos(e) : (e.t[distAtual] == null ? Infinity : e.t[distAtual]);
+  const st = comp.field.slice().sort((a, b) => valor(a) - valor(b)), pos = st.indexOf(e0) + 1;
+  const linhas = st.map((e, i) => ({id: e.id, me: e.me, valor: valor(e) === Infinity ? 'DSQ' : camp ? (i === 0 ? `<b>${valor(e).toFixed(3).replace('.', ',')}</b>` : valor(e).toFixed(3).replace('.', ',')) : (i === 0 ? `<b>${fmt(valor(e))}</b>` : '+' + fmtS(valor(e) - valor(st[0])))}));
+  const t = e0.t[distAtual];
+  let html;
+  if (fimTudo){
+    const ouro = valor(e0) !== Infinity && pos === 1, podio = valor(e0) !== Infinity && pos <= 3;
+    S.store.set('patinacao-velocidade:partidas', S.store.get('patinacao-velocidade:partidas', 0) + 1);
+    if (ouro) S.store.set('patinacao-velocidade:vitorias', S.store.get('patinacao-velocidade:vitorias', 0) + 1);
+    S.sfx(podio ? 'win' : 'lose'); if (podio) S.fx.vibrar([60, 40, 120]);
+    html = `<div class="eyebrow">${camp ? 'Campeonato · 500, 1000 e 1500 m' : DISTS[distAtual]} · resultado final</div><div class="medalha">${valor(e0) === Infinity ? '🚫' : I.medalha(pos)}</div>
+      <h2>${valor(e0) === Infinity ? 'Desclassificado' : pos <= 3 ? I.nomeMedalha(pos) + ' para ' + I.pais(e0.id).name + '!' : pos + 'º lugar'}</h2>
+      <p>${t != null ? `Seu tempo nos ${DISTS[distAtual]}: <b>${fmt(t)}</b>${novo ? (prev ? ' · novo recorde pessoal!' : ' · primeira marca!') : prev ? ` · recorde: ${fmt(prev)}` : ''}` : 'Sem tempo nesta distância.'}${camp ? '<br>Pontos = média de tempo a cada 500 m; menor vence.' : ''}</p>
+      ${I.tabela(linhas)}<div class="row"><button class="btn primary" data-act="nova">Nova prova</button></div>`;
+  } else {
+    html = `<div class="eyebrow">Campeonato · ${DISTS[distAtual]} concluídos</div><h2>${t != null ? fmt(t) : 'Desclassificado'}</h2>
+      <p>${novo ? 'Novo recorde pessoal! ' : ''}Você está em <b>${pos}º</b> na pontuação.</p>${I.tabela(linhas)}
+      <div class="row"><button class="btn primary" data-act="next">Próxima: ${DISTS[comp.dists[comp.idx]]}</button></div>`;
+  }
+  box.className = 'result larga'; box.innerHTML = html;
+  $('#overlay').hidden = false; $('#hud').hidden = true; $('#pauseBtn').disabled = true;
+  refreshPanel();
+}
+$('#overlay').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  S.sfx('tick');
+  if (b.dataset.act === 'next') iniciarProva(); else if (b.dataset.act === 'nova') comecar();
+});
+
+/* ================= HUD ================= */
+function showMsg(t, sub, dur){ $('#hMsg').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); $('#hMsg').style.opacity = 1; msgT = dur || 1.6; }
+let hudAcc = 0;
+function updateHud(dt){
+  if (msgT > 0){ msgT -= dt; if (msgT <= 0) $('#hMsg').style.opacity = 0; }
+  hudAcc += dt; if (hudAcc < 1 / 30) return; hudAcc = 0;
+  $('#hTime').textContent = fmt(clock);
+  $('#hSpd').textContent = Math.round(me.v * 3.6);
+  $('#hDist').textContent = `Faltam ${Math.max(0, Math.ceil(distAtual - me.d))} m`;
+  const gap = (rv.d - me.d) / Math.max(4, me.v);
+  $('#hRiv').innerHTML = `${I.flagImg(rvInfo.id)}${state === 'run' || state === 'fim' ? (rv.d > me.d ? '+' : '−') + Math.abs(gap).toFixed(2).replace('.', ',') : ''}`;
+  const ph = me.lado === 0 ? 0 : clamp((clock - me.tPass) / periodo(me.v) / 1.6, 0, 1);
+  $('#ritB').style.left = ph * 100 + '%';
+  // faixa verde do ritmo: fase .8–1.15 de 1.6
+  const curva = curvaNa(me.p0 + me.d) && state === 'run';
+  $('#mInc').hidden = !curva;
+  if (curva){ const z = $('#incZona'); z.style.left = clamp(me.req - .2, 0, 1) * 100 + '%'; z.style.width = (clamp(me.req + .2, 0, 1) - clamp(me.req - .2, 0, 1)) * 100 + '%'; $('#incB').style.left = me.lean * 100 + '%'; }
+  $('#folB').style.width = me.fol + '%';
+}
+
+/* ================= Atualização ================= */
+let lastLap = 0;
+function update(dt){
+  if (state === 'pronto'){
+    tiroT -= dt;
+    if (tiroT <= 0){ state = 'set'; S.sfx('shot', 1); showMsg('Já!', '', .8); clock = 0; }
+    return;
+  }
+  if (state !== 'run' && state !== 'set' && state !== 'fim') return;
+  clock += dt;
+  // rival
+  if (me.dsq){ endT += dt; if (endT > 2.2) fimProva(); return; }
+  if (clock < rv.reac){ /* tempo de reação ao tiro */ }
+  else if (!rv.fim){
+    const c = iaPat(rv, dt, clock, rvInfo.q, LEVELS[sel.nivel].lean);
+    passoPat(rv, dt, c, clock);
+    if (rv.d >= distAtual){ rv.fim = clock - (rv.d - distAtual) / Math.max(1, rv.v); }
+  } else { rv.v = Math.max(0, rv.v - 2 * dt); rv.d += rv.v * dt; }
+  // jogador
+  const curvaOn = keys.curva || touch.curva;
+  if (!me.fim){
+    const r = passoPat(me, dt, curvaOn, clock);
+    if (r === 'queda'){ showMsg('Caiu!', 'Inclinação errada na curva', 1.6); S.sfx('thud'); S.fx.vibrar([80, 40, 120]); }
+    else if (r === 'derrapa' && Math.random() < dt * 3) showMsg('Derrapando', me.lean < me.req ? 'Incline mais' : 'Incline menos', .6);
+    if (me.d >= me.marca && me.d < distAtual){
+      const tv = clock - me.marcaT; me.marcaT = clock; me.marca += 400;
+      me.lapT.push(tv); $('#hVolta').textContent = (me.lapT.length === 1 ? 'Abertura ' : 'Volta ') + fmtS(tv);
+    }
+    if (me.d >= distAtual){
+      me.fim = clock - (me.d - distAtual) / Math.max(1, me.v);
+      state = 'fim'; endT = 0;
+      const t = me.fim, prev = S.store.get(bestKey(distAtual), 0);
+      S.sfx(!prev || t < prev ? 'win' : 'score');
+      showMsg(fmt(t), rv.fim ? (rv.fim < t ? `${I.pais(rvInfo.id).name} chegou antes` : 'Venceu a bateria!') : 'Venceu a bateria!', 3);
+    }
+  } else { me.v = Math.max(0, me.v - 2.5 * dt); me.d += me.v * dt; me.lean = Math.max(0, me.lean - dt); }
+  if (state === 'fim'){ endT += dt; if (endT > (me.dsq ? 2.2 : 3.2) && (rv.fim || me.dsq || endT > 30)) fimProva(); }
+}
+
+/* ================= Laço ================= */
+let last = performance.now(), acc = 0, frames = 0;
+function loop(now){
+  const fdt = Math.min(.05, (now - last) / 1000); last = now;
+  pollPad();
+  if (state !== 'menu' && state !== 'pausa'){ acc += fdt; while (acc >= 1 / 120){ update(1 / 120); acc -= 1 / 120; } } else acc = 0;
+  if (me && aMe){ posePat(aMe, me, clock); posePat(aRv, rv, clock); }
+  updateCamera(state === 'pausa' ? 0 : fdt);
+  if (me && state !== 'menu') updateHud(fdt);
+  const fans = scene.userData.fans;
+  if (me && state === 'fim' && (frames & 1) === 0){
+    const base = scene.userData.fanBase, m4 = new THREE.Matrix4(), t = now / 1000;
+    for (let i = 0; i < base.length; i++){ m4.makeTranslation(base[i][0], base[i][1] + .45 + Math.max(0, Math.sin(t * 9 + i)) * .25, base[i][2]); fans.setMatrixAt(i, m4); }
+    fans.instanceMatrix.needsUpdate = true;
+  }
+  if (++frames % 4 === 0) soundTick();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+I.ajustar(view, renderer, camera);
+
+/* ================= Entrada ================= */
+const CODES = {esq: ['ArrowLeft', 'KeyA'], dir: ['ArrowRight', 'KeyD'], curva: ['ArrowUp', 'KeyW', 'Space'], camera: ['KeyC'], pausa: ['KeyP']};
+const actOf = code => Object.keys(CODES).find(k => CODES[k].includes(code));
+document.addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code === 'Escape'){ if (state !== 'menu'){ togglePause(); e.preventDefault(); } return; }
+  const a = actOf(e.code); if (!a) return;
+  if (state !== 'menu' || a === 'curva') e.preventDefault();
+  if (a === 'curva') keys.curva = true;
+  if (e.repeat) return;
+  if (a === 'pausa'){ if (state !== 'menu') togglePause(); return; }
+  if (state === 'pausa') return;
+  if (a === 'camera') toggleCam();
+  else if (a === 'esq' || a === 'dir') passadaJog(a === 'esq' ? 1 : 2);
+  else if (a === 'curva' && state === 'menu' && !$('#overlay').hidden){ const b = $('#overlay .btn.primary'); if (b) b.click(); }
+});
+document.addEventListener('keyup', e => { if (actOf(e.code) === 'curva') keys.curva = false; });
+window.addEventListener('blur', () => { keys.curva = touch.curva = false; if (state === 'run') togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'run') togglePause(true); });
+I.botao($('#tL'), on => { if (on) passadaJog(1); });
+I.botao($('#tR'), on => { if (on) passadaJog(2); });
+I.botao($('#tC'), on => { touch.curva = on; });
+const pollPad = S.fx.controle({esq: [14, 4, 2], dir: [15, 5, 1], curva: [12, 0, 7], camera: [3], pausa: [9]}, (a, on) => {
+  if (a === 'curva'){ keys.curva = on; if (on && state === 'menu' && !$('#overlay').hidden){ const b = $('#overlay .btn.primary'); if (b) b.click(); } return; }
+  if (!on) return;
+  if (a === 'esq' || a === 'dir') passadaJog(a === 'esq' ? 1 : 2);
+  else if (a === 'camera') toggleCam(); else if (a === 'pausa' && state !== 'menu') togglePause();
+});
+function toggleCam(){ camMode = camMode === 'atras' ? 'tv' : 'atras'; S.store.set('patinacao-velocidade:camera', camMode); camInit = false; S.sfx('tick'); }
+$('#camBtn').addEventListener('click', toggleCam);
+function togglePause(forceOn){
+  if (state === 'menu') return;
+  if (state === 'pausa'){ if (forceOn === true) return; state = prevState; $('#overlay').hidden = true; last = performance.now(); $('#pauseBtn').textContent = 'Pausar'; return; }
+  prevState = state; state = 'pausa'; keys.curva = false;
+  $('#pauseBtn').textContent = 'Continuar';
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${$('#hProva').textContent}</div><h2>Pausado</h2><p>${I.pais(sel.pais).name} × ${I.pais(rvInfo.id).name}</p>
+    <div class="row"><button class="btn primary" id="contBtn">Continuar</button><button class="btn" id="quitBtn">Recomeçar prova</button></div>`;
+  $('#overlay').hidden = false;
+  $('#contBtn').onclick = () => togglePause();
+  $('#quitBtn').onclick = () => { $('#pauseBtn').textContent = 'Pausar'; iniciarProva(); };
+}
+$('#pauseBtn').addEventListener('click', () => togglePause());
+$('#pauseBtnV').addEventListener('click', () => togglePause());
+
+/* ================= Painel ================= */
+function buildPanel(){
+  I.seletorPais($('#flags'), $('#paisInfo'), sel.pais, v => { sel.pais = v; S.store.set('patinacao-velocidade:pais', v); showMenu(); }, 'Macacão nas cores do país');
+  I.seg($('#segDist'), Object.entries(DISTS).map(([k, l]) => [Number(k), l]), sel.dist, v => { sel.dist = v; S.store.set('patinacao-velocidade:dist', v); showMenu(); });
+  I.seg($('#segModo'), [['prova', 'Prova'], ['campeonato', 'Campeonato']], sel.modo, v => { sel.modo = v; S.store.set('patinacao-velocidade:modo', v); showMenu(); });
+  I.seg($('#segNivel'), Object.entries(LEVELS).map(([k, l]) => [k, l.label]), sel.nivel, v => { sel.nivel = v; S.store.set('patinacao-velocidade:nivel', v); if (state === 'menu') showMenu(); });
+}
+function showMenu(){
+  state = 'menu'; comp = null; me = rv = null; limpaPats(); camInit = false; distAtual = sel.dist;
+  $('#hud').hidden = true; $('#pauseBtn').disabled = true; $('#pauseBtn').textContent = 'Pausar';
+  $('#modoDesc').textContent = sel.modo === 'campeonato' ? '500, 1000 e 1500 m seguidos. Vence quem somar menos pontos (média de tempo a cada 500 m).' : 'Uma distância, em dupla contra um rival, com mais 10 patinadores no ranking.';
+  const P = I.pais(sel.pais), best = S.store.get(bestKey(sel.dist), 0);
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${sel.modo === 'campeonato' ? 'Campeonato' : 'Prova olímpica'} · ${LEVELS[sel.nivel].label}</div>
+    <h2>${I.flagImg(P.id).replace('<img', '<img class="bandeira"')}${P.name}</h2>
+    <p>${sel.modo === 'campeonato' ? '500 m, 1000 m e 1500 m' : DISTS[sel.dist] + (best ? ` · seu recorde: ${fmt(best)}` : '')}<br>Alterne ← → no ritmo e segure ↑ nas curvas.</p>
+    <div class="row"><button class="btn primary" id="goBtn">Ir para a largada</button></div>`;
+  $('#goBtn').onclick = () => { S.sfx('tick'); comecar(); };
+  $('#overlay').hidden = false;
+  refreshPanel();
+}
+$('#newBtn').addEventListener('click', () => { S.sfx('tick'); comecar(); });
+function refreshPanel(){
+  $('#stDist').textContent = comp ? DISTS[distAtual] : DISTS[sel.dist];
+  $('#stPos').textContent = '–';
+  const best = S.store.get(bestKey(comp ? distAtual : sel.dist), 0);
+  $('#stBest').textContent = best ? fmt(best) : '–';
+  $('#stGold').textContent = S.store.get('patinacao-velocidade:vitorias', 0);
+}
+
+/* ================= Início ================= */
+buildPanel();
+showMenu();
+requestAnimationFrame(loop);
+window.__testePatinacao = {get state(){ return state; }, get me(){ return me; }, get rv(){ return rv; }, passadaJog, simularIA, comecar, keys, renderer};
+})();
+</script>
+</body>
+</html>

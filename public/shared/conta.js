@@ -1,7 +1,9 @@
 /* Duotri — conta e sincronização na nuvem (Firebase). Carregado por salao.js depois do nuvem.js.
    Offline-first: os jogos continuam lendo/gravando só no localStorage (Salao.store).
    Este módulo espelha essas chaves no Firestore (usuarios/{uid}/kv) quando há conta e internet.
-   Login: Firebase Auth (convidado anônimo + link no e-mail); dados pela API REST (Salao.nuvem).
+   Login: Firebase Auth (link no e-mail ou conta Google); dados pela API REST (Salao.nuvem).
+   Sem login, o jogador é convidado: escolhe um apelido (só neste navegador), joga normalmente
+   e não entra no ranking. Ranking e sincronização são só para quem entra com uma conta.
    Sem config.firebase em shared/config.js, fica desligado e nada muda. */
 (function(){
   'use strict';
@@ -26,8 +28,9 @@
   const st = {
     enabled,
     status: enabled ? 'iniciando' : 'desligado', // desligado | iniciando | ok | sincronizando | offline | erro
-    user: null,      // { id, email, anonimo, nome }
-    apelido: null,
+    user: null,      // { id, email, anonimo, nome, provedor, criado, ultimoLogin }
+    apelido: null,   // apelido da conta (ranking) ou, sem login, o do convidado
+    convidado: null, // apelido do convidado neste navegador (sem login; fora do ranking)
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
@@ -72,10 +75,14 @@
   }
 
   const C = {};
-  C.state = () => Object.assign({}, st, { pendentes: pendentes(), online: navigator.onLine });
+  // Apelido exibido no cabeçalho dos jogos (salao.js): o da conta, ou o do convidado.
+  const APELIDO = 'duotri-apelido';
+  const lerConvidado = () => { try { return String(localStorage.getItem(APELIDO) || '').trim().slice(0, 24) || null; } catch(e){ return null; } };
+  C.state = () => Object.assign({}, st, { pendentes: pendentes(), online: navigator.onLine, convidado: st.user ? null : lerConvidado() });
   C.onChange = function(fn){ listeners.add(fn); return () => listeners.delete(fn); };
   function emit(patch){
     Object.assign(st, patch || {});
+    if (patch && patch.apelido){ try { localStorage.setItem(APELIDO, patch.apelido); } catch(e){} }
     const s = C.state();
     listeners.forEach(fn => { try { fn(s); } catch(e){} });
   }
@@ -96,8 +103,10 @@
 
   const token = () => auth.currentUser.getIdToken();
 
-  /** Gravação do placar público de uma chave (ou null se ela não entra no ranking). */
+  /** Gravação do placar público de uma chave (ou null se ela não entra no ranking).
+      Só contas de verdade (Google ou e-mail) entram no ranking; convidado nunca. */
   function placar(uid, key, v, apelido){
+    if (!st.user || st.user.anonimo) return null;
     if (!RANKEIA(key) || typeof v !== 'number' || !isFinite(v) || v <= 0) return null;
     return N.escrita('placares/' + N.id(key) + '/jogadores/' + uid, { apelido: apelido || padrao(uid), valor: v }, { agora: ['atualizado'] });
   }
@@ -194,6 +203,9 @@
     if (code === 'auth/too-many-requests' || code === 'RESOURCE_EXHAUSTED') return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
     if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') return 'Link inválido ou expirado. Peça outro.';
     if (code === 'auth/invalid-email') return 'E-mail inválido.';
+    if (code === 'auth/popup-blocked') return 'O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente de novo.';
+    if (code === 'auth/account-exists-with-different-credential') return 'Este e-mail já tem conta no Duotri. Entre pelo link no e-mail.';
+    if (code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') return 'Este navegador não permite entrar com Google. Use o link no e-mail.';
     if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') return 'Esse tipo de login está desativado no Firebase (Authentication → Sign-in method).';
     if (code === 'auth/unauthorized-continue-uri' || code === 'auth/unauthorized-domain') return 'Domínio do site não autorizado no Firebase (Authentication → Settings → Authorized domains).';
     if (code === 'PERMISSION_DENIED') return 'Sem permissão no banco: publique as regras de firebase/firestore.rules.';
@@ -203,12 +215,39 @@
   // Volta para o dashboard (pasta acima de shared/).
   const inicio = () => new URL('../', S.base || location.href).href;
 
+  function provedor(u){
+    const ids = (u.providerData || []).map(p => p && p.providerId);
+    return ids.includes('google.com') ? 'google' : ids.includes('password') || ids.includes('emailLink') || u.email ? 'email' : null;
+  }
   function setUser(u){
+    // Convidado anônimo de versões antigas: não é mais conta (ver retirarAnonimo).
+    if (u && u.isAnonymous){ retirarAnonimo(u); u = null; }
     const prev = st.user && st.user.id;
-    const user = u ? { id: u.uid, email: u.email || null, anonimo: !!u.isAnonymous, nome: u.displayName || null } : null;
+    const meta = (u && u.metadata) || {};
+    const user = u ? {
+      id: u.uid, email: u.email || null, anonimo: false, nome: u.displayName || null,
+      provedor: provedor(u),
+      criado: Date.parse(meta.creationTime || '') || null,
+      ultimoLogin: Date.parse(meta.lastSignInTime || '') || null,
+    } : null;
     emit({ user, apelido: user && prev === user.id ? st.apelido : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
-    if (user && !user.anonimo){ try { localStorage.removeItem(M + 'semAnonimo'); } catch(e){} }
     if (user && prev !== user.id) carregarPerfil(u).then(() => C.sync());
+  }
+  /** Antes só havia ranking para convidados anônimos; agora não: tira os placares dele do ranking e sai.
+      O progresso continua no aparelho (localStorage) e sobe para a conta quando o jogador entrar. */
+  let retirando = null;
+  function retirarAnonimo(u){
+    if (retirando) return retirando;
+    retirando = (async () => {
+      try {
+        const tk = await u.getIdToken(), local = snapshot();
+        const apagar = Object.keys(local).filter(RANKEIA).map(k => N.apagar('placares/' + N.id(k) + '/jogadores/' + u.uid));
+        if (apagar.length) await gravarTudo(apagar, tk);
+      } catch(e){}
+      try { await auth.signOut(); } catch(e){}
+      retirando = null;
+    })();
+    return retirando;
   }
   /** Lê o apelido; na primeira vez cria o perfil (nome da conta ou "Jogador XXXX"). */
   async function carregarPerfil(u){
@@ -218,7 +257,11 @@
       const p = await N.ler('perfis/' + uid, tk);
       if (st.user && st.user.id !== uid) return;
       if (p && p.apelido){ emit({ apelido: p.apelido }); return; }
-      let nome = String(u.displayName || '').trim().slice(0, 24);
+      // O apelido já escolhido neste navegador; senão, só o primeiro nome da conta
+      // (o ranking é público; o nome completo da conta Google nunca vai para lá).
+      let nome = '';
+      try { nome = String(localStorage.getItem(APELIDO) || '').trim().slice(0, 24); } catch(e){}
+      if (nome.length < 2) nome = String(u.displayName || '').trim().split(/\s+/)[0].slice(0, 24);
       if (nome.length < 2) nome = padrao(uid);
       await N.gravar([N.escrita('perfis/' + uid, { apelido: nome })], tk);
       if (st.user && st.user.id === uid) emit({ apelido: nome });
@@ -262,6 +305,58 @@
     }
   }
 
+  /* ---------------- Login com Google ----------------
+     Só no navegador/PWA: no app nativo (Capacitor) o Google bloqueia login dentro do WebView. */
+  C.google = !window.Capacitor;
+  const ignorar = e => /popup-closed-by-user|cancelled-popup-request|user-cancelled/.test((e && e.code) || '');
+  function provedorGoogle(){
+    const p = new window.firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    return p;
+  }
+  /** Convidado vira conta Google (o progresso vai junto); se a conta Google já existe, entra nela. */
+  async function vincularGoogle(fn){
+    const atual = auth.currentUser;
+    try {
+      await fn(atual);
+      await atual.reload();
+      setUser(auth.currentUser); // vincular não dispara onAuthStateChanged
+    } catch(e){
+      if (!/credential-already-in-use|email-already-in-use/.test(e.code || '') || !e.credential) throw e;
+      await auth.signInWithCredential(e.credential);
+    }
+  }
+  /** Volta do login por redirecionamento (usado quando o navegador bloqueia a janela). */
+  async function concluirRedirect(){
+    try { await auth.getRedirectResult(); }
+    catch(e){
+      if (/credential-already-in-use|email-already-in-use/.test(e.code || '') && e.credential){
+        try { await auth.signInWithCredential(e.credential); } catch(e2){ emit({ erro: msg(e2) }); }
+      } else if (!ignorar(e)) emit({ erro: msg(e) });
+    }
+  }
+  /** Entra com a conta Google (janela; se bloqueada, redireciona e conclui ao voltar). true = entrou. */
+  C.entrarGoogle = async function(){
+    exigir();
+    if (!C.google) throw new Error('No app, entre pelo link no e-mail.');
+    const p = provedorGoogle(), atual = auth.currentUser, anon = atual && atual.isAnonymous;
+    try {
+      if (anon) await vincularGoogle(u => u.linkWithPopup(p));
+      else await auth.signInWithPopup(p);
+      emit({ erro: null });
+      return true;
+    } catch(e){
+      if (ignorar(e)) return false;
+      if (e.code === 'auth/popup-blocked'){
+        try {
+          if (anon) await atual.linkWithRedirect(p); else await auth.signInWithRedirect(p);
+          return false; // a página sai para o Google e volta
+        } catch(e2){ throw new Error(msg(e2)); }
+      }
+      throw new Error(msg(e));
+    }
+  };
+
   /* ---------------- API pública ---------------- */
   /** Envia um e-mail com o link de entrada (abra no mesmo aparelho/navegador). */
   C.enviarLink = async function(email){
@@ -275,8 +370,14 @@
   };
   C.sair = async function(){
     exigir();
-    writeJ(M + 'semAnonimo', true); // depois de sair, não cria convidado sozinho
     try { await auth.signOut(); } catch(e){ throw new Error(msg(e)); }
+  };
+  /** Jogar sem conta: guarda o apelido só neste navegador. Convidado não entra no ranking. */
+  C.definirConvidado = function(nome){
+    nome = String(nome || '').trim().slice(0, 24);
+    if (nome.length < 2) throw new Error('O apelido precisa de pelo menos 2 letras.');
+    try { localStorage.setItem(APELIDO, nome); } catch(e){}
+    emit();
   };
   C.definirApelido = async function(nome){
     exigir();
@@ -290,6 +391,15 @@
     try { await gravarTudo(escritas, await token()); } catch(e){ throw new Error(msg(e)); }
     emit({ apelido: nome });
   };
+  const DE = [{ collectionId: 'jogadores' }];
+  /** Quantos jogadores estão à frente de `valor` no placar `pai` (empate divide a posição). */
+  function aFrente(pai, key, valor){
+    return N.contar(pai, {
+      from: DE,
+      where: { fieldFilter: { field: { fieldPath: 'valor' }, op: LOWER.test(key) ? 'LESS_THAN' : 'GREATER_THAN', value: N.enc(valor) } },
+    });
+  }
+
   /** Ranking de uma chave do Salao.store (ex.: 'pinball:recorde'): top N e, se fora dele, a posição de quem pergunta. */
   C.ranking = async function(key, limite){
     exigir();
@@ -297,23 +407,45 @@
     limite = Math.min(Math.max(limite || 10, 1), 50);
     const menor = LOWER.test(key);
     const pai = 'placares/' + N.id(key);
-    const de = [{ collectionId: 'jogadores' }];
     try {
-      const top = await N.consultar(pai, { from: de, orderBy: [{ field: { fieldPath: 'valor' }, direction: menor ? 'ASCENDING' : 'DESCENDING' }], limit: limite });
+      const top = await N.consultar(pai, { from: DE, orderBy: [{ field: { fieldPath: 'valor' }, direction: menor ? 'ASCENDING' : 'DESCENDING' }], limit: limite });
       const uid = st.user && st.user.id;
       const rows = top.map((d, i) => ({ posicao: i + 1, apelido: d.dados.apelido, valor: d.dados.valor, eu: d.id === uid }));
       if (uid && !rows.some(r => r.eu)){
         const meu = await N.ler(pai + '/jogadores/' + uid);
         if (meu && meu.valor > 0){
-          const antes = await N.contar(pai, {
-            from: de,
-            where: { fieldFilter: { field: { fieldPath: 'valor' }, op: menor ? 'LESS_THAN' : 'GREATER_THAN', value: N.enc(meu.valor) } },
-          });
-          rows.push({ posicao: antes + 1, apelido: meu.apelido, valor: meu.valor, eu: true });
+          rows.push({ posicao: (await aFrente(pai, key, meu.valor)) + 1, apelido: meu.apelido, valor: meu.valor, eu: true });
         }
       }
       return rows;
     } catch(e){ throw new Error(msg(e)); }
+  };
+
+  /** Posição de quem pergunta em cada placar que ele já pontuou neste aparelho/conta:
+      [{ key, posicao, total, valor }], só das chaves de `keys` com placar no ranking. */
+  C.posicoes = async function(keys){
+    exigir();
+    if (!st.user) return [];
+    await C.sync(); // envia (e puxa) os placares antes de ler
+    const uid = st.user.id, local = snapshot();
+    const lista = (keys || []).filter(k => {
+      if (!RANKEIA(k) || local[k] === undefined) return false;
+      const v = parse(local[k]);
+      return typeof v === 'number' && isFinite(v) && v > 0;
+    });
+    const out = [];
+    const uma = async key => {
+      const pai = 'placares/' + N.id(key);
+      const meu = await N.ler(pai + '/jogadores/' + uid);
+      if (!meu || !(meu.valor > 0)) return;
+      const [antes, total] = await Promise.all([aFrente(pai, key, meu.valor), N.contar(pai, { from: DE })]);
+      out.push({ key, posicao: antes + 1, total: Math.max(total, antes + 1), valor: meu.valor });
+    };
+    try {
+      // Poucas de cada vez, para não abrir dezenas de requisições juntas.
+      for (let i = 0; i < lista.length; i += 6) await Promise.all(lista.slice(i, i + 6).map(uma));
+    } catch(e){ throw new Error(msg(e)); }
+    return out;
   };
 
   S.conta = C;
@@ -327,14 +459,11 @@
     auth.useDeviceLanguage();
     // Espera a sessão salva ser restaurada antes de decidir o que fazer.
     await new Promise(ok => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
+    if (auth.currentUser && auth.currentUser.isAnonymous) await retirarAnonimo(auth.currentUser);
     await concluirLink();
+    if (C.google) await concluirRedirect();
     auth.onAuthStateChanged(u => setUser(u));
-    if (!auth.currentUser){
-      emit({ status: navigator.onLine ? 'ok' : 'offline' });
-      if (cfg.anonymous !== false && navigator.onLine && !readJ(M + 'semAnonimo', false)){
-        try { await auth.signInAnonymously(); } catch(e){ emit({ erro: msg(e) }); }
-      }
-    }
+    if (!auth.currentUser) emit({ status: navigator.onLine ? 'ok' : 'offline' });
   }
 
   if (enabled){

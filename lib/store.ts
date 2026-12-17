@@ -24,8 +24,21 @@ export type ContaStatus = 'desligado' | 'iniciando' | 'ok' | 'sincronizando' | '
 export type ContaState = {
   enabled: boolean;
   status: ContaStatus;
-  user: { id: string; email: string | null; anonimo: boolean; nome: string | null } | null;
+  user: {
+    id: string;
+    email: string | null;
+    anonimo: boolean;
+    nome: string | null;
+    /** Como entrou: conta Google ou link no e-mail. */
+    provedor?: 'google' | 'email' | null;
+    /** Criação da conta e último login (ms). */
+    criado?: number | null;
+    ultimoLogin?: number | null;
+  } | null;
+  /** Apelido da conta (o do ranking). */
   apelido: string | null;
+  /** Sem login: apelido do convidado neste navegador (fora do ranking). */
+  convidado?: string | null;
   ultimaSync: number | null;
   erro: string | null;
   pendentes: number;
@@ -33,6 +46,7 @@ export type ContaState = {
 };
 
 export type RankingRow = { posicao: number; apelido: string; valor: number; eu: boolean };
+export type Posicao = { key: string; posicao: number; total: number; valor: number };
 
 /** Conta e sincronização (public/shared/conta.js), carregada depois do salao.js. */
 export type ContaAPI = {
@@ -41,9 +55,17 @@ export type ContaAPI = {
   sync: () => Promise<boolean>;
   /** Envia o link de entrada por e-mail (Firebase Auth); ao abri-lo, conta.js conclui o login. */
   enviarLink: (email: string) => Promise<void>;
+  /** Login com Google disponível (falso no app nativo, onde o Google bloqueia login no WebView). */
+  google?: boolean;
+  /** Entra com a conta Google; o progresso do aparelho vai junto. false = cancelado ou redirecionando. */
+  entrarGoogle?: () => Promise<boolean>;
   sair: () => Promise<void>;
   definirApelido: (nome: string) => Promise<void>;
+  /** Jogar sem conta: apelido só neste navegador, fora do ranking. */
+  definirConvidado?: (nome: string) => void;
   ranking: (key: string, limite?: number) => Promise<RankingRow[]>;
+  /** Sua posição em cada placar das chaves dadas em que você já pontuou. */
+  posicoes?: (keys: string[]) => Promise<Posicao[]>;
 };
 
 type SalaoAPI = {

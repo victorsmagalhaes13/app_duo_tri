@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esqui · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/inverno.css">
+<style>
+.h-spd b{font-family:var(--mono);font-weight:600;font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.h-spd span{font-size:.72rem;font-family:var(--body);font-weight:700;opacity:.8;margin-left:3px}
+.h-portas{font-family:var(--mono);font-size:.86rem;font-weight:600}
+.h-prog{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(340px,56%);height:8px;border-radius:5px;background:rgba(6,10,20,.55);border:1px solid rgba(255,255,255,.3)}
+.h-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--brand),var(--brand-hi))}
+.h-prog u{position:absolute;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.7)}
+.view.toque .h-prog{bottom:auto;top:52px;width:min(220px,40%)}
+</style>
+</head>
+<body data-game="esqui" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Es" data-em="qui" data-sub="Esqui alpino: descida, slalom gigante e slalom">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#1a3d66"/><path d="M-2 40L20 12l8 10 6-6 12 24z" fill="#eef5fb"/><path d="M20 12l-4 5 4-1 3 3zM34 16l-3 3 3-.5 2 2z" fill="#fff"/><path d="M9 33l26-9" stroke="#d8323c" stroke-width="2.6" stroke-linecap="round"/><path d="M11 36l26-9" stroke="#d8323c" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="21" r="3.2" fill="#ffd23f"/><path d="M24 24l-3 6 5 1" stroke="#2f6fd0" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14v12M8 14l5 2-5 2" stroke="#2f6fd0" stroke-width="1.6" fill="#2f6fd0"/></svg>
+  </header>
+  <div class="layout">
+    <div class="stage" id="stage" data-imersivo><div class="view" id="view">
+      <canvas id="cv" aria-label="Pista de esqui em 3D"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="h-tl"><span class="h-rot" id="hRun"></span><b id="hTime">0:00.00</b><small id="hSplit"></small></div>
+        <div class="h-top" id="hTop"></div>
+        <div class="h-tr"><div class="caixa h-spd"><b id="hSpd">0</b><span>km/h</span></div><div class="caixa h-portas" id="hPortas"></div></div>
+        <div class="h-msg" id="hMsg"></div>
+        <div class="h-prog" id="hProg"><i id="hProgBar"></i></div>
+      </div>
+      <div class="vbtns">
+        <button class="icon-btn" id="camBtn" aria-label="Trocar câmera" title="Trocar câmera (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="icon-btn" id="pauseBtnV" aria-label="Pausar" title="Pausar (P)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+        <button class="icon-btn" data-tela-cheia-btn aria-label="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g data-fs-in><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g data-fs-out style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
+      </div>
+      <div class="tbtns" id="tbtns">
+        <div class="tgrp"><button class="tbtn" id="tL" aria-label="Esquerda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><button class="tbtn" id="tR" aria-label="Direita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+        <div class="tgrp"><button class="tbtn" id="tDer">Derrapar</button><button class="tbtn" id="tAg">Agachar</button></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="result" id="result">
+          <div class="eyebrow">Esqui alpino</div>
+          <h2>Esqui</h2>
+          <p>Escolha o país e a prova no painel.</p>
+          <div class="row"><button class="btn primary" id="goBtn">Começar</button></div>
+        </div>
+      </div>
+    </div></div>
+    <aside class="panel">
+      <section class="card status">
+        <p class="label">Prova</p>
+        <div class="stats">
+          <div class="stat"><span>Manche</span><b id="stRun">–</b></div>
+          <div class="stat"><span>Posição</span><b id="stPos">–</b></div>
+        </div>
+        <div class="stats" style="margin-top:8px">
+          <div class="stat"><span>Melhor tempo</span><b id="stBest">–</b></div>
+          <div class="stat"><span>Ouros</span><b id="stGold">0</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="pauseBtn" disabled>Pausar</button>
+          <button class="btn primary" id="newBtn">Nova prova</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">País</p>
+        <div class="flags" id="flags"></div>
+        <div class="pais" id="paisInfo"></div>
+      </section>
+      <section class="card">
+        <div class="group"><p class="label">Prova</p><div class="seg" id="segProva"></div><p class="tdesc" id="provaDesc"></p></div>
+        <div class="group"><p class="label">Modo</p><div class="seg" id="segModo"></div></div>
+        <div class="group"><p class="label">Nível</p><div class="seg" id="segNivel"></div><p class="tdesc" id="nivelDesc"></p></div>
+      </section>
+      <details class="card">
+        <summary>Controles e dicas</summary>
+        <ul>
+          <li><b>Largada</b>: aperte <span data-k="agachar"><span class="kbd">↓</span></span> para sair do portão. O relógio começa na hora.</li>
+          <li><b>Curvas</b>: <span data-k="esq"><span class="kbd">←</span></span> e <span data-k="dir"><span class="kbd">→</span></span> giram os esquis. Curva aberta e suave mantém a velocidade; virar demais raspa a neve e freia.</li>
+          <li><b>Agachar</b>: segure <span data-k="agachar"><span class="kbd">↓</span></span> nas retas para cortar o vento. Agachado o esqui vira menos.</li>
+          <li><b>Derrapar</b>: segure <span data-k="derrapar"><span class="kbd">↑</span></span> para virar mais rápido derrapando, perdendo velocidade.</li>
+          <li>Passe entre as duas bandeiras de cada porta. No nível Amador perder uma porta custa +2 s; nos outros é desclassificação. Bater forte na rede derruba.</li>
+          <li>Na descida há saltos: chegar com os esquis retos ajuda a aterrissar sem perder velocidade.</li>
+          <li><span data-k="camera"><span class="kbd">C</span></span> troca a câmera · <span data-k="pausa"><span class="kbd">P</span></span> ou <span class="kbd">Esc</span> pausa.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['esq','Virar à esquerda','ArrowLeft','KeyA'],['dir','Virar à direita','ArrowRight','KeyD'],['agachar','Largar / agachar','ArrowDown','KeyS','Space'],['derrapar','Derrapar','ArrowUp','KeyW'],['camera','Trocar câmera','KeyC'],['pausa','Pausar','KeyP']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="../shared/vendor/three.min.js"></script>
+<script src="../shared/inverno.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, I = S.inverno;
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+const fmtS = t => t.toFixed(2).replace('.', ',');
+const fmtD = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2).replace('.', ',');
+const G = 9.81;
+
+/* ================= Provas ================= */
+const PROVAS = {
+  descida: {nome: 'Descida', L: 1700, hw: 21, runs: 1, gap: [70, 95], off: [2, 7], gw: 10, grade: [.2, .58], jumps: [380, 820, 1300], amp: [34, 12], cores: ['#d8323c'], noite: false,
+    desc: 'A prova mais rápida: portas largas, retas para agachar e três saltos. Uma descida só.'},
+  gigante: {nome: 'Slalom gigante', L: 880, hw: 15, runs: 2, gap: [24, 30], off: [3.8, 6.2], gw: 6, grade: [.32, .55], jumps: [], amp: [16, 6], cores: ['#d8323c', '#2f6fd0'], noite: false,
+    desc: 'Curvas amplas e ritmadas entre portas com bandeira. Duas manches, vale a soma.'},
+  slalom: {nome: 'Slalom', L: 520, hw: 11, runs: 2, gap: [10.5, 13], off: [2.1, 3.4], gw: 4.4, grade: [.24, .4], jumps: [], amp: [7, 3], cores: ['#d8323c', '#2f6fd0'], noite: true,
+    desc: 'Portas coladas sob os holofotes: reflexo e curvas curtas. Duas manches, vale a soma.'},
+};
+const FORCA = {at:.98, ch:.97, no:.94, fr:.88, it:.88, us:.85, de:.8, se:.78, ca:.72, cz:.6, fi:.58, jp:.55, gb:.5, kr:.42, ar:.4};
+const LEVELS = {
+  amador: {label:'Amador', off:.07, spread:.06, dsq:false, desc:'Rivais mais lentos. Porta perdida custa +2 s em vez de desclassificar.'},
+  pro:    {label:'Profissional', off:.025, spread:.04, dsq:true, desc:'Rivais fortes. Perder uma porta desclassifica.'},
+  olimp:  {label:'Olímpico', off:.002, spread:.025, dsq:true, desc:'A elite do esqui. Qualquer erro custa a medalha.'},
+};
+
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function blur(a, r, times){
+  for (let t = 0; t < times; t++){
+    const b = new Float32Array(a.length), n = a.length; let acc = 0;
+    for (let i = -r; i <= r; i++) acc += a[clamp(i, 0, n - 1)];
+    for (let i = 0; i < n; i++){ b[i] = acc / (2 * r + 1); acc += a[Math.min(n - 1, i + r + 1)] - a[Math.max(0, i - r)]; }
+    a = b;
+  }
+  return a;
+}
+const RUNOUT = 150;
+function buildCourse(id){
+  const P = PROVAS[id], rnd = rng(id.length * 7919 + P.L);
+  const n = P.L + RUNOUT + 1;
+  let gr = new Float32Array(n);
+  for (let z = 0; z < n;){
+    const len = Math.round(70 + rnd() * 130), g = lerp(P.grade[0], P.grade[1], rnd());
+    for (let i = z; i < Math.min(n, z + len); i++) gr[i] = g;
+    z += len;
+  }
+  for (let i = 0; i < 40; i++) gr[i] = lerp(.15, gr[40], i / 40);
+  for (let i = P.L - 30; i < n; i++) gr[i] = lerp(gr[P.L - 30], -.12, clamp((i - (P.L - 30)) / 90, 0, 1));
+  gr = blur(gr, 18, 2);
+  for (const j of P.jumps){ for (let i = j - 26; i < j; i++) gr[i] = Math.min(gr[i], .1); for (let i = j; i < j + 40; i++) gr[i] = Math.max(gr[i], .52); }
+  gr = blur(gr, 2, 1);
+  const h = new Float32Array(n); for (let i = 1; i < n; i++) h[i] = h[i - 1] - gr[i - 1];
+  const ph1 = rnd() * TAU, ph2 = rnd() * TAU, wl1 = P.L > 1000 ? 640 : P.L > 600 ? 360 : 260, wl2 = wl1 * .38;
+  const xc = new Float32Array(n); for (let i = 0; i < n; i++){ const f = clamp(i / 60, 0, 1) * clamp((P.L + 60 - i) / 80, 0, 1); xc[i] = (P.amp[0] * Math.sin(i * TAU / wl1 + ph1) + P.amp[1] * Math.sin(i * TAU / wl2 + ph2)) * f; }
+  const gates = []; let side = rnd() < .5 ? -1 : 1;
+  for (let z = 55; z < P.L - 25; z += lerp(P.gap[0], P.gap[1], rnd())){
+    const zi = Math.round(z), off = lerp(P.off[0], P.off[1], rnd());
+    gates.push({z: zi, c: xc[zi] + side * off, w: P.gw, cor: P.cores[gates.length % P.cores.length]});
+    side = -side;
+  }
+  return {id, P, n, gr, h, xc, gates, L: P.L, splits: [.25, .5, .75].map(f => Math.round(P.L * f))};
+}
+const at = (arr, z) => { const f = clamp(z, 0, arr.length - 1.001), i = f | 0, t = f - i; return arr[i] * (1 - t) + arr[i + 1] * t; };
+
+/* ================= Física do esquiador ================= */
+function novoEsq(){ return {z: 2, x: 0, y: 0, psi: 0, v: 0, air: false, vy: 0, hz: 0, hx: 0, crash: 0, steer: 0, tuck: false, skid: false, gate: 0, pen: 0, miss: 0, airT: 0, edge: 0, vmax: 0}; }
+function passoEsq(C, b, inp, dt, ev){
+  b.steer += clamp(inp.steer - b.steer, -dt * 6, dt * 6);
+  b.tuck = inp.tuck; b.skid = inp.skid;
+  const gr = at(C.gr, b.z), al = Math.atan(gr);
+  if (b.crash > 0){
+    b.crash -= dt; b.v = Math.max(0, b.v - 9 * dt); b.z += b.v * Math.cos(b.psi) * dt; b.x += b.v * Math.sin(b.psi) * dt; b.y = at(C.h, b.z);
+    return;
+  }
+  if (!b.air){
+    const tr = 2.5 / (1 + b.v / 22) * (b.tuck ? .55 : 1) * (b.skid ? 1.8 : 1);
+    b.psi = clamp(b.psi + b.steer * tr * dt, -1.45, 1.45);
+    const kd = b.tuck ? .0021 : .0042;
+    const carve = Math.abs(b.steer) * b.v * (b.skid ? .2 : .045) + (b.skid ? 1.6 : 0);
+    b.edge = carve;
+    const a = G * Math.sin(al) * Math.cos(b.psi) - kd * b.v * b.v - .035 * G * Math.cos(al) - carve;
+    b.v = Math.max(0, b.v + a * dt);
+    if (b.v < 1.5 && gr > .05 && Math.abs(b.psi) > 1.2) b.psi *= .99;
+    const dz = b.v * Math.cos(b.psi) * Math.cos(al) * dt, dx = b.v * Math.sin(b.psi) * dt;
+    const vy = -gr * b.v * Math.cos(b.psi) * Math.cos(al);
+    const nz = b.z + dz, ground = at(C.h, nz);
+    const kap = (at(C.gr, b.z + 1.5) - gr) / 1.5, vf = b.v * Math.cos(b.psi);
+    if (b.v > 12 && vf * vf * kap > G * Math.cos(al) * .9){
+      b.air = true; b.vy = vy; b.hz = b.v * Math.cos(b.psi) * Math.cos(al); b.hx = b.v * Math.sin(b.psi); b.airT = 0;
+      ev && ev('salto');
+    }
+    b.z = nz; b.x += dx; if (!b.air) b.y = ground;
+  } else {
+    b.airT += dt;
+    b.psi = clamp(b.psi + b.steer * .8 * dt, -1.45, 1.45);
+    const kd = b.tuck ? .0018 : .0036, sp = Math.hypot(b.hz, b.hx);
+    const dr = kd * sp * sp * dt / Math.max(1, sp);
+    b.hz -= b.hz * dr; b.hx -= b.hx * dr;
+    b.vy -= G * dt; b.y += b.vy * dt; b.z += b.hz * dt; b.x += b.hx * dt;
+    const ground = at(C.h, b.z);
+    if (b.y <= ground){
+      b.y = ground; b.air = false;
+      const gr2 = at(C.gr, b.z), ang = Math.atan2(-b.vy, b.hz) - Math.atan(gr2);
+      const dir = Math.atan2(b.hx, b.hz), err = Math.abs(dir - b.psi);
+      const sp3 = Math.hypot(b.hz, b.hx, b.vy);
+      const perda = Math.max(0, Math.sin(Math.abs(ang))) * .5 + Math.min(.4, err * .6);
+      b.v = sp3 * (1 - perda * .5) * (Math.cos(Math.abs(ang)) * .2 + .8);
+      b.psi = lerp(b.psi, dir, .5);
+      ev && ev('pouso', perda);
+    }
+  }
+  // redes
+  const xc = at(C.xc, b.z), dxc = b.x - xc, lim = C.P.hw - .5;
+  if (Math.abs(dxc) > lim){
+    const s = Math.sign(dxc), rumo = Math.atan(at(C.xc, b.z + 1) - xc);
+    b.x = xc + s * lim;
+    if (b.air){ if (b.hx * s > 0){ b.hx = -b.hx * .3; ev && ev('rede', 3); } }
+    else {
+      const fora = Math.sin(b.psi - rumo) * s;          // > 0: indo contra a rede
+      if (fora > 0){
+        const imp = b.v * fora;
+        if (imp > 11){ b.crash = 2.2; ev && ev('queda'); }
+        else { b.psi = rumo - (b.psi - rumo) * .3; b.v *= 1 - Math.min(.25, imp * .03); ev && ev('rede', imp); }
+      }
+    }
+  }
+  b.vmax = Math.max(b.vmax, b.v);
+}
+/* piloto automático (referência dos rivais e da câmera de apresentação) */
+function piloto(C, b){
+  const g = C.gates[b.gate] || {z: C.L + 40, c: at(C.xc, C.L + 40)};
+  const g2 = C.gates[b.gate + 1];
+  let tx = g.c, tz = g.z;
+  if (g2 && g.z - b.z < 6){ tx = lerp(g.c, g2.c, .5); tz = lerp(g.z, g2.z, .5); }
+  const want = Math.atan2(tx - b.x, Math.max(4, tz - b.z));
+  const d = want - b.psi;
+  return {steer: clamp(d * 3.2, -1, 1), tuck: Math.abs(d) < .12 && b.v > 9, skid: Math.abs(d) > .55};
+}
+const refCache = {};
+function refTime(C){
+  if (refCache[C.id]) return refCache[C.id];
+  const b = novoEsq(); b.v = 4; let t = 0;
+  while (b.z < C.L && t < 400){
+    passoEsq(C, b, piloto(C, b), 1 / 60);
+    while (C.gates[b.gate] && b.z >= C.gates[b.gate].z) b.gate++;
+    t += 1 / 60;
+  }
+  return (refCache[C.id] = t);
+}
+
+/* ================= Estado / preferências ================= */
+const sel = {pais: S.store.get('esqui:pais', 'br'), prova: S.store.get('esqui:prova', 'gigante'), modo: S.store.get('esqui:modo', 'prova'), nivel: S.store.get('esqui:nivel', 'amador')};
+if (!I.CBY[sel.pais]) sel.pais = 'br';
+if (!PROVAS[sel.prova]) sel.prova = 'gigante';
+if (sel.modo !== 'treino') sel.modo = 'prova';
+if (!LEVELS[sel.nivel]) sel.nivel = 'amador';
+let camMode = S.store.get('esqui:camera', 'atras') === 'perto' ? 'perto' : 'atras';
+const bestKey = () => `esqui:${sel.prova}:melhor`, splitKey = () => `esqui:${sel.prova}:parciais`;
+
+let C = null, b = null, state = 'menu', prevState = 'pre';
+let clockOn = false, clock = 0, runDone = false, splitIdx = 0, splitTimes = [], msgT = 0, endT = 0, dsq = '', comp = null;
+const keys = {esq: false, dir: false, agachar: false, derrapar: false};
+const touch = {esq: false, dir: false, agachar: false, derrapar: false};
+
+/* ================= Three.js ================= */
+const view = $('#view'), cv = $('#cv');
+const toqueAtivo = I.toque(view);
+const renderer = I.renderer(cv);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 16 / 9, .1, 3400);
+const hemi = new THREE.HemisphereLight(0xdff0ff, 0x8a9cb0, .9); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(-300, 500, 200); scene.add(sun);
+const W = (x, z, y) => new THREE.Vector3(x, y, -z);
+let world = null;
+function limparMundo(){
+  if (!world) return;
+  scene.remove(world);
+  world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && m.map !== I.glowTex()) m.map.dispose(); m.dispose(); }); } });
+}
+function hash2(x, z){ const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, z){
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  return lerp(lerp(hash2(xi, zi), hash2(xi + 1, zi), u), lerp(hash2(xi, zi + 1), hash2(xi + 1, zi + 1), u), v);
+}
+function terreno(x, z){
+  const zc = clamp(z, 0, C.n - 1), xc = at(C.xc, zc), d = Math.abs(x - xc) - C.P.hw;
+  let y = at(C.h, zc) - (z < 0 ? z * .25 : z > C.n - 1 ? (z - C.n + 1) * .05 : 0);
+  if (d > 0) y += Math.pow(d, 1.25) * .28 + vnoise(x * .03, z * .03) * Math.min(1, d / 30) * 14;
+  return y;
+}
+function buildWorld(){
+  limparMundo();
+  world = new THREE.Group(); scene.add(world);
+  const P = C.P, noite = P.noite;
+  scene.background = new THREE.Color(noite ? '#0a1024' : '#cfe4f5');
+  scene.fog = new THREE.Fog(noite ? '#0d1428' : '#dbe9f4', noite ? 60 : 160, noite ? 520 : 1700);
+  hemi.color.set(noite ? 0x7088c0 : 0xdff0ff); hemi.groundColor.set(noite ? 0x1a2238 : 0x8a9cb0); hemi.intensity = noite ? .7 : .9;
+  sun.intensity = noite ? .35 : .7;
+  /* terreno */
+  const z0 = -60, z1 = C.n + 60, dz = 4, rows = Math.ceil((z1 - z0) / dz) + 1, cols = 46, half = 150;
+  const pos = [], col = [], uv = [];
+  const cPista = new THREE.Color(noite ? '#d8e4f4' : '#f7fbff'), cFora = new THREE.Color(noite ? '#8c9cbc' : '#e0ebf5'), cc = new THREE.Color();
+  for (let r = 0; r < rows; r++){
+    const z = z0 + r * dz, xc = at(C.xc, clamp(z, 0, C.n - 1));
+    for (let c = 0; c < cols; c++){
+      const u = c / (cols - 1), off = Math.sign(u - .5) * Math.pow(Math.abs(u - .5) * 2, 1.6) * half, x = xc + off;
+      pos.push(x, terreno(x, z), -z);
+      const fora = Math.abs(off) > P.hw;
+      cc.copy(fora ? cFora : cPista); if (fora) cc.lerp(new THREE.Color(noite ? '#6f7fa0' : '#c8d8e8'), vnoise(x * .05, z * .05) * .7);
+      col.push(cc.r, cc.g, cc.b); uv.push(off / 8, z / 8);
+    }
+  }
+  const idx = [];
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++){ const a = r * cols + c, b1 = a + 1, d = a + cols, e = d + 1; idx.push(a, b1, d, b1, e, d); }
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  tg.setIndex(idx); tg.computeVertexNormals();
+  const sulcos = I.canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 4){ c.fillStyle = `rgba(150,170,200,${.08 + Math.random() * .06})`; c.fillRect(i, 0, 1.5, h); } for (let i = 0; i < 300; i++){ c.fillStyle = 'rgba(180,200,225,.25)'; c.fillRect(Math.random() * w, Math.random() * h, 1, 1); } }, true);
+  world.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({vertexColors: true, map: sulcos})));
+  /* redes de proteção */
+  const redeTex = I.canvasTex(64, 64, (c, w, h) => { c.strokeStyle = noite ? 'rgba(255,90,40,.9)' : 'rgba(255,80,30,.95)'; c.lineWidth = 3; for (let i = -w; i < w * 2; i += 10){ c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); } }, true);
+  const redeM = new THREE.MeshBasicMaterial({map: redeTex, transparent: true, side: THREE.DoubleSide, depthWrite: false});
+  for (const s of [-1, 1]){
+    const p = [], u = [], ix = [];
+    let k = 0;
+    for (let z = 0; z <= C.L + 60; z += 6, k++){
+      const x = at(C.xc, z) + s * (P.hw + .2), y = at(C.h, z);
+      p.push(x, y, -z, x, y + 1.9, -z); u.push(z / 3, 0, z / 3, 1);
+      if (k) { const a = (k - 1) * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
+    world.add(new THREE.Mesh(g, redeM));
+  }
+  /* portas */
+  const poleG = new THREE.CylinderGeometry(.025, .025, 1.8, 6); poleG.translate(0, .9, 0);
+  const bandG = new THREE.PlaneGeometry(1, .75);
+  C.gates.forEach(g => {
+    const m = new THREE.MeshLambertMaterial({color: g.cor}), mb = new THREE.MeshLambertMaterial({color: g.cor, side: THREE.DoubleSide});
+    const grp = new THREE.Group(), poles = [];
+    for (const s of [-1, 1]){
+      const x = g.c + s * g.w / 2, y = at(C.h, g.z);
+      const pg = new THREE.Group(); pg.position.copy(W(x, g.z, y));
+      pg.add(new THREE.Mesh(poleG, m));
+      if (C.id !== 'slalom'){ const f = new THREE.Mesh(bandG, mb); f.scale.x = Math.min(1.2, g.w * .22); f.position.set(-s * f.scale.x / 2, 1.35, 0); pg.add(f); }
+      grp.add(pg); poles.push(pg);
+    }
+    g.poles = poles;
+    world.add(grp);
+  });
+  /* largada e chegada */
+  const banner = (txt, cor, z) => {
+    const xc = at(C.xc, z), y = at(C.h, z), w = P.hw * 2 + 2;
+    const tex = I.canvasTex(512, 96, (c, W2, H) => { c.fillStyle = cor; c.fillRect(0, 0, W2, H); c.fillStyle = '#fff'; c.font = "800 60px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W2 / 2, H / 2 + 3); });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w, 26), 2.2), new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide}));
+    pl.position.copy(W(xc, z, y + 5.5)); world.add(pl);
+    const pm = new THREE.MeshLambertMaterial({color: 0xb8c2cc});
+    for (const s of [-1, 1]){ const po = new THREE.Mesh(new THREE.BoxGeometry(.35, 6.6, .35), pm); po.position.copy(W(xc + s * Math.min(w, 26) / 2, z, y + 3.3)); world.add(po); }
+  };
+  banner('LARGADA', '#1d4f8f', 0); banner('CHEGADA', '#c0392b', C.L);
+  { const casa = new THREE.Group(); const w = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6), new THREE.MeshLambertMaterial({color: 0x8a5a3a})); w.position.y = 2; casa.add(w); const t = new THREE.Mesh(new THREE.BoxGeometry(9, .6, 7), new THREE.MeshLambertMaterial({color: 0x2a4f80})); t.position.y = 4.3; casa.add(t); casa.position.copy(W(at(C.xc, 0), -7, at(C.h, 0) + .3)); world.add(casa); }
+  // linha de chegada
+  { const xc = at(C.xc, C.L), y = at(C.h, C.L); const l = new THREE.Mesh(new THREE.PlaneGeometry(P.hw * 2, .5), new THREE.MeshBasicMaterial({color: 0xd03030})); l.rotation.x = -Math.PI / 2; l.position.copy(W(xc, C.L, y + .05)); world.add(l); }
+  /* torcida na chegada */
+  const fans = [], cores = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#ecf0f1', '#9b59b6', '#e67e22', '#1abc9c'];
+  for (let z = C.L + 10; z < C.L + 110; z += 1.6) for (const s of [-1, 1]) for (let r = 0; r < 4; r++){ if (Math.random() < .3) continue; const x = at(C.xc, z) + s * (P.hw + 2 + r * 1.3); fans.push([x, terreno(x, z) + r * .5, -z]); }
+  const fanI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.26, .3, 1.3, 6), new THREE.MeshLambertMaterial({color: 0xffffff}), fans.length), mm = new THREE.Matrix4();
+  fans.forEach(([x, y, z], i) => { mm.makeTranslation(x, y + .65, z); fanI.setMatrixAt(i, mm); fanI.setColorAt(i, new THREE.Color(cores[i % cores.length])); });
+  world.add(fanI); world.userData.fans = fanI; world.userData.fanBase = fans;
+  /* pinheiros */
+  const trees = [];
+  for (let z = -40; z < C.n + 40; z += 5) for (const s of [-1, 1]) for (let k = 0; k < 3; k++){
+    if (Math.random() < .35) continue;
+    const off = P.hw + 6 + Math.random() * 90 * Math.pow(Math.random(), .7), x = at(C.xc, clamp(z, 0, C.n - 1)) + s * off;
+    trees.push([x, terreno(x, z), -z, .7 + Math.random() * .8]);
+  }
+  world.add(I.pinheiros(trees, {noite}));
+  /* holofotes no slalom noturno */
+  if (noite){
+    const gm = new THREE.SpriteMaterial({map: I.glowTex(), color: 0xffe8b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending});
+    const pm = new THREE.MeshLambertMaterial({color: 0x9aa4b0});
+    for (let z = 0; z < C.L + 80; z += 40) for (const s of [-1, 1]){
+      const x = at(C.xc, z) + s * (P.hw + 4), y = terreno(x, z);
+      const po = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 12, 6), pm); po.position.copy(W(x, z, y + 6)); world.add(po);
+      const gl = new THREE.Sprite(gm); gl.scale.setScalar(8); gl.position.copy(W(x, z, y + 12.2)); world.add(gl);
+    }
+    hemi.intensity = .85;
+  }
+  /* céu e montanhas */
+  const sky = I.ceu(noite ? '#060a18' : '#4f97d8', noite ? '#1a2440' : '#d6ebf8', {noite}); sky.name = 'ceu'; world.add(sky);
+  const cz = C.L / 2, cx = at(C.xc, cz);
+  world.add(I.montanhas(cx, -cz, C.L / 2 + 500, at(C.h, C.L) - 60, {noite, altura: 320}));
+}
+
+/* ================= Esquiador 3D ================= */
+let esq = null;
+function buildSkier(){
+  if (esq){ scene.remove(esq.g); esq.a.dispose(); }
+  const P = I.pais(sel.pais);
+  const a = I.atleta(P.cols, {oculos: true});
+  const g = new THREE.Group(); g.add(a.g);
+  const skiM = new THREE.MeshPhongMaterial({color: new THREE.Color(P.cols[1] === '#ffffff' ? P.cols[0] : P.cols[1]), shininess: 80});
+  const skiG = new THREE.BoxGeometry(.09, .03, 1.75); skiG.translate(0, .015, .1);
+  const tipG = new THREE.BoxGeometry(.09, .03, .16); tipG.rotateX(-.45); tipG.translate(0, .05, .98);
+  const skis = [];
+  for (const s of [-1, 1]){ const k = new THREE.Group(); k.add(new THREE.Mesh(skiG, skiM), new THREE.Mesh(tipG, skiM)); k.position.x = s * .13; g.add(k); skis.push(k); }
+  const bastaoG = new THREE.CylinderGeometry(.012, .012, 1.15, 5); bastaoG.translate(0, -.5, 0);
+  const bm = new THREE.MeshLambertMaterial({color: 0x2a2f38});
+  for (const arm of [a.armL, a.armR]){ const bs = new THREE.Mesh(bastaoG, bm); bs.position.y = -.55; bs.rotation.x = -.6; arm.add(bs); }
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2), new THREE.MeshBasicMaterial({map: I.canvasTex(64, 128, (c, w, h) => { const gg = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gg.addColorStop(0, 'rgba(30,50,80,.4)'); gg.addColorStop(1, 'rgba(30,50,80,0)'); c.save(); c.scale(1, 2); c.fillStyle = gg; c.fillRect(0, 0, w, h / 2); c.restore(); }), transparent: true, depthWrite: false}));
+  sh.rotation.x = -Math.PI / 2; scene.add(sh);
+  scene.add(g);
+  esq = {g, a, skis, sh};
+}
+function poseSkier(dt){
+  const a = esq.a, t = performance.now() / 1000;
+  const xc = b.x, y = b.y;
+  esq.g.position.copy(W(xc, b.z, y));
+  const gr = at(C.gr, b.z);
+  esq.g.rotation.set(0, 0, 0);
+  esq.g.rotateY(Math.PI - b.psi);
+  esq.g.rotateX(b.air ? Math.atan(gr) * .5 : Math.atan(gr) * Math.cos(b.psi));
+  esq.g.rotateZ(b.steer * clamp(b.v / 18, 0, 1) * .55 * (b.air ? .3 : 1));
+  const ag = b.tuck && state !== 'pre' ? 1 : 0;
+  a.g.position.y = 0;
+  if (b.crash > 0){ a.hip.position.y = .35; a.torso.rotation.x = -1.2; a.g.rotation.z = Math.sin(t * 9) * .3; }
+  else {
+    a.g.rotation.z = 0;
+    a.hip.position.y = lerp(.9, .58, ag) - (b.skid ? .08 : 0);
+    a.torso.rotation.x = lerp(.35, 1.25, ag);
+    a.legL.rotation.x = a.legR.rotation.x = lerp(-.35, -1.15, ag);
+    a.shinL.rotation.x = a.shinR.rotation.x = lerp(.6, 1.6, ag);
+    a.armL.rotation.set(lerp(-.6, -1.5, ag), 0, lerp(.3, -.25, ag)); a.armR.rotation.set(lerp(-.6, -1.5, ag), 0, lerp(-.3, .25, ag));
+    a.head.rotation.x = lerp(-.2, -.9, ag);
+    if (state === 'pre'){ a.armL.rotation.x = a.armR.rotation.x = -.9 + Math.sin(t * 2) * .05; }
+  }
+  esq.skis.forEach((k, i) => { k.rotation.y = b.skid ? (i ? -.1 : .1) : 0; });
+  esq.sh.position.copy(W(b.x, b.z, at(C.h, b.z) + .04)); esq.sh.rotation.z = b.psi;
+  esq.sh.material.opacity = b.air ? clamp(1 - (b.y - at(C.h, b.z)) / 8, .2, 1) : 1;
+}
+
+/* neve levantada */
+const NP = 220, pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP);
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const snowPts = new THREE.Points(pGeo, new THREE.PointsMaterial({color: 0xffffff, size: .16, transparent: true, opacity: .9, depthWrite: false}));
+snowPts.frustumCulled = false; scene.add(snowPts);
+let pNext = 0;
+function emit(p, n, spd, vx, vz){
+  if (S.fx.menosMovimento()) return;
+  for (let k = 0; k < n; k++){
+    const i = pNext; pNext = (pNext + 1) % NP;
+    pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y + .05; pPos[i * 3 + 2] = p.z;
+    pVel[i * 3] = (Math.random() - .5) * spd + (vx || 0); pVel[i * 3 + 1] = Math.random() * spd * .7; pVel[i * 3 + 2] = (Math.random() - .5) * spd + (vz || 0);
+    pLife[i] = .35 + Math.random() * .4;
+  }
+}
+function stepParticles(dt){
+  for (let i = 0; i < NP; i++){
+    if (pLife[i] <= 0){ pPos[i * 3 + 1] = -1e5; continue; }
+    pLife[i] -= dt; pVel[i * 3 + 1] -= 7 * dt;
+    pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+}
+
+/* ================= Câmera ================= */
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tP = new THREE.Vector3(), tL = new THREE.Vector3();
+let camInit = false, shake = 0;
+function updateCamera(dt){
+  const back = camMode === 'perto' ? 4.2 : 7.5, up = camMode === 'perto' ? 1.9 : 3.4;
+  const hd = b.air ? Math.atan2(b.hx, b.hz) : b.psi;
+  const dirX = Math.sin(hd * .6), dirZ = Math.cos(hd * .6);
+  const cz = b.z - dirZ * back, cx = b.x - dirX * back;
+  tP.copy(W(cx, cz, Math.max(b.y, at(C.h, Math.max(0, cz))) + up));
+  const lz = b.z + 9, lx = lerp(b.x, at(C.xc, lz), .3);
+  tL.copy(W(lx, lz, at(C.h, lz) + .8));
+  if (state === 'pre'){ tP.copy(W(b.x + 3.5, b.z + 5, b.y + 1.8)); tL.copy(W(b.x, b.z, b.y + 1)); }
+  const k = !camInit ? 1 : 1 - Math.exp(-dt * (state === 'pre' ? 3 : 7));
+  camPos.lerp(tP, k); camLook.lerp(tL, k); camInit = true;
+  camera.position.copy(camPos);
+  if (shake > 0){ camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 1.4); }
+  camera.lookAt(camLook);
+  const fov = 60 + clamp(b.v / 36, 0, 1) * 14;
+  if (Math.abs(camera.fov - fov) > .05){ camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 3)); camera.updateProjectionMatrix(); }
+  const sky = world.getObjectByName('ceu'); if (sky) sky.position.copy(camera.position);
+}
+
+/* ================= Som ================= */
+let snd = null;
+function soundTick(){
+  const a = S.audio();
+  if (!a || a.state !== 'running'){ if (snd) snd.g.gain.value = 0; return; }
+  if (!snd || snd.ctx !== a){
+    const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    let l = 0; for (let i = 0; i < len; i++){ l = l * .97 + (Math.random() * 2 - 1) * .03; d[i] = l * 6 + (Math.random() * 2 - 1) * .1; }
+    const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+    const g = a.createGain(); g.gain.value = 0;
+    const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 2200; f2.Q.value = .9; const g2 = a.createGain(); g2.gain.value = 0;
+    src.connect(f).connect(g).connect(a.destination); src.connect(f2).connect(g2).connect(a.destination); src.start();
+    snd = {ctx: a, f, g, g2};
+  }
+  const on = (state === 'run' || state === 'fim') && !document.hidden;
+  const v = b ? b.v : 0;
+  snd.g.gain.setTargetAtTime(on ? clamp(v / 35, 0, 1) * .17 : 0, a.currentTime, .1);
+  snd.f.frequency.setTargetAtTime(250 + v * 30, a.currentTime, .1);
+  snd.g2.gain.setTargetAtTime(on && b && !b.air ? clamp(b.edge / 3, 0, 1) * .1 : 0, a.currentTime, .06);
+}
+
+/* ================= Competição ================= */
+function startCompetition(){
+  const runs = sel.modo === 'prova' ? C.P.runs : 1;
+  const rivals = sel.modo === 'prova' ? I.sortear(I.paises.filter(c => c.id !== sel.pais), 11) : [];
+  comp = {runs, run: 0, field: [{id: sel.pais, me: true, times: [], out: false}, ...rivals.map(c => ({id: c.id, me: false, times: [], out: false}))]};
+  startRun();
+}
+function rivalTime(e){
+  const L = LEVELS[sel.nivel], ref = refTime(C), r = I.forca(FORCA, e.id);
+  if (Math.random() < .055) return null;
+  return ref * (1 + L.off + (1 - r) * L.spread + I.randn() * .006);
+}
+const total = e => e.out ? Infinity : e.times.reduce((a, x) => a + x, 0);
+const standings = () => comp.field.slice().sort((a, b2) => total(a) - total(b2));
+function startRun(){
+  b = novoEsq(); b.x = at(C.xc, b.z); b.y = at(C.h, b.z);
+  clock = 0; clockOn = false; runDone = false; splitIdx = 0; splitTimes = []; endT = 0; dsq = '';
+  for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false;
+  state = 'pre'; camInit = false;
+  $('#overlay').hidden = true; $('#hud').hidden = false; $('#pauseBtn').disabled = false;
+  $('#hRun').textContent = comp.runs > 1 ? `${C.P.nome} · manche ${comp.run + 1} de ${comp.runs}` : sel.modo === 'treino' ? `${C.P.nome} · treino` : C.P.nome;
+  $('#hSplit').textContent = ''; $('#hSplit').className = '';
+  $('#hTop').style.opacity = 0;
+  $('#hProg').innerHTML = '<i id="hProgBar"></i>' + C.splits.map(s => `<u style="left:${s / C.L * 100}%"></u>`).join('');
+  showMsg('No portão de largada', toqueAtivo() ? 'Toque em Agachar para sair' : 'Aperte ↓ para sair', 99);
+  refreshPanel();
+}
+function largar(){
+  if (state !== 'pre') return;
+  state = 'run'; b.v = 6; clockOn = true;
+  $('#hMsg').style.opacity = 0; msgT = 0;
+  S.sfx('whoosh', .7); S.sfx('tick');
+}
+function finishRun(){
+  runDone = true;
+  const me = comp.field[0];
+  const t = Math.round((clock + b.pen) * 100) / 100;
+  let novo = false, prevBest = S.store.get(bestKey(), 0);
+  if (dsq){ me.out = true; me.dsq = dsq; }
+  else {
+    me.times.push(t);
+    novo = !prevBest || t < prevBest;
+    if (novo){ S.store.set(bestKey(), t); S.store.set(splitKey(), splitTimes.slice()); }
+  }
+  for (const e of comp.field) if (!e.me && !e.out){ const rt = rivalTime(e); if (rt == null){ e.out = true; e.dsq = 'Não completou'; } else e.times.push(Math.round(rt * 100) / 100); }
+  comp.run++;
+  comp.lastT = t; comp.lastNovo = novo; comp.lastPrev = prevBest;
+  if (dsq){ S.sfx('lose'); showMsg(dsq, 'Fora da prova', 3); }
+  else { S.sfx(novo ? 'win' : 'score'); showMsg(fmtS(t) + ' s', b.pen ? `inclui +${b.pen} s de portas perdidas` : novo ? (prevBest ? 'Novo recorde pessoal!' : 'Primeira marca registrada!') : 'Recorde: ' + fmtS(prevBest) + ' s', 4); }
+  refreshPanel();
+}
+function showResults(){
+  state = 'menu';
+  $('#hud').hidden = true; $('#pauseBtn').disabled = true;
+  const box = $('#result'), me = comp.field[0], last = comp.run >= comp.runs || me.out;
+  let html;
+  if (sel.modo === 'treino'){
+    html = `<div class="eyebrow">Treino · ${C.P.nome}</div><h2>${me.out ? me.dsq : fmtS(comp.lastT) + ' s'}</h2>
+      <p>${me.out ? 'Tente de novo com calma nas portas.' : comp.lastNovo ? (comp.lastPrev ? `Novo recorde pessoal! Antes: ${fmtS(comp.lastPrev)} s.` : 'Primeira marca nesta prova.') : `Seu recorde: ${fmtS(comp.lastPrev)} s.`}<br>Velocidade máx.: ${Math.round(b.vmax * 3.6)} km/h</p>
+      <div class="row"><button class="btn primary" data-act="again">Descer de novo</button><button class="btn" data-act="prova">Ir para a prova</button></div>`;
+  } else {
+    const st = standings(), pos = st.indexOf(me) + 1;
+    const linhas = st.map((e, i) => ({id: e.id, me: e.me, valor: e.out ? (e.dsq || 'DNF') : i === 0 ? `<b>${fmt(total(e))}</b>` : '+' + fmtS(total(e) - total(st[0]))}));
+    if (last){
+      const ouro = !me.out && pos === 1, podio = !me.out && pos <= 3;
+      S.store.set('esqui:partidas', S.store.get('esqui:partidas', 0) + 1);
+      if (ouro) S.store.set('esqui:vitorias', S.store.get('esqui:vitorias', 0) + 1);
+      S.sfx(podio ? 'win' : 'lose'); if (podio) S.fx.vibrar([60, 40, 120]);
+      html = `<div class="eyebrow">Resultado final · ${C.P.nome}</div><div class="medalha">${me.out ? '🚫' : I.medalha(pos)}</div>
+        <h2>${me.out ? me.dsq : pos <= 3 ? I.nomeMedalha(pos) + ' para ' + I.pais(me.id).name + '!' : pos + 'º lugar'}</h2>
+        <p>${me.out ? 'Sem tempo nesta prova.' : (comp.runs > 1 ? 'Soma das manches: ' : 'Tempo: ') + `<b>${fmt(total(me))}</b>` + (pos > 1 ? ` (+${fmtS(total(me) - total(st[0]))} s do ouro)` : '')}</p>
+        ${I.tabela(linhas)}<div class="row"><button class="btn primary" data-act="nova">Nova prova</button></div>`;
+    } else {
+      html = `<div class="eyebrow">Manche ${comp.run} de ${comp.runs} · ${C.P.nome}</div><h2>${fmtS(comp.lastT)} s</h2>
+        <p>Você está em <b>${pos}º</b> depois da 1ª manche.</p>${I.tabela(linhas)}
+        <div class="row"><button class="btn primary" data-act="next">2ª manche</button><button class="btn" data-act="nova">Recomeçar</button></div>`;
+    }
+  }
+  box.className = 'result larga'; box.innerHTML = html;
+  $('#overlay').hidden = false;
+  refreshPanel();
+}
+$('#overlay').addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  S.sfx('tick');
+  const a = t.dataset.act;
+  if (a === 'next') startRun();
+  else if (a === 'again'){ comp.field[0].times = []; comp.field[0].out = false; comp.run = 0; startRun(); }
+  else if (a === 'nova') startCompetition();
+  else if (a === 'prova'){ sel.modo = 'prova'; S.store.set('esqui:modo', 'prova'); buildPanel(); startCompetition(); }
+});
+
+/* ================= HUD ================= */
+function showMsg(t, sub, dur){ $('#hMsg').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); $('#hMsg').style.opacity = 1; msgT = dur || 1.6; }
+let hudAcc = 0, topT = 0;
+function updateHud(dt){
+  hudAcc += dt;
+  if (msgT > 0){ msgT -= dt; if (msgT <= 0) $('#hMsg').style.opacity = 0; }
+  if (topT > 0){ topT -= dt; if (topT <= 0) $('#hTop').style.opacity = 0; }
+  if (hudAcc < 1 / 20) return;
+  hudAcc = 0;
+  $('#hTime').textContent = fmt(clock + (b.pen || 0));
+  $('#hSpd').textContent = Math.round(b.v * 3.6);
+  $('#hPortas').textContent = `Porta ${Math.min(b.gate + 1, C.gates.length)}/${C.gates.length}`;
+  const bar = $('#hProgBar'); if (bar) bar.style.width = clamp(b.z / C.L, 0, 1) * 100 + '%';
+}
+
+/* ================= Atualização ================= */
+function ev(tipo, val){
+  if (tipo === 'salto'){ S.sfx('whoosh', .6); }
+  else if (tipo === 'pouso'){ shake = .15 + val * .6; S.sfx('thud'); S.fx.vibrar(30); emit(esq.g.position, 18, 3); if (val > .25) showMsg('Pouso duro', 'Perdeu velocidade', 1.2); }
+  else if (tipo === 'queda'){ dsq = 'Caiu!'; shake = .8; S.sfx('boom', .7); S.fx.vibrar([90, 40, 160]); emit(esq.g.position, 40, 5); showMsg('Caiu!', 'Bateu forte na rede', 2.4); }
+  else if (tipo === 'rede'){ shake = .2; S.sfx('cushion', clamp(val / 9, .3, 1)); S.fx.vibrar(25); }
+}
+function update(dt){
+  if (state === 'menu' || state === 'pausa' || state === 'pre') return;
+  if (clockOn && !runDone) clock += dt;
+  const fim = state === 'fim';
+  const inp = fim || dsq ? {steer: piloto(C, b).steer * .5, tuck: false, skid: true} : {
+    steer: (keys.dir || touch.dir ? 1 : 0) - (keys.esq || touch.esq ? 1 : 0),
+    tuck: keys.agachar || touch.agachar, skid: keys.derrapar || touch.derrapar};
+  passoEsq(C, b, inp, dt, ev);
+  if (dsq === 'Caiu!' && !runDone && b.crash <= 0){ state = 'fim'; finishRun(); }
+  // neve levantada nas curvas
+  if (!b.air && b.edge > .8 && Math.random() < b.edge * .25){
+    const side = Math.sign(b.steer) || 1;
+    emit(esq.g.position, 2, 2 + b.v * .05, side * Math.cos(b.psi) * 3, 0);
+  }
+  // portas
+  while (C.gates[b.gate] && b.z >= C.gates[b.gate].z){
+    const g = C.gates[b.gate], ok = Math.abs(b.x - g.c) <= g.w / 2;
+    for (const [i, s] of [[0, -1], [1, 1]].map(([i, s]) => [i, s])){
+      const px = g.c + s * g.w / 2;
+      if (Math.abs(b.x - px) < .45){ g.hit = 1; g.hitSide = i; S.sfx('flip'); b.v *= .985; }
+    }
+    if (!ok && !fim && !dsq){
+      if (LEVELS[sel.nivel].dsq){ dsq = 'Desclassificado'; showMsg('Perdeu a porta!', 'Desclassificado', 2.4); S.sfx('error'); }
+      else { b.pen += 2; showMsg('Porta perdida', '+2 s', 1.3); S.sfx('error'); }
+    }
+    b.gate++;
+  }
+  if (dsq === 'Desclassificado' && !runDone){ state = 'fim'; finishRun(); }
+  // parciais
+  if (!runDone && splitIdx < C.splits.length && b.z >= C.splits[splitIdx]){
+    splitTimes.push(Math.round(clock * 100) / 100);
+    const ref = S.store.get(splitKey(), null), el = $('#hSplit');
+    if (ref && ref[splitIdx] && !dsq){ const d = clock - ref[splitIdx]; el.textContent = fmtD(d); el.className = d <= 0 ? 'bom' : 'ruim'; }
+    else { el.textContent = 'Parcial ' + fmtS(clock); el.className = ''; }
+    S.sfx('tick'); splitIdx++;
+  }
+  if (!runDone && b.z >= C.L){ state = 'fim'; finishRun(); }
+  if (state === 'fim'){
+    endT += dt;
+    if ((b.v < 1.5 && endT > 1.2) || endT > 6 || b.z > C.n - 10){ b.v = 0; showResults(); }
+  }
+  // portas balançando
+}
+
+/* ================= Laço ================= */
+let last = performance.now(), acc = 0, frames = 0;
+function loop(now){
+  const fdt = Math.min(.05, (now - last) / 1000); last = now;
+  pollPad();
+  if (state === 'run' || state === 'fim'){ acc += fdt; while (acc >= 1 / 120){ update(1 / 120); acc -= 1 / 120; } } else acc = 0;
+  if (b && esq){
+    poseSkier(fdt);
+    updateCamera(state === 'pausa' ? 0 : fdt);
+    if (state !== 'menu') updateHud(fdt);
+    // portas que levaram pancada balançam
+    for (let i = Math.max(0, b.gate - 3); i < Math.min(C.gates.length, b.gate + 2); i++){
+      const g = C.gates[i]; if (!g.hit || !g.poles) continue;
+      g.hit = Math.max(0, g.hit - fdt * 1.2);
+      const p = g.poles[g.hitSide]; p.rotation.z = Math.sin(now / 60) * g.hit * .5; p.rotation.x = g.hit * .4;
+    }
+  }
+  stepParticles(state === 'pausa' ? 0 : fdt);
+  const fans = world && world.userData.fans;
+  if (fans && b && b.z > C.L - 160 && (frames & 1) === 0){
+    const base = world.userData.fanBase, m4 = new THREE.Matrix4(), t = now / 1000;
+    for (let i = 0; i < base.length; i++){ m4.makeTranslation(base[i][0], base[i][1] + .65 + Math.max(0, Math.sin(t * 9 + i)) * .25, base[i][2]); fans.setMatrixAt(i, m4); }
+    fans.instanceMatrix.needsUpdate = true;
+  }
+  if (++frames % 4 === 0) soundTick();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+I.ajustar(view, renderer, camera);
+
+/* ================= Entrada ================= */
+const CODES = {esq: ['ArrowLeft', 'KeyA'], dir: ['ArrowRight', 'KeyD'], agachar: ['ArrowDown', 'KeyS', 'Space'], derrapar: ['ArrowUp', 'KeyW'], camera: ['KeyC'], pausa: ['KeyP']};
+const actOf = code => Object.keys(CODES).find(k => CODES[k].includes(code));
+document.addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code === 'Escape'){ if (state !== 'menu'){ togglePause(); e.preventDefault(); } return; }
+  const a = actOf(e.code); if (!a) return;
+  if (state !== 'menu' || a === 'agachar') e.preventDefault();
+  if (a in keys) keys[a] = true;
+  if (e.repeat) return;
+  if (a === 'pausa'){ if (state !== 'menu') togglePause(); return; }
+  if (state === 'pausa') return;
+  if (a === 'camera') toggleCam();
+  if (a === 'agachar'){ if (state === 'pre') largar(); else if (state === 'menu' && !$('#overlay').hidden){ const btn = $('#overlay .btn.primary'); if (btn) btn.click(); } }
+});
+document.addEventListener('keyup', e => { const a = actOf(e.code); if (a in keys) keys[a] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false; if (state === 'run') togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'run') togglePause(true); });
+I.botao($('#tL'), on => { touch.esq = on; });
+I.botao($('#tR'), on => { touch.dir = on; });
+I.botao($('#tDer'), on => { touch.derrapar = on; });
+I.botao($('#tAg'), on => { touch.agachar = on; if (on && state === 'pre') largar(); });
+const pollPad = S.fx.controle({esq: [14, 4], dir: [15, 5], agachar: [0, 13, 7], derrapar: [12, 2], camera: [3], pausa: [9]}, (a, on) => {
+  if (a in keys) keys[a] = on;
+  if (!on) return;
+  if (a === 'agachar'){ if (state === 'pre') largar(); else if (state === 'menu' && !$('#overlay').hidden){ const btn = $('#overlay .btn.primary'); if (btn) btn.click(); } }
+  else if (a === 'camera') toggleCam(); else if (a === 'pausa' && state !== 'menu') togglePause();
+});
+function toggleCam(){ camMode = camMode === 'atras' ? 'perto' : 'atras'; S.store.set('esqui:camera', camMode); camInit = false; S.sfx('tick'); }
+$('#camBtn').addEventListener('click', toggleCam);
+function togglePause(forceOn){
+  if (state === 'menu') return;
+  if (state === 'pausa'){ if (forceOn === true) return; state = prevState; $('#overlay').hidden = true; last = performance.now(); $('#pauseBtn').textContent = 'Pausar'; return; }
+  prevState = state; state = 'pausa'; for (const k in keys) keys[k] = false;
+  $('#pauseBtn').textContent = 'Continuar';
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${$('#hRun').textContent}</div><h2>Pausado</h2><p>${C.P.nome} · ${I.pais(sel.pais).name}</p>
+    <div class="row"><button class="btn primary" id="contBtn">Continuar</button><button class="btn" id="quitBtn">Recomeçar manche</button></div>`;
+  $('#overlay').hidden = false;
+  $('#contBtn').onclick = () => togglePause();
+  $('#quitBtn').onclick = () => { $('#pauseBtn').textContent = 'Pausar'; const me = comp.field[0]; me.times.length = Math.min(me.times.length, comp.run); startRun(); };
+}
+$('#pauseBtn').addEventListener('click', () => togglePause());
+$('#pauseBtnV').addEventListener('click', () => togglePause());
+
+/* ================= Painel ================= */
+function buildPanel(){
+  I.seletorPais($('#flags'), $('#paisInfo'), sel.pais, v => { sel.pais = v; S.store.set('esqui:pais', v); buildSkier(); showMenu(); }, 'Macacão e esquis nas cores do país');
+  I.seg($('#segProva'), Object.entries(PROVAS).map(([k, p]) => [k, p.nome]), sel.prova, v => { sel.prova = v; S.store.set('esqui:prova', v); changed(); });
+  I.seg($('#segModo'), [['prova', 'Prova olímpica'], ['treino', 'Treino']], sel.modo, v => { sel.modo = v; S.store.set('esqui:modo', v); showMenu(); });
+  I.seg($('#segNivel'), Object.entries(LEVELS).map(([k, l]) => [k, l.label]), sel.nivel, v => { sel.nivel = v; S.store.set('esqui:nivel', v); $('#nivelDesc').textContent = LEVELS[v].desc; if (state === 'menu') showMenu(); });
+  $('#nivelDesc').textContent = LEVELS[sel.nivel].desc;
+}
+function changed(){ C = buildCourse(sel.prova); buildWorld(); showMenu(); }
+function showMenu(){
+  state = 'menu'; comp = null;
+  b = novoEsq(); b.x = at(C.xc, b.z); b.y = at(C.h, b.z); camInit = false;
+  $('#hud').hidden = true; $('#pauseBtn').disabled = true; $('#pauseBtn').textContent = 'Pausar';
+  $('#provaDesc').textContent = C.P.desc;
+  const P = I.pais(sel.pais), best = S.store.get(bestKey(), 0);
+  const box = $('#result'); box.className = 'result';
+  box.innerHTML = `<div class="eyebrow">${sel.modo === 'prova' ? 'Prova olímpica · ' + LEVELS[sel.nivel].label : 'Treino livre'}</div>
+    <h2>${I.flagImg(P.id).replace('<img', '<img class="bandeira"')}${P.name}</h2>
+    <p>${C.P.nome} · ${C.gates.length} portas${best ? ` · seu recorde: ${fmtS(best)} s` : ''}<br>${sel.modo === 'prova' ? (C.P.runs > 1 ? '2 manches contra 11 esquiadores. Vale a soma dos tempos.' : 'Uma descida contra 11 esquiadores.') : 'Uma descida para treinar a linha.'}</p>
+    <div class="row"><button class="btn primary" id="goBtn">${sel.modo === 'prova' ? 'Começar a prova' : 'Descer'}</button></div>`;
+  $('#goBtn').onclick = () => { S.sfx('tick'); startCompetition(); };
+  $('#overlay').hidden = false;
+  refreshPanel();
+}
+$('#newBtn').addEventListener('click', () => { S.sfx('tick'); startCompetition(); });
+function refreshPanel(){
+  $('#stRun').textContent = comp ? (comp.runs > 1 ? `${Math.min(comp.run + (state === 'menu' ? 0 : 1), comp.runs)}/${comp.runs}` : sel.modo === 'treino' ? 'Treino' : '1/1') : '–';
+  $('#stPos').textContent = comp && sel.modo === 'prova' && comp.run > 0 ? (comp.field[0].out ? 'Fora' : standings().indexOf(comp.field[0]) + 1 + 'º') : '–';
+  const best = S.store.get(bestKey(), 0);
+  $('#stBest').textContent = best ? fmtS(best) + ' s' : '–';
+  $('#stGold').textContent = S.store.get('esqui:vitorias', 0);
+}
+
+/* ================= Início ================= */
+C = buildCourse(sel.prova);
+buildWorld();
+buildSkier();
+buildPanel();
+showMenu();
+requestAnimationFrame(loop);
+window.__testeEsqui = {get state(){ return state; }, get b(){ return b; }, get C(){ return C; }, get comp(){ return comp; }, largar, refTime, startCompetition, keys, renderer, passoEsq, piloto, novoEsq};
+})();
+</script>
+</body>
+</html>

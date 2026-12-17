@@ -20,7 +20,7 @@ Coleções criadas pelo site:
 | `plataforma/config` | `desativados`, `destaques` e `lancamentos` (`{ id: { data, novo } }`: data de criação de cada jogo e a marca "Novo"), editados no painel admin |
 | `admins/{uid}` | quem pode usar o painel; é criado à mão (ver abaixo) |
 | `visitas/geral` | `total` (sessões) e `visitantes` (navegadores) |
-| `perfis/{uid}` | apelido no ranking |
+| `perfis/{uid}` | apelido no ranking (página `/perfil`) |
 | `usuarios/{uid}/kv/{chave}` | espelho do `Salao.store` de cada jogador |
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |
 
@@ -29,15 +29,24 @@ Coleções criadas pelo site:
 **Authentication → Começar → Sign-in method**, ative:
 
 - **E-mail/senha**: é o login do painel admin. Para o login dos jogadores, ative também **Link do e-mail (login sem senha)**.
-- **Anônimo**: convidado com ranking antes de criar conta.
+- **Anônimo**: não é mais usado (convidado agora joga sem login, só com apelido, e fica fora do ranking). Pode desativar.
+- **Google**: botão "Entrar com Google" para jogadores (só no navegador/PWA; no app nativo o Google bloqueia login dentro do WebView, e lá fica só o link no e-mail) e no painel admin. Ao ativar, escolha o e-mail de suporte do projeto.
 
-Em **Settings → Authorized domains**, adicione o domínio do site publicado. `localhost` já vem incluído.
+Em **Settings → Authorized domains**, adicione o domínio do site publicado. `localhost` já vem incluído. O login com Google também depende disso: domínio fora da lista = erro "domínio não autorizado".
+
+Deixe **Settings → User account linking** em "Vincular contas que usam o mesmo e-mail" (padrão): quem entrou por link e depois entra com Google com o mesmo e-mail cai na mesma conta.
 
 ## 4. Admin do painel
 
-1. **Authentication → Users → Adicionar usuário**, com o e-mail e a senha do admin. Copie o **UID do usuário**.
-2. **Firestore → Iniciar coleção** `admins`, com o **ID do documento** igual a esse UID e qualquer campo (ex.: `nome: "Victor"`).
+**Com Google (recomendado):** abra `/painel_admin` e clique em "Entrar com Google". Na primeira vez aparece "A conta … não é admin" com o UID. Crie em **Firestore** a coleção `admins` com o **ID do documento** igual a esse UID e qualquer campo (ex.: `nome: "Victor"`), e entre de novo. Ative a **verificação em duas etapas** nessa conta Google: a segurança do painel passa a ser a dela.
+
+**Com e-mail e senha:**
+
+1. **Authentication → Users → Adicionar usuário**, com o e-mail e uma senha longa e única. Copie o **UID do usuário**.
+2. Crie `admins/{UID}` no Firestore como acima.
 3. Abra `/painel_admin` e entre com esse e-mail e essa senha. Para trocar a senha, use o console (Users → ⋮ → Redefinir senha).
+
+Qualquer pessoa consegue entrar com Google e virar um usuário do projeto, mas isso não dá acesso a nada: as regras só deixam gravar `plataforma/config` quem está em `admins/`. Por isso nenhuma regra pode liberar algo só por `request.auth != null` além dos dados do próprio usuário.
 
 ## 5. Ligar as contas
 
@@ -47,5 +56,6 @@ Em `public/shared/config.js`, `contas: false` desliga login, sincronização e r
 
 - A `apiKey` do Firebase é pública; quem protege os dados são as regras. Cada jogador só lê e grava os próprios dados. O ranking expõe só apelido e valor.
 - Os placares vêm do próprio aparelho, então dá para trapacear editando o `localStorage`. Para um ranking "oficial", seria preciso validar em Cloud Functions, que exigem o plano pago Blaze.
-- O login dos jogadores é por **link no e-mail**: abra o link no mesmo navegador em que ele foi pedido. Um convidado que entra mantém o próprio progresso, porque a conta anônima vira a conta do e-mail. No app nativo (Capacitor), o link abre no navegador; para entrar no app, seria preciso configurar deep links do Android.
+- O ranking é só de quem entra com conta (Google ou link no e-mail). O convidado joga sem login e o progresso fica no aparelho; ao entrar, ele sobe para a conta (mesclado se a conta já tinha progresso). Placares de convidados anônimos antigos: quem abrir o site tem os seus apagados automaticamente; os de quem não voltar podem ser apagados à mão em `placares/*/jogadores` (os UIDs anônimos aparecem em Authentication → Users sem provedor). O apelido inicial é só o primeiro nome da conta Google, nunca o nome completo.
+- O login dos jogadores também pode ser por **link no e-mail**: abra o link no mesmo navegador em que ele foi pedido. O progresso do aparelho vai junto para a conta. No app nativo (Capacitor), o link abre no navegador; para entrar no app, seria preciso configurar deep links do Android.
 - Convidados anônimos abandonados podem ser apagados automaticamente: ative a limpeza em **Authentication → Settings → User account management**.
