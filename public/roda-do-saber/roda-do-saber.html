@@ -10,7 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/palavras.css">
 <style>
+body{--pv-a:var(--pv-azul);--pv-b:var(--pv-rosa);--pv-c:var(--pv-amarelo)}
 .stage{position:relative;overflow:hidden;border-radius:26px;min-height:min(600px, var(--palco-h));padding:18px clamp(14px,3vw,30px) 26px;display:flex;flex-direction:column;gap:14px;
   background:
     radial-gradient(700px 380px at 50% 0%, rgba(143,184,255,.20), transparent 70%),
@@ -121,6 +123,23 @@
 .perf .bar i{display:block;height:100%;background:var(--c);border-radius:999px}
 .perf .r b{font-family:var(--mono);font-weight:600;text-align:right;color:var(--muted)}
 .result .score{font-family:var(--mono);font-size:1.6rem;color:var(--brass-hi);margin:0 0 14px}
+
+/* Cores */
+#stage.pv-vivo{border-color:rgba(143,184,255,.3);
+  background:
+    radial-gradient(700px 380px at 50% 0%, rgba(143,184,255,.20), transparent 70%),
+    radial-gradient(500px 300px at 100% 100%, rgba(166,107,255,.16), transparent 70%),
+    radial-gradient(420px 260px at 0% 100%, rgba(255,107,203,.14), transparent 70%),
+    linear-gradient(170deg,#1f1d42,#121128)}
+.opt:nth-child(1) .k{background:var(--pv-azul);color:var(--on-brand)}
+.opt:nth-child(2) .k{background:var(--pv-rosa);color:var(--on-brand)}
+.opt:nth-child(3) .k{background:var(--pv-amarelo);color:var(--on-brand)}
+.opt:nth-child(4) .k{background:var(--pv-verde);color:var(--on-brand)}
+.opt{border-left:4px solid color-mix(in srgb,var(--c,#8fb8ff) 70%,transparent)}
+.qtext{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--c,#8fb8ff) 55%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hud .grp:nth-child(1){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pv-rosa) 55%,transparent)}
+.hud .grp:nth-child(2){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pv-amarelo) 55%,transparent)}
+.hud .grp:nth-child(3){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pv-ciano) 55%,transparent)}
 </style>
 </head>
 <body data-game="roda-do-saber">
@@ -135,7 +154,8 @@
     </svg>
   </header>
   <main class="layout">
-    <section class="stage" id="stage">
+    <section class="stage pv-vivo" id="stage">
+      <div class="pv-confete" aria-hidden="true"></div>
       <div class="hud" id="hud"></div>
 
       <div class="view" id="vSpin">
@@ -157,6 +177,7 @@
         <div class="qhead">
           <span class="qchip" id="qChip"></span>
           <span class="qcrown" id="qCrown" hidden>Valendo selo</span>
+          <span class="pv-faixa" id="qFaixa"></span>
           <span class="qtime" id="qTime"></span>
         </div>
         <div class="tbar"><i id="tFill"></i></div>
@@ -184,13 +205,19 @@
       </div>
     </section>
 
-    <aside class="panel">
+    <aside class="panel pv-painel">
       <section class="card status">
         <p class="big" id="stBig">Gire a roda</p>
         <p class="small" id="stSmall"></p>
       </section>
 
+      <section class="card" id="nivelCard"></section>
+
       <section class="card">
+        <div class="group">
+          <p class="label">Idioma das perguntas</p>
+          <div id="idioma"></div>
+        </div>
         <div class="group">
           <p class="label">Modo</p>
           <div class="seg" id="modes">
@@ -226,9 +253,11 @@
         <ul>
           <li><b>Clássico:</b> gire a roda e responda. 3 acertos seguidos liberam a <b>Coroa</b>, que vale um selo da categoria que você escolher. Junte os 6 selos antes de perder as 3 vidas.</li>
           <li>Cair na <b>Coroa</b> da roda também dá direito a disputar um selo.</li>
-          <li>Cada pergunta tem 20 segundos. Responder rápido dá mais pontos. Ajudas (50/50, Pular, +10s) podem ser usadas uma vez por partida.</li>
+          <li>Cada pergunta tem até 20 segundos. Responder rápido dá mais pontos. Ajudas (50/50, Pular, +10s) podem ser usadas uma vez por partida.</li>
           <li><b>Duelo:</b> dois jogadores na mesma tela. Acertou, joga de novo; errou, passa a vez. Quem fechar os 6 selos primeiro vence.</li>
           <li><b>Relâmpago:</b> 60 segundos para acertar o máximo possível. Cada erro custa 5 segundos.</li>
+          <li><b>Idioma:</b> perguntas em português, inglês ou espanhol.</li>
+          <li><b>Nível:</b> cada acerto no Clássico ou no Relâmpago conta para subir de nível (são 10). Nos níveis altos vêm mais perguntas médias e difíceis e o relógio fica mais curto (até 14 s). O selo ao lado da categoria mostra a dificuldade da pergunta.</li>
           <li>Teclado: <span class="kbd">1</span>–<span class="kbd">4</span> para responder, <span class="kbd">Espaço</span> para girar e <span class="kbd">Enter</span> para continuar.</li>
         </ul>
       </details>
@@ -237,6 +266,8 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/palavras.js"></script>
+<script src="dados.js"></script>
 <script>
 (() => {
 'use strict';
@@ -256,235 +287,38 @@ const ICON = {
 };
 const ico = (k, col) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col || '#fff'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
-const CATS = [
-  {k:'geo', name:'Geografia',  color:'#3d9bff'},
-  {k:'esp', name:'Esportes',   color:'#ff8a2b'},
-  {k:'cie', name:'Ciência',    color:'#37c47a'},
-  {k:'art', name:'Artes',      color:'#e8505b'},
-  {k:'his', name:'História',   color:'#e9a823'},
-  {k:'var', name:'Variedades', color:'#a66bff'},
-];
+const D = window.RODA_DADOS;
+const I = S.idioma;
+/* nome da categoria sempre no idioma escolhido */
+const cat = (k, color) => ({ k, color, get name(){ return D.cats[k][I.atual()] || D.cats[k].pt; } });
+const CATS = [cat('geo', '#3d9bff'), cat('esp', '#ff8a2b'), cat('cie', '#37c47a'), cat('art', '#e8505b'), cat('his', '#e9a823'), cat('var', '#a66bff')];
 const CAT = Object.fromEntries(CATS.map(c => [c.k, c]));
-const SEGS = [...CATS, {k:'coroa', name:'Coroa', color:'#f5d18f'}];
+const SEGS = [...CATS, cat('coroa', '#f5d18f')];
 const SEG = 360 / SEGS.length;
 
-/* Banco de perguntas: [pergunta, certa, errada, errada, errada] */
-const Q = {
-geo: [
-  ['Qual é a capital da Austrália?','Camberra','Sydney','Melbourne','Perth'],
-  ['Qual é o maior oceano do planeta?','Pacífico','Atlântico','Índico','Ártico'],
-  ['Qual rio despeja o maior volume de água doce no mar em todo o mundo?','Amazonas','Nilo','Paraná','São Francisco'],
-  ['Qual é a capital do Canadá?','Ottawa','Toronto','Vancouver','Montreal'],
-  ['Em que continente fica o Egito?','África','Ásia','Europa','Oceania'],
-  ['Qual é o menor país do mundo em área?','Vaticano','Mônaco','San Marino','Liechtenstein'],
-  ['Qual estado brasileiro tem a maior área?','Amazonas','Pará','Mato Grosso','Minas Gerais'],
-  ['Qual é a montanha mais alta do mundo em altitude?','Everest','K2','Aconcágua','Kilimanjaro'],
-  ['Qual é a capital da Argentina?','Buenos Aires','Córdoba','Rosário','Montevidéu'],
-  ['Qual país tem o formato parecido com o de uma bota?','Itália','Grécia','Portugal','Chile'],
-  ['Qual é o maior deserto quente do mundo?','Saara','Atacama','Gobi','Kalahari'],
-  ['Qual é a capital do Japão?','Tóquio','Quioto','Osaka','Pequim'],
-  ['Quantos estados tem o Brasil, sem contar o Distrito Federal?','26','25','27','24'],
-  ['Qual é a capital de Minas Gerais?','Belo Horizonte','Uberlândia','Juiz de Fora','Ouro Preto'],
-  ['A Cordilheira dos Andes fica em qual continente?','América do Sul','Ásia','África','Europa'],
-  ['Qual é o país mais populoso da América do Sul?','Brasil','Argentina','Colômbia','Peru'],
-  ['Qual é a capital de Portugal?','Lisboa','Porto','Coimbra','Braga'],
-  ['O Estreito de Gibraltar separa a Europa de qual continente?','África','Ásia','América','Oceania'],
-  ['Qual é a capital do Egito?','Cairo','Alexandria','Luxor','Gizé'],
-  ['Qual é o maior país do mundo em área?','Rússia','Canadá','China','Estados Unidos'],
-  ['Qual cidade brasileira é apelidada de “Terra da Garoa”?','São Paulo','Curitiba','Porto Alegre','Florianópolis'],
-  ['Qual é a capital da Bahia?','Salvador','Feira de Santana','Ilhéus','Porto Seguro'],
-  ['O arquipélago de Fernando de Noronha pertence a qual estado?','Pernambuco','Rio Grande do Norte','Paraíba','Ceará'],
-  ['Qual é a capital da Alemanha?','Berlim','Munique','Frankfurt','Hamburgo'],
-  ['O Pantanal fica principalmente em quais estados?','Mato Grosso e Mato Grosso do Sul','Goiás e Tocantins','Pará e Amapá','Paraná e Santa Catarina'],
-  ['Qual é o ponto mais alto do Brasil?','Pico da Neblina','Pico da Bandeira','Monte Roraima','Pedra da Mina'],
-  ['Qual oceano banha a costa leste da África e o sul da Ásia?','Índico','Pacífico','Atlântico','Ártico'],
-  ['Qual é a capital da Coreia do Sul?','Seul','Busan','Pyongyang','Incheon'],
-  ['As Cataratas do Iguaçu ficam na fronteira do Brasil com qual país?','Argentina','Paraguai','Uruguai','Bolívia'],
-  ['Qual é a moeda oficial do Japão?','Iene','Yuan','Won','Rúpia'],
-  ['Qual linha imaginária divide a Terra em hemisférios Norte e Sul?','Linha do Equador','Trópico de Capricórnio','Meridiano de Greenwich','Trópico de Câncer'],
-  ['Qual é a capital da Rússia?','Moscou','São Petersburgo','Kiev','Minsk'],
-  ['Em qual país ficam as ruínas de Machu Picchu?','Peru','Bolívia','México','Equador'],
-],
-his: [
-  ['Em que ano o Brasil declarou sua independência?','1822','1808','1889','1500'],
-  ['Quem proclamou a República no Brasil, em 1889?','Marechal Deodoro da Fonseca','Dom Pedro II','Floriano Peixoto','Getúlio Vargas'],
-  ['Qual lei aboliu a escravidão no Brasil em 1888?','Lei Áurea','Lei do Ventre Livre','Lei dos Sexagenários','Lei Eusébio de Queirós'],
-  ['Quem comandava a frota portuguesa que chegou ao Brasil em 1500?','Pedro Álvares Cabral','Vasco da Gama','Cristóvão Colombo','Américo Vespúcio'],
-  ['Em que ano caiu o Muro de Berlim?','1989','1991','1985','1975'],
-  ['Qual civilização construiu Machu Picchu?','Inca','Asteca','Maia','Olmeca'],
-  ['Quem foi o primeiro ser humano a pisar na Lua?','Neil Armstrong','Buzz Aldrin','Yuri Gagarin','Michael Collins'],
-  ['Em que ano começou a Primeira Guerra Mundial?','1914','1918','1939','1905'],
-  ['Em que ano terminou a Segunda Guerra Mundial?','1945','1944','1939','1950'],
-  ['Qual imperador francês foi derrotado na Batalha de Waterloo?','Napoleão Bonaparte','Luís XIV','Carlos Magno','Luís XVI'],
-  ['Qual cidade foi a capital do Brasil imediatamente antes de Brasília?','Rio de Janeiro','Salvador','São Paulo','Belo Horizonte'],
-  ['Em que ano Brasília foi inaugurada?','1960','1955','1964','1950'],
-  ['Qual líder da Inconfidência Mineira foi executado em 1792?','Tiradentes','Zumbi dos Palmares','Frei Caneca','Bento Gonçalves'],
-  ['Zumbi foi o principal líder de qual quilombo?','Palmares','Jabaquara','Ambrósio','Kalunga'],
-  ['Qual revolução teve como marco a Queda da Bastilha, em 1789?','Revolução Francesa','Revolução Industrial','Revolução Russa','Revolução Gloriosa'],
-  ['Quem foi o primeiro presidente dos Estados Unidos?','George Washington','Abraham Lincoln','Thomas Jefferson','John Adams'],
-  ['Qual navio afundou em 1912 após colidir com um iceberg?','Titanic','Lusitania','Britannic','Queen Mary'],
-  ['Qual povo antigo construiu as pirâmides de Gizé?','Egípcios','Romanos','Gregos','Persas'],
-  ['Em qual cidade-estado grega surgiu a democracia?','Atenas','Esparta','Tebas','Corinto'],
-  ['Quem foi o primeiro imperador do Brasil?','Dom Pedro I','Dom Pedro II','Dom João VI','Dom Manuel I'],
-  ['Em que ano a família real portuguesa chegou ao Brasil?','1808','1822','1792','1500'],
-  ['Qual presidente brasileiro criou a CLT, em 1943?','Getúlio Vargas','Juscelino Kubitschek','Washington Luís','Eurico Dutra'],
-  ['Como ficou conhecida a disputa entre EUA e União Soviética sem confronto militar direto entre os dois?','Guerra Fria','Guerra dos Cem Anos','Guerra do Golfo','Guerra da Coreia'],
-  ['Em que ano Cristóvão Colombo chegou à América?','1492','1500','1488','1520'],
-  ['Qual cidade era a capital do Império Bizantino?','Constantinopla','Roma','Atenas','Alexandria'],
-  ['Quem foi o primeiro ser humano a viajar ao espaço, em 1961?','Yuri Gagarin','Neil Armstrong','John Glenn','Alan Shepard'],
-  ['Qual movimento de 1983–1984 pedia eleições diretas para presidente no Brasil?','Diretas Já','Caras-Pintadas','Tenentismo','Inconfidência'],
-  ['Brasil, Argentina e Uruguai formaram a Tríplice Aliança para lutar contra qual país?','Paraguai','Bolívia','Chile','Peru'],
-  ['Quem foi a primeira mulher a ganhar um Prêmio Nobel?','Marie Curie','Florence Nightingale','Ada Lovelace','Rosalind Franklin'],
-  ['A tumba de qual faraó foi descoberta quase intacta em 1922?','Tutancâmon','Ramsés II','Quéops','Akhenaton'],
-  ['Quem liderou a independência da Índia pregando a resistência não violenta?','Mahatma Gandhi','Nelson Mandela','Martin Luther King','Dalai Lama'],
-  ['Qual princesa assinou a Lei Áurea?','Princesa Isabel','Princesa Leopoldina','Carlota Joaquina','Maria I'],
-],
-cie: [
-  ['Qual é o símbolo químico do ouro?','Au','Ag','Go','Or'],
-  ['Qual planeta é conhecido como Planeta Vermelho?','Marte','Júpiter','Vênus','Mercúrio'],
-  ['Quantos ossos tem o corpo humano adulto?','206','186','212','256'],
-  ['Qual gás as plantas absorvem do ar para fazer fotossíntese?','Gás carbônico','Oxigênio','Nitrogênio','Hidrogênio'],
-  ['Qual é o maior planeta do Sistema Solar?','Júpiter','Saturno','Netuno','Terra'],
-  ['Qual é a fórmula química da água?','H₂O','CO₂','O₂','H₂O₂'],
-  ['Qual órgão bombeia o sangue pelo corpo?','Coração','Pulmão','Fígado','Rim'],
-  ['A que temperatura a água ferve ao nível do mar?','100 °C','90 °C','120 °C','80 °C'],
-  ['Qual é o planeta mais próximo do Sol?','Mercúrio','Vênus','Marte','Terra'],
-  ['Quem formulou a teoria da relatividade?','Albert Einstein','Isaac Newton','Galileu Galilei','Stephen Hawking'],
-  ['Qual é o maior órgão do corpo humano?','Pele','Fígado','Intestino','Cérebro'],
-  ['Qual é a velocidade aproximada da luz no vácuo?','300 mil km/s','300 km/s','30 mil km/s','3 milhões de km/s'],
-  ['Qual é o símbolo químico do sódio?','Na','So','Sd','S'],
-  ['Quantos cromossomos tem uma célula humana comum (não reprodutiva)?','46','23','44','48'],
-  ['Qual cientista formulou a lei da gravitação universal?','Isaac Newton','Charles Darwin','Albert Einstein','Johannes Kepler'],
-  ['Qual é o gás mais abundante na atmosfera da Terra?','Nitrogênio','Oxigênio','Gás carbônico','Argônio'],
-  ['Qual vitamina o corpo produz com a exposição da pele ao sol?','Vitamina D','Vitamina A','Vitamina C','Vitamina B12'],
-  ['Qual é o maior animal que existe hoje?','Baleia-azul','Elefante-africano','Cachalote','Tubarão-baleia'],
-  ['Em que parte da célula fica o DNA dos seres eucariontes?','Núcleo','Ribossomo','Membrana','Vacúolo'],
-  ['Quem propôs a teoria da evolução por seleção natural?','Charles Darwin','Jean-Baptiste Lamarck','Gregor Mendel','Louis Pasteur'],
-  ['Qual metal é líquido em temperatura ambiente?','Mercúrio','Chumbo','Alumínio','Estanho'],
-  ['Qual é a unidade de medida da resistência elétrica?','Ohm','Volt','Ampère','Watt'],
-  ['Quantos planetas tem o Sistema Solar?','8','9','7','10'],
-  ['Qual tipo sanguíneo é chamado de doador universal de hemácias?','O negativo','AB positivo','A negativo','B positivo'],
-  ['Qual é o osso mais longo do corpo humano?','Fêmur','Tíbia','Úmero','Rádio'],
-  ['Quem descobriu a penicilina, em 1928?','Alexander Fleming','Louis Pasteur','Oswaldo Cruz','Robert Koch'],
-  ['O que a escala Richter mede?','A magnitude de terremotos','A velocidade do vento','A temperatura','A acidez'],
-  ['Qual é o pH da água pura a 25 °C?','7','0','14','5'],
-  ['Qual organela é chamada de “usina de energia” da célula?','Mitocôndria','Núcleo','Complexo de Golgi','Lisossomo'],
-  ['Qual elemento químico tem o símbolo O?','Oxigênio','Ouro','Ósmio','Ozônio'],
-  ['Qual planeta tem os anéis mais visíveis do Sistema Solar?','Saturno','Urano','Júpiter','Netuno'],
-  ['Qual é o estado físico da água quando vira gelo?','Sólido','Líquido','Gasoso','Plasma'],
-],
-art: [
-  ['Quem pintou a Mona Lisa?','Leonardo da Vinci','Michelangelo','Rafael','Van Gogh'],
-  ['Quem escreveu “Dom Casmurro”?','Machado de Assis','José de Alencar','Clarice Lispector','Graciliano Ramos'],
-  ['Quem escreveu “Os Lusíadas”?','Luís de Camões','Fernando Pessoa','Eça de Queirós','José Saramago'],
-  ['Quem pintou “A Noite Estrelada”?','Vincent van Gogh','Rembrandt','Claude Monet','Johannes Vermeer'],
-  ['Quem pintou o teto da Capela Sistina?','Michelangelo','Leonardo da Vinci','Donatello','Botticelli'],
-  ['Quem escreveu “Romeu e Julieta”?','William Shakespeare','Charles Dickens','Molière','Miguel de Cervantes'],
-  ['Quem é o autor de “Dom Quixote”?','Miguel de Cervantes','William Shakespeare','Dante Alighieri','Victor Hugo'],
-  ['Qual pintora brasileira criou o quadro “Abaporu”?','Tarsila do Amaral','Anita Malfatti','Lygia Clark','Djanira'],
-  ['Quem escreveu “O Pequeno Príncipe”?','Antoine de Saint-Exupéry','Júlio Verne','Victor Hugo','Albert Camus'],
-  ['Quem escreveu “Grande Sertão: Veredas”?','Guimarães Rosa','Jorge Amado','Graciliano Ramos','Euclides da Cunha'],
-  ['Qual escritor criou o “Sítio do Picapau Amarelo”?','Monteiro Lobato','Ziraldo','Ruth Rocha','Ana Maria Machado'],
-  ['Em que cidade fica o Museu do Louvre?','Paris','Londres','Roma','Madri'],
-  ['Qual artista espanhol pintou “Guernica”?','Pablo Picasso','Salvador Dalí','Joan Miró','Francisco de Goya'],
-  ['Quem escreveu “Vidas Secas”?','Graciliano Ramos','Rachel de Queiroz','Jorge Amado','Erico Verissimo'],
-  ['Qual escultor francês criou “O Pensador”?','Auguste Rodin','Michelangelo','Bernini','Edgar Degas'],
-  ['Quem compôs “As Quatro Estações”?','Antonio Vivaldi','Mozart','Bach','Beethoven'],
-  ['Qual compositor criou a 9ª Sinfonia mesmo estando surdo?','Beethoven','Mozart','Chopin','Haydn'],
-  ['Quem escreveu “A Hora da Estrela”?','Clarice Lispector','Cecília Meireles','Lygia Fagundes Telles','Rachel de Queiroz'],
-  ['Qual evento de 1922 é o marco do Modernismo no Brasil?','Semana de Arte Moderna','Bienal de São Paulo','Tropicália','Bossa Nova'],
-  ['Quem escreveu “Iracema” e “O Guarani”?','José de Alencar','Machado de Assis','Castro Alves','Gonçalves Dias'],
-  ['Quem escreveu “Minha terra tem palmeiras, onde canta o sabiá”?','Gonçalves Dias','Olavo Bilac','Castro Alves','Carlos Drummond de Andrade'],
-  ['Quem escreveu o verso “No meio do caminho tinha uma pedra”?','Carlos Drummond de Andrade','Manuel Bandeira','Vinicius de Moraes','Mário Quintana'],
-  ['Qual autor criou o detetive Sherlock Holmes?','Arthur Conan Doyle','Agatha Christie','Edgar Allan Poe','Charles Dickens'],
-  ['Qual escritora criou o detetive Hercule Poirot?','Agatha Christie','Jane Austen','Virginia Woolf','Mary Shelley'],
-  ['Quem escreveu “Frankenstein”?','Mary Shelley','Bram Stoker','Edgar Allan Poe','Emily Brontë'],
-  ['“Ser ou não ser, eis a questão” é uma fala de qual peça?','Hamlet','Macbeth','Otelo','Rei Lear'],
-  ['Salvador Dalí é um dos maiores nomes de qual movimento?','Surrealismo','Impressionismo','Barroco','Cubismo'],
-  ['Aleijadinho é um grande artista de qual estilo?','Barroco','Renascimento','Modernismo','Gótico'],
-  ['Quem escreveu “Capitães da Areia”?','Jorge Amado','Graciliano Ramos','José Lins do Rego','Erico Verissimo'],
-  ['Qual pintor impressionista é famoso pela série “Ninfeias”?','Claude Monet','Paul Cézanne','Henri Matisse','Paul Gauguin'],
-  ['Quem escreveu o romance “1984”?','George Orwell','Aldous Huxley','Ray Bradbury','H. G. Wells'],
-  ['Quem compôs a ópera “A Flauta Mágica”?','Mozart','Verdi','Wagner','Beethoven'],
-],
-esp: [
-  ['Quantos jogadores cada time de futebol tem em campo?','11','10','9','12'],
-  ['Em que ano o Brasil conquistou sua primeira Copa do Mundo?','1958','1962','1970','1950'],
-  ['Qual cidade sediou os Jogos Olímpicos de 2016?','Rio de Janeiro','Pequim','Londres','Tóquio'],
-  ['Quantos pontos vale uma cesta feita de fora do arco no basquete?','3','2','4','1'],
-  ['Em qual esporte se disputa o torneio de Wimbledon?','Tênis','Golfe','Críquete','Polo'],
-  ['Qual piloto brasileiro, tricampeão da Fórmula 1, morreu em 1994?','Ayrton Senna','Nelson Piquet','Emerson Fittipaldi','Rubens Barrichello'],
-  ['Quantos anéis tem o símbolo olímpico?','5','4','6','7'],
-  ['Qual é a distância oficial de uma maratona?','42,195 km','40 km','21,097 km','50 km'],
-  ['Qual jogador brasileiro ficou conhecido como “Rei do Futebol”?','Pelé','Garrincha','Zico','Ronaldo'],
-  ['Quantos sets um time precisa vencer para ganhar uma partida de vôlei de quadra?','3','2','4','5'],
-  ['De qual país é originário o judô?','Japão','China','Coreia do Sul','Tailândia'],
-  ['Qual nadador é o maior medalhista olímpico da história?','Michael Phelps','Mark Spitz','Ryan Lochte','Ian Thorpe'],
-  ['Qual velocista correu os 100 m rasos em 9,58 s em 2009?','Usain Bolt','Yohan Blake','Asafa Powell','Tyson Gay'],
-  ['Qual arte marcial afro-brasileira mistura luta, dança e música?','Capoeira','Jiu-jítsu','Judô','Muay thai'],
-  ['Quantos jogadores cada time de vôlei tem em quadra?','6','5','7','4'],
-  ['Quantos jogadores cada time de basquete tem em quadra?','5','6','4','7'],
-  ['Em qual cidade foram disputados os Jogos Olímpicos de 2020, realizados em 2021?','Tóquio','Pequim','Paris','Londres'],
-  ['Qual ginasta brasileira ganhou o ouro no salto nos Jogos de Tóquio?','Rebeca Andrade','Daiane dos Santos','Flávia Saraiva','Jade Barbosa'],
-  ['Qual surfista brasileiro ganhou o primeiro ouro olímpico da história do surfe?','Italo Ferreira','Gabriel Medina','Filipe Toledo','Adriano de Souza'],
-  ['No xadrez, qual peça se move em “L”?','Cavalo','Bispo','Torre','Rainha'],
-  ['Quanto dura uma partida oficial de futebol, sem acréscimos?','90 minutos','80 minutos','100 minutos','120 minutos'],
-  ['Qual seleção venceu a primeira Copa do Mundo, em 1930?','Uruguai','Brasil','Argentina','Itália'],
-  ['Qual esporte é disputado no Tour de France?','Ciclismo','Automobilismo','Atletismo','Vela'],
-  ['Em qual esporte Marta foi eleita várias vezes a melhor do mundo?','Futebol','Vôlei','Basquete','Handebol'],
-  ['Qual esporte usa os termos “strike” e “home run”?','Beisebol','Críquete','Golfe','Hóquei'],
-  ['Quantos buracos tem um campo de golfe padrão?','18','9','12','21'],
-  ['Em qual esporte Oscar Schmidt se destacou?','Basquete','Vôlei','Futebol','Handebol'],
-  ['Qual país sediou a Copa do Mundo de 2014?','Brasil','Alemanha','África do Sul','Rússia'],
-  ['Qual cidade vai sediar os Jogos Olímpicos de 2028?','Los Angeles','Brisbane','Paris','Roma'],
-  ['Qual seleção venceu a Copa do Mundo de 2022, no Catar?','Argentina','França','Croácia','Brasil'],
-  ['Qual é o nome do golpe que encerra uma luta de boxe quando o atleta não se levanta?','Nocaute','Jab','Clinch','Upper'],
-  ['No tênis, como se chama o ponto em que o sacador não tem a bola tocada pelo adversário?','Ace','Deuce','Love','Break'],
-],
-var: [
-  ['Qual cantor ficou conhecido como “Rei do Rock”?','Elvis Presley','Chuck Berry','Michael Jackson','Little Richard'],
-  ['Qual banda britânica tinha John Lennon e Paul McCartney?','The Beatles','The Rolling Stones','Queen','Pink Floyd'],
-  ['Quem ficou conhecido como “Rei do Pop”?','Michael Jackson','Prince','Elvis Presley','Freddie Mercury'],
-  ['Qual gênero musical brasileiro surgiu no fim dos anos 1950 com “Chega de Saudade”?','Bossa Nova','Samba-enredo','Tropicália','Forró'],
-  ['Qual cantor brasileiro é chamado de “Rei”?','Roberto Carlos','Erasmo Carlos','Tim Maia','Caetano Veloso'],
-  ['Qual instrumento tem 88 teclas no modelo padrão?','Piano','Acordeão','Xilofone','Cravo'],
-  ['Quem dirigiu os filmes “Tubarão” e “E.T.”?','Steven Spielberg','George Lucas','James Cameron','Martin Scorsese'],
-  ['Qual filme brasileiro de 1998 deu a Fernanda Montenegro uma indicação ao Oscar de Melhor Atriz?','Central do Brasil','Cidade de Deus','Carandiru','O Auto da Compadecida'],
-  ['Qual festa popular celebra São João com quadrilhas e fogueiras?','Festa Junina','Carnaval','Círio de Nazaré','Oktoberfest'],
-  ['Quantas cores tem o arco-íris, na divisão tradicional?','7','6','5','8'],
-  ['Qual idioma tem mais falantes nativos no mundo?','Mandarim','Inglês','Espanhol','Hindi'],
-  ['O festival dos bois Garantido e Caprichoso acontece em qual estado?','Amazonas','Pará','Maranhão','Bahia'],
-  ['Qual prato típico brasileiro leva feijão-preto e carnes de porco?','Feijoada','Acarajé','Moqueca','Vatapá'],
-  ['O acarajé é uma comida típica de qual estado?','Bahia','Pernambuco','Pará','Ceará'],
-  ['Qual é o mais famoso prêmio do cinema americano?','Oscar','Emmy','Grammy','Tony'],
-  ['O Grammy premia os melhores de qual área?','Música','Cinema','Televisão','Teatro'],
-  ['Quantas cartas tem um baralho comum, sem os curingas?','52','54','48','40'],
-  ['Qual personagem de desenho mora em um abacaxi no fundo do mar?','Bob Esponja','Patrick Estrela','Lula Molusco','Sr. Siriguejo'],
-  ['Em qual país surgiu o tango?','Argentina','Espanha','Cuba','Portugal'],
-  ['Qual festa brasileira tem desfiles de escolas de samba?','Carnaval','Festa Junina','Réveillon','Oktoberfest'],
-  ['Quantos dias tem um ano bissexto?','366','365','364','360'],
-  ['Quem compôs “Asa Branca” em parceria com Humberto Teixeira?','Luiz Gonzaga','Dominguinhos','Jackson do Pandeiro','Gilberto Gil'],
-  ['Quem era o vocalista da banda Queen?','Freddie Mercury','Mick Jagger','Bono','Robert Plant'],
-  ['Qual é o nome do jovem bruxo protagonista dos livros de J. K. Rowling?','Harry Potter','Frodo Bolseiro','Merlin','Gandalf'],
-  ['De qual saga é a frase “Que a Força esteja com você”?','Star Wars','Star Trek','Duna','Matrix'],
-  ['Que cor surge ao misturar tinta azul com tinta amarela?','Verde','Roxo','Laranja','Marrom'],
-  ['Quantos lados tem um hexágono?','6','5','7','8'],
-  ['Qual é o nome do ratinho criado por Walt Disney?','Mickey Mouse','Jerry','Ligeirinho','Topo Gigio'],
-  ['Qual instrumento de percussão dá o som grave que marca o ritmo nas baterias de samba?','Surdo','Cavaquinho','Agogô','Reco-reco'],
-  ['Quanto é 7 × 8?','56','54','48','64'],
-  ['Qual é o maior animal terrestre do mundo?','Elefante-africano','Girafa','Rinoceronte','Hipopótamo'],
-  ['Em que mês se comemora o Dia das Crianças no Brasil?','Outubro','Junho','Dezembro','Maio'],
-]
-};
+/* Banco de perguntas (dados.js): D[idioma][categoria][faixa] = [[pergunta, certa, errada, errada, errada]] */
+const FAIXA = ['', 'Fácil', 'Médio', 'Difícil'];
+/* XP do nível: acertos (somados na nuvem); quem já jogava começa com os acertos das estatísticas */
+if (S.store.get(ID + ':acertos', null) == null)
+  S.store.set(ID + ':acertos', Object.values(S.store.get(ID + ':stats', {})).reduce((s, e) => s + ((e && e[0]) || 0), 0));
+const NV = S.nivel({ id: ID, unidade: ['acerto', 'acertos'],
+  xp: () => S.store.get(ID + ':acertos', 0),
+  tabela: [0, 10, 25, 45, 70, 100, 135, 175, 220, 270] });
+/** Segundos por pergunta: o relógio aperta nos níveis altos. */
+const tempoQ = () => [20, 20, 20, 19, 18, 17, 16, 15, 15, 14][NV.nivel() - 1];
 
 /* ---------- Estado ---------- */
 let G = null, mode = S.store.get(ID + ':modo', 'classico');
 if (!['classico','duelo','relampago'].includes(mode)) mode = 'classico';
 let R = 0, spinning = false, lastSec = -1, pausedAt = 0;
 const decks = {};
+/** Sorteia a faixa pelo nível e tira a próxima pergunta do baralho daquela faixa (sem repetir até acabar). */
 function draw(k){
-  if (!decks[k] || !decks[k].length) decks[k] = S.shuffle(Q[k].map((_, i) => i));
-  return Q[k][decks[k].pop()];
+  const L = I.atual(), banco = (D[L] || D.pt)[k];
+  const f = NV.faixa(banco);
+  const id = L + ':' + k + ':' + f, lista = banco[f];
+  if (!decks[id] || !decks[id].length) decks[id] = S.shuffle(lista.map((_, i) => i));
+  return { raw: lista[decks[id].pop()], f };
 }
 const player = (name, color) => ({name, color, selos:[], meter:0, ok:0});
 const cur = () => G.players[G.cur];
@@ -573,10 +407,12 @@ function crownPick(){
 }
 
 function ask(k, crown){
-  const raw = draw(k), c = CAT[k];
-  G.q = {cat:k, crown, text:raw[0], opts:S.shuffle(raw.slice(1).map((t, i) => ({t, ok:i === 0}))), done:false};
+  const { raw, f } = draw(k), c = CAT[k];
+  G.q = {cat:k, crown, f, text:raw[0], opts:S.shuffle(raw.slice(1).map((t, i) => ({t, ok:i === 0}))), done:false};
   G.phase = 'question';
-  if (G.mode !== 'relampago') G.deadline = performance.now() + TIME * 1000;
+  G.qtime = tempoQ();
+  if (G.mode !== 'relampago') G.deadline = performance.now() + G.qtime * 1000;
+  $('qFaixa').className = 'pv-faixa f' + f; $('qFaixa').textContent = FAIXA[f];
   lastSec = -1;
   show('q');
   $('vQ').style.setProperty('--c', c.color);
@@ -619,6 +455,8 @@ function answer(i){
   btns.forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('ok'); else if (j === i) b.classList.add('bad'); else b.classList.add('dim'); });
   syncHelps();
   const st = S.store.get(ID + ':stats', {}); const e = st[q.cat] || [0, 0]; e[1]++; if (ok) e[0]++; st[q.cat] = e; S.store.set(ID + ':stats', st);
+  // XP do nível: acertos fora do duelo
+  if (ok && G.mode !== 'duelo') S.store.set(ID + ':acertos', S.store.get(ID + ':acertos', 0) + 1);
   renderPerf();
 
   if (G.mode === 'relampago'){
@@ -683,6 +521,7 @@ function finishFlash(){
   overlay(rec ? 'Novo recorde!' : 'Tempo esgotado', 'Relâmpago', G.correct + (G.correct === 1 ? ' acerto' : ' acertos'),
     `${G.answered} respondidas${rec ? '' : ' · recorde: ' + best}`);
   setStatus('Fim do Relâmpago', G.correct + ' acertos'); renderStats();
+  NV.checar();
 }
 
 /* ---------- Fim ---------- */
@@ -703,6 +542,7 @@ function endGame(win){
     setStatus(w.name + ' venceu!', 'Fechou os 6 selos primeiro.');
   }
   renderStats(); renderHUD(); renderSelos();
+  NV.checar();
 }
 function overlay(title, eye, score, text){
   $('oEye').textContent = eye; $('oTitle').textContent = title; $('oScore').textContent = score; $('oText').textContent = text;
@@ -778,7 +618,7 @@ function loop(){
     if (left <= 0) finishFlash();
   } else if (G.phase === 'question' && !G.q.done){
     const left = G.deadline - now, sec = Math.max(0, Math.ceil(left / 1000));
-    $('tFill').style.transform = `scaleX(${Math.max(0, Math.min(1, left / (TIME * 1000)))})`;
+    $('tFill').style.transform = `scaleX(${Math.max(0, Math.min(1, left / ((G.qtime || TIME) * 1000)))})`;
     $('qTime').textContent = sec; $('qTime').classList.toggle('warn', sec <= 5);
     if (sec !== lastSec){ if (sec <= 5 && sec > 0) S.sfx('tick'); lastSec = sec; }
     if (left <= 0) answer(-1);
@@ -812,6 +652,18 @@ document.addEventListener('keydown', e => {
     else if (G.phase === 'result'){ e.preventDefault(); goNext(); }
   }
 });
+
+/* ---------- Idioma e nível ---------- */
+I.seletor($('idioma'));
+NV.painel($('nivelCard'));
+// o idioma vale já na próxima pergunta: só redesenha roda, selos e nomes
+I.on(() => {
+  buildWheel(); renderPerf(); renderSelos();
+  if (G && G.phase === 'crown') crownPick();
+  if (G && G.q && !G.over) $('qChip').innerHTML = `<span class="ic">${ico(G.q.cat)}</span>${CAT[G.q.cat].name}`;
+  S.toast(G && G.phase === 'question' ? 'O idioma muda na próxima pergunta' : 'Idioma trocado');
+});
+NV.on(() => S.toast('Nível ' + NV.nivel() + ' a partir da próxima pergunta'));
 
 buildWheel(); renderModes(); renderPerf(); newGame();
 requestAnimationFrame(loop);

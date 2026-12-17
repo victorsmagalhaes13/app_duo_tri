@@ -10,7 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/palavras.css">
 <style>
+body{--pv-a:var(--pv-verde);--pv-b:var(--pv-roxo);--pv-c:var(--pv-ciano)}
 .stage{position:relative;overflow:hidden;border-radius:26px;padding:18px clamp(12px,3vw,26px) 22px;display:flex;flex-direction:column;gap:16px;container:stage/inline-size;
   background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
 
@@ -80,6 +82,27 @@
 .clues li.ok span{text-decoration:line-through}
 
 .result .time{font-family:var(--mono);font-size:1.6rem;color:var(--brand-hi);margin:0 0 6px}
+
+/* Cores */
+.chip .flag svg{width:20px;height:14px;display:block;border-radius:2px}
+.cell:not(.blk){border-color:color-mix(in srgb,var(--pv-c) 30%,var(--line-2))}
+.cell .n{color:var(--pv-c)}
+.cell.word{background:color-mix(in srgb,var(--pv-b) 26%,var(--surface));border-color:color-mix(in srgb,var(--pv-b) 60%,var(--line-2))}
+.cell.sel{background:linear-gradient(140deg,var(--pv-a),var(--pv-c));border-color:var(--pv-a)}
+.cell.rev .ch{color:var(--pv-amarelo)}
+.grid.done .cell:not(.blk):nth-child(4n+1){background:color-mix(in srgb,var(--pv-rosa) 34%,var(--surface));border-color:var(--pv-rosa)}
+.grid.done .cell:not(.blk):nth-child(4n+2){background:color-mix(in srgb,var(--pv-amarelo) 34%,var(--surface));border-color:var(--pv-amarelo)}
+.grid.done .cell:not(.blk):nth-child(4n+3){background:color-mix(in srgb,var(--pv-ciano) 34%,var(--surface));border-color:var(--pv-ciano)}
+.grid.done .cell:not(.blk):nth-child(4n){background:color-mix(in srgb,var(--pv-verde) 34%,var(--surface));border-color:var(--pv-verde)}
+.cluebar{border-color:color-mix(in srgb,var(--pv-b) 50%,var(--line))}
+.cluebar .txt b{background:linear-gradient(135deg,var(--pv-b),var(--pv-rosa));color:var(--ink)}
+.clues h3{color:var(--pv-c)}
+.clues li.cur{background:color-mix(in srgb,var(--pv-b) 28%,transparent)}
+.clues li.cross{box-shadow:inset 3px 0 0 var(--pv-a)}
+.clues li b::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;vertical-align:2px;background:var(--pv-verde)}
+.clues li[data-f="2"] b::after{background:var(--pv-amarelo)}
+.clues li[data-f="3"] b::after{background:var(--pv-vermelho)}
+.key:active{background:var(--pv-a)}
 </style>
 </head>
 <body data-game="palavra-cruzada">
@@ -94,11 +117,13 @@
     </svg>
   </header>
   <main class="layout">
-    <section class="stage" id="stage">
+    <section class="stage pv-vivo" id="stage">
+      <div class="pv-confete" aria-hidden="true"></div>
       <div class="hud">
-        <span class="chip"><small>Tempo</small><b id="hTime">0:00</b></span>
-        <span class="chip"><small>Palavras</small><b id="hWords">0/0</b></span>
-        <span class="chip"><small>Ajudas</small><b id="hHelps">0</b></span>
+        <span class="chip pv-chip-a"><small>Tempo</small><b id="hTime">0:00</b></span>
+        <span class="chip pv-chip-b"><small>Palavras</small><b id="hWords">0/0</b></span>
+        <span class="chip pv-chip-c"><small>Ajudas</small><b id="hHelps">0</b></span>
+        <span class="chip"><small>Nível</small><b id="hLvl">1</b><span class="flag" id="hLang"></span></span>
       </div>
 
       <div class="play">
@@ -129,13 +154,19 @@
       </div>
     </section>
 
-    <aside class="panel">
+    <aside class="panel pv-painel">
       <section class="card status">
         <p class="big" id="stBig">Preencha a cruzada</p>
         <p class="small" id="stSmall"></p>
       </section>
 
+      <section class="card" id="nivelCard"></section>
+
       <section class="card">
+        <div class="group">
+          <p class="label">Idioma das palavras</p>
+          <div id="idioma"></div>
+        </div>
         <div class="group">
           <p class="label">Tamanho</p>
           <div class="seg" id="sizes">
@@ -168,6 +199,8 @@
           <li><b>Verificar</b> marca em vermelho as letras erradas. <b>Revelar</b> mostra a letra ou a palavra selecionada. Cada uma conta como ajuda.</li>
           <li>Cada cruzada é montada na hora, com palavras sorteadas. O <b>melhor tempo</b> de cada tamanho só vale sem ajudas.</li>
           <li>O progresso fica salvo: pode fechar e continuar depois.</li>
+          <li><b>Idioma:</b> monte cruzadas em português, inglês ou espanhol.</li>
+          <li><b>Nível:</b> cada cruzada resolvida conta para subir de nível (são 10). Nos níveis altos entram palavras e dicas mais difíceis. A bolinha ao lado do número da dica mostra a dificuldade: verde fácil, amarela média, vermelha difícil.</li>
         </ul>
       </details>
     </aside>
@@ -175,6 +208,8 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/palavras.js"></script>
+<script src="dados.js"></script>
 <script>
 (() => {
 'use strict';
@@ -186,340 +221,29 @@ const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const rnd = n => Math.floor(Math.random() * n);
 
 /* ---------- Banco de palavras ---------- */
-const RAW = `
-Abacaxi=Fruta com coroa de folhas espinhosas
-Abelha=Inseto que produz mel
-Açúcar=Adoça o cafezinho
-Agulha=Tem um furinho por onde passa a linha
-Âncora=Mantém o navio parado
-Anel=Joia usada no dedo
-Aranha=Tece teias e tem oito patas
-Árvore=Tem tronco, galhos e folhas
-Avião=Meio de transporte que voa
-Azeite=Óleo extraído da azeitona
-Balão=Sobe cheio de ar quente ou gás
-Baleia=Maior mamífero do oceano
-Banana=Fruta amarela que vem em cachos
-Barco=Embarcação pequena
-Batata=Tubérculo da fritura mais famosa
-Bicicleta=Veículo de duas rodas movido a pedal
-Biblioteca=Lugar cheio de livros para emprestar
-Bigode=Pelos acima do lábio superior
-Bola=Redonda, essencial no futebol
-Bolo=Doce de aniversário com velas
-Bombeiro=Profissional que apaga incêndios
-Borboleta=Inseto colorido que já foi lagarta
-Brasil=País do samba e do pentacampeonato
-Cabelo=Cresce na cabeça
-Cacau=Fruto de onde vem o chocolate
-Cadeira=Móvel para sentar
-Café=Bebida preta que espanta o sono
-Caju=Fruta cuja castanha fica do lado de fora
-Cama=Móvel onde se dorme
-Camelo=Animal do deserto com corcovas
-Caneta=Escreve com tinta
-Capivara=Maior roedor do mundo
-Carta=Mensagem enviada pelo correio
-Casa=Lar, moradia
-Castelo=Moradia de reis, com torres e muralhas
-Cavalo=Animal montado pelo jóquei
-Cebola=Faz chorar quando cortada
-Cenoura=Raiz laranja que o coelho adora
-Chave=Abre a fechadura
-Chuva=Água que cai das nuvens
-Cinema=Lugar para ver filmes na telona
-Circo=Tem palhaço, trapezista e lona
-Cobra=Réptil sem patas
-Coelho=Orelhudo da Páscoa
-Coração=Órgão que bombeia o sangue
-Coruja=Ave noturna de olhos grandes
-Dado=Cubo com seis faces numeradas
-Dente=Fica na boca e deve ser escovado
-Deserto=Região seca com dunas de areia
-Diamante=Pedra preciosa mais dura que existe
-Dinheiro=Notas e moedas
-Domingo=Primeiro dia da semana
-Dragão=Criatura lendária que cospe fogo
-Escada=Tem degraus
-Escola=Lugar onde se estuda
-Espelho=Reflete a sua imagem
-Estrela=Brilha no céu à noite
-Faca=Talher que corta
-Farol=Torre que guia navios à noite
-Feijão=Grão que acompanha o arroz
-Festa=Comemoração com música e dança
-Floresta=Mata fechada com muitas árvores
-Flor=Rosa, margarida ou violeta
-Fogo=Queima e aquece
-Foguete=Leva astronautas ao espaço
-Formiga=Inseto trabalhador que vive em colônia
-Futebol=Esporte mais popular do Brasil
-Gaivota=Ave que voa sobre o mar
-Garfo=Talher de dentes
-Gato=Bichano que mia
-Gelo=Água congelada
-Girafa=Animal de pescoço muito longo
-Girassol=Flor que acompanha o sol
-Golfinho=Mamífero marinho brincalhão
-Guitarra=Instrumento de cordas do rock
-Hipopótamo=Mamífero enorme que vive em rios africanos
-Hospital=Lugar onde médicos atendem doentes
-Ilha=Porção de terra cercada de água
-Inverno=Estação mais fria do ano
-Janela=Abertura na parede para luz e ar
-Jacaré=Réptil de boca enorme dos rios brasileiros
-Jardim=Lugar com plantas e flores
-Joelho=Articulação no meio da perna
-Lago=Água parada cercada de terra
-Lápis=Escreve com grafite
-Laranja=Fruta cítrica e também uma cor
-Leão=Rei da selva
-Leite=Bebida branca que vem da vaca
-Limão=Fruta azeda da limonada
-Livro=Tem capa, páginas e uma história
-Lobo=Uiva para a lua
-Lua=Satélite natural da Terra
-Macaco=Primata que adora banana
-Maçã=Fruta vermelha da Branca de Neve
-Mala=Leva as roupas na viagem
-Manga=Fruta tropical e também parte da camisa
-Mapa=Representa um lugar no papel
-Mar=Imensidão de água salgada
-Martelo=Ferramenta para bater pregos
-Mel=Doce feito pelas abelhas
-Mesa=Móvel onde se fazem as refeições
-Montanha=Grande elevação de terra
-Música=Arte dos sons
-Navio=Embarcação grande
-Neve=Flocos brancos que caem no frio
-Ninho=Casa do passarinho
-Nuvem=Fica no céu e pode trazer chuva
-Oceano=Atlântico ou Pacífico
-Olho=Órgão da visão
-Onça=Felino pintado do Pantanal
-Orelha=Parte externa do ouvido
-Osso=Forma o esqueleto
-Ovo=Posto pela galinha
-Padeiro=Faz o pão de cada dia
-Palhaço=Artista de nariz vermelho
-Pão=Feito com farinha e assado no forno
-Papagaio=Ave que imita a fala humana
-Pato=Ave que faz quá-quá
-Peixe=Vive na água e respira por guelras
-Pente=Ajeita o cabelo
-Pinguim=Ave que não voa e vive no frio
-Pipa=Brinquedo que voa preso a uma linha
-Pirata=Navegador que busca tesouros
-Planeta=Marte ou Júpiter, por exemplo
-Polvo=Animal marinho de oito tentáculos
-Ponte=Liga as duas margens do rio
-Porta=Abre e fecha para entrar
-Praia=Areia, sol e mar
-Presente=Embrulhado e dado no aniversário
-Queijo=Feito de leite; o rato adora
-Rádio=Aparelho que toca música e notícias
-Raposa=Animal astuto de cauda peluda
-Rato=Roedor que o gato persegue
-Relógio=Marca as horas
-Rio=Curso de água que corre para o mar
-Robô=Máquina que imita ações humanas
-Roda=Gira no carro e na bicicleta
-Sapato=Calçado social
-Sapo=Anfíbio que coaxa
-Selva=Floresta tropical densa
-Semana=Período de sete dias
-Sereia=Metade mulher, metade peixe
-Sino=Toca na torre da igreja
-Sol=Estrela do nosso sistema
-Sopa=Servida quente no prato fundo
-Tartaruga=Réptil que carrega o casco
-Teatro=Palco onde atores se apresentam
-Telefone=Aparelho para fazer ligações
-Tesoura=Corta papel e tecido
-Tigre=Felino listrado
-Tomate=Fruto vermelho do molho
-Trem=Anda sobre trilhos
-Tubarão=Peixe predador de dentes afiados
-Tucano=Ave de bico grande e colorido
-Uva=Fruta do vinho
-Vaca=Dá leite e faz mu
-Vela=Ilumina com chama; também move o barco
-Vento=Ar em movimento
-Verão=Estação mais quente do ano
-Vulcão=Montanha que expele lava
-Xadrez=Jogo de rei, rainha e peões
-Zebra=Animal de listras pretas e brancas
-Abacate=Fruta verde de caroço grande
-Abraço=Gesto de carinho com os braços
-Aluno=Quem estuda na escola
-Amigo=Companheiro de confiança
-Arco=Lança a flecha
-Areia=Cobre o chão da praia
-Asa=Permite que a ave voe
-Bota=Calçado de cano alto
-Cabra=Animal de chifres que dá leite
-Carro=Veículo de quatro rodas
-Chapéu=Cobre a cabeça
-Cometa=Astro com cauda luminosa
-Cozinha=Cômodo onde se preparam as refeições
-Gaveta=Compartimento que abre e fecha no móvel
-Garrafa=Recipiente de vidro ou plástico com gargalo
-Ímã=Atrai objetos de ferro
-Lâmpada=Ilumina o cômodo
-Luva=Veste a mão
-Mochila=Bolsa carregada nas costas
-Nariz=Órgão do olfato
-Ouro=Metal precioso amarelo
-Palavra=Conjunto de letras com significado
-Pirâmide=Monumento do Egito antigo
-Quadro=Pintura pendurada na parede
-Rainha=Esposa do rei
-Rede=Para deitar na varanda ou pescar
-Samba=Ritmo do carnaval
-Saci=Personagem do folclore de uma perna só
-Sorvete=Doce gelado servido na casquinha
-Tapete=Cobre o chão da sala
-Tambor=Instrumento de percussão
-Tesouro=Baú cheio de riquezas
-Torre=Construção alta e estreita
-Trovão=Estrondo que vem depois do relâmpago
-Unha=Cresce na ponta dos dedos
-Violão=Instrumento de seis cordas
-Abóbora=Legume laranja do Dia das Bruxas
-Alface=Folha verde da salada
-Arroz=Grão branco do prato brasileiro
-Biscoito=Bolacha
-Canela=Especiaria; também parte da perna
-Coxinha=Salgado de frango em forma de gota
-Pipoca=Milho que estoura na panela
-Paçoca=Doce de amendoim
-Pudim=Sobremesa com calda de caramelo
-Tapioca=Feita com goma de mandioca
-Mandioca=Aipim ou macaxeira
-Moqueca=Prato de peixe com dendê
-Elefante=Mamífero de tromba
-Esquilo=Roedor que guarda nozes
-Morcego=Mamífero que voa
-Camaleão=Lagarto que muda de cor
-Canguru=Marsupial que anda aos pulos
-Lagarta=Vira borboleta
-Minhoca=Vive na terra e ajuda o solo
-Galinha=Põe ovos
-Ovelha=Dá lã
-Urso=Grande mamífero que hiberna
-Foca=Mamífero marinho de bigodes que vive no gelo
-Piano=Instrumento de teclas pretas e brancas
-Flauta=Instrumento de sopro
-Pincel=Usado para pintar
-Tinta=Dá cor à parede
-Novela=Folhetim da TV
-Carnaval=Festa de fevereiro com fantasias
-Galáxia=A Via Láctea é uma
-Astronauta=Viaja ao espaço
-Eclipse=Quando a Lua encobre o Sol
-Terra=Nosso planeta
-Marte=Planeta vermelho
-Saturno=Planeta dos anéis
-Outono=Estação em que as folhas caem
-Primavera=Estação das flores
-Janeiro=Primeiro mês do ano
-Dezembro=Mês do Natal
-Natal=Festa de 25 de dezembro
-Páscoa=Festa dos ovos de chocolate
-Sorriso=Expressão de alegria
-Sono=Vontade de dormir
-Sonho=Acontece enquanto dormimos
-Medo=Sentimento diante do perigo
-Alegria=Sentimento de felicidade
-Saudade=Falta de alguém querido
-Vizinho=Mora ao lado
-Bebê=Recém-nascido
-Avó=Mãe da mãe ou do pai
-Irmão=Filho dos mesmos pais
-Médico=Profissional que cuida da saúde
-Piloto=Conduz avião ou carro de corrida
-Juiz=Apita a partida ou julga no tribunal
-Gol=O grito mais esperado do futebol
-Goleiro=Defende o gol
-Vôlei=Esporte de rede com saque e cortada
-Skate=Prancha com rodinhas
-Surfe=Esporte de pegar ondas
-Judô=Arte marcial japonesa de quimono
-Xícara=Recipiente com asa para o café
-Panela=Usada para cozinhar no fogão
-Colher=Talher para tomar sopa
-Prato=Onde se serve a comida
-Copo=Recipiente para beber
-Sofá=Assento estofado da sala
-Cobertor=Esquenta na cama no frio
-Chinelo=Calçado de dedo
-Camisa=Peça de roupa com botões
-Meia=Vai dentro do sapato
-Vestido=Roupa de peça única
-Óculos=Corrige a visão
-Bruxa=Voa de vassoura
-Fada=Tem varinha mágica e asas
-Gigante=Enorme, colossal
-Vassoura=Varre o chão
-Balde=Recipiente com alça para carregar água
-Sabão=Usado para lavar
-Toalha=Seca o corpo depois do banho
-Escova=Usada nos dentes ou no cabelo
-Cidade=Área urbana com muitos moradores
-Rua=Via pública com casas
-Parque=Área verde para passear
-Museu=Guarda obras de arte e história
-Igreja=Templo cristão
-Mercado=Onde se compram alimentos
-Fazenda=Propriedade rural com gado e plantações
-Moinho=Gira com o vento para moer grãos
-Túnel=Passagem por baixo da terra
-Estrada=Caminho para carros entre cidades
-Ônibus=Transporte coletivo
-Metrô=Trem subterrâneo da cidade
-Moto=Veículo de duas rodas a motor
-Caminhão=Transporta cargas pesadas
-Computador=Máquina com tela, teclado e mouse
-Teclado=Tem letras para digitar
-Internet=Rede mundial de computadores
-Câmera=Tira fotos
-Jogo=Partida com regras e vencedor
-Dama=Jogo de tabuleiro em que as peças pulam
-Baralho=Conjunto de cartas
-Truco=Jogo de cartas em que se grita seis
-Enigma=Mistério a ser desvendado
-Segredo=Não se pode contar a ninguém
-Pergunta=Termina com ponto de interrogação
-Resposta=Vem depois da pergunta
-Verdade=O contrário de mentira
-Ontem=O dia antes de hoje
-Amanhã=O dia depois de hoje
-Hoje=Este dia
-Noite=Quando escurece
-Manhã=Começo do dia
-Tarde=Entre a manhã e a noite
-Chocolate=Doce feito de cacau
-Pizza=Redonda, assada no forno e fatiada
-Sanduíche=Recheio entre duas fatias de pão
-Brigadeiro=Docinho de festa com granulado
-Melancia=Fruta grande, verde por fora e vermelha por dentro
-Morango=Fruta vermelha de sementes por fora
-Cereja=Enfeita o topo do bolo
-Lagosta=Crustáceo de carne nobre
-Caranguejo=Anda de lado na praia
-`;
-const BANK = [];
-{
-  const seen = new Set();
-  for (const line of RAW.split('\n')){
-    const i = line.indexOf('=');
+const D = window.CRUZADA_DADOS;
+const I = S.idioma;
+const BANCOS = {};
+/** Banco do idioma: [{ a: 'PALAVRA', clue, f: 1|2|3 }]. */
+function banco(l){
+  if (BANCOS[l]) return BANCOS[l];
+  const out = [], seen = new Set();
+  let f = 1;
+  for (const line of (D[l] || D.pt).split('\n')){
+    const t = line.trim();
+    const m = /^#([123])$/.exec(t);
+    if (m){ f = +m[1]; continue; }
+    const i = t.indexOf('=');
     if (i < 0) continue;
-    const a = fold(line.slice(0, i).trim()).replace(/[^A-Z]/g, '');
-    const clue = line.slice(i + 1).trim();
+    const a = fold(t.slice(0, i).trim()).replace(/[^A-Z]/g, '');
+    const clue = t.slice(i + 1).trim();
     if (a.length < 3 || a.length > 10 || clue.length < 3 || seen.has(a)) continue;
-    seen.add(a); BANK.push({ a, clue });
+    seen.add(a); out.push({ a, clue, f });
   }
+  return BANCOS[l] = out;
 }
+const NV = S.nivel({ id: ID, xp: () => S.store.get(ID + ':vitorias', 0), unidade: ['cruzada', 'cruzadas'],
+  tabela: [0, 1, 3, 5, 8, 11, 15, 19, 24, 30] });
 
 const SIZES = {
   pequena: { n: 9, t: 8, label: 'Pequena' },
@@ -528,7 +252,6 @@ const SIZES = {
 };
 
 /* ---------- Gerador ---------- */
-function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const step = d => d === 'h' ? [0, 1] : [1, 0];
 
 function build(N, target){
@@ -546,7 +269,7 @@ function build(N, target){
       if (!cell){ cell = g[rr][cc] = { ch: w.a[i], r: rr, c: cc, h: false, v: false }; (byLetter[cell.ch] = byLetter[cell.ch] || []).push(cell); }
       cell[d] = true;
     }
-    words.push({ a: w.a, clue: w.clue, r, c, d });
+    words.push({ a: w.a, clue: w.clue, f: w.f, r, c, d });
     const r2 = r + dr * (L - 1), c2 = c + dc * (L - 1);
     box = box ? [Math.min(box[0], r), Math.min(box[1], c), Math.max(box[2], r2), Math.max(box[3], c2)] : [r, c, r2, c2];
   }
@@ -565,7 +288,8 @@ function build(N, target){
     return cross;
   }
 
-  const pool = shuffle(BANK.filter(w => w.a.length <= N));
+  // palavras do nível primeiro (as de faixa sem peso no nível ficam de fora)
+  const pool = NV.ordenar(banco(I.atual()).filter(w => w.a.length <= N), w => w.f);
   const fi = pool.findIndex(w => w.a.length >= Math.min(7, N - 2));
   const first = pool.splice(Math.max(0, fi), 1)[0];
   put(first, N >> 1, (N - first.a.length) >> 1, 'h');
@@ -607,11 +331,11 @@ function makePuzzle(size){
     r0 = Math.min(r0, w.r); c0 = Math.min(c0, w.c);
     r1 = Math.max(r1, w.r + (w.d === 'v' ? L : 0)); c1 = Math.max(c1, w.c + (w.d === 'h' ? L : 0));
   }
-  const words = best.map(w => ({ a: w.a, clue: w.clue, d: w.d, r: w.r - r0, c: w.c - c0 }));
+  const words = best.map(w => ({ a: w.a, clue: w.clue, f: w.f || 1, d: w.d, r: w.r - r0, c: w.c - c0 }));
   const starts = [...new Set(words.map(w => w.r * 100 + w.c))].sort((a, b) => a - b);
   words.forEach(w => { w.n = starts.indexOf(w.r * 100 + w.c) + 1; });
   words.sort((a, b) => a.d === b.d ? a.n - b.n : a.d === 'h' ? -1 : 1);
-  return { size, w: c1 - c0 + 1, h: r1 - r0 + 1, words };
+  return { size, w: c1 - c0 + 1, h: r1 - r0 + 1, words, lingua: I.atual(), nivel: NV.nivel() };
 }
 
 /* ---------- Estado ---------- */
@@ -799,6 +523,7 @@ function finish(){
   let rec = false;
   if (!G.helps && (prev == null || G.time < prev)){ S.store.set(bk, G.time); rec = true; }
   save(); render(); renderStats();
+  NV.checar();
   $('grid').classList.add('done');
   S.sfx('win');
   $('oEye').textContent = 'Cruzada ' + SIZES[G.p.size].label.toLowerCase();
@@ -832,7 +557,7 @@ function buildBoard(){
 }
 
 function buildClues(){
-  const li = (wd, i) => `<li data-i="${i}"><b>${wd.n}</b><span>${wd.clue}</span></li>`;
+  const li = (wd, i) => `<li data-i="${i}" data-f="${wd.f || 1}"><b>${wd.n}</b><span>${wd.clue}</span></li>`;
   $('lH').innerHTML = G.p.words.map((wd, i) => wd.d === 'h' ? li(wd, i) : '').join('');
   $('lV').innerHTML = G.p.words.map((wd, i) => wd.d === 'v' ? li(wd, i) : '').join('');
 }
@@ -874,6 +599,8 @@ function render(){
   $('cNum').textContent = w.n + (w.d === 'h' ? 'H' : 'V');
   $('cClue').textContent = w.clue + ` (${w.a.length})`;
   $('hWords').textContent = `${done}/${G.p.words.length}`;
+  $('hLang').innerHTML = S.idioma.bandeira(G.p.lingua || 'pt');
+  $('hLvl').textContent = G.p.nivel || 1;
   $('hHelps').textContent = G.helps;
   $('hTime').textContent = fmt(G.time);
   ['btnCheck', 'btnLetter', 'btnWord'].forEach(id => { $(id).disabled = G.done; });
@@ -969,6 +696,14 @@ setInterval(() => {
   if (G.time % 5 === 0) save();
 }, 1000);
 window.addEventListener('pagehide', save);
+
+/* ---------- Idioma e nível ---------- */
+I.seletor($('idioma'));
+NV.painel($('nivelCard'));
+// grade nova só se a atual ainda está vazia ou terminada; senão vale para a próxima
+const comecou = () => G && !G.done && (G.helps || G.ent.some(row => row.some(Boolean)));
+I.on(l => { if (G && G.p.lingua === l) return; if (comecou()) S.toast('O idioma muda na próxima cruzada'); else newGame(); });
+NV.on(() => { if (comecou()) S.toast('O nível muda na próxima cruzada'); else newGame(); });
 
 if (load()){ start(); if (G.done) $('grid').classList.add('done'); }
 else newGame();

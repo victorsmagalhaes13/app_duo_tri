@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doutora Sorriso · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0f2427">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+/* Tema da Doutora Sorriso: as mesmas variáveis do salao.css, em menta e rosa */
+:root{
+  --bg:#0f2427; --surface:#15323a; --surface-2:#1b3f48; --line:#2b5a64; --line-2:#3a7280;
+  --ink:#eefcfb; --muted:#a6d6d6; --faint:#79a9ad;
+  --brand:#5fe0d0; --brand-hi:#a8f3ea; --on-brand:#06302c;
+  --alert:#ff8aa0; --good:#9ff0c8;
+  --rosa:#ff8fc8; --rosa-hi:#ffc6e2; --menta-claro:#e3fbf7; --menta-medio:#c2efe8;
+  --tab:#a8f3ea; --cards:#5fe0d0; --action:#ff8fc8;
+}
+body{background:
+  radial-gradient(900px 520px at 8% -8%, rgba(95,224,208,.2), transparent 62%),
+  radial-gradient(800px 480px at 100% 0%, rgba(255,143,200,.18), transparent 60%),
+  var(--bg)}
+.status{border-color:rgba(95,224,208,.45)}
+
+.stage{position:relative;border-radius:28px;padding:14px;
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.vista[hidden]{display:none!important}
+.estudio,.consulta{height:max(min(380px, calc(var(--palco-h) - 28px)), calc(var(--palco-h) - 28px))}
+.estudio{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px}
+.consulta{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+
+/* Espelho: consultório + doutora */
+.espelho{position:relative;min-height:0;border-radius:24px;overflow:hidden;border:2px solid rgba(168,243,234,.4);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.07),0 22px 40px -26px rgba(0,0,0,.9);user-select:none;-webkit-user-select:none;background:var(--menta-claro)}
+.espelho svg.cena,.espelho svg.fig{position:absolute;inset:0;width:100%;height:100%;display:block}
+.espelho svg.fig{top:3%;height:97%}
+.respira{animation:respira 3.4s ease-in-out infinite}
+@keyframes respira{50%{transform:translateY(-2px)}}
+.fig .pisca{transform-box:fill-box;transform-origin:center;animation:pisca 5.2s infinite}
+@keyframes pisca{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+.fig.troca{animation:troca .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes troca{30%{transform:scale(1.025)}}
+.atender{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;white-space:nowrap;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+
+.ferr{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:5;pointer-events:none}
+.ferr .sep{flex:1}
+.redondo{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--on-brand);
+  background:rgba(255,255,255,.85);border:2px solid rgba(255,255,255,.9);box-shadow:0 8px 18px -8px rgba(0,40,40,.6);transition:transform .15s,opacity .2s}
+.redondo:hover:not(:disabled){transform:scale(1.08)}
+.redondo:disabled{opacity:.45;cursor:not-allowed}
+.redondo svg{width:20px;height:20px}
+.dica{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;max-width:calc(100% - 20px);width:max-content;
+  padding:7px 14px;border-radius:18px;font-weight:800;font-size:.8rem;text-align:center;line-height:1.25;
+  background:rgba(6,48,44,.82);color:var(--ink);border:1px solid rgba(168,243,234,.5);backdrop-filter:blur(4px);pointer-events:none;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.dica b{color:var(--rosa-hi)}
+.balao{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100% - 110px);
+  background:var(--ink);color:var(--on-brand);font-weight:800;font-size:.9rem;line-height:1.3;text-align:center;padding:9px 14px;border-radius:16px;
+  box-shadow:0 12px 24px -12px rgba(0,0,0,.7);animation:pop .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.espelho .balao{top:60px;max-width:calc(100% - 28px)}
+.boca .balao{top:13%}
+.fx{position:absolute;z-index:8;pointer-events:none;font-weight:800;color:var(--brand-hi);text-shadow:0 0 8px rgba(95,224,208,.8);animation:fxUp 1s ease-out forwards}
+@keyframes fxUp{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% - 60px)) scale(1.2) rotate(var(--rot,0deg))}}
+
+/* Editor */
+.editor{display:flex;flex-direction:column;min-height:0;border-radius:24px;overflow:hidden;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.abas{display:flex;gap:4px;padding:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.abas::-webkit-scrollbar{display:none}
+.aba{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 9px;border-radius:14px;border:0;background:transparent;
+  color:var(--muted);font:800 .7rem var(--body);cursor:pointer;transition:background .2s,color .2s}
+.aba:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.aba svg{width:22px;height:22px}
+.aba[aria-selected="true"]{background:linear-gradient(150deg,var(--brand),var(--rosa));color:var(--on-brand);box-shadow:0 8px 18px -10px var(--brand)}
+.opcoes{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:16px;overscroll-behavior:contain}
+.secao h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:800 .72rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-hi)}
+.secao h3::before{content:"✦";color:var(--rosa);font-size:.8rem;letter-spacing:0}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.op{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:16px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);cursor:pointer;color:var(--ink);font:700 .7rem var(--body);line-height:1.15;text-align:center;transition:border-color .2s,background .2s,transform .12s}
+.op:hover{background:rgba(255,255,255,.1)}
+.op:active{transform:scale(.96)}
+.op svg{width:100%;height:66px;display:block;border-radius:12px;background:radial-gradient(circle at 50% 35%,var(--menta-claro),var(--menta-medio))}
+.op[aria-pressed="true"]{border-color:var(--brand);background:rgba(95,224,208,.16);box-shadow:0 0 0 3px rgba(95,224,208,.18)}
+.op[aria-pressed="true"]::after{content:"✓";position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:var(--brand);color:var(--on-brand);font-size:.72rem;font-weight:800;box-shadow:0 0 0 2px var(--surface)}
+.cores{display:flex;flex-wrap:wrap;gap:9px}
+.cor{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.28);cursor:pointer;padding:0;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 4px 0 rgba(255,255,255,.25);transition:transform .15s,border-color .2s,box-shadow .2s}
+.cor:hover{transform:scale(1.1)}
+.cor[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.14);box-shadow:0 0 0 3px var(--brand)}
+.cor.nada{background:linear-gradient(135deg,transparent 44%,var(--alert) 44% 56%,transparent 56%),var(--surface)}
+.pilulas{display:flex;flex-wrap:wrap;gap:8px}
+.pilula{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:2px solid var(--line-2);background:rgba(255,255,255,.04);
+  color:var(--ink);font:800 .8rem var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.pilula:hover{border-color:var(--brand)}
+.pilula[aria-pressed="true"]{border-color:var(--brand);background:linear-gradient(150deg,var(--brand),var(--rosa));color:var(--on-brand)}
+.est{width:46px;height:46px;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;border:3px solid rgba(255,255,255,.22);background:none;transition:transform .15s,border-color .2s}
+.est svg{width:100%;height:100%;display:block}
+.est[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--brand);transform:scale(1.06)}
+.campo{width:100%;padding:10px 14px;border-radius:14px;border:2px solid var(--line-2);background:rgba(0,0,0,.25);color:var(--ink);font:800 1rem var(--body)}
+.campo:focus{outline:none;border-color:var(--brand)}
+
+/* Consultório: boca e bandeja */
+.boca{position:relative;min-height:0;border-radius:24px;overflow:hidden;border:2px solid rgba(168,243,234,.35);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.06);touch-action:none;user-select:none;-webkit-user-select:none}
+.boca > svg.boca-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.boca.mouse{cursor:none}
+.boca.mouse .redondo{cursor:pointer}
+.boca.treme{animation:treme .35s}
+@keyframes treme{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.cursor{position:absolute;left:0;top:0;width:64px;height:64px;pointer-events:none;z-index:7;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.cursor.usando{animation:usar .14s linear infinite}
+@keyframes usar{50%{translate:1px -1px}}
+.boca .ferr{top:8px;left:auto;right:8px}
+.mole{animation:mole .6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+.mole.inf{transform-origin:50% 100%}
+@keyframes mole{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.anel{animation:anel 1s linear infinite}
+@keyframes anel{to{stroke-dashoffset:-22}}
+.inflama{animation:inflama 1.3s ease-in-out infinite}
+@keyframes inflama{50%{opacity:.55}}
+
+.bandeja{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
+.ferramenta{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border-radius:14px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);color:var(--ink);font:800 .62rem var(--body);line-height:1.1;cursor:pointer;transition:border-color .2s,background .2s,transform .12s}
+.ferramenta:hover{background:rgba(255,255,255,.1)}
+.ferramenta:active{transform:scale(.95)}
+.ferramenta svg{width:36px;height:36px}
+.ferramenta[aria-pressed="true"]{border-color:var(--brand);background:rgba(95,224,208,.18);box-shadow:0 0 0 3px rgba(95,224,208,.15)}
+.ferramenta.precisa::after{content:"";position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--rosa);
+  box-shadow:0 0 0 2px var(--surface);animation:pulsa 1.2s infinite}
+.ferramenta.pisca-dica{animation:piscaDica .5s 4}
+@keyframes pulsa{50%{transform:scale(1.35)}}
+@keyframes piscaDica{50%{background:rgba(255,143,200,.4)}}
+
+/* Painel */
+.modo{margin-top:12px}
+.doutora-mini,.paciente{display:flex;align-items:center;gap:12px}
+.doutora-mini svg,.paciente svg{width:58px;height:58px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--menta-claro),var(--menta-medio));border:2px solid var(--brand)}
+.paciente svg{border-color:var(--rosa)}
+.doutora-mini b,.paciente b{display:block;font-family:var(--display);font-size:1.15rem}
+.doutora-mini span,.paciente span{display:block;color:var(--muted);font-size:.84rem;line-height:1.3}
+.humor{margin-top:12px}
+.humor .rot{display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:5px}
+.humor .barra{height:10px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden}
+.humor .barra i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--rosa),var(--brand));transition:width .3s}
+.pedido{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pedido li{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-weight:700;font-size:.84rem;color:var(--muted);transition:color .2s,background .2s}
+.pedido li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:.7rem;color:transparent}
+.pedido li em{margin-left:auto;font-style:normal;font-size:.75rem;color:var(--faint)}
+.pedido li.ok{color:var(--ink);background:rgba(159,240,200,.1)}
+.pedido li.ok i{border-color:var(--good);background:var(--good);color:var(--on-brand)}
+.estrelas{font-size:2.2rem;letter-spacing:.12em;color:var(--rosa);text-shadow:0 0 14px rgba(255,143,200,.6);margin:4px 0 6px;line-height:1}
+.estrelas .apagada{color:var(--line-2);text-shadow:none}
+.result{border-color:var(--brand)}
+.result .eyebrow{color:var(--brand-hi)}
+.result ul{list-style:none;padding:0;margin:0 0 16px;text-align:left;font-size:.84rem;display:flex;flex-direction:column;gap:4px}
+.result li{color:var(--ink)}
+.result li::before{content:"✓ ";color:var(--good);font-weight:800}
+
+@media (max-width:640px){
+  .estudio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  .espelho{height:max(min(260px, var(--palco-h)), calc(var(--palco-h) * .6))}
+  .editor{height:max(min(300px, var(--palco-h)), calc(var(--palco-h) * .7))}
+  .abas{gap:2px;padding:6px}
+  .aba{flex:1 1 0;min-width:50px;padding:6px 2px;font-size:.6rem}
+}
+@media (max-width:420px){
+  .stage{padding:10px}
+  .grade{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+  .op svg{height:56px}
+  .cor{width:30px;height:30px}
+  .redondo{width:36px;height:36px}
+  .bandeja{grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:4px}
+  .ferramenta svg{width:30px;height:30px}
+  .ferramenta{font-size:.56rem}
+  .balao{font-size:.8rem;max-width:calc(100% - 60px)}
+  .dica{font-size:.7rem;padding:5px 10px;border-radius:14px;bottom:6px;width:max-content}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:10px}
+  .estudio,.consulta{height:max(min(380px, calc(var(--palco-h) - 20px)), calc(var(--palco-h) - 20px));gap:10px}
+  .consulta{grid-template-rows:none;grid-template-columns:minmax(0,1fr) auto}
+  .bandeja{grid-template-columns:repeat(2,46px);align-content:center;overflow:auto}
+  .ferramenta{padding:3px 2px}
+  .ferramenta span{display:none}
+  .ferramenta svg{width:32px;height:32px}
+  .aba{padding:5px 7px;font-size:.64rem}
+  .aba svg{width:18px;height:18px}
+  .op svg{height:52px}
+  .espelho .balao{top:54px;font-size:.8rem}
+}
+@media (max-height:540px) and (orientation:landscape) and (min-width:640px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(220px,34%);gap:14px}
+}
+</style>
+</head>
+<body data-game="doutora-sorriso">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defsG"></defs></svg>
+<div class="app">
+  <header data-header data-title="Doutora" data-em="Sorriso" data-sub="Monte a sua dentista e cuide do sorriso de cada paciente: escova, fio dental, broca, massinha, luz azul e aparelho">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M8 16C8 7 15 5 22 9C29 5 36 7 36 16C36 22 33 25 32 31C31 38 27 40 26 33C25.4 29 18.6 29 18 33C17 40 13 38 12 31C11 25 8 22 8 16Z" fill="#fffaf0" stroke="#5fe0d0" stroke-width="2.4"/>
+      <circle cx="17" cy="17" r="1.8" fill="#1a1020"/><circle cx="27" cy="17" r="1.8" fill="#1a1020"/>
+      <path d="M17.5 22Q22 26 26.5 22" stroke="#ff8fc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M36 4l1.2 2.8L40 8l-2.8 1.2L36 12l-1.2-2.8L32 8l2.8-1.2z" fill="#ff8fc8"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <!-- Minha doutora -->
+      <div class="estudio vista" id="vDoutora">
+        <div class="espelho" id="espelho">
+          <svg class="cena" id="cena" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <svg class="fig" id="fig" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Sua doutora">
+            <g class="respira" id="corpoG"></g>
+          </svg>
+          <div class="ferr">
+            <button class="redondo" id="bDesfazer" title="Desfazer" aria-label="Desfazer" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button class="redondo" id="bSurpresa" title="Visual surpresa" aria-label="Visual surpresa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" fill="currentColor"/><path d="M19 15.5c.2 1.5 1 2.3 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.2 2.3-1 2.5-2.5z"/></svg></button>
+            <span class="sep"></span>
+            <button class="redondo" id="bFoto" title="Tirar foto (baixar imagem)" aria-label="Tirar foto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          </div>
+          <button class="btn primary atender" id="bAtender">Atender pacientes →</button>
+        </div>
+        <div class="editor">
+          <nav class="abas" id="abas" role="tablist" aria-label="Partes do visual"></nav>
+          <div class="opcoes" id="opcoes" role="tabpanel"></div>
+        </div>
+      </div>
+
+      <!-- Consultório -->
+      <div class="consulta vista" id="vConsulta" hidden>
+        <div class="boca" id="boca">
+          <svg class="boca-svg" id="bocaSvg" viewBox="0 0 400 350" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Boca do paciente">
+            <g id="bocaFundo"></g>
+            <g clip-path="url(#ds-clip)"><g id="bocaDentro"></g><g id="dentesG"></g></g>
+            <g id="bocaLabios"></g>
+            <g id="bocaOlhos"></g>
+          </svg>
+          <div class="ferr"><span class="sep"></span>
+            <button class="redondo" id="bDica" title="Dica" aria-label="Dica">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+          </div>
+          <div class="balao" id="balao" hidden></div>
+          <div class="dica" id="dica" hidden></div>
+          <svg class="cursor" id="cursor" viewBox="0 0 48 48" hidden aria-hidden="true"></svg>
+        </div>
+        <div class="bandeja" id="bandeja" role="toolbar" aria-label="Ferramentas"></div>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <div id="oBody"></div>
+          <div class="row" id="oRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <div class="doutora-mini">
+          <svg id="drFoto" viewBox="70 24 160 160" aria-hidden="true"></svg>
+          <div><b id="drNome">Dra. Sorriso</b><span id="stSmall">Monte a sua dentista: rosto, cabelo, jaleco e acessórios.</span></div>
+        </div>
+        <div class="seg modo" role="group" aria-label="Modo">
+          <button id="mDoutora" aria-pressed="true">Minha doutora</button>
+          <button id="mConsulta" aria-pressed="false">Consultório</button>
+        </div>
+      </section>
+
+      <section class="card" id="cardPac" hidden>
+        <div class="paciente">
+          <svg id="pacFoto" viewBox="70 24 160 160" aria-hidden="true"></svg>
+          <div><b id="pacNome"></b><span id="pacFala"></span></div>
+        </div>
+        <div class="humor">
+          <div class="rot"><span>Humor</span><span id="humorTxt"></span></div>
+          <div class="barra"><i id="humorBar" style="width:100%"></i></div>
+        </div>
+        <ul class="pedido" id="tarefas"></ul>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Paciente</span><b id="sPac">1/5</b></div>
+          <div class="stat"><span>Pontos</span><b id="sPts">0</b></div>
+          <div class="stat"><span>Tempo</span><b id="sTempo">0:00</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Consultório</p>
+        <div class="stats">
+          <div class="stat"><span>Recorde</span><b id="iRec">—</b></div>
+          <div class="stat"><span>Dias</span><b id="iDias">0</b></div>
+          <div class="stat"><span>3 estrelas</span><b id="iPerf">0</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Em <b>Minha doutora</b>, escolha rosto, cabelo, jaleco, pijama, touca, máscara e acessórios, e escreva o seu nome no crachá. Tudo fica salvo.</li>
+          <li>No <b>Consultório</b> chegam 5 pacientes por dia. Escolha a ferramenta na bandeja e use no dente certo: o pontinho rosa mostra as ferramentas que ainda faltam.</li>
+          <li><b>Escova</b> (esfregue) tira a placa amarela, <b>Raspador</b> (esfregue) tira o tártaro, <b>Fio dental</b> (toque) tira a comida presa, <b>Gel</b> (segure) acalma a gengiva vermelha e a <b>Pinça</b> (segure) tira o dente de leite mole.</li>
+          <li>Cárie: <b>Broca</b> (segure) → <b>Massinha</b> (toque) → <b>Luz azul</b> (segure). Quem pede aparelho recebe um <b>bráquete</b> em cada dente de cima, menos nos dois do fundo. No fim, <b>Água</b> (segure) para enxaguar.</li>
+          <li>Broca, pinça ou raspador no dente errado doem e o humor cai. Paciente feliz no fim = 3 estrelas. A lâmpada dá uma dica.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, K = 'doutora-sorriso:';
+const $ = id => document.getElementById(id);
+const ri = n => Math.floor(Math.random() * n);
+const pick = a => a[ri(a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/* ---------- Cores (arte) ---------- */
+function rgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+function hex(r, g, b){ return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }
+function mix(a, b, t){ const x = rgb(a), y = rgb(b); return hex(...x.map((v, i) => Math.round(v + (y[i] - v) * t))); }
+const shade = (h, t) => mix(h, t < 0 ? '#000000' : '#ffffff', Math.abs(t));
+const luz = h => { const [r, g, b] = rgb(h); return (r * .299 + g * .587 + b * .114) / 255; };
+
+const PELE = [['porcelana', '#ffe6d8'], ['clara', '#f9d3b8'], ['pêssego', '#f1c09c'], ['dourada', '#e2a77e'], ['morena', '#c98c62'], ['canela', '#a96f48'], ['chocolate', '#8a5536'], ['ébano', '#6a3d26']];
+const CORES_CABELO = [['preto', '#2b1d1f'], ['castanho', '#5a3825'], ['castanho-claro', '#8b5a32'], ['loiro', '#e6bf72'], ['platinado', '#f6e6b4'], ['ruivo', '#c4502e'], ['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#b996ff'], ['azul', '#6fc4ff'], ['menta', '#6fdcb6'], ['prateado', '#e4e2ee']];
+const IRIS = [['castanhos', '#6b4226'], ['mel', '#b37a2a'], ['verdes', '#3f9a5a'], ['azuis', '#3f86d8'], ['cinza', '#8494aa'], ['violeta', '#9562d8'], ['pretos', '#2a1d1a']];
+const ROUPA = [['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#c6a4ff'], ['roxo', '#8a55d8'], ['azul-bebê', '#a6d8ff'], ['azul', '#4a7fe0'], ['menta', '#94ebcb'], ['verde', '#46b877'], ['amarelo', '#ffe17a'], ['pêssego', '#ffb48c'], ['vermelho', '#e8445a'], ['branco', '#fbf4f8'], ['preto', '#2c2232'], ['dourado', '#e8c05a']];
+const JALECO = [['branco', '#fbfdff'], ['rosa-bebê', '#ffd9ec'], ['lilás', '#e6d9ff'], ['azul-bebê', '#d6ecff'], ['menta', '#d4f7ec'], ['amarelinho', '#fff4c7']];
+const BATONS = [['nude', '#d4877a'], ['rosa', '#ff7aa8'], ['pink', '#ff3d8b'], ['vermelho', '#d42340'], ['coral', '#ff7a5c'], ['roxo', '#8a3ad0']];
+
+const CABELOS = [['longo', 'Longo liso'], ['ondulado', 'Ondulado'], ['cacheado', 'Cacheado'], ['blackpower', 'Black power'], ['chanel', 'Chanel'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['trancas', 'Tranças'], ['chiquinhas', 'Maria-chiquinha'], ['curtinho', 'Curtinho']];
+const FRANJAS = [['nenhuma', 'Sem franja'], ['reta', 'Reta'], ['lateral', 'De lado'], ['repartida', 'Repartida']];
+const OLHOS = [['grandes', 'Grandes'], ['brilhantes', 'Brilhantes'], ['amendoados', 'Amendoados'], ['felizes', 'Felizes']];
+const BOCAS = [['sorriso', 'Sorriso'], ['risada', 'Risada'], ['biquinho', 'Biquinho']];
+const JALECOS = [['longo', 'Jaleco longo'], ['curto', 'Jaleco curto'], ['sem', 'Só o pijama']];
+const BAIXOS = [['calca', 'Calça'], ['saia', 'Saia']];
+const SAPATOS = [['tenis', 'Tênis'], ['sapatilha', 'Sapatilha'], ['tamanco', 'Tamanco']];
+const ESTAMPAS = [['liso', 'Liso'], ['bolinhas', 'Bolinhas'], ['coracoes', 'Corações'], ['estrelas', 'Estrelas'], ['dentinhos', 'Dentinhos']];
+const CABECA = [['nenhum', 'Nada'], ['touca', 'Touca'], ['laco', 'Laço'], ['presilha', 'Presilha']];
+const OCULOS = [['nenhum', 'Sem'], ['redondos', 'Redondos'], ['gatinho', 'Gatinho'], ['coracao', 'Coração']];
+const BRINCOS = [['nenhum', 'Sem'], ['perola', 'Pérola'], ['argola', 'Argola'], ['dente', 'Dentinho']];
+const BROCHES = [['nenhum', 'Sem'], ['dente', 'Dente'], ['coracao', 'Coração'], ['estrela', 'Estrela']];
+const MAOS = [['nada', 'Nada'], ['escova', 'Escovona'], ['espelho', 'Espelhinho'], ['pelucia', 'Dente de pelúcia']];
+
+const DR0 = {
+  nome: '', pele: 2, olhos: 'grandes', corOlhos: 0, boca: 'sorriso', batom: 1, sardas: false,
+  cabelo: 'rabo', franja: 'lateral', corCabelo: 1,
+  jaleco: 'longo', corJaleco: 0, corPijama: 6, estPijama: 'liso', baixo: 'calca', sapato: 'tenis', corSapato: 0,
+  cabeca: 'nenhum', corAcess: 0, estTouca: 'dentinhos', oculos: 'nenhum', mascara: false, brincos: 'nenhum', broche: 'dente', mao: 'escova',
+};
+const OPCOES = { olhos: OLHOS, boca: BOCAS, cabelo: CABELOS, franja: FRANJAS, jaleco: JALECOS, baixo: BAIXOS, sapato: SAPATOS,
+  estPijama: ESTAMPAS, estTouca: ESTAMPAS, cabeca: CABECA, oculos: OCULOS, brincos: BRINCOS, broche: BROCHES, mao: MAOS };
+const PALETAS = { pele: PELE, corOlhos: IRIS, corCabelo: CORES_CABELO, batom: BATONS, corJaleco: JALECO, corPijama: ROUPA, corSapato: ROUPA, corAcess: ROUPA };
+/** Visual válido: campos que faltam (ou saves antigos) voltam ao padrão. */
+function normal(l){
+  const L = Object.assign({}, DR0);
+  if (!l || typeof l !== 'object') return L;
+  for (const k in DR0){
+    const v = l[k];
+    if (k === 'nome'){ if (typeof v === 'string') L.nome = v.slice(0, 14); }
+    else if (OPCOES[k]){ if (OPCOES[k].some(o => o[0] === v)) L[k] = v; }
+    else if (PALETAS[k]){ if (Number.isInteger(v) && v >= (k === 'batom' ? -1 : 0) && v < PALETAS[k].length) L[k] = v; }
+    else if (typeof v === 'boolean') L[k] = v;
+  }
+  return L;
+}
+
+/* ---------- Formas e definições SVG ---------- */
+const star = (x, y, r, f, extra) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${f}" ${extra || ''}/>`;
+const star5 = (x, y, r, f, extra) => { let d = ''; for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${f}" ${extra || ''}/>`; };
+const heart = (x, y, s, f, extra) => `<path d="M${x} ${y + s * .9}C${x - s * 1.6} ${y - s * .1} ${x - s * .9} ${y - s * 1.3} ${x} ${y - s * .45}C${x + s * .9} ${y - s * 1.3} ${x + s * 1.6} ${y - s * .1} ${x} ${y + s * .9}Z" fill="${f}" ${extra || ''}/>`;
+const DENTE_D = 'M-5 -4C-5 -8 -2 -8.5 0 -7C2 -8.5 5 -8 5 -4C5 -1 4 1 3.5 4C3 7.5 1.5 8 1 4.5C.7 3 -.7 3 -1 4.5C-1.5 8 -3 7.5 -3.5 4C-4 1 -5 -1 -5 -4Z';
+const dente = (x, y, s, f, extra) => `<path transform="translate(${x} ${y}) scale(${s})" d="${DENTE_D}" fill="${f}" ${extra || ''}/>`;
+/** Dentinho com carinha (pôster, pelúcia, broche). */
+const denteFeliz = (x, y, s) => dente(x, y, s, '#fffaf0', `stroke="#9fe0d4" stroke-width="${(1.4 / s).toFixed(2)}"`)
+  + `<circle cx="${x - s * 1.8}" cy="${y - s * 2.6}" r="${s * .6}" fill="#1a1020"/><circle cx="${x + s * 1.8}" cy="${y - s * 2.6}" r="${s * .6}" fill="#1a1020"/>`
+  + `<path d="M${x - s * 1.6} ${y - s * .9}Q${x} ${y + s * .6} ${x + s * 1.6} ${y - s * .9}" stroke="#ff6fb0" stroke-width="${s * .45}" fill="none" stroke-linecap="round"/>`
+  + `<ellipse cx="${x - s * 3.2}" cy="${y - s * 1.2}" rx="${s * .8}" ry="${s * .45}" fill="#ffb3d1"/><ellipse cx="${x + s * 3.2}" cy="${y - s * 1.2}" rx="${s * .8}" ry="${s * .45}" fill="#ffb3d1"/>`;
+
+const DEFS = (() => {
+  let d = '<filter id="ds-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>'
+    + '<radialGradient id="ds-iris" cx="50%" cy="25%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>'
+    + '<linearGradient id="ds-parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eafcf8"/><stop offset="1" stop-color="#c3eee6"/></linearGradient>'
+    + '<linearGradient id="ds-dente" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eadfc6"/><stop offset=".3" stop-color="#fffdf6"/><stop offset=".75" stop-color="#fff9ee"/><stop offset="1" stop-color="#e6dac0"/></linearGradient>'
+    + '<radialGradient id="ds-interior" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#5a0f1f"/><stop offset=".7" stop-color="#7d1d30"/><stop offset="1" stop-color="#a8364a"/></radialGradient>'
+    + '<clipPath id="ds-clip"><ellipse cx="200" cy="206" rx="178" ry="116"/></clipPath>';
+  const formas = {
+    bolinhas: [16, 16, f => `<circle cx="4" cy="4" r="2.4" fill="${f}"/><circle cx="12" cy="12" r="2.4" fill="${f}"/>`],
+    coracoes: [18, 18, f => heart(9, 9, 3.6, f)],
+    estrelas: [20, 20, f => star5(10, 10, 5, f)],
+    dentinhos: [20, 20, f => dente(10, 10, .75, f)],
+  };
+  for (const k in formas){
+    const [w, h, fn] = formas[k];
+    d += `<pattern id="ds-${k}-c" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(255,255,255,.75)')}</pattern>`;
+    d += `<pattern id="ds-${k}-e" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(20,110,100,.4)')}</pattern>`;
+  }
+  return d;
+})();
+$('defsG').innerHTML = DEFS;
+const estampa = (est, cor) => `url(#ds-${est}-${luz(cor) > .78 ? 'e' : 'c'})`;
+/** Desenha uma peça na cor e, por cima, a estampa. fn(pintura, corDosDetalhes|null). */
+const peca = (fn, cor, est) => fn(cor, shade(cor, -.2)) + (est && est !== 'liso' ? fn(estampa(est, cor), null) : '');
+const ESPELHAR = '<g transform="matrix(-1 0 0 1 300 0)">';
+
+/* ---------- Corpo da doutora ---------- */
+const ARM_L = 'M110 214 Q96 250 92 278 Q88 306 88 328', ARM_R = 'M190 214 Q204 250 208 278 Q212 306 212 328';
+const TORSO = 'M104 206 Q150 196 196 206 Q200 230 192 250 Q184 272 184 292 Q190 312 190 330 L110 330 Q110 312 116 292 Q116 272 108 250 Q100 230 104 206Z';
+const BLUSA = (p, d) => `<path d="M104 206 Q118 200 130 200 L150 232 L170 200 Q182 200 196 206 Q200 230 192 250 Q186 272 186 300 L114 300 Q114 272 108 250 Q100 230 104 206Z" fill="${p}"/>`
+  + (d ? `<path d="M130 200 L150 232 L170 200" stroke="${d}" stroke-width="3" fill="none"/><path d="M164 248 h18 v13 q0 3 -3 3 h-12 q-3 0 -3 -3z" fill="none" stroke="${d}" stroke-width="2"/>` : '');
+const CALCA = (p, d) => `<path d="M114 286 L186 286 L190 334 L110 334Z" fill="${p}"/><path d="M134 322 L132 462 M166 322 L168 462" stroke="${p}" stroke-width="32" fill="none"/>`
+  + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="5"/><path d="M146 292 q-3 10 -6 14 M154 292 q3 10 6 14" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M117 458 L148 458 M152 458 L184 458" stroke="${d}" stroke-width="4"/>` : '');
+const SAIA = (p, d) => `<path d="M114 286 L186 286 L196 384 Q150 392 104 384Z" fill="${p}"/>`
+  + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="5"/><path d="M150 330 L150 388" stroke="${d}" stroke-width="2"/>` : '');
+
+function sapatos(L){
+  const c = ROUPA[L.corSapato][1], d = shade(c, -.25);
+  return [132, 168].map(x => {
+    switch (L.sapato){
+      case 'tenis': return `<path d="M${x - 14} 468 Q${x - 16} 488 ${x} 488 Q${x + 16} 488 ${x + 14} 468 Q${x} 460 ${x - 14} 468Z" fill="${c}"/>`
+        + `<path d="M${x - 15} 483 Q${x} 492 ${x + 15} 483" stroke="#fff" stroke-width="4" fill="none"/><path d="M${x - 6} 468 L${x + 6} 468 M${x - 6} 473 L${x + 6} 473" stroke="${luz(c) > .8 ? d : '#fff'}" stroke-width="1.8"/>`;
+      case 'sapatilha': return `<path d="M${x - 13} 472 Q${x - 14} 488 ${x} 488 Q${x + 14} 488 ${x + 13} 472 Q${x} 478 ${x - 13} 472Z" fill="${c}"/>`
+        + `<circle cx="${x - 3}" cy="475" r="2.6" fill="${d}"/><circle cx="${x + 3}" cy="475" r="2.6" fill="${d}"/>`;
+      default: return `<path d="M${x - 16} 470 Q${x - 17} 491 ${x} 491 Q${x + 17} 491 ${x + 16} 470 Q${x} 461 ${x - 16} 470Z" fill="${c}"/>`
+        + `<path d="M${x - 16} 474 Q${x} 486 ${x + 16} 474" stroke="${d}" stroke-width="3" fill="none"/>`
+        + [-8, -2, 4, 10].map(k => `<circle cx="${x + k - 1}" cy="${468 + Math.abs(k) * .2}" r="1.8" fill="${d}"/>`).join('') + `<circle cx="${x - 12}" cy="476" r="3" fill="#fff"/>`;
+    }
+  }).join('');
+}
+function pernas(L){
+  const pele = PELE[L.pele][1], cp = ROUPA[L.corPijama][1];
+  let s = `<path d="M134 322 L132 472 M166 322 L168 472" stroke="${pele}" stroke-width="26" stroke-linecap="round"/>`
+    + `<ellipse cx="132" cy="479" rx="12" ry="9" fill="${pele}"/><ellipse cx="168" cy="479" rx="12" ry="9" fill="${pele}"/>`;
+  s += peca(L.baixo === 'saia' ? SAIA : CALCA, cp, L.estPijama);
+  return s + sapatos(L);
+}
+function maoItem(L){
+  switch (L.mao){
+    case 'escova': return `<rect x="207" y="262" width="10" height="84" rx="5" fill="#ff8fc8" stroke="#e86aa8" stroke-width="1.2"/>`
+      + `<rect x="205" y="238" width="14" height="28" rx="4" fill="#fff" stroke="#bfe9e2" stroke-width="1.2"/>`
+      + `<path d="M205 242h-8M205 248h-9M205 254h-9M205 260h-8" stroke="#6fc4ff" stroke-width="3" stroke-linecap="round"/><path d="M194 238 q-4 -8 4 -10 q2 -8 9 -4 q8 -2 6 6 q-3 4 -9 3z" fill="#fff" stroke="#bfe9e2" stroke-width="1.2"/>`;
+    case 'espelho': return `<path d="M212 340 L214 270" stroke="#aab4c2" stroke-width="4" stroke-linecap="round"/><circle cx="214" cy="262" r="10" fill="#dfe8f2" stroke="#aab4c2" stroke-width="2.4"/><path d="M209 258 q4 -4 9 -1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    case 'pelucia': return denteFeliz(222, 318, 3.2);
+    default: return '';
+  }
+}
+function cracha(L){
+  const n = (L.nome || '').trim().slice(0, 10);
+  const txt = n ? 'Dra. ' + esc(n) : 'Dentista';
+  return `<rect x="119" y="266" width="4" height="8" rx="1" fill="#9aa6b4"/><rect x="104" y="272" width="34" height="20" rx="3" fill="#fff" stroke="#bfe9e2"/>`
+    + `<path d="M104 278 v-3 q0 -3 3 -3 h28 q3 0 3 3 v3z" fill="#5fe0d0"/>`
+    + `<text x="121" y="287.5" text-anchor="middle" font-family="Manrope,Arial,sans-serif" font-weight="800" font-size="${txt.length > 11 ? 3.9 : 5.2}" fill="#0b3a36">${txt}</text>`;
+}
+function broche(L){
+  const a = ROUPA[L.corAcess][1];
+  switch (L.broche){
+    case 'dente': return denteFeliz(121, 232, 1.3);
+    case 'coracao': return heart(121, 232, 6, a, 'stroke="#fff" stroke-width="1.2"');
+    case 'estrela': return star5(121, 232, 8, '#f0c860', 'stroke="#fff" stroke-width="1"');
+    default: return '';
+  }
+}
+function tronco(L){
+  const pele = PELE[L.pele][1], cp = ROUPA[L.corPijama][1], cj = JALECO[L.corJaleco][1], dj = shade(cj, -.16);
+  let s = `<path d="${TORSO}" fill="${pele}"/>` + peca(BLUSA, cp, L.estPijama);
+  if (L.jaleco !== 'sem'){
+    const fim = L.jaleco === 'longo' ? 412 : 318;
+    const painel = `<path d="M104 206 Q114 201 126 201 L142 268 L145 ${fim} Q121 ${fim + 4} 97 ${fim - 2} Q98 ${fim > 400 ? 330 : 290} 106 252 Q99 230 104 206Z" fill="${cj}" stroke="${dj}" stroke-width="1.5"/>`
+      + `<path d="M126 201 L141 262 L128 244 L113 212Z" fill="${shade(cj, -.05)}" stroke="${dj}" stroke-width="1.2"/>`;
+    s += painel + ESPELHAR + painel + '</g>';
+    if (L.jaleco === 'longo') s += `<path d="M108 338 h26 v20 q0 4 -4 4 h-18 q-4 0 -4 -4z" fill="none" stroke="${dj}" stroke-width="2"/>`;
+    s += `<path d="M173 248 v-12 M179 248 v-9 M184 248 v-11" stroke-width="3" stroke-linecap="round" stroke="#5fe0d0"/><path d="M179 248 v-9" stroke="#ff8fc8" stroke-width="3" stroke-linecap="round"/>`
+      + `<path d="M168 246 h21 v14 q0 3 -3 3 h-15 q-3 0 -3 -3z" fill="${cj}" stroke="${dj}" stroke-width="1.6"/>`;
+  }
+  s += `<path d="${ARM_L} ${ARM_R}" stroke="${pele}" stroke-width="18" stroke-linecap="round" fill="none"/>`;
+  if (L.jaleco !== 'sem'){
+    s += `<path d="${ARM_L} ${ARM_R}" stroke="${dj}" stroke-width="26" stroke-linecap="round" fill="none"/><path d="${ARM_L} ${ARM_R}" stroke="${cj}" stroke-width="23" stroke-linecap="round" fill="none"/>`;
+  } else {
+    const fn = p => `<path d="M110 214 Q104 230 100 246 M190 214 Q196 230 200 246" stroke="${p}" stroke-width="25" stroke-linecap="round" fill="none"/>`;
+    s += fn(cp) + (L.estPijama !== 'liso' ? fn(estampa(L.estPijama, cp)) : '');
+  }
+  s += maoItem(L);
+  s += `<circle cx="88" cy="334" r="10.5" fill="${pele}"/><circle cx="212" cy="334" r="10.5" fill="${pele}"/>`;
+  return s + cracha(L) + broche(L);
+}
+
+/* ---------- Cabelo ---------- */
+const CAP_CURTO = c => `<path d="M96 116 Q90 56 150 44 Q210 56 204 116 L204 150 Q150 160 96 150Z" fill="${c}"/>`;
+function cabeloTras(L, c){
+  const d = shade(c, -.22);
+  switch (L.cabelo){
+    case 'longo': return `<path d="M92 112 Q86 56 150 42 Q214 56 208 112 L214 298 Q196 308 182 302 Q166 310 150 304 Q134 310 118 302 Q104 308 86 298Z" fill="${c}"/>`
+      + `<path d="M98 150 L94 292 M202 150 L206 292" stroke="${d}" stroke-width="2" opacity=".4"/>`;
+    case 'ondulado': return `<path d="M92 110 Q84 58 150 44 Q216 58 208 110 Q224 150 210 190 Q228 230 212 270 Q222 302 196 312 L104 312 Q78 302 88 270 Q72 230 90 190 Q76 150 92 110Z" fill="${c}"/>`
+      + `<path d="M98 140 Q88 170 98 196 Q86 230 98 262 M202 140 Q212 170 202 196 Q214 230 202 262" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'cacheado': {
+      let s = `<circle cx="150" cy="100" r="64" fill="${c}"/>`;
+      for (let y = 96, i = 0; y <= 286; y += 21, i++){
+        const k = i % 2 ? 4 : -4;
+        s += `<circle cx="${92 + k}" cy="${y}" r="19" fill="${i % 2 ? c : shade(c, -.08)}"/><circle cx="${208 - k}" cy="${y}" r="19" fill="${i % 2 ? shade(c, -.08) : c}"/>`;
+        s += `<circle cx="106" cy="${y + 10}" r="15" fill="${c}"/><circle cx="194" cy="${y + 10}" r="15" fill="${c}"/>`;
+      }
+      return s;
+    }
+    case 'blackpower': {
+      let s = `<circle cx="150" cy="104" r="88" fill="${c}"/>`;
+      for (let i = 0; i < 22; i++){ const a = i / 22 * Math.PI * 2; s += `<circle cx="${(150 + 86 * Math.cos(a)).toFixed(1)}" cy="${(104 + 82 * Math.sin(a)).toFixed(1)}" r="17" fill="${i % 2 ? c : shade(c, -.07)}"/>`; }
+      return s;
+    }
+    case 'chanel': return `<path d="M94 112 Q88 56 150 44 Q212 56 206 112 L210 186 Q180 194 150 190 Q120 194 90 186Z" fill="${c}"/>`;
+    case 'rabo': return CAP_CURTO(c) + `<path d="M182 70 Q238 82 230 170 Q226 240 200 274 Q214 210 202 160 Q194 118 174 92Z" fill="${c}"/>`
+      + `<path d="M206 120 Q214 170 206 230" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'coque': return CAP_CURTO(c) + `<circle cx="150" cy="38" r="26" fill="${c}"/><path d="M136 34 Q150 22 164 36 Q152 46 140 40" stroke="${d}" stroke-width="2.4" fill="none"/>`;
+    case 'chiquinhas': {
+      const puff = x => `<circle cx="${x}" cy="108" r="27" fill="${c}"/><circle cx="${x - 14}" cy="94" r="13" fill="${c}"/><circle cx="${x + 14}" cy="94" r="13" fill="${c}"/><circle cx="${x - 16}" cy="122" r="13" fill="${c}"/><circle cx="${x + 16}" cy="122" r="13" fill="${c}"/>`;
+      return CAP_CURTO(c) + puff(76) + puff(224);
+    }
+    case 'trancas': return CAP_CURTO(c);
+    default: return `<path d="M98 120 Q92 56 150 46 Q208 56 202 120 L202 134 L98 134Z" fill="${c}"/>`;
+  }
+}
+const CACHINHOS = [[102, 112], [106, 96], [116, 84], [130, 76], [150, 73], [170, 76], [184, 84], [194, 96], [198, 112]];
+function cabeloFrente(L, c){
+  const d = shade(c, -.22), h = shade(c, .4), A = ROUPA[L.corAcess][1];
+  let s = '';
+  if (L.cabelo === 'blackpower'){
+    s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+    return s + CACHINHOS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="10" fill="${i % 2 ? c : shade(c, -.07)}"/>`).join('');
+  }
+  switch (L.franja){
+    case 'reta': s = `<path d="M99 118 C95 62 122 46 150 46 C178 46 205 62 201 118 C200 104 199 96 196 92 L188 96 L180 91 L172 96 L164 91 L156 96 L148 91 L140 96 L132 91 L124 96 L116 91 L108 96 L104 92 C101 98 100 106 99 118Z" fill="${c}"/>`; break;
+    case 'lateral': s = `<path d="M98 124 C94 64 122 46 150 46 C180 46 206 64 202 124 C198 100 190 86 178 80 C160 96 128 104 102 112 C100 116 99 120 98 124Z" fill="${c}"/>`; break;
+    case 'repartida': s = `<path d="M98 126 C94 64 122 46 150 46 C178 46 206 64 202 126 C198 98 180 80 151 70 L149 70 C120 80 102 98 98 126Z" fill="${c}"/><path d="M150 48 L150 70" stroke="${d}" stroke-width="2"/>`; break;
+    default: s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+  }
+  s += `<path d="M118 58 Q150 46 182 58" stroke="${h}" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  if (L.cabelo === 'cacheado') s += CACHINHOS.filter((_, i) => i % 2 === 0 || L.franja === 'nenhuma').map(([x, y]) => `<circle cx="${x}" cy="${y - 2}" r="8" fill="${c}"/>`).join('');
+  if (L.cabelo === 'longo' || L.cabelo === 'ondulado' || L.cabelo === 'chanel'){
+    const fim = L.cabelo === 'chanel' ? 186 : 214;
+    s += `<path d="M98 118 Q90 ${fim - 40} 98 ${fim} L108 ${fim - 4} Q100 ${fim - 50} 106 120Z" fill="${c}"/><path d="M202 118 Q210 ${fim - 40} 202 ${fim} L192 ${fim - 4} Q200 ${fim - 50} 194 120Z" fill="${c}"/>`;
+  }
+  if (L.cabelo === 'trancas'){
+    for (const lado of [-1, 1]){
+      const x0 = 150 + lado * 50;
+      for (let i = 0; i < 9; i++){
+        const y = 136 + i * 18, x = x0 + lado * i * 1.2 + (i % 2 ? lado * 3 : -lado * 3);
+        s += `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${13 - i * .4}" ry="11" fill="${i % 2 ? c : shade(c, -.08)}" stroke="${d}" stroke-width="1"/>`;
+      }
+      const xf = x0 + lado * 10;
+      s += `<rect x="${xf - 7}" y="292" width="14" height="7" rx="3" fill="${A}"/><path d="M${xf - 7} 298 L${xf} 316 L${xf + 7} 298Z" fill="${c}"/>`;
+    }
+  }
+  if (L.cabelo === 'rabo') s += `<circle cx="184" cy="74" r="7" fill="${A}"/>`;
+  if (L.cabelo === 'coque') s += `<ellipse cx="150" cy="60" rx="15" ry="5" fill="${A}"/>`;
+  if (L.cabelo === 'chiquinhas') s += `<circle cx="100" cy="102" r="7" fill="${A}"/><circle cx="200" cy="102" r="7" fill="${A}"/>`;
+  return s;
+}
+
+/* ---------- Rosto ---------- */
+const EY = 122;
+function olho(tipo, iris, cilios){
+  const ex = 128, ey = EY, esc_ = '#2a1620';
+  let s = '';
+  if (tipo === 'felizes'){
+    s = `<path d="M${ex - 11} ${ey + 2} Q${ex} ${ey - 10} ${ex + 11} ${ey + 2}" stroke="${esc_}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  } else if (tipo === 'amendoados'){
+    s = `<g class="pisca"><path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1} Q${ex} ${ey + 10} ${ex - 13} ${ey + 1}Z" fill="#fff"/>`
+      + `<ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="${iris}"/><ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="url(#ds-iris)"/><circle cx="${ex}" cy="${ey}" r="2.8" fill="#1a1020"/><circle cx="${ex + 2.2}" cy="${ey - 2}" r="1.8" fill="#fff"/>`
+      + `<path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1}" stroke="${esc_}" stroke-width="2.4" fill="none"/></g>`;
+  } else {
+    const ry = tipo === 'brilhantes' ? 14 : 13;
+    s = `<g class="pisca"><ellipse cx="${ex}" cy="${ey}" rx="11" ry="${ry}" fill="#fff"/>`
+      + `<circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="${iris}"/><circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="url(#ds-iris)"/><circle cx="${ex}" cy="${ey + 2}" r="4" fill="#1a1020"/>`
+      + (tipo === 'brilhantes' ? star(ex + 3, ey - 2, 5, '#fff') + `<circle cx="${ex - 3.5}" cy="${ey + 6}" r="1.8" fill="#fff"/>`
+        : `<circle cx="${ex + 3}" cy="${ey - 2}" r="3" fill="#fff"/><circle cx="${ex - 3}" cy="${ey + 6}" r="1.5" fill="#fff"/>`)
+      + `<path d="M${ex - 12} ${ey - 3} Q${ex} ${ey - ry - 4} ${ex + 12} ${ey - 3}" stroke="${esc_}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`;
+  }
+  if (cilios){
+    const ly = tipo === 'felizes' ? ey - 3 : ey - 5;
+    s += `<path d="M${ex - 11} ${ly + 1} l-6 -3 M${ex - 8} ${ly - 4} l-4 -5" stroke="#1a0f18" stroke-width="1.8" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+function sobrancelha(cor){
+  const ex = 128, ey = EY;
+  return `<path d="M${ex - 12} ${ey - 21} Q${ex - 1} ${ey - 29} ${ex + 11} ${ey - 24}" stroke="${cor}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+function boca(L, pele){
+  const lc = L.batom >= 0 ? BATONS[L.batom][1] : mix(pele, '#e0607a', .55), ld = shade(lc, -.3);
+  switch (L.boca){
+    case 'risada': return `<path d="M136 153 Q150 177 164 153Z" fill="#7a2338"/><path d="M138 154 L162 154 L160 159 L140 159Z" fill="#fff"/><ellipse cx="150" cy="166" rx="6" ry="3.5" fill="#ff8fa3"/><path d="M136 153 Q150 177 164 153Z" stroke="${lc}" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`;
+    case 'biquinho': return `<ellipse cx="150" cy="154" rx="5" ry="3.6" fill="${lc}"/><ellipse cx="150" cy="159.5" rx="5.6" ry="3.8" fill="${shade(lc, .06)}"/>${heart(176, 146, 5, '#ff5fa0')}`;
+    default: return `<path d="M137 155 Q150 169 163 155 Q150 160 137 155Z" fill="${lc}"/><path d="M136 155 Q150 166 164 155" stroke="${ld}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  }
+}
+function mascara(L){
+  if (!L.mascara) return '';
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.18);
+  const lado = `<path d="M116 136 L101 120 M118 164 L102 130" stroke="${d}" stroke-width="1.8" fill="none"/>`;
+  return lado + ESPELHAR + lado + '</g>'
+    + `<path d="M114 134 Q150 124 186 134 Q190 160 172 174 Q150 182 128 174 Q110 160 114 134Z" fill="${a}" stroke="${d}" stroke-width="1.5"/>`
+    + `<path d="M120 146 Q150 140 180 146 M122 156 Q150 150 178 156 M126 165 Q150 160 174 165" stroke="${d}" stroke-width="1.4" fill="none" opacity=".7"/>`;
+}
+function rosto(L, cilios){
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = `<ellipse cx="101" cy="124" rx="8" ry="12" fill="${pele}"/><ellipse cx="199" cy="124" rx="8" ry="12" fill="${pele}"/>`
+    + `<path d="M100 110 C100 68 124 58 150 58 C176 58 200 68 200 110 C200 150 178 176 150 176 C122 176 100 150 100 110Z" fill="${pele}"/>`;
+  s += `<g filter="url(#ds-blur)" opacity=".55"><ellipse cx="116" cy="146" rx="12" ry="7" fill="#ff8fae"/><ellipse cx="184" cy="146" rx="12" ry="7" fill="#ff8fae"/></g>`;
+  if (L.sardas) s += [[124, 143], [129, 147], [120, 148], [133, 142], [176, 143], [171, 147], [180, 148], [167, 142]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${shade(pele, -.35)}"/>`).join('');
+  const iris = IRIS[L.corOlhos][1];
+  s += olho(L.olhos, iris, cilios) + ESPELHAR + olho(L.olhos, iris, cilios) + '</g>';
+  const corS = luz(cab) > .75 ? shade(cab, -.35) : shade(cab, -.12);
+  s += sobrancelha(corS) + ESPELHAR + sobrancelha(corS) + '</g>';
+  s += `<path d="M149 139 Q146 146 152 147" stroke="${pd}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += boca(L, pele) + mascara(L);
+  return s;
+}
+function brincos(L){
+  const a = ROUPA[L.corAcess][1];
+  return [101, 199].map(x => {
+    switch (L.brincos){
+      case 'argola': return `<circle cx="${x}" cy="143" r="7" stroke="#f0c860" stroke-width="2.2" fill="none"/>`;
+      case 'perola': return `<circle cx="${x}" cy="136" r="3.8" fill="#fff8fb" stroke="#e6cbd9"/>`;
+      case 'dente': return `<circle cx="${x}" cy="135" r="1.8" fill="#f0c860"/>` + dente(x, 143, .75, '#fffaf0', `stroke="${a}" stroke-width="1.6"`);
+      default: return '';
+    }
+  }).join('');
+}
+function oculos(L){
+  const a = ROUPA[L.corAcess][1], aro = luz(a) > .8 ? '#3a2430' : shade(a, -.15);
+  const lente = fn => fn(128) + ESPELHAR + fn(128) + '</g>' + `<path d="M140 120 Q150 114 160 120" stroke="${aro}" stroke-width="2.4" fill="none"/>`;
+  switch (L.oculos){
+    case 'redondos': return lente(x => `<circle cx="${x}" cy="${EY}" r="14" stroke="#3a2430" stroke-width="2.6" fill="#fff" fill-opacity=".14"/><path d="M114 119 L102 116" stroke="#3a2430" stroke-width="2.4"/>`);
+    case 'gatinho': return lente(x => `<path d="M${x - 17} 112 Q${x - 15} 132 ${x} 134 Q${x + 13} 132 ${x + 14} 120 Q${x + 2} 112 ${x - 17} 112Z" stroke="${aro}" stroke-width="2.8" fill="#fff" fill-opacity=".14"/><path d="M${x - 17} 113 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    case 'coracao': return lente(x => heart(x, EY - 2, 15, '#ff4f9a', `fill-opacity=".5" stroke="${aro}" stroke-width="2.6"`) + `<path d="M${x - 14} 116 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    default: return '';
+  }
+}
+function cabecaAcess(L){
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.22);
+  switch (L.cabeca){
+    case 'touca': {
+      const forma = f => `<path d="M93 110 Q86 38 150 32 Q214 38 207 110 Q196 88 150 86 Q104 88 93 110Z" fill="${f}"/>`;
+      return forma(a) + (L.estTouca !== 'liso' ? forma(estampa(L.estTouca, a)) : '')
+        + `<path d="M93 110 Q104 88 150 86 Q196 88 207 110" stroke="${d}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M118 46 Q150 36 182 46" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    }
+    case 'laco': return `<g transform="rotate(18 180 58)"><path d="M180 58 Q156 36 156 58 Q156 80 180 58Z" fill="${a}"/><path d="M180 58 Q204 36 204 58 Q204 80 180 58Z" fill="${a}"/><path d="M180 58 Q160 46 162 58 M180 58 Q200 46 198 58" stroke="${d}" stroke-width="2" fill="none"/><circle cx="180" cy="58" r="6" fill="${d}"/></g>`;
+    case 'presilha': return `<rect x="168" y="70" width="34" height="7" rx="3.5" fill="${a}" transform="rotate(-24 185 73)"/>` + denteFeliz(190, 66, 1.6);
+    default: return '';
+  }
+}
+
+/* ---------- Personagem completa ---------- */
+function render(L, o = {}){
+  const corpo = o.corpo !== false, cabeca = o.cabeca !== false;
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = '';
+  if (corpo) s += '<ellipse cx="150" cy="492" rx="64" ry="10" fill="#06302c" opacity=".2"/>';
+  if (cabeca) s += cabeloTras(L, cab);
+  if (corpo) s += pernas(L);
+  s += `<path d="M139 160 L161 160 L163 212 L137 212Z" fill="${pele}"/><path d="M139 166 Q150 180 161 166 L161 176 Q150 186 139 176Z" fill="${pd}" opacity=".55"/>`;
+  if (corpo) s += tronco(L);
+  if (cabeca) s += rosto(L, o.cilios !== false) + cabeloFrente(L, cab) + brincos(L) + oculos(L) + cabecaAcess(L);
+  return s;
+}
+
+/* ---------- Cenário do consultório ---------- */
+function cena(){
+  let s = `<rect width="300" height="520" fill="url(#ds-parede)"/>`;
+  for (let y = 300; y < 420; y += 20) for (let x = (y / 20 % 2) * 10 - 10; x < 300; x += 20) s += `<rect x="${x + 1}" y="${y + 1}" width="18" height="18" rx="3" fill="#fff" opacity=".4"/>`;
+  s += `<rect y="296" width="300" height="5" fill="#9fe0d4"/>`;
+  s += `<rect x="16" y="60" width="96" height="120" rx="10" fill="#bde9ff" stroke="#fff" stroke-width="6"/><path d="M64 60V180M16 120H112" stroke="#fff" stroke-width="4"/>`
+    + `<g fill="#fff"><ellipse cx="44" cy="92" rx="16" ry="6"/><ellipse cx="56" cy="86" rx="10" ry="6"/><ellipse cx="90" cy="150" rx="12" ry="4"/></g><circle cx="96" cy="78" r="8" fill="#ffe27a"/>`;
+  s += `<rect x="190" y="50" width="92" height="118" rx="8" fill="#fff" stroke="#9fe0d4" stroke-width="3"/>` + denteFeliz(236, 100, 4.4)
+    + star(206, 66, 5, '#ffb3d1') + star(266, 128, 4, '#9fe0d4') + star(268, 70, 3, '#ffe17a')
+    + `<text x="236" y="157" text-anchor="middle" font-family="Bricolage Grotesque,Arial,sans-serif" font-weight="800" font-size="15" fill="#ff6fb0">SORRIA!</text>`;
+  s += `<rect x="186" y="200" width="106" height="6" rx="3" fill="#8fd8cc"/><rect x="196" y="176" width="18" height="24" rx="4" fill="#ffc6e2"/>`
+    + `<path d="M200 178 L198 160 M205 178 L206 156 M210 178 L213 162" stroke-width="3" stroke-linecap="round" stroke="#6fc4ff"/><path d="M205 178 L206 156" stroke="#ff8fc8" stroke-width="3" stroke-linecap="round"/>`
+    + `<rect x="226" y="182" width="26" height="18" rx="4" fill="#d4f7ec" stroke="#9fe0d4"/><rect x="230" y="176" width="18" height="7" rx="2" fill="#5fe0d0"/><rect x="262" y="170" width="20" height="30" rx="5" fill="#fff" stroke="#9fe0d4"/><path d="M266 180h12" stroke="#ff8fc8" stroke-width="3"/>`;
+  s += `<path d="M300 210 Q262 212 254 238" stroke="#c4ccd8" stroke-width="6" fill="none"/><ellipse cx="252" cy="246" rx="20" ry="11" fill="#e6edf5"/><ellipse cx="252" cy="250" rx="13" ry="5" fill="#fff6c0"/>`;
+  s += `<rect y="420" width="300" height="100" fill="#bfeee5"/>`;
+  for (let x = -60; x < 360; x += 40) s += `<path d="M150 420 L${x * 1.6 - 90} 520" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  s += `<path d="M0 446H300M0 480H300" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  s += `<path d="M232 430 L276 430 L266 398 L242 398Z" fill="#aab4c2"/><path d="M206 382 Q252 372 300 384 L300 404 Q252 394 206 402Z" fill="#ff8fc8"/><path d="M266 386 L300 300 L300 388Z" fill="#ff8fc8"/><path d="M210 390 Q252 382 300 392" stroke="#ffc6e2" stroke-width="3" fill="none"/>`;
+  return s;
+}
+
+/* ---------- Estado da doutora ---------- */
+const fig = $('fig'), corpoG = $('corpoG'), cenaEl = $('cena'), espelho = $('espelho');
+let look = normal(S.store.get(K + 'doutora', null));
+let hist = [], mexeu = false, abaAtual = 'rosto', modo = 'doutora';
+
+S.progresso([K + 'doutora'], {
+  jogando: () => mexeu || modo === 'consulta',
+  pausar(){},
+  salvar(){ S.store.set(K + 'doutora', look); },
+});
+function salvar(){ S.store.set(K + 'doutora', look); }
+function nomeDr(){ const n = (look.nome || '').trim(); return n ? 'Dra. ' + n : 'Dra. Sorriso'; }
+
+function desenhar(anima){
+  cenaEl.innerHTML = cena();
+  corpoG.innerHTML = render(look);
+  $('drFoto').innerHTML = render(look, { corpo: false });
+  $('drNome').textContent = nomeDr();
+  if (anima){ fig.classList.remove('troca'); void fig.getBoundingClientRect(); fig.classList.add('troca'); }
+}
+function mudar(k, v){
+  if (look[k] === v) return;
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look[k] = v; mexeu = true;
+  salvar(); desenhar(true); desenharEditor();
+  $('bDesfazer').disabled = !hist.length;
+  S.sfx('chip');
+}
+$('bDesfazer').onclick = () => {
+  if (!hist.length) return;
+  look = normal(JSON.parse(hist.pop()));
+  salvar(); desenhar(true); desenharEditor();
+  $('bDesfazer').disabled = !hist.length; S.sfx('flip');
+};
+
+/* ---------- Efeitos ---------- */
+function paraTela(svg, box, x, y){
+  const m = svg.getScreenCTM(), r = box.getBoundingClientRect();
+  return [m.a * x + m.e - r.left, m.d * y + m.f - r.top];
+}
+function fx(box, x, y, txt, n, cor){
+  for (let i = 0; i < (n || 1); i++){
+    const e = document.createElement('span'); e.className = 'fx'; e.textContent = txt || pick(['✦', '♥', '✧', '✿']);
+    e.style.left = (x + (Math.random() * 30 - 15)) + 'px'; e.style.top = (y + (Math.random() * 20 - 10)) + 'px';
+    e.style.fontSize = (14 + Math.random() * 14) + 'px';
+    if (cor){ e.style.color = cor; e.style.textShadow = '0 0 6px rgba(0,0,0,.25)'; }
+    e.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); e.style.setProperty('--rot', (Math.random() * 90 - 45) + 'deg');
+    box.appendChild(e); setTimeout(() => e.remove(), 1000);
+  }
+}
+function festa(box, n){
+  const r = box.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => fx(box, Math.random() * r.width, r.height * (.2 + Math.random() * .6)), i * 40);
+}
+
+/* ---------- Editor ---------- */
+const ICON = {
+  rosto: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10.5h.01M15 10.5h.01M9 14.5c1.7 1.6 4.3 1.6 6 0"/>',
+  cabelo: '<path d="M5 20c-1.2-6.5 0-14.5 7-14.5s8.2 8 7 14.5"/><path d="M8.5 20c0-5 1-8.5 3.5-10.5 2.5 2 3.5 5.5 3.5 10.5"/>',
+  roupa: '<path d="M8 3 4 6v15h16V6l-4-3"/><path d="M8 3l4 6 4-6M12 9v12"/>',
+  extras: '<path d="M7 7.5C7 4 9.5 3.5 12 5c2.5-1.5 5-1 5 2.5 0 2.5-1.2 3.8-1.5 6.5-.4 4-2 5-2.4 1.5-.2-1.6-2-1.6-2.2 0C8.5 19 7 18 6.5 14 6.2 11.3 7 10 7 7.5z"/>',
+};
+const ABAS = [
+  { id: 'rosto', nome: 'Rosto', secoes: () => [
+    { t: 'Tom de pele', tipo: 'cor', k: 'pele' },
+    { t: 'Olhos', tipo: 'prev', k: 'olhos', vb: '100 92 100 56', corpo: false },
+    { t: 'Cor dos olhos', tipo: 'cor', k: 'corOlhos' },
+    { t: 'Boca', tipo: 'prev', k: 'boca', vb: '124 136 56 36', corpo: false, semMascara: true },
+    { t: 'Batom', tipo: 'cor', k: 'batom', nada: true },
+    { t: 'Detalhes', tipo: 'liga', itens: [['sardas', 'Sardinhas']] },
+  ] },
+  { id: 'cabelo', nome: 'Cabelo', secoes: () => [
+    { t: 'Penteado', tipo: 'prev', k: 'cabelo', vb: '36 8 228 300', corpo: false, semTouca: true },
+    { t: 'Franja', tipo: 'prev', k: 'franja', vb: '84 34 132 104', corpo: false, semTouca: true },
+    { t: 'Cor', tipo: 'cor', k: 'corCabelo' },
+  ] },
+  { id: 'roupa', nome: 'Roupa', secoes: L => {
+    const s = [{ t: 'Jaleco', tipo: 'prev', k: 'jaleco', vb: '50 190 200 240', cabeca: false }];
+    if (L.jaleco !== 'sem') s.push({ t: 'Cor do jaleco', tipo: 'cor', k: 'corJaleco' });
+    s.push({ t: 'Cor do pijama', tipo: 'cor', k: 'corPijama' }, { t: 'Estampa do pijama', tipo: 'est', k: 'estPijama', cor: 'corPijama' },
+      { t: 'Calça ou saia', tipo: 'prev', k: 'baixo', vb: '76 278 148 200', cabeca: false },
+      { t: 'Sapatos', tipo: 'prev', k: 'sapato', vb: '100 440 100 60', cabeca: false }, { t: 'Cor dos sapatos', tipo: 'cor', k: 'corSapato' });
+    return s;
+  } },
+  { id: 'extras', nome: 'Extras', secoes: L => {
+    const s = [{ t: 'Nome no crachá', tipo: 'nome' },
+      { t: 'Na cabeça', tipo: 'prev', k: 'cabeca', vb: '60 14 180 150', corpo: false },
+      { t: 'Cor dos acessórios', tipo: 'cor', k: 'corAcess' }];
+    if (L.cabeca === 'touca') s.push({ t: 'Estampa da touca', tipo: 'est', k: 'estTouca', cor: 'corAcess' });
+    s.push({ t: 'Máscara', tipo: 'liga', itens: [['mascara', 'Usar máscara']] },
+      { t: 'Óculos', tipo: 'prev', k: 'oculos', vb: '92 94 116 58', corpo: false },
+      { t: 'Brincos', tipo: 'prev', k: 'brincos', vb: '86 100 48 60', corpo: false },
+      { t: 'Broche', tipo: 'prev', k: 'broche', vb: '98 208 46 46', cabeca: false },
+      { t: 'Na mão', tipo: 'prev', k: 'mao', vb: '168 224 90 136', cabeca: false });
+    return s;
+  } },
+];
+const abasEl = $('abas'), opcoesEl = $('opcoes');
+abasEl.innerHTML = ABAS.map(a => `<button class="aba" role="tab" data-aba="${a.id}" aria-selected="${a.id === abaAtual}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[a.id]}</svg>${a.nome}</button>`).join('');
+abasEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (!b || b.dataset.aba === abaAtual) return;
+  abaAtual = b.dataset.aba;
+  abasEl.querySelectorAll('.aba').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  opcoesEl.scrollTop = 0; desenharEditor(); S.sfx('flip');
+});
+
+function secaoHTML(s){
+  let h = `<section class="secao"><h3>${s.t}</h3>`;
+  if (s.tipo === 'prev'){
+    h += '<div class="grade">' + OPCOES[s.k].map(([id, n]) => {
+      const L = Object.assign({}, look, { [s.k]: id });
+      if (s.semMascara) L.mascara = false;
+      if (s.semTouca) L.cabeca = 'nenhum';
+      return `<button class="op" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}">`
+        + `<svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${render(L, { corpo: s.corpo, cabeca: s.cabeca })}</svg><span>${n}</span></button>`;
+    }).join('') + '</div>';
+  } else if (s.tipo === 'cor'){
+    h += '<div class="cores">' + (s.nada ? `<button class="cor nada" data-k="${s.k}" data-n="-1" aria-pressed="${look[s.k] === -1}" title="Sem" aria-label="Sem"></button>` : '')
+      + PALETAS[s.k].map(([n, c], i) => `<button class="cor" style="background-color:${c}" data-k="${s.k}" data-n="${i}" aria-pressed="${look[s.k] === i}" title="${n}" aria-label="${n}"></button>`).join('') + '</div>';
+  } else if (s.tipo === 'est'){
+    const c = ROUPA[look[s.cor]][1];
+    h += '<div class="cores">' + ESTAMPAS.map(([id, n]) => `<button class="est" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}" aria-label="${n}">`
+      + `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${c}"/>${id !== 'liso' ? `<rect width="40" height="40" fill="${estampa(id, c)}"/>` : ''}</svg></button>`).join('') + '</div>';
+  } else if (s.tipo === 'liga'){
+    h += '<div class="pilulas">' + s.itens.map(([k, n]) => `<button class="pilula" data-t="${k}" aria-pressed="${!!look[k]}">${look[k] ? '✓ ' : ''}${n}</button>`).join('') + '</div>';
+  } else if (s.tipo === 'nome'){
+    h += `<input class="campo" id="inNome" type="text" maxlength="14" autocomplete="off" placeholder="Seu nome" value="${esc(look.nome)}" aria-label="Nome da doutora">`;
+  }
+  return h + '</section>';
+}
+function desenharEditor(){
+  const top = opcoesEl.scrollTop;
+  const aba = ABAS.find(a => a.id === abaAtual);
+  opcoesEl.innerHTML = aba.secoes(look).map(secaoHTML).join('');
+  opcoesEl.scrollTop = top;
+}
+opcoesEl.addEventListener('click', e => {
+  const t = e.target.closest('[data-t]');
+  if (t){ mudar(t.dataset.t, !look[t.dataset.t]); return; }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  mudar(b.dataset.k, b.dataset.n != null ? +b.dataset.n : b.dataset.v);
+  const er = espelho.getBoundingClientRect(); fx(espelho, er.width * (.3 + Math.random() * .4), er.height * (.2 + Math.random() * .5), null, 2);
+});
+opcoesEl.addEventListener('input', e => {
+  if (e.target.id !== 'inNome') return;
+  look.nome = e.target.value.slice(0, 14); mexeu = true;
+  salvar(); corpoG.innerHTML = render(look); $('drNome').textContent = nomeDr();
+});
+
+/* ---------- Surpresa e foto ---------- */
+function aleatorio(base){
+  const L = Object.assign({}, base);
+  const o = k => pick(OPCOES[k])[0], c = k => ri(PALETAS[k].length);
+  Object.assign(L, {
+    pele: c('pele'), olhos: o('olhos'), corOlhos: c('corOlhos'), boca: o('boca'), batom: Math.random() < .25 ? -1 : c('batom'), sardas: Math.random() < .25,
+    cabelo: o('cabelo'), franja: o('franja'), corCabelo: c('corCabelo'),
+    jaleco: o('jaleco'), corJaleco: c('corJaleco'), corPijama: c('corPijama'), estPijama: Math.random() < .5 ? 'liso' : o('estPijama'), baixo: o('baixo'),
+    sapato: o('sapato'), corSapato: c('corSapato'), cabeca: o('cabeca'), corAcess: c('corAcess'), estTouca: o('estTouca'),
+    oculos: Math.random() < .7 ? 'nenhum' : o('oculos'), mascara: Math.random() < .25, brincos: o('brincos'), broche: o('broche'), mao: o('mao'),
+  });
+  return L;
+}
+$('bSurpresa').onclick = () => {
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look = aleatorio(look); mexeu = true;
+  salvar(); desenhar(true); desenharEditor(); $('bDesfazer').disabled = false;
+  S.sfx('power'); festa(espelho, 10);
+};
+$('bFoto').onclick = () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1040" viewBox="0 0 300 520"><defs>${DEFS}</defs>${cena()}${render(look)}`
+    + `<text x="150" y="512" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="800" font-size="11" fill="#0b3a36" opacity=".8">Doutora Sorriso · Duotri</text></svg>`;
+  const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 1040;
+    cv.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    cv.toBlob(b => {
+      if (!b){ S.toast('Não deu para salvar a foto.'); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'doutora-sorriso.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      S.sfx('flash'); S.toast('Foto salva!');
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); S.toast('Não deu para salvar a foto.'); };
+  img.src = url;
+};
+
+/* ================= Consultório ================= */
+/** modo: esfregar (anda com o dedo), segurar (tempo pressionando) ou tocar. fere: dói se usada no dente errado. */
+const FERR = {
+  escova:   { n: 'Escova', modo: 'esfregar', q: 240, som: 'tick', fx: ['○', '#ffffff'] },
+  fio:      { n: 'Fio dental', modo: 'tocar' },
+  raspador: { n: 'Raspador', modo: 'esfregar', q: 190, som: 'clack', fere: true, fx: ['✦', '#c9b48a'] },
+  broca:    { n: 'Broca', modo: 'segurar', q: 1.3, som: 'zap', fere: true, fx: ['✦', '#d8dde6'] },
+  massa:    { n: 'Massinha', modo: 'tocar' },
+  luz:      { n: 'Luz azul', modo: 'segurar', q: 1.4, som: 'chip', fx: ['✧', '#7fc4ff'] },
+  gel:      { n: 'Gel', modo: 'segurar', q: .9, som: 'tick', fx: ['•', '#7ff0d8'] },
+  pinca:    { n: 'Pinça', modo: 'segurar', q: 1, som: 'step', fere: true },
+  aparelho: { n: 'Aparelho', modo: 'tocar' },
+  agua:     { n: 'Água', modo: 'segurar', q: 2, som: 'whoosh', fx: ['●', '#8fd8ff'] },
+};
+/* Ícones 48×48 com a ponta em (10,38) depois de girar */
+const ICONES = {
+  escova: '<rect x="15" y="21" width="30" height="6" rx="3" fill="#ff8fc8"/><rect x="3" y="20" width="14" height="7" rx="2" fill="#fff" stroke="#9fd8e8"/><path d="M5 19V13M8 19V12M11 19V12M14 19V13" stroke="#6fc4ff" stroke-width="2.2" stroke-linecap="round"/>',
+  fio: '<path d="M30 24Q16 31 4 24" stroke="#fff" stroke-width="1.8" fill="none"/><rect x="28" y="15" width="18" height="18" rx="6" fill="#9fe8d8" stroke="#fff" stroke-width="1.5"/><circle cx="37" cy="24" r="3.5" fill="#fff"/>',
+  raspador: '<path d="M18 24H8Q3 24 4 18" stroke="#e8edf3" stroke-width="2.8" fill="none" stroke-linecap="round"/><rect x="18" y="20" width="24" height="8" rx="4" fill="#aab4c2"/><path d="M22 20v8M26 20v8M30 20v8M34 20v8" stroke="#8892a2" stroke-width="1.2"/><path d="M42 24H46" stroke="#e8edf3" stroke-width="2.8" stroke-linecap="round"/>',
+  broca: '<path d="M2 24H10" stroke="#8e98a6" stroke-width="2.8" stroke-linecap="round"/><rect x="9" y="18" width="9" height="12" rx="3" fill="#bfe9e2"/><path d="M16 19H42Q46 19 46 24Q46 29 42 29H16Z" fill="#e6fbf7" stroke="#7fbfb4" stroke-width="1.4"/><path d="M24 22h14" stroke="#5fe0d0" stroke-width="2.4" stroke-linecap="round"/>',
+  massa: '<rect x="16" y="22" width="30" height="4" rx="2" fill="#aab4c2"/><ellipse cx="11" cy="24" rx="7" ry="3.6" fill="#c4ccd8"/><circle cx="7" cy="21" r="5" fill="#f4f6fb" stroke="#c9d1de"/><circle cx="5.5" cy="19.5" r="1.4" fill="#fff"/>',
+  luz: '<circle cx="5" cy="24" r="8" fill="#6fb8ff" opacity=".3"/><path d="M18 21L7 20L7 28L18 27Z" fill="#cfc2ff"/><circle cx="5" cy="24" r="4.5" fill="#6fb8ff"/><path d="M17 18H42Q46 18 46 24Q46 30 42 30H17Z" fill="#f4f0ff" stroke="#b9a6ff" stroke-width="1.4"/><circle cx="36" cy="24" r="2.6" fill="#6fb8ff"/>',
+  gel: '<circle cx="4.5" cy="24" r="3.6" fill="#a8f3ea"/><rect x="7" y="20" width="9" height="8" rx="1.5" fill="#5fd0b4"/><path d="M16 16H40L45 20V28L40 32H16Z" fill="#d4f7ec" stroke="#5fd0b4" stroke-width="1.4"/><path d="M22 24h12" stroke="#ff8fc8" stroke-width="3" stroke-linecap="round"/>',
+  pinca: '<path d="M44 20.5L5 23.4M44 27.5L5 24.6" stroke="#aab4c2" stroke-width="3.2" stroke-linecap="round"/><path d="M44 20.5Q48 24 44 27.5" stroke="#aab4c2" stroke-width="3.2" fill="none"/><path d="M30 21.5v5" stroke="#8892a2" stroke-width="1.4"/>',
+  aparelho: '<path d="M44 22L10 23.5M44 26L10 24.5" stroke="#aab4c2" stroke-width="2.6" stroke-linecap="round"/><rect x="1" y="19" width="10" height="10" rx="2.5" fill="#dfe6ee" stroke="#ff7eb9" stroke-width="2.4"/>',
+  agua: '<circle cx="3" cy="30" r="1.8" fill="#6fd0ff"/><circle cx="6" cy="33" r="1.4" fill="#6fd0ff"/><path d="M3 24H10" stroke="#8e98a6" stroke-width="2.4" stroke-linecap="round"/><path d="M10 20L20 21V27L10 28Z" fill="#bfe9e2"/><rect x="20" y="19" width="26" height="10" rx="5" fill="#e6fbf7" stroke="#7fbfb4" stroke-width="1.4"/><circle cx="27" cy="24" r="2" fill="#6fc4ff"/>',
+};
+const iconeSVG = id => `<g transform="rotate(-45 24 24)">${ICONES[id]}</g>`;
+const ORDEM = ['escova', 'fio', 'raspador', 'broca', 'massa', 'luz', 'gel', 'pinca', 'aparelho', 'agua'];
+
+const PASSOS = { placa: ['escova'], comida: ['fio'], tartaro: ['raspador'], carie: ['broca', 'massa', 'luz'], mole: ['pinca'], gengiva: ['gel'] };
+const TAREFAS = {
+  placa: 'Escovar a placa amarela', comida: 'Tirar a comida com fio dental', tartaro: 'Raspar o tártaro',
+  carie: 'Cárie: broca, massinha e luz', mole: 'Tirar o dente de leite mole', gengiva: 'Passar gel na gengiva vermelha',
+  aparelho: 'Colocar o aparelho', agua: 'Enxaguar com água',
+};
+const FALAS = {
+  mole: 'Meu dente de leite está mole!', aparelho: 'Vim colocar aparelho!', carie: 'Meu dente está doendo...',
+  gengiva: 'Minha gengiva está ardendo.', comida: 'Tem alguma coisa presa no meu dente!', tartaro: 'Faz tempo que não venho ao dentista.',
+  placa: 'Comi muito doce e esqueci de escovar...',
+};
+const COMIDAS = [['#5cc25a', '#8ee08a'], ['#e8463c', '#ff8a80'], ['#6b3b22', '#9a6a48'], ['#fff1b8', '#ffffff'], ['#ff9a3c', '#ffc78a']];
+const ELASTICOS = ['#ff7eb9', '#5fe0d0', '#c9a8ff', '#ffe17a', '#6fc4ff', '#ff9a6a'];
+const NOMES = [['Ana', 0], ['Bia', 0], ['Malu', 0], ['Nina', 0], ['Sofia', 0], ['Lara', 0], ['Alice', 0], ['Helena', 0], ['Luna', 0], ['Duda', 0],
+  ['Davi', 1], ['Lucas', 1], ['Theo', 1], ['Pedro', 1], ['Gael', 1], ['Enzo', 1], ['Miguel', 1], ['Bento', 1]];
+
+/* Arcadas: 8 dentes em cima e 8 embaixo, numa boca bem aberta */
+const UP_W = [28, 32, 34, 42, 42, 34, 32, 28], UP_H = [34, 40, 44, 52, 52, 44, 40, 34];
+const LO_W = [28, 30, 32, 34, 34, 32, 30, 28], LO_H = [30, 34, 36, 38, 38, 36, 34, 30];
+const gU = x => 112 + .00216 * (x - 200) * (x - 200);
+const gL = x => 296 - .00194 * (x - 200) * (x - 200);
+function montarDentes(){
+  const ds = [];
+  for (const sup of [true, false]){
+    const W = sup ? UP_W : LO_W, H = sup ? UP_H : LO_H;
+    let x = 200 - (W.reduce((a, b) => a + b, 0) + 21) / 2;
+    W.forEach((w, i) => {
+      const cx = x + w / 2, g = sup ? gU(cx) : gL(cx), h = H[i];
+      ds.push({ sup, i, x, w, cx, g, h, y0: sup ? g - 14 : g - h, y1: sup ? g + h : g + 14, mid: sup ? g + h / 2 : g - h / 2,
+        kind: null, steps: [], prog: 0, missing: false, bracket: null, querAparelho: false, food: null });
+      x += w + 3;
+    });
+  }
+  return ds;
+}
+function dentePath(t){
+  const { x, w, y0, y1 } = t, r = w * .4;
+  return t.sup ? `M${x} ${y0}L${x + w} ${y0}L${x + w} ${y1 - r}Q${x + w} ${y1} ${x + w - r} ${y1}L${x + r} ${y1}Q${x} ${y1} ${x} ${y1 - r}Z`
+    : `M${x} ${y1}L${x + w} ${y1}L${x + w} ${y0 + r}Q${x + w} ${y0} ${x + w - r} ${y0}L${x + r} ${y0}Q${x} ${y0} ${x} ${y0 + r}Z`;
+}
+
+const boca_ = $('boca'), bocaSvg = $('bocaSvg'), dentesG = $('dentesG'), cursor = $('cursor');
+let dia = null, pac = null, ferr = 'escova', ativo = false, pt = null, distAc = 0, tAnt = 0, raf = 0, relogio = 0;
+let avisados = new Set(), dorAte = 0, somT = 0, fxT = 0, dicaT = null, dicaAte = 0, contatoAgua = false;
+
+/* Bandeja */
+const bandeja = $('bandeja');
+bandeja.innerHTML = ORDEM.map(id => `<button class="ferramenta" data-f="${id}" aria-pressed="${id === ferr}" title="${FERR[id].n}"><svg viewBox="0 0 48 48" aria-hidden="true">${iconeSVG(id)}</svg><span>${FERR[id].n}</span></button>`).join('');
+bandeja.addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  escolher(b.dataset.f); S.sfx('chip');
+});
+function escolher(id){
+  ferr = id;
+  bandeja.querySelectorAll('.ferramenta').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === id)));
+  cursor.innerHTML = iconeSVG(id);
+}
+cursor.innerHTML = iconeSVG(ferr);
+
+/* Paciente */
+function lookPaciente(menino){
+  return normal(Object.assign({}, DR0, {
+    pele: ri(PELE.length), olhos: pick(['grandes', 'brilhantes', 'felizes']), corOlhos: ri(IRIS.length), boca: 'sorriso', batom: -1, sardas: Math.random() < .3,
+    cabelo: menino ? pick(['curtinho', 'curtinho', 'blackpower']) : pick(CABELOS.filter(c => c[0] !== 'curtinho'))[0], franja: pick(FRANJAS)[0], corCabelo: ri(6),
+    cabeca: menino ? 'nenhum' : pick(['nenhum', 'nenhum', 'laco', 'presilha']), corAcess: ri(ROUPA.length),
+    oculos: Math.random() < .2 ? pick(['redondos', 'gatinho']) : 'nenhum', mascara: false, brincos: 'nenhum',
+  }));
+}
+function novoPaciente(n){
+  const [nome, menino] = pick(NOMES.filter(x => !dia.nomes.includes(x[0]))); dia.nomes.push(nome);
+  const L = lookPaciente(menino);
+  const dentes = montarDentes();
+  const pool = ['placa', 'comida'];
+  if (n >= 1) pool.push('carie', 'tartaro');
+  if (n >= 2) pool.push('mole', 'gengiva');
+  const lim = { placa: 4, comida: 2, tartaro: 3, carie: 2, mole: 1, gengiva: 2 };
+  const kinds = [];
+  const forcar = [null, 'carie', 'mole', 'gengiva', null][n];
+  if (forcar) kinds.push(forcar);
+  let guarda = 0;
+  while (kinds.length < 3 + n && guarda++ < 200){
+    const k = pick(pool);
+    if (kinds.filter(x => x === k).length >= lim[k]) continue;
+    kinds.push(k);
+  }
+  const livres = S.shuffle(dentes.slice());
+  for (const k of kinds){
+    const t = k === 'mole' ? livres.find(d => !d.sup && d.i >= 2 && d.i <= 5) : k === 'comida' ? livres.find(d => d.i < 7) : livres[0];
+    if (!t) continue;
+    livres.splice(livres.indexOf(t), 1);
+    t.kind = k; t.steps = PASSOS[k].slice();
+    if (k === 'comida') t.food = pick(COMIDAS);
+  }
+  const aparelho = n === 3 || (n === 4 && Math.random() < .5);
+  if (aparelho) dentes.filter(d => d.sup && d.i >= 1 && d.i <= 6).forEach(d => { d.querAparelho = true; d.steps.push('aparelho'); });
+  const presentes = Object.keys(FALAS).filter(k => k === 'aparelho' ? aparelho : dentes.some(d => d.kind === k));
+  return {
+    nome, menino, look: L, dentes, aparelho, enxague: 0, enxaguado: false, humor: 100, inicio: Date.now(),
+    feitos: 0, fadas: 0, dores: 0, fim: false, fala: FALAS[presentes[0]] || FALAS.placa,
+    tarefas: ['placa', 'comida', 'tartaro', 'carie', 'gengiva', 'mole', 'aparelho'].filter(k => presentes.includes(k)).concat('agua'),
+  };
+}
+
+/* Desenho da boca */
+function desenharFundo(){
+  const L = pac.look, pele = PELE[L.pele][1], pd = shade(pele, -.18), lab = mix(pele, '#d0506a', .5);
+  boca_.style.background = pele;
+  $('bocaFundo').innerHTML = `<rect x="-200" y="-100" width="800" height="600" fill="${pele}"/>`
+    + `<g filter="url(#ds-blur)" opacity=".5"><ellipse cx="34" cy="84" rx="26" ry="14" fill="#ff8fae"/><ellipse cx="366" cy="84" rx="26" ry="14" fill="#ff8fae"/></g>`
+    + (L.sardas ? [[44, 70], [52, 78], [36, 76], [356, 70], [348, 78], [364, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${shade(pele, -.3)}"/>`).join('') : '')
+    + `<path d="M184 52 Q178 64 190 66 M216 52 Q222 64 210 66" stroke="${pd}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M193 64 Q200 68 207 64" stroke="${pd}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  $('bocaDentro').innerHTML = `<rect x="0" y="80" width="400" height="260" fill="url(#ds-interior)"/>`
+    + `<ellipse cx="200" cy="206" rx="64" ry="38" fill="#3a0712"/>`
+    + `<path d="M190 140 Q187 182 200 188 Q213 182 210 140Z" fill="#c84a5e"/>`
+    + `<ellipse cx="200" cy="268" rx="124" ry="52" fill="#e0607a"/><ellipse cx="200" cy="262" rx="100" ry="38" fill="#ea7590"/><path d="M200 236 Q197 262 200 290" stroke="#c94866" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  $('bocaLabios').innerHTML = `<ellipse cx="200" cy="206" rx="186" ry="124" fill="none" stroke="${lab}" stroke-width="22"/>`
+    + `<ellipse cx="200" cy="206" rx="177" ry="115" fill="none" stroke="${shade(lab, -.28)}" stroke-width="3"/>`
+    + `<path d="M120 327 Q200 342 280 327" stroke="#fff" stroke-width="4" fill="none" opacity=".35" stroke-linecap="round"/>`
+    + `<path d="M140 86 Q170 80 190 84 M210 84 Q230 80 260 86" stroke="#fff" stroke-width="3" fill="none" opacity=".25" stroke-linecap="round"/>`;
+}
+function desenharOlhos(){
+  if (!pac) return;
+  const L = pac.look, iris = IRIS[L.corOlhos][1], cab = CORES_CABELO[L.corCabelo][1], cs = luz(cab) > .75 ? shade(cab, -.35) : shade(cab, -.1);
+  const agora = performance.now();
+  const est = pac.fim ? 'feliz' : agora < dorAte ? 'dor' : pac.humor >= 60 ? 'normal' : pac.humor >= 30 ? 'receio' : 'medo';
+  let s = '';
+  for (const [x, lado] of [[132, -1], [268, 1]]){
+    if (est === 'dor') s += `<path d="M${x - 13 * lado} 14 L${x + 9 * lado} 24 L${x - 13 * lado} 34" stroke="#2a1620" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (est === 'feliz') s += `<path d="M${x - 14} 30 Q${x} 12 ${x + 14} 30" stroke="#2a1620" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    else s += `<ellipse cx="${x}" cy="22" rx="14" ry="14" fill="#fff"/><circle cx="${x}" cy="25" r="9" fill="${iris}"/><circle cx="${x}" cy="25" r="4.4" fill="#1a1020"/><circle cx="${x + 3}" cy="21" r="3" fill="#fff"/>`;
+    const bi = est === 'medo' || est === 'receio' ? -6 : est === 'dor' ? 4 : 0;
+    s += `<path d="M${x - 16} ${est === 'feliz' ? 0 : 3} Q${x} ${-4 + (est === 'feliz' ? -2 : 0)} ${x + 16} ${3}" transform="rotate(${bi * lado * -1} ${x} 0)" stroke="${cs}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    if (est === 'medo') s += `<path d="M${x + 10 * lado} 34 q-4 8 0 11 q4 -3 0 -11z" fill="#8fd8ff"/>`;
+  }
+  $('bocaOlhos').innerHTML = s;
+}
+function desenharDente(t){
+  if (t.missing) return `<ellipse cx="${t.cx}" cy="${t.g + (t.sup ? 3 : -3)}" rx="${(t.w * .3).toFixed(1)}" ry="4" fill="#b8304a"/>`;
+  const d = dentePath(t), p = t.steps[0], rem = 1 - t.prog;
+  let s = `<path d="${d}" fill="url(#ds-dente)" stroke="#d9ceb6" stroke-width="1.2"/>`;
+  const hy0 = t.sup ? t.g + 5 : t.y0 + 7, hy1 = t.sup ? t.y1 - 7 : t.g - 5;
+  s += `<path d="M${(t.x + t.w * .3).toFixed(1)} ${hy0.toFixed(1)}V${hy1.toFixed(1)}" stroke="#fff" stroke-width="${(t.w * .12).toFixed(1)}" stroke-linecap="round" opacity=".85"/>`;
+  if (t.kind === 'placa' && p === 'escova'){
+    s += `<path d="${d}" fill="#d8b04a" opacity="${(.8 * rem).toFixed(2)}"/>`;
+    s += [[.3, .35, .14], [.65, .55, .11], [.45, .78, .09]].map(([a, b, r]) => `<circle cx="${(t.x + t.w * a).toFixed(1)}" cy="${(t.sup ? t.g + t.h * b : t.g - t.h * b).toFixed(1)}" r="${(t.w * r).toFixed(1)}" fill="#a8862e" opacity="${(.8 * rem).toFixed(2)}"/>`).join('');
+  }
+  if (t.kind === 'tartaro' && p === 'raspador'){
+    const a = t.x + 1, b = t.x + t.w - 1;
+    const path = t.sup
+      ? `M${a} ${t.g - 2}H${b}V${t.g + t.h * .36 - 3}Q${t.x + t.w * .75} ${t.g + t.h * .36 + 4} ${t.cx} ${t.g + t.h * .36 - 2}Q${t.x + t.w * .25} ${t.g + t.h * .36 + 5} ${a} ${t.g + t.h * .36 - 2}Z`
+      : `M${a} ${t.g + 2}H${b}V${t.g - t.h * .36 + 3}Q${t.x + t.w * .75} ${t.g - t.h * .36 - 4} ${t.cx} ${t.g - t.h * .36 + 2}Q${t.x + t.w * .25} ${t.g - t.h * .36 - 5} ${a} ${t.g - t.h * .36 + 2}Z`;
+    s += `<path d="${path}" fill="#a8854a" opacity="${(.95 * rem).toFixed(2)}"/>`
+      + `<path d="${path}" fill="none" stroke="#7c5e2c" stroke-width="1.2" opacity="${(.8 * rem).toFixed(2)}"/>`;
+  }
+  if (t.kind === 'carie' && p){
+    const cy = t.mid + (t.sup ? t.h * .08 : -t.h * .08), r = t.w * .2;
+    const buraco = op => `<g opacity="${op}"><ellipse cx="${t.cx}" cy="${cy}" rx="${r * 1.1}" ry="${r * .95}" fill="#8a2a3a"/><ellipse cx="${t.cx}" cy="${cy + 1}" rx="${r * .7}" ry="${r * .6}" fill="#4a0f1a"/></g>`;
+    if (p === 'broca') s += `<g opacity="${rem.toFixed(2)}"><circle cx="${t.cx}" cy="${cy}" r="${r}" fill="#3b2418"/><circle cx="${t.cx - r * .3}" cy="${cy + r * .2}" r="${r * .55}" fill="#1e120c"/><circle cx="${t.cx + r * .9}" cy="${cy - r * .7}" r="${r * .35}" fill="#5a3a22"/></g>` + buraco(t.prog.toFixed(2));
+    else if (p === 'massa') s += buraco(1);
+    else if (p === 'luz'){
+      const c = mix('#cfd5e6', '#fffaf0', t.prog);
+      s += `<ellipse cx="${t.cx}" cy="${cy}" rx="${r * 1.2}" ry="${r * 1.05}" fill="${c}" stroke="${shade(c, -.12)}" stroke-width="1"/><circle cx="${t.cx - r * .4}" cy="${cy - r * .4}" r="${r * .3}" fill="#fff"/>`;
+      if (t.prog > 0) s += `<ellipse cx="${t.cx}" cy="${cy}" rx="${r * 2.2}" ry="${r * 2}" fill="#6fb8ff" opacity="${(.15 + .25 * Math.sin(performance.now() / 60) ** 2).toFixed(2)}"/>`;
+    }
+  }
+  if (t.kind === 'mole' && p === 'pinca') s += `<path d="${d}" fill="#bdb39c" opacity=".3"/>`;
+  if (t.kind === 'mole' && p){
+    const pux = (t.prog * 10 * (t.sup ? 1 : -1)).toFixed(1), atraso = -(performance.now() % 600) / 1000;
+    s = `<g transform="translate(0 ${pux})"><g class="mole${t.sup ? '' : ' inf'}" style="animation-delay:${atraso}s${t.prog > 0 ? ';animation-duration:.2s' : ''}">${s}</g></g>`;
+  }
+  return s;
+}
+function gengivas(ds, sup){
+  let d;
+  if (sup){
+    d = `M-10 60L410 60L410 ${gU(410) + 8}`;
+    for (let k = ds.length - 1; k >= 0; k--){ const t = ds[k]; d += `L${t.x + t.w + 1.5} ${t.g + 6}Q${t.cx} ${t.g - 10} ${t.x - 1.5} ${t.g + 6}`; }
+    d += `L-10 ${gU(-10) + 8}Z`;
+  } else {
+    d = `M-10 360L410 360L410 ${gL(410) - 8}`;
+    for (let k = ds.length - 1; k >= 0; k--){ const t = ds[k]; d += `L${t.x + t.w + 1.5} ${t.g - 6}Q${t.cx} ${t.g + 10} ${t.x - 1.5} ${t.g - 6}`; }
+    d += `L-10 ${gL(-10) - 8}Z`;
+  }
+  return `<path d="${d}" fill="#ff9fb2" stroke="#e5788f" stroke-width="2"/>`;
+}
+function desenharDentes(){
+  if (!pac) return;
+  const up = pac.dentes.filter(t => t.sup), lo = pac.dentes.filter(t => !t.sup);
+  let s = up.map(desenharDente).join('') + gengivas(up, true) + lo.map(desenharDente).join('') + gengivas(lo, false);
+  for (const t of pac.dentes){
+    const p = t.steps[0];
+    if (t.kind === 'gengiva' && p === 'gel'){
+      const cy = t.g + (t.sup ? -6 : 6);
+      s += `<ellipse class="inflama" cx="${t.cx}" cy="${cy}" rx="${(t.w * .62).toFixed(1)}" ry="10" fill="#e8304a" opacity="${(.85 * (1 - t.prog)).toFixed(2)}"/>`
+        + `<ellipse cx="${t.cx}" cy="${cy}" rx="${(t.w * .5).toFixed(1)}" ry="7" fill="#7ff0d8" opacity="${(t.prog * .7).toFixed(2)}"/>`;
+    }
+    if (t.kind === 'comida' && p === 'fio'){
+      const x = t.x + t.w + 1.5, y = t.sup ? t.g + t.h * .42 : t.g - t.h * .42, [c, h] = t.food;
+      s += `<path d="M${x - 5} ${y - 7}Q${x} ${y - 12} ${x + 5} ${y - 6}Q${x + 8} ${y + 2} ${x + 4} ${y + 8}Q${x} ${y + 11} ${x - 4} ${y + 7}Q${x - 8} ${y} ${x - 5} ${y - 7}Z" fill="${c}" stroke="${shade(c, -.25)}" stroke-width="1.2"/><circle cx="${x - 1.5}" cy="${y - 4}" r="1.8" fill="${h}"/>`;
+    }
+  }
+  const ap = pac.dentes.filter(t => t.querAparelho);
+  if (ap.length && ap.every(t => t.bracket)) s += `<polyline points="${ap.map(t => `${t.cx.toFixed(1)},${(t.g + t.h * .5).toFixed(1)}`).join(' ')}" stroke="#aab4c2" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`;
+  for (const t of ap) if (t.bracket){
+    const y = t.g + t.h * .5;
+    s += `<rect x="${t.cx - 5.5}" y="${y - 5}" width="11" height="10" rx="2" fill="#e8eef5" stroke="#9aa6b4" stroke-width="1"/><rect x="${t.cx - 7.5}" y="${y - 7}" width="15" height="14" rx="5" fill="none" stroke="${t.bracket}" stroke-width="2.6"/>`;
+  }
+  if (dicaT && performance.now() < dicaAte){
+    const t = dicaT, y0 = t.sup ? t.g - 16 : t.y0 - 6, y1 = t.sup ? t.y1 + 6 : t.g + 16;
+    s += `<rect class="anel" x="${t.x - 6}" y="${y0}" width="${t.w + 12}" height="${y1 - y0}" rx="12" fill="none" stroke="#ff8fc8" stroke-width="3.5" stroke-dasharray="8 3"/>`;
+  }
+  dentesG.innerHTML = s;
+}
+
+/* Interação */
+function svgPt(e){
+  const p = bocaSvg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  return p.matrixTransform(bocaSvg.getScreenCTM().inverse());
+}
+function dentePara(q){
+  if (!pac || !q) return null;
+  let best = null, bd = 1e9;
+  for (const t of pac.dentes){
+    if (t.missing) continue;
+    const top = t.sup ? t.g - 24 : t.y0 - 4, bot = t.sup ? t.y1 + 4 : t.g + 24, l = t.x - 5, r = t.x + t.w + (t.food ? 10 : 5);
+    const dx = Math.max(l - q.x, 0, q.x - r), dy = Math.max(top - q.y, 0, q.y - bot);
+    const d = Math.hypot(dx, dy) + Math.abs(q.x - t.cx) * .01;
+    if (d < bd){ bd = d; best = t; }
+  }
+  return bd <= 10 ? best : null;
+}
+let dicaTxtT = 0;
+function dica(html, ms){
+  const el = $('dica'); el.innerHTML = html; el.hidden = false;
+  clearTimeout(dicaTxtT); dicaTxtT = setTimeout(() => { el.hidden = true; }, ms || 2600);
+}
+let balaoT = 0;
+function balao(txt, ms){ const b = $('balao'); b.textContent = txt; b.hidden = false; clearTimeout(balaoT); balaoT = setTimeout(() => { b.hidden = true; }, ms || 2600); }
+function telaDe(t){ return paraTela(bocaSvg, boca_, t.cx, t.sup ? t.g + t.h * .5 : t.g - t.h * .5); }
+function pendentes(){ return pac ? pac.dentes.filter(t => t.steps.length) : []; }
+
+function dor(){
+  pac.humor = Math.max(0, pac.humor - 12); pac.dores++;
+  dorAte = performance.now() + 900;
+  balao(pick(['Ai!', 'Ui, doeu!', 'Aiii, doutora!', 'Ai, ai, ai!']), 1500);
+  S.sfx('hurt');
+  boca_.classList.remove('treme'); void boca_.offsetWidth; boca_.classList.add('treme');
+  desenharOlhos(); atualizarHumor();
+}
+function errado(t){
+  if (avisados.has(t)) return;
+  const primeiro = !avisados.size;
+  avisados.add(t);
+  const need = t.steps[0];
+  // Só dói quando a ferramenta começa no dente errado (escorregar para o vizinho não conta)
+  if (FERR[ferr].fere && primeiro) dor();
+  if (need) dica(`Esse dente precisa de: <b>${FERR[need].n}</b>`);
+  else dica('Esse dente já está ótimo!');
+}
+function concluirPasso(t){
+  const passo = t.steps.shift(); t.prog = 0; pac.feitos++;
+  avisados.add(t); // seguir segurando no mesmo dente não conta como erro
+  const [x, y] = telaDe(t);
+  if (passo === 'pinca'){
+    t.missing = true; pac.fadas++;
+    S.sfx('coin'); fx(boca_, x, y, '★', 5, '#ffe17a');
+    balao('Saiu! A fada do dente vai passar lá em casa!', 2600);
+  } else if (passo === 'aparelho'){
+    t.bracket = ELASTICOS[t.i % ELASTICOS.length];
+    S.sfx('clack'); fx(boca_, x, y, '✦', 2, t.bracket);
+    if (pac.dentes.filter(d => d.querAparelho).every(d => d.bracket)){ S.sfx('power'); balao('Que aparelho lindo!', 2200); }
+  } else {
+    S.sfx(passo === 'luz' || t.steps.length === 0 ? 'coin' : 'chip');
+    fx(boca_, x, y, null, 4);
+  }
+  pac.humor = Math.min(100, pac.humor + 2);
+  desenharDentes(); atualizarTarefas(); atualizarHumor();
+  if (!pendentes().length) dica('Tudo tratado! Agora enxágue com a <b>Água</b>.', 3200);
+}
+function trabalhar(dt, dist){
+  const F = FERR[ferr], agora = performance.now();
+  if (ferr === 'agua'){
+    if (agora - fxT > 90){ fxT = agora; const r = boca_.getBoundingClientRect(), [x, y] = pt ? paraTela(bocaSvg, boca_, pt.x, pt.y) : [r.width / 2, r.height / 2]; fx(boca_, x, y, F.fx[0], 1, F.fx[1]); }
+    if (agora - somT > 380){ somT = agora; S.sfx(F.som); }
+    if (pendentes().length){ if (!contatoAgua){ contatoAgua = true; dica('A água é o último passo: termine os dentes antes.'); } return; }
+    pac.enxague += dt / F.q;
+    if (pac.enxague >= 1 && !pac.enxaguado){ pac.enxaguado = true; atualizarTarefas(); terminarPaciente(); }
+    return;
+  }
+  const t = dentePara(pt); if (!t) return;
+  if (t.steps[0] !== ferr){ errado(t); return; }
+  if (F.modo === 'tocar') return;
+  const inc = F.modo === 'esfregar' ? dist / F.q : dt / F.q;
+  if (inc <= 0) return;
+  t.prog = Math.min(1, t.prog + inc);
+  if (F.som && agora - somT > (ferr === 'broca' ? 120 : 150)){ somT = agora; S.sfx(F.som); }
+  if (F.fx && agora - fxT > 90){ fxT = agora; const [x, y] = paraTela(bocaSvg, boca_, pt.x, pt.y); fx(boca_, x, y, F.fx[0], 1, F.fx[1]); }
+  if (t.prog >= 1) concluirPasso(t); else desenharDentes();
+}
+function loop(ts){
+  raf = requestAnimationFrame(loop);
+  const dt = Math.min(.05, Math.max(0, (ts - tAnt) / 1000)); tAnt = ts;
+  if (!pac || pac.fim){ distAc = 0; return; }
+  if (ativo){ trabalhar(dt, distAc); distAc = 0; }
+  if (dicaT && ts > dicaAte){ dicaT = null; desenharDentes(); }
+}
+function moverCursor(e){
+  const r = boca_.getBoundingClientRect(), k = cursor.getBoundingClientRect().width / 48 || 64 / 48;
+  cursor.style.transform = `translate(${e.clientX - r.left - 10 * k}px, ${e.clientY - r.top - 38 * k}px)`;
+}
+boca_.addEventListener('pointerdown', e => {
+  if (!pac || pac.fim || e.target.closest('button')) return;
+  e.preventDefault();
+  try { boca_.setPointerCapture(e.pointerId); } catch(_){}
+  ativo = true; avisados = new Set(); contatoAgua = false; distAc = 0;
+  pt = svgPt(e); moverCursor(e); cursor.hidden = false; cursor.classList.add('usando');
+  const F = FERR[ferr];
+  if (F.modo === 'tocar'){
+    const t = dentePara(pt);
+    if (t){ if (t.steps[0] === ferr) concluirPasso(t); else errado(t); }
+  } else if (ferr === 'luz') S.sfx('flash');
+});
+boca_.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse'){ boca_.classList.add('mouse'); cursor.hidden = false; }
+  moverCursor(e);
+  if (!ativo) return;
+  const q = svgPt(e);
+  if (pt) distAc += Math.hypot(q.x - pt.x, q.y - pt.y);
+  pt = q;
+});
+const soltar = e => {
+  ativo = false; cursor.classList.remove('usando');
+  if (e && e.pointerType !== 'mouse') cursor.hidden = true;
+  // A pinça precisa ficar segurando: soltou, o dente volta para o lugar
+  const solto = pac ? pac.dentes.filter(t => t.steps[0] === 'pinca' && t.prog > 0) : [];
+  if (solto.length){ solto.forEach(t => { t.prog = 0; }); desenharDentes(); }
+};
+boca_.addEventListener('pointerup', soltar);
+boca_.addEventListener('pointercancel', soltar);
+boca_.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ativo){ cursor.hidden = true; boca_.classList.remove('mouse'); } });
+
+$('bDica').onclick = () => {
+  if (!pac || pac.fim) return;
+  const t = pendentes().sort((a, b) => (a.steps[0] === ferr ? -1 : 0) - (b.steps[0] === ferr ? -1 : 0))[0];
+  const need = t ? t.steps[0] : 'agua';
+  if (t){ dicaT = t; dicaAte = performance.now() + 2600; desenharDentes(); }
+  const b = bandeja.querySelector(`[data-f="${need}"]`);
+  bandeja.querySelectorAll('.pisca-dica').forEach(x => x.classList.remove('pisca-dica'));
+  if (b){ void b.offsetWidth; b.classList.add('pisca-dica'); b.addEventListener('animationend', () => b.classList.remove('pisca-dica'), { once: true }); }
+  const como = { esfregar: 'esfregue', segurar: 'segure', tocar: 'toque' }[FERR[need].modo];
+  dica(t ? `Use <b>${FERR[need].n}</b> no dente marcado (${como}).` : `Agora <b>segure a Água</b> na boca para enxaguar.`, 3000);
+  S.sfx('tick');
+};
+
+/* Painel do paciente */
+function atualizarTarefas(){
+  if (!pac) return;
+  const ds = pac.dentes;
+  $('tarefas').innerHTML = pac.tarefas.map(k => {
+    let tot, ok;
+    if (k === 'agua'){ tot = 1; ok = pac.enxaguado ? 1 : 0; }
+    else if (k === 'aparelho'){ const a = ds.filter(t => t.querAparelho); tot = a.length; ok = a.filter(t => t.bracket).length; }
+    else { const a = ds.filter(t => t.kind === k); tot = a.length; ok = a.filter(t => !t.steps.some(s => PASSOS[k].includes(s))).length; }
+    return `<li class="${ok >= tot ? 'ok' : ''}"><i>✓</i>${TAREFAS[k]}${tot > 1 ? `<em>${ok}/${tot}</em>` : ''}</li>`;
+  }).join('');
+  const precisa = new Set(pendentes().map(t => t.steps[0]));
+  if (!precisa.size && !pac.enxaguado) precisa.add('agua');
+  bandeja.querySelectorAll('.ferramenta').forEach(b => b.classList.toggle('precisa', precisa.has(b.dataset.f)));
+}
+function atualizarHumor(){
+  if (!pac) return;
+  const h = Math.round(pac.humor);
+  $('humorBar').style.width = h + '%';
+  $('humorTxt').textContent = h >= 75 ? 'Tranquilidade total' : h >= 50 ? 'Um pouco de receio' : h >= 25 ? 'Nervosismo' : 'Muito medo';
+}
+function tique(){
+  if (!pac || pac.fim) return;
+  const s = Math.floor((Date.now() - pac.inicio) / 1000);
+  $('sTempo').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  if (over.hidden) pac.humor = Math.max(0, pac.humor - .17);
+  atualizarHumor(); desenharOlhos();
+}
+
+/* Dia de trabalho */
+function comecarDia(){
+  dia = { n: 0, pontos: 0, perfeitos: 0, nomes: [], total: 5 };
+  proximoPaciente();
+}
+function proximoPaciente(){
+  pac = novoPaciente(dia.n);
+  dicaT = null;
+  desenharFundo(); desenharDentes(); desenharOlhos();
+  $('pacNome').textContent = pac.nome;
+  $('pacFala').textContent = '“' + pac.fala + '”';
+  $('pacFoto').innerHTML = render(pac.look, { corpo: false, cilios: !pac.menino });
+  $('sPac').textContent = (dia.n + 1) + '/' + dia.total;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  atualizarTarefas(); atualizarHumor();
+  balao(`Oi, ${nomeDr()}! ${pac.fala}`, 3400);
+  if (dia.n === 0) setTimeout(() => { if (pac && !pac.fim) dica('Escolha a ferramenta e use no dente. <b>Ponto rosa</b> = ainda falta.', 4200); }, 1200);
+  S.sfx('oneup');
+  clearInterval(relogio); relogio = setInterval(tique, 500); tique();
+}
+function estrelasHTML(n){ return '<div class="estrelas">' + [0, 1, 2].map(i => i < n ? '★' : '<span class="apagada">★</span>').join('') + '</div>'; }
+function terminarPaciente(){
+  pac.fim = true; ativo = false; clearInterval(relogio);
+  desenharOlhos(); desenharDentes();
+  const r = boca_.getBoundingClientRect();
+  pac.dentes.filter(t => !t.missing).forEach((t, i) => setTimeout(() => { const [x, y] = telaDe(t); fx(boca_, x, y, '✦', 1, '#ffffff'); }, i * 40));
+  festa(boca_, 14); S.sfx('win');
+  const seg = (Date.now() - pac.inicio) / 1000, humor = Math.round(pac.humor);
+  const est = humor >= 70 ? 3 : humor >= 40 ? 2 : 1;
+  const bonus = Math.max(0, Math.round(150 - seg * 1.2));
+  const pts = pac.feitos * 40 + humor * 2 + bonus + pac.fadas * 50;
+  dia.pontos += pts; if (est === 3) dia.perfeitos++;
+  dia.n++;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  const falas = ['', 'Doeu um pouquinho, mas valeu!', 'Obrigado, ficou ótimo!', 'Amei! Olha o meu sorriso brilhando!'];
+  const fala = pac.menino ? falas[est] : falas[est].replace('Obrigado', 'Obrigada');
+  balao(fala, 3000);
+  const fim = dia.n >= dia.total, nome = pac.nome, feitos = pac.feitos, dores = pac.dores, fadas = pac.fadas, menino = pac.menino;
+  setTimeout(() => {
+    mostrar(`${nome} ${est === 3 ? 'saiu sorrindo!' : menino ? 'foi atendido' : 'foi atendida'}`, fala,
+      estrelasHTML(est) + '<ul>'
+      + `<li>${feitos} ${feitos === 1 ? 'procedimento' : 'procedimentos'} × 40</li><li>Humor ${humor}% × 2</li>`
+      + (bonus ? `<li>Bônus de rapidez: ${bonus}</li>` : '') + (fadas ? `<li>Fada do dente: ${fadas * 50}</li>` : '')
+      + '</ul>' + `<p>+${pts.toLocaleString('pt-BR')} pontos${dores ? ` · ${dores} ${dores === 1 ? 'ai' : 'ais'}` : ''}</p>`,
+      [[fim ? 'Fechar o consultório' : 'Próximo paciente', () => { esconder(); fim ? fimDia() : proximoPaciente(); }, true]]);
+  }, 1300);
+}
+function fimDia(){
+  const rec = S.store.get(K + 'recorde', 0) || 0, novo = dia.pontos > rec;
+  if (novo) S.store.set(K + 'recorde', dia.pontos);
+  S.store.set(K + 'partidas', (S.store.get(K + 'partidas', 0) || 0) + 1);
+  if (dia.perfeitos) S.store.set(K + 'vitorias', (S.store.get(K + 'vitorias', 0) || 0) + dia.perfeitos);
+  placar();
+  if (novo) festa(boca_, 30);
+  S.sfx(novo ? 'oneup' : 'win');
+  pac = null;
+  mostrar(novo ? 'Novo recorde!' : 'Fim do expediente', `${dia.pontos.toLocaleString('pt-BR')} pontos`,
+    `<p>${dia.perfeitos} de ${dia.total} pacientes saíram com 3 estrelas.${!novo && rec ? ` Seu recorde é ${rec.toLocaleString('pt-BR')}.` : ''}</p>`,
+    [['Novo dia', async () => { esconder(); try { if (S.anuncios) await S.anuncios.intervalo('doutora-sorriso-dia'); } catch(_){} if (modo === 'consulta') comecarDia(); }, true],
+     ['Minha doutora', () => { esconder(); trocarModo('doutora'); }]]);
+}
+const over = $('over');
+function mostrar(eye, title, html, btns){
+  $('oEye').textContent = eye; $('oTitle').textContent = title; $('oBody').innerHTML = html;
+  const row = $('oRow'); row.innerHTML = '';
+  btns.forEach(([t, fn, prim]) => { const b = document.createElement('button'); b.className = 'btn' + (prim ? ' primary' : ''); b.textContent = t; b.onclick = fn; row.appendChild(b); });
+  over.hidden = false; setTimeout(() => { const p = row.querySelector('.primary'); p && p.focus(); }, 50);
+}
+function esconder(){ over.hidden = true; }
+
+function trocarModo(m){
+  if (m === modo) return;
+  modo = m;
+  $('mDoutora').setAttribute('aria-pressed', String(m === 'doutora'));
+  $('mConsulta').setAttribute('aria-pressed', String(m === 'consulta'));
+  $('vDoutora').hidden = m !== 'doutora';
+  $('vConsulta').hidden = m !== 'consulta';
+  $('cardPac').hidden = m !== 'consulta';
+  clearInterval(relogio); esconder(); cancelAnimationFrame(raf);
+  $('balao').hidden = true; $('dica').hidden = true;
+  if (m === 'consulta'){
+    salvar();
+    $('stSmall').textContent = 'Consultório aberto! Atenda 5 pacientes e deixe todo mundo sorrindo.';
+    escolher('escova');
+    tAnt = performance.now(); raf = requestAnimationFrame(loop);
+    comecarDia();
+  } else {
+    dia = null; pac = null; ativo = false;
+    $('stSmall').textContent = 'Monte a sua dentista: rosto, cabelo, jaleco e acessórios.';
+    desenhar(true); desenharEditor();
+  }
+  S.sfx('flip');
+}
+$('mDoutora').onclick = () => trocarModo('doutora');
+$('mConsulta').onclick = () => trocarModo('consulta');
+$('bAtender').onclick = () => trocarModo('consulta');
+
+function placar(){
+  const r = S.store.get(K + 'recorde', 0) || 0;
+  $('iRec').textContent = r ? r.toLocaleString('pt-BR') : '—';
+  $('iDias').textContent = (S.store.get(K + 'partidas', 0) || 0).toLocaleString('pt-BR');
+  $('iPerf').textContent = (S.store.get(K + 'vitorias', 0) || 0).toLocaleString('pt-BR');
+}
+
+desenhar(); desenharEditor(); placar();
+})();
+</script>
+</body>
+</html>

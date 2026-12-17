@@ -10,7 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../shared/salao.css">
+<link rel="stylesheet" href="../shared/palavras.css">
 <style>
+body{--pv-a:var(--pv-laranja);--pv-b:var(--pv-ciano);--pv-c:var(--pv-amarelo)}
+
 .stage{position:relative;overflow:hidden;border-radius:26px;min-height:min(560px, var(--palco-h));padding:18px clamp(14px,3vw,30px) 24px;display:flex;flex-direction:column;gap:16px;
   background:linear-gradient(170deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
 
@@ -112,6 +115,27 @@
 .duel .p.turn{outline:1px solid var(--brand)}
 .duel .p em{font-style:normal;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-left:6px}
 .result .word-out{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--brand-hi);margin:0 0 6px;letter-spacing:.04em}
+
+/* Cores */
+.lives i:nth-child(1){background:var(--pv-vermelho)}.lives i:nth-child(2){background:var(--pv-laranja)}.lives i:nth-child(3){background:var(--pv-amarelo)}
+.lives i:nth-child(4){background:var(--pv-verde)}.lives i:nth-child(5){background:var(--pv-ciano)}.lives i:nth-child(6){background:var(--pv-roxo)}
+.lives i.off{background:var(--line-2) !important}
+.gallows .wood{stroke:color-mix(in srgb,var(--pv-laranja) 55%,var(--muted))}
+.gallows .rope{stroke:var(--pv-amarelo)}
+.gallows .part{stroke:var(--pv-ciano)}
+.slot.on:nth-child(5n+1){border-bottom-color:var(--pv-rosa);color:var(--pv-rosa)}
+.slot.on:nth-child(5n+2){border-bottom-color:var(--pv-amarelo);color:var(--pv-amarelo)}
+.slot.on:nth-child(5n+3){border-bottom-color:var(--pv-ciano);color:var(--pv-ciano)}
+.slot.on:nth-child(5n+4){border-bottom-color:var(--pv-verde);color:var(--pv-verde)}
+.slot.on:nth-child(5n){border-bottom-color:var(--pv-roxo);color:var(--pv-roxo)}
+.gallows.saved ~ .side .slot.on{color:var(--ink)}
+.kb .row:nth-child(1) .key:not(:disabled){border-color:color-mix(in srgb,var(--pv-a) 45%,var(--line-2));background:color-mix(in srgb,var(--pv-a) 10%,transparent)}
+.kb .row:nth-child(2) .key:not(:disabled){border-color:color-mix(in srgb,var(--pv-b) 45%,var(--line-2));background:color-mix(in srgb,var(--pv-b) 10%,transparent)}
+.kb .row:nth-child(3) .key:not(:disabled){border-color:color-mix(in srgb,var(--pv-c) 45%,var(--line-2));background:color-mix(in srgb,var(--pv-c) 10%,transparent)}
+.kb .key:hover:not(:disabled){background:color-mix(in srgb,var(--pv-a) 24%,transparent)}
+.key.ok{background:linear-gradient(135deg,var(--pv-verde),var(--pv-lima));border-color:var(--pv-verde)}
+.cats button[aria-pressed="true"]{background:linear-gradient(135deg,var(--pv-a),var(--pv-c));border-color:transparent}
+.hudr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body data-game="forca">
@@ -125,10 +149,14 @@
     </svg>
   </header>
   <main class="layout">
-    <section class="stage" id="stage">
+    <section class="stage pv-vivo" id="stage">
+      <div class="pv-confete" aria-hidden="true"></div>
       <div class="hud">
-        <span class="chip"><small id="hintLbl">Tema</small><span class="hint" id="hint">—</span></span>
-        <span class="chip"><small>Chances</small><span class="lives" id="lives"></span></span>
+        <span class="chip pv-chip-a"><small id="hintLbl">Tema</small><span class="hint" id="hint">—</span></span>
+        <div class="hudr">
+          <span class="pv-faixa" id="faixa" hidden></span>
+          <span class="chip pv-chip-b"><small>Chances</small><span class="lives" id="lives"></span></span>
+        </div>
       </div>
 
       <div class="play" id="vPlay">
@@ -187,13 +215,19 @@
       </div>
     </section>
 
-    <aside class="panel">
+    <aside class="panel pv-painel">
       <section class="card status">
         <p class="big" id="stBig">Escolha uma letra</p>
         <p class="small" id="stSmall"></p>
       </section>
 
+      <section class="card" id="nivelCard"></section>
+
       <section class="card">
+        <div class="group">
+          <p class="label">Idioma das palavras</p>
+          <div id="idioma"></div>
+        </div>
         <div class="group">
           <p class="label">Modo</p>
           <div class="seg" id="modes">
@@ -234,6 +268,8 @@
           <li>Acentos e cedilha não importam: <b>A</b> revela Á, Ã e Â; <b>C</b> revela Ç.</li>
           <li><b>Revelar letra</b> mostra uma letra escondida, mas gasta uma chance. Só uma vez por palavra.</li>
           <li><b>Solo:</b> escolha um tema ou jogue com todos. Vitórias seguidas formam sua sequência.</li>
+          <li><b>Idioma:</b> jogue com palavras em português, inglês ou espanhol. No espanhol, <b>N</b> também revela Ñ.</li>
+          <li><b>Nível:</b> cada vitória no Solo conta para subir de nível (são 10). Quanto mais alto, mais palavras médias e difíceis aparecem. Use as setas do card de nível para treinar num nível mais fácil.</li>
           <li><b>Duelo:</b> dois jogadores na mesma tela. Um escreve a palavra secreta (e uma dica, se quiser) e o outro tenta adivinhar. Acertou, ponto de quem adivinha; enforcou, ponto de quem escolheu. Depois os papéis trocam.</li>
           <li>Trocar de palavra no meio da rodada conta como derrota.</li>
         </ul>
@@ -243,6 +279,8 @@
 </div>
 
 <script src="../shared/salao.js"></script>
+<script src="../shared/palavras.js"></script>
+<script src="dados.js"></script>
 <script>
 (() => {
 'use strict';
@@ -251,45 +289,68 @@ const ID = 'forca';
 const MAX = 6;
 const $ = id => document.getElementById(id);
 
-const WORDS = {
-  'Animais': 'Elefante,Girafa,Jacaré,Tamanduá,Capivara,Onça-pintada,Beija-flor,Pinguim,Tartaruga,Borboleta,Camaleão,Golfinho,Hipopótamo,Rinoceronte,Coruja,Papagaio,Lagartixa,Morcego,Esquilo,Canguru,Tubarão,Caranguejo,Mico-leão-dourado,Formiga,Bicho-preguiça,Tucano',
-  'Frutas': 'Abacaxi,Melancia,Jabuticaba,Maracujá,Goiaba,Pitanga,Acerola,Morango,Framboesa,Tangerina,Carambola,Graviola,Cupuaçu,Açaí,Caju,Abacate,Mamão,Pêssego,Romã,Cereja,Jaca,Banana,Amora,Fruta-do-conde',
-  'Países': 'Brasil,Argentina,Portugal,Japão,Austrália,Canadá,Egito,Marrocos,Noruega,Islândia,Moçambique,Colômbia,Uruguai,Venezuela,Alemanha,Itália,Grécia,Tailândia,Nova Zelândia,Costa Rica,África do Sul,Indonésia,Finlândia,Equador,Paraguai,Angola',
-  'Profissões': 'Professor,Bombeiro,Enfermeira,Astronauta,Carpinteiro,Jornalista,Arquiteto,Veterinário,Cozinheiro,Eletricista,Fotógrafo,Advogado,Dentista,Padeiro,Encanador,Jardineiro,Programador,Piloto,Motorista,Costureira,Engenheiro,Bibliotecário,Salva-vidas',
-  'Objetos': 'Geladeira,Liquidificador,Travesseiro,Guarda-chuva,Tesoura,Ventilador,Escova de dentes,Cadeira,Espelho,Panela,Relógio,Abajur,Controle remoto,Chaveiro,Cobertor,Torradeira,Prateleira,Lanterna,Mochila,Fechadura,Vassoura,Saca-rolhas',
-  'Esportes': 'Futebol,Basquete,Vôlei,Natação,Ciclismo,Capoeira,Judô,Surfe,Skate,Atletismo,Handebol,Ginástica,Tênis de mesa,Xadrez,Boxe,Esgrima,Remo,Badminton,Hipismo,Escalada,Maratona,Polo aquático',
-  'Comidas': 'Feijoada,Coxinha,Brigadeiro,Pão de queijo,Moqueca,Acarajé,Tapioca,Pastel,Lasanha,Churrasco,Quindim,Pamonha,Cuscuz,Farofa,Empada,Vatapá,Paçoca,Canjica,Risoto,Panqueca,Estrogonofe,Baião de dois',
-  'Natureza': 'Cachoeira,Montanha,Arco-íris,Vulcão,Floresta,Relâmpago,Tempestade,Deserto,Oceano,Geleira,Manguezal,Furacão,Orvalho,Cerrado,Pantanal,Caatinga,Planície,Neblina,Correnteza,Terremoto,Pôr do sol,Lua cheia',
-};
-for (const k in WORDS) WORDS[k] = WORDS[k].split(',');
-const CATS = Object.keys(WORDS);
+const D = window.FORCA_DADOS;
+const I = S.idioma;
+const TEMAS = Object.keys(D.temas);
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+const FAIXA = ['', 'Fácil', 'Médio', 'Difícil'];
 
-/** Letra base, sem acento: "Ã" → "A", "ç" → "C". */
+/** Letra base, sem acento: "Ã" → "A", "ç" → "C", "ñ" → "N". */
 const fold = ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const isLetter = ch => /^[A-Z]$/.test(fold(ch));
 
-let mode = S.store.get(ID + ':modo', 'solo') === 'duelo' ? 'duelo' : 'solo';
-let cat = S.store.get(ID + ':tema', 'todos');
-if (cat !== 'todos' && !WORDS[cat]) cat = 'todos';
+/* Palavras do idioma, por tema, divididas em 3 faixas de dificuldade:
+   a ordem da lista (das mais conhecidas para as mais raras) pesa mais, depois letras raras,
+   palavras curtas (menos letras para acertar) e poucas letras repetidas. */
+const BANCO = {};
+function banco(l){
+  if (BANCO[l]) return BANCO[l];
+  const raras = new Set(D.raras[l] || '');
+  const b = {};
+  for (const t of TEMAS){
+    const lista = [...new Set((D.palavras[l][t] || '').split(',').map(w => w.trim()).filter(Boolean))];
+    const nota = lista.map((w, i) => {
+      const ls = [...w].filter(isLetter).map(fold), u = new Set(ls);
+      const rar = [...u].filter(x => raras.has(x)).length;
+      return [w, (i / Math.max(1, lista.length - 1)) * 4 + rar * 1.1 + Math.max(0, 7 - ls.length) * .3 + (u.size / ls.length) * 1.2];
+    }).sort((a, b) => a[1] - b[1]);
+    b[t] = { 1: [], 2: [], 3: [] };
+    nota.forEach(([w], i) => b[t][1 + Math.min(2, Math.floor(i * 3 / nota.length))].push(w));
+  }
+  return BANCO[l] = b;
+}
+const nomeTema = t => (D.temas[t] || {})[I.atual()] || D.temas[t].pt;
 
-const R = { word: '', hint: '', catName: '', guessed: new Set(), wrong: [], hintUsed: false, over: true, started: false };
+const NV = S.nivel({ id: ID, xp: () => S.store.get(ID + ':vitorias', 0), unidade: ['vitória', 'vitórias'],
+  tabela: [0, 3, 7, 12, 18, 25, 33, 42, 52, 64] });
+
+let mode = S.store.get(ID + ':modo', 'solo') === 'duelo' ? 'duelo' : 'solo';
+// tema salvo pode ser o nome antigo ("Países") ou o id ("paises")
+let cat = String(S.store.get(ID + ':tema', 'todos')).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+if (cat !== 'todos' && !D.temas[cat]) cat = 'todos';
+
+const R = { word: '', hint: '', catName: '', tema: '', faixa: 0, guessed: new Set(), wrong: [], hintUsed: false, over: true, started: false };
 const duel = { score: [0, 0], setter: 0 };
 const used = new Set();
 
 /* ---------- Escolha da palavra ---------- */
 function pickWord(){
-  const pool = cat === 'todos' ? CATS.flatMap(c => WORDS[c].map(w => [c, w])) : WORDS[cat].map(w => [cat, w]);
+  const b = banco(I.atual());
+  const temas = cat === 'todos' ? TEMAS : [cat];
+  const porFaixa = { 1: [], 2: [], 3: [] };
+  temas.forEach(t => [1, 2, 3].forEach(f => b[t][f].forEach(w => porFaixa[f].push([t, w]))));
+  const f = NV.faixa(porFaixa);
+  const pool = porFaixa[f];
   let fresh = pool.filter(([, w]) => !used.has(w));
   if (!fresh.length){ pool.forEach(([, w]) => used.delete(w)); fresh = pool; }
-  const [c, w] = fresh[Math.floor(Math.random() * fresh.length)];
+  const [t, w] = fresh[Math.floor(Math.random() * fresh.length)];
   used.add(w);
-  return [c, w];
+  return [t, w, f];
 }
 
-function startRound(word, hint, label){
+function startRound(word, hint, label, faixa){
   R.word = word.toUpperCase();
-  R.hint = hint; R.catName = label;
+  R.hint = hint; R.catName = label; R.faixa = faixa || 0;
   R.guessed = new Set(); R.wrong = []; R.hintUsed = false; R.over = false; R.started = false;
   $('over').hidden = true;
   $('vSetup').hidden = true;
@@ -300,8 +361,9 @@ function startRound(word, hint, label){
 }
 
 function newSolo(){
-  const [c, w] = pickWord();
-  startRound(w, c, 'Tema');
+  const [t, w, f] = pickWord();
+  R.tema = t;
+  startRound(w, nomeTema(t), 'Tema', f);
   S.sfx('shuffle');
 }
 
@@ -387,6 +449,7 @@ function finish(won, gaveUp){
       if (st > S.store.get(k('recorde'), 0)) S.store.set(k('recorde'), st);
       eye = R.hint; title = 'Salvou o boneco!';
       text = R.wrong.length === 0 ? 'Sem errar nenhuma letra. Impecável!' : `Com ${R.wrong.length} ${R.wrong.length === 1 ? 'erro' : 'erros'}. Sequência: ${st}.`;
+      NV.checar();
     } else {
       S.store.set(k('derrotas'), S.store.get(k('derrotas'), 0) + 1);
       S.store.set(k('sequencia'), 0);
@@ -446,6 +509,9 @@ function render(fresh){
   $('wrongs').innerHTML = wl.length ? `Letras erradas: <b>${wl.join('')}</b>` : '';
   $('hintLbl').textContent = R.catName || 'Tema';
   $('hint').textContent = R.hint || '—';
+  const fx = $('faixa');
+  fx.hidden = mode !== 'solo' || !R.faixa || $('vPlay').hidden;
+  if (!fx.hidden){ fx.className = 'pv-faixa f' + R.faixa; fx.textContent = FAIXA[R.faixa]; }
   renderLives();
   $('btnHint').disabled = R.over || R.hintUsed;
 
@@ -476,7 +542,8 @@ function renderDuel(){
   $('duelScore').innerHTML = [0, 1].map(i => `<div class="p${i === guesser && !$('vPlay').hidden && !R.over ? ' turn' : ''}"><span>${pname(i)}${i === duel.setter ? '<em>escolhe</em>' : '<em>adivinha</em>'}</span><b>${duel.score[i]}</b></div>`).join('');
 }
 function renderCats(){
-  $('cats').innerHTML = [['todos', 'Todos'], ...CATS.map(c => [c, c])].map(([v, t]) => `<button data-cat="${v}" aria-pressed="${v === cat}">${t}</button>`).join('');
+  const todos = { pt: 'Todos', en: 'All', es: 'Todos' }[I.atual()];
+  $('cats').innerHTML = [['todos', todos], ...TEMAS.map(t => [t, nomeTema(t)])].map(([v, t]) => `<button data-cat="${v}" aria-pressed="${v === cat}">${t}</button>`).join('');
 }
 
 /* ---------- Painel ---------- */
@@ -493,6 +560,7 @@ function setMode(m, init){
   $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   $('catGroup').hidden = m !== 'solo';
   $('soloStats').hidden = m !== 'solo';
+  $('nivelCard').hidden = m !== 'solo';
   $('duelCard').hidden = m !== 'duelo';
   $('btnNew').textContent = m === 'solo' ? 'Nova palavra' : 'Nova rodada';
   m === 'solo' ? newSolo() : showSetup();
@@ -522,6 +590,17 @@ document.addEventListener('keydown', e => {
   const l = fold(e.key);
   if (/^[A-Z]$/.test(l) && !R.over){ e.preventDefault(); guess(l); }
 });
+
+/* ---------- Idioma e nível ---------- */
+I.seletor($('idioma'));
+NV.painel($('nivelCard'));
+// palavra nova só se a atual ainda não começou (trocar no meio não pode virar fuga de palavra difícil)
+const trocarSeLivre = msg => {
+  if (mode !== 'solo') return;
+  if (R.over || !R.started) newSolo(); else S.toast(msg);
+};
+I.on(() => { used.clear(); renderCats(); trocarSeLivre('O idioma muda na próxima palavra'); });
+NV.on(() => trocarSeLivre('O nível muda na próxima palavra'));
 
 renderCats(); renderStats();
 setMode(mode, true);

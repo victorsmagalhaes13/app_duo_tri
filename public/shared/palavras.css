@@ -1,0 +1,82 @@
+/* Duotri — jogos de palavras e quiz: paleta colorida, seletor de idioma e card de nível.
+   Carregue depois de salao.css. Cada jogo escolhe as cores do palco em <body>:
+   --pv-a, --pv-b, --pv-c (padrão: rosa, ciano e amarelo). */
+:root{
+  --pv-rosa:#ff6bcb; --pv-vermelho:#ff6b7a; --pv-laranja:#ffa94d; --pv-amarelo:#ffd166;
+  --pv-verde:#5fd38a; --pv-lima:#9be15d; --pv-ciano:#5ad2e6; --pv-azul:#5fa8ff; --pv-roxo:#b07cff;
+  --pv-a:var(--pv-rosa); --pv-b:var(--pv-ciano); --pv-c:var(--pv-amarelo);
+  --pv-arco:linear-gradient(90deg,var(--pv-vermelho),var(--pv-laranja),var(--pv-amarelo),var(--pv-verde),var(--pv-ciano),var(--pv-azul),var(--pv-roxo),var(--pv-rosa));
+}
+
+/* Palco colorido: manchas de luz nas cores do jogo e confete discreto */
+.stage.pv-vivo{
+  background:
+    radial-gradient(620px 340px at 0% 0%, color-mix(in srgb,var(--pv-a) 26%,transparent), transparent 70%),
+    radial-gradient(560px 320px at 100% 8%, color-mix(in srgb,var(--pv-b) 22%,transparent), transparent 70%),
+    radial-gradient(640px 360px at 60% 110%, color-mix(in srgb,var(--pv-c) 20%,transparent), transparent 70%),
+    linear-gradient(170deg,var(--surface-2),var(--bg));
+  border-color:color-mix(in srgb,var(--pv-a) 40%,var(--line));
+}
+.stage.pv-vivo::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--pv-arco);opacity:.9;pointer-events:none}
+.stage.pv-vivo{isolation:isolate}
+.stage.pv-vivo .pv-confete{position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.5;
+  background:
+    radial-gradient(circle at 8% 22%, var(--pv-a) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 92% 30%, var(--pv-b) 0 3px, transparent 4px),
+    radial-gradient(circle at 16% 86%, var(--pv-c) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 84% 82%, var(--pv-a) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 6%, var(--pv-c) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 55%, var(--pv-b) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 30% 50%, var(--pv-a) 0 1.5px, transparent 2.5px)}
+
+/* Chips coloridos do HUD */
+.pv-chip-a{border-color:color-mix(in srgb,var(--pv-a) 55%,transparent) !important;background:color-mix(in srgb,var(--pv-a) 16%,rgba(0,0,0,.3)) !important}
+.pv-chip-b{border-color:color-mix(in srgb,var(--pv-b) 55%,transparent) !important;background:color-mix(in srgb,var(--pv-b) 16%,rgba(0,0,0,.3)) !important}
+.pv-chip-c{border-color:color-mix(in srgb,var(--pv-c) 55%,transparent) !important;background:color-mix(in srgb,var(--pv-c) 16%,rgba(0,0,0,.3)) !important}
+.pv-chip-a small{color:var(--pv-a) !important}.pv-chip-b small{color:var(--pv-b) !important}.pv-chip-c small{color:var(--pv-c) !important}
+
+/* Resultado com moldura de arco-íris */
+.pv-vivo .result{border:2px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--pv-arco) border-box}
+.pv-vivo .result .eyebrow{color:var(--pv-c)}
+
+/* Painel lateral com toque de cor */
+.pv-painel .card.status{border-color:color-mix(in srgb,var(--pv-a) 45%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--pv-a) 14%,var(--surface-2)),var(--surface))}
+.pv-painel .card.status .big{color:var(--ink)}
+.pv-painel .seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--pv-a),var(--pv-c));color:var(--on-brand)}
+.pv-painel .stat b{color:var(--pv-c)}
+.pv-painel .stat:nth-child(2) b{color:var(--pv-b)}
+.pv-painel .stat:nth-child(3) b{color:var(--pv-a)}
+
+/* Seletor de idioma */
+.seg.pv-idioma button{gap:6px;padding:8px 4px}
+.seg.pv-idioma svg{width:20px;height:14px;flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.seg.pv-idioma button[aria-pressed="true"]{background:linear-gradient(135deg,var(--pv-b),var(--pv-azul));color:var(--on-brand)}
+@media (max-width:420px){.seg.pv-idioma span{font-size:.78rem}}
+
+/* Card de nível */
+.pv-nivel{display:flex;flex-direction:column;gap:9px}
+.pv-nv-top{display:flex;align-items:center;gap:10px}
+.pv-nv-num{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.35rem;color:var(--on-brand);
+  background:linear-gradient(140deg,var(--nv),color-mix(in srgb,var(--nv) 55%,#fff));box-shadow:0 6px 18px -6px var(--nv);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.pv-nv-nome{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.pv-nv-nome b{font-family:var(--display);font-weight:800;font-size:1.05rem;color:var(--nv)}
+.pv-nv-nome small{color:var(--muted);font-size:.74rem;font-weight:600}
+.pv-nv-setas{display:flex;gap:4px}
+.pv-nv-setas button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:var(--ink);font-size:1.1rem;cursor:pointer}
+.pv-nv-setas button:hover:not(:disabled){border-color:var(--nv)}
+.pv-nv-setas button:disabled{opacity:.3;cursor:default}
+.pv-nv-barra{height:9px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}
+.pv-nv-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--nv),color-mix(in srgb,var(--nv) 50%,#fff));transition:width .6s var(--ease)}
+.pv-nv-info{margin:0;color:var(--muted);font-size:.78rem}
+.pv-nv-info b{color:var(--ink)}
+.pv-nv-mix{display:flex;height:6px;border-radius:99px;overflow:hidden;gap:2px}
+.pv-nv-mix span{min-width:0}
+.pv-nv-mix .f1,.pv-nv-leg .f1::before{background:var(--pv-verde)}
+.pv-nv-mix .f2,.pv-nv-leg .f2::before{background:var(--pv-amarelo)}
+.pv-nv-mix .f3,.pv-nv-leg .f3::before{background:var(--pv-vermelho)}
+.pv-nv-leg{margin:0;display:flex;gap:10px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:600}
+.pv-nv-leg span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+
+/* Selo da dificuldade do item em jogo */
+.pv-faixa{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--on-brand)}
+.pv-faixa.f1{background:var(--pv-verde)}.pv-faixa.f2{background:var(--pv-amarelo)}.pv-faixa.f3{background:var(--pv-vermelho)}

@@ -71,22 +71,28 @@ export const GAMES: Game[] = [
     desc: 'Corra com seus quatro peões até o centro. Tire 6 para sair e capture rivais.', players: '2–4 jogadores', rec: () => recWins('ludo') },
   { id: 'magnata', name: 'Magnata', cat: 'tabuleiro', tag: 'Tabuleiro', href: 'magnata/magnata.html', accent: '#7fd1e6', bg: '#1d3a4a', added: '2026-12-01',
     desc: 'Compre ruas da Vila Aurora, construa casas e hotéis, negocie e cobre aluguel até levar os rivais à falência.', players: '2–4 jogadores', rec: () => recWins('magnata') },
+  { id: 'conquista', name: 'Conquista das Eras', cat: 'tabuleiro', tag: 'Estratégia', href: 'conquista/conquista.html', accent: '#f4c542', bg: '#0a2a4a', added: '2026-12-17T12:00',
+    desc: 'Guerra de territórios com missão secreta, dados e cartas. Campanha em 6 eras (romanos, vikings, reinos medievais, Napoleão, 1ª e 2ª Guerra), cada uma com regra própria e rivais mais fortes.', players: 'Solo vs. 2–5 CPU',
+    rec: () => { const n = storeGet<number>('conquista:recorde', 0); return n ? ['Eras vencidas', n + '/6'] : null; } },
   { id: 'detetive', name: 'Detetive', cat: 'tabuleiro', tag: 'Dedução', href: 'detetive/detetive.html', accent: '#f0c674', bg: '#1f1b2e', added: '2026-12-01',
     desc: 'Uma relíquia sumiu na Vila Aurora. Ande pela cidade, interrogue e descubra quem levou, o quê e onde antes dos rivais.', players: 'Solo vs. 2–5 CPU', rec: () => recWins('detetive') },
   { id: 'roda-do-saber', name: 'Roda do Saber', cat: 'palavras', tag: 'Quiz', href: 'roda-do-saber/roda-do-saber.html', accent: '#8fb8ff', bg: '#1c1a3a', art: 'rodadosaber', added: '2026-12-01',
-    desc: 'Gire a roda e responda perguntas de conhecimentos gerais em 6 categorias. Conquiste os 6 selos, duele com um amigo ou encare o Relâmpago.', players: '1–2 jogadores',
+    desc: 'Gire a roda e responda perguntas de conhecimentos gerais em 6 categorias, em português, inglês ou espanhol. Suba de nível para perguntas mais difíceis, conquiste os 6 selos, duele com um amigo ou encare o Relâmpago.', players: '1–2 jogadores',
     rec: () => recWins('roda-do-saber') || recScore('roda-do-saber', 'Relâmpago') },
   { id: 'forca', name: 'Forca', cat: 'palavras', tag: 'Palavras', href: 'forca/forca.html', accent: '#f6e7b0', bg: '#22303a', added: '2026-12-01',
-    desc: 'Adivinhe a palavra letra por letra antes que o boneco seja enforcado. Oito temas no solo ou duelo de palavras secretas com um amigo.', players: '1–2 jogadores', rec: () => recWins('forca') },
+    desc: 'Adivinhe a palavra letra por letra antes que o boneco seja enforcado. Mais de 1.200 palavras em português, inglês ou espanhol, que ficam mais difíceis a cada nível, ou duelo de palavras secretas com um amigo.', players: '1–2 jogadores', rec: () => recWins('forca') },
   { id: 'palavra-cruzada', name: 'Palavra Cruzada', cat: 'palavras', tag: 'Palavras', href: 'palavra-cruzada/palavra-cruzada.html', accent: '#7ee0c3', bg: '#173238', art: 'palavracruzada', added: '2026-12-01',
-    desc: 'Leia as dicas e preencha a grade. Cada cruzada é montada na hora, em três tamanhos, com verificar, revelar e melhor tempo.', players: 'Solo', rec: () => recWins('palavra-cruzada') },
+    desc: 'Leia as dicas e preencha a grade. Cada cruzada é montada na hora, em português, inglês ou espanhol, com palavras mais difíceis a cada nível.', players: 'Solo', rec: () => recWins('palavra-cruzada') },
   { id: 'quem-sou-eu', name: 'Quem Sou Eu?', cat: 'palavras', tag: 'Adivinhação', href: 'quem-sou-eu/quem-sou-eu.html', accent: '#ffd166', bg: '#3a1f33', art: 'quemsoueu', added: '2026-12-01',
-    desc: 'Descubra o bicho, o lugar ou o personagem do folclore com o mínimo de pistas, ou ponha o celular na testa e jogue com a turma contra o relógio.', players: 'Solo ou em grupo', rec: () => recScore('quem-sou-eu') },
+    desc: 'Descubra o bicho, o lugar ou o personagem do folclore com o mínimo de pistas, em português, inglês ou espanhol, ou ponha o celular na testa e jogue com a turma contra o relógio.', players: 'Solo ou em grupo', rec: () => recScore('quem-sou-eu') },
   { id: 'memoria', name: 'Jogo da Memória', cat: 'quebra-cabeca', tag: 'Memória', href: 'memoria/memoria.html', accent: '#b99cff', bg: '#241a3f', added: '2026-12-02',
     desc: 'Vire as cartas e encontre os pares em quatro tamanhos e quatro temas. Bata seu recorde de tempo, desafie a CPU que nunca esquece ou jogue com um amigo.', players: '1–2 jogadores', rec: () => recWins('memoria') },
   { id: 'docinhos', name: 'Docinhos', cat: 'quebra-cabeca', tag: 'Combinar 3', href: 'docinhos/docinhos.html', accent: '#ff9fb0', bg: '#3a1530', added: '2026-12-02',
     desc: 'Troque doces vizinhos e alinhe três ou mais. Crie listrados, bombons e confetes, cumpra os objetivos de 60 fases ou corra contra o relógio.', players: 'Solo',
     rec: () => { const f = storeGet<number>('docinhos:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('docinhos'); } },
+  { id: 'peca-por-peca', name: 'Peça por Peça', cat: 'quebra-cabeca', tag: 'Quebra-cabeça', href: 'peca-por-peca/peca-por-peca.html', accent: '#ff8fd8', bg: '#241446', art: 'pecaporpeca', added: '2026-12-17T15:00',
+    desc: 'Encaixe as peças e revele imagens coloridas: pôr do sol, fundo do mar, balões, espaço e mais. São 36 fases, de 6 a 117 peças, com peças que chegam viradas e quadro sem imagem de fundo nas rodadas finais.', players: 'Solo',
+    rec: () => { const f = storeGet<number>('peca-por-peca:recorde', 0); return f ? ['Fases', f] : null; } },
   { id: 'paciencia', name: 'Paciência', cat: 'cartas', tag: 'Cartas', href: 'paciencia/paciencia.html', accent: '#7fd1a0', bg: '#1f5d45', added: '2026-12-01',
     desc: 'Klondike clássico com arrastar e soltar, compra de 1 ou 3 e desfazer ilimitado.', players: 'Solo',
     rec: () => { const t = storeGet<number | null>('paciencia:melhor', null); return t ? ['Melhor tempo', fmtTime(t)] : null; } },
@@ -201,12 +207,21 @@ export const GAMES: Game[] = [
   { id: 'estudio-glamour', name: 'Estúdio Glamour', cat: 'moda', tag: 'Salão de beleza', href: 'estudio-glamour/estudio-glamour.html', accent: '#ff7eb9', bg: '#3a1248', art: 'estudioglamour', added: '2026-12-17T12:00',
     desc: 'Crie a sua personagem do jeito que quiser: tom de pele, olhos, 10 penteados, franjas, maquiagem, vestidos, roupas com estampas, acessórios e cenários. No salão, penteie os nós e monte o visual que cada cliente pediu.', players: 'Solo',
     rec: () => recScore('estudio-glamour') },
+  { id: 'jantar-das-amigas', name: 'Jantar das Amigas', cat: 'moda', tag: 'Cozinhar e se arrumar', href: 'jantar-das-amigas/jantar-das-amigas.html', accent: '#ff86c2', bg: '#401848', art: 'jantardasamigas', added: '2026-12-17T10:16',
+    desc: 'Monte o seu look para o tema da noite, cozinhe cupcakes, panquecas, pizza, macarrão, brigadeiros e milkshake do jeitinho que cada amiga pediu e sirva o jantar.', players: 'Solo',
+    rec: () => recScore('jantar-das-amigas') },
+  { id: 'doutora-sorriso', name: 'Doutora Sorriso', cat: 'moda', tag: 'Dentista', href: 'doutora-sorriso/doutora-sorriso.html', accent: '#5fe0d0', bg: '#123a3c', art: 'doutorasorriso', added: '2026-12-17T12:11',
+    desc: 'Monte a sua dentista (cabelo, jaleco, pijama com estampa, touca, máscara e nome no crachá) e atenda os pacientes: escove a placa, passe o fio dental, raspe o tártaro, trate cáries com broca, massinha e luz azul, tire dente de leite mole e coloque aparelho.', players: 'Solo',
+    rec: () => recScore('doutora-sorriso') },
+  { id: 'casa-dos-sonhos', name: 'Casa dos Sonhos', cat: 'moda', tag: 'Decorar a casa', href: 'casa-dos-sonhos/casa-dos-sonhos.html', accent: '#ff7ec0', bg: '#3a1447', art: 'casadossonhos', added: '2026-12-17T14:00',
+    desc: 'Arrume e decore quarto, sala, cozinha, banheiro e jardim: mais de 60 móveis, enfeites, plantas e bichinhos em várias cores, papel de parede e piso. Faça faxinas contra o relógio e atenda os pedidos das amigas para ganhar moedas.', players: 'Solo',
+    rec: () => recScore('casa-dos-sonhos', 'Beleza') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour']);
+const SCORE_GAMES = new Set(['pinball', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
@@ -219,6 +234,8 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
   if (g.id === 'plantao-190') return { id: g.id, name: g.name, key: 'plantao-190:recorde', label: 'Carreira', fmt: (n: number) => n.toLocaleString('pt-BR') + ' pontos' };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
+  if (g.id === 'peca-por-peca') return { id: g.id, name: g.name, key: 'peca-por-peca:recorde', label: 'Fases concluídas' };
+  if (g.id === 'casa-dos-sonhos') return { id: g.id, name: g.name, key: 'casa-dos-sonhos:recorde', label: 'Beleza da casa' };
   if (g.id === 'fortaleza') return { id: g.id, name: g.name, key: 'fortaleza:recorde', label: 'Ataques vencidos' };
   if (g.id === 'bobsled') return { id: g.id, name: g.name, key: 'bobsled:vitorias', label: 'Ouros' };
   if (g.id === 'atletismo') return { id: g.id, name: g.name, key: 'atletismo:vitorias', label: 'Ouros' };
