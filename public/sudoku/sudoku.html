@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku · Miolim</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+/* Cores dos números (conteúdo do jogo, iguais nos dois temas) */
+body{--d1:#ff5d73;--d2:#ff9f43;--d3:#ffd23f;--d4:#7bd96a;--d5:#2ed3b7;--d6:#4cc9f0;--d7:#5b7cfa;--d8:#a66cff;--d9:#ff6ad5}
+
+.stage{position:relative;overflow:hidden;border-radius:26px;min-height:min(440px, var(--palco-h));padding:14px clamp(10px,2.4vw,24px) 16px;
+  display:flex;flex-direction:column;gap:12px;container-type:inline-size;container-name:palco;
+  background:
+    radial-gradient(circle at 6% 0%, color-mix(in srgb, var(--d9) 22%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 12%, color-mix(in srgb, var(--d6) 20%, transparent), transparent 44%),
+    radial-gradient(circle at 40% 110%, color-mix(in srgb, var(--d3) 16%, transparent), transparent 50%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--d8) 18%, transparent), transparent 40%),
+    linear-gradient(170deg, var(--surface-2), var(--surface));
+  border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hud .grp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}
+.chip small{color:var(--muted);font-weight:700;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
+.chip b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.chip.dif{gap:6px}
+.chip.dif .arco{display:inline-flex;gap:2px}
+.chip.dif .arco i{width:6px;height:14px;border-radius:3px;background:var(--line-2)}
+.chip.dif .arco i.on{background:var(--c)}
+.chip.erros.alerta{border-color:var(--alert)}
+.chip.erros.alerta b{color:var(--alert)}
+.ico{width:34px;height:34px;padding:0;border-radius:999px}
+.ico svg{width:16px;height:16px}
+
+/* Área de jogo: tabuleiro + ferramentas + teclado */
+.jogo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
+.tab{width:min(100%, max(220px, calc(var(--palco-h) - 214px)));aspect-ratio:1;container-type:inline-size;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1.3%;padding:1.5%;border-radius:18px;
+  background:color-mix(in srgb, var(--bg) 75%, transparent);border:1px solid var(--line);
+  box-shadow:0 24px 50px -28px rgba(0,0,0,.9);transition:filter .3s}
+.lado{width:min(100%, max(220px, calc(var(--palco-h) - 214px)));display:flex;flex-direction:column;gap:10px}
+.cx{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;padding:4%;border-radius:3.2cqi;background:color-mix(in srgb, var(--cx) 24%, var(--surface))}
+.cx:nth-child(1){--cx:var(--d1)}.cx:nth-child(2){--cx:var(--d2)}.cx:nth-child(3){--cx:var(--d3)}
+.cx:nth-child(4){--cx:var(--d4)}.cx:nth-child(5){--cx:var(--d5)}.cx:nth-child(6){--cx:var(--d6)}
+.cx:nth-child(7){--cx:var(--d7)}.cx:nth-child(8){--cx:var(--d8)}.cx:nth-child(9){--cx:var(--d9)}
+
+.c{--c:transparent;position:relative;border:0;padding:0;margin:0;min-width:0;aspect-ratio:1;border-radius:1.7cqi;cursor:pointer;
+  background:color-mix(in srgb, var(--bg) 82%, transparent);color:var(--ink);display:grid;place-items:center;
+  font-family:var(--display);font-size:6.4cqi;line-height:1;touch-action:manipulation;transition:background .15s,box-shadow .15s}
+.c:focus-visible{outline:none}
+.c.giv{background:color-mix(in srgb, var(--c) 20%, var(--bg))}
+.c.hl{background:color-mix(in srgb, var(--ink) 10%, var(--bg))}
+.c.giv.hl{background:color-mix(in srgb, var(--c) 20%, color-mix(in srgb, var(--ink) 10%, var(--bg)))}
+.c.same{background:color-mix(in srgb, var(--c) 42%, var(--bg))}
+.c.sel{background:color-mix(in srgb, var(--brand) 26%, var(--bg));box-shadow:inset 0 0 0 .55cqi var(--brand-hi),0 0 2.4cqi -0.4cqi var(--brand)}
+.c.sel.giv{background:color-mix(in srgb, var(--c) 34%, var(--bg))}
+.c.err{background:color-mix(in srgb, var(--alert) 30%, var(--bg));box-shadow:inset 0 0 0 .5cqi var(--alert)}
+.c .v{display:grid;place-items:center;font-weight:700;color:var(--c);text-shadow:0 .2cqi 0 rgba(0,0,0,.35)}
+.c.giv .v{font-weight:800}
+.c.err .v{color:var(--alert)}
+.c.pop .v{animation:pop .38s cubic-bezier(.2,1.4,.4,1)}
+.c.treme .v{animation:treme .4s}
+.c.dica{box-shadow:inset 0 0 0 .55cqi var(--action),0 0 3cqi var(--action)}
+.c.onda{animation:onda .65s var(--ease) both;animation-delay:var(--dl,0s)}
+@keyframes onda{40%{transform:scale(1.14);filter:brightness(1.55) saturate(1.3);z-index:2}}
+@keyframes treme{20%,60%{translate:-.6cqi 0}40%,80%{translate:.6cqi 0}}
+
+/* Estilo bolinhas */
+.est-bola .c .v{width:78%;height:78%;border-radius:50%;background:var(--c);color:var(--on-brand);text-shadow:none;font-size:5.6cqi;
+  box-shadow:inset 0 -.5cqi 0 rgba(0,0,0,.22),inset 0 .5cqi 0 rgba(255,255,255,.28)}
+.est-bola .c:not(.giv) .v{background:color-mix(in srgb, var(--c) 30%, var(--bg));color:var(--ink);box-shadow:inset 0 0 0 .55cqi var(--c)}
+.est-bola .c.err .v{background:var(--alert);color:var(--on-brand);box-shadow:none}
+.est-bola .c.giv{background:color-mix(in srgb, var(--bg) 82%, transparent)}
+.est-bola .c.giv.hl{background:color-mix(in srgb, var(--ink) 10%, var(--bg))}
+.est-bola .c.giv.same,.est-bola .c.same{background:color-mix(in srgb, var(--c) 30%, var(--bg))}
+/* Estilo frutas */
+.est-fruta .c .v{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:6cqi;text-shadow:none}
+.est-fruta .c:not(.giv) .v{filter:saturate(.95)}
+
+/* Anotações */
+.nt{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+.nt i{font-style:normal;display:grid;place-items:center;font-family:var(--body);font-weight:800;font-size:2.1cqi;color:var(--c)}
+.est-bola .nt i:not(:empty){font-size:0}
+.est-bola .nt i:not(:empty)::after{content:"";width:60%;aspect-ratio:1;border-radius:50%;background:var(--c)}
+.est-fruta .nt i{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:1.75cqi}
+
+/* Ferramentas */
+.ferr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ferr .btn{flex-direction:column;gap:3px;padding:7px 4px;font-size:.74rem;position:relative}
+.ferr .btn svg{width:18px;height:18px}
+.ferr .btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.ferr .btn .bdg{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;border-radius:9px;padding:0 4px;font:700 .66rem/18px var(--mono);
+  background:var(--action);color:var(--on-brand)}
+.ferr .btn .bdg.off{background:var(--line-2);color:var(--muted)}
+
+/* Teclado de números */
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.pad button{--c:var(--brand);position:relative;border:1px solid color-mix(in srgb, var(--c) 55%, var(--line));border-radius:12px;cursor:pointer;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--surface-2)), color-mix(in srgb, var(--c) 14%, var(--surface)));
+  color:var(--ink);min-width:0;height:clamp(42px, 7cqi, 58px);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-family:var(--display);font-weight:800;touch-action:manipulation;transition:transform .1s, opacity .25s, box-shadow .2s}
+.pad button .s{font-size:1.35rem;line-height:1;color:var(--c);text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.pad button small{font:600 .62rem/1 var(--mono);color:var(--muted)}
+.pad button:hover:not(:disabled){box-shadow:0 0 0 2px var(--c)}
+.pad button:active:not(:disabled){transform:translateY(1px) scale(.97)}
+.pad button.ativo{box-shadow:0 0 0 2px var(--c),0 0 18px -4px var(--c)}
+.pad button.feito{opacity:.32}
+.pad button.feito small{color:var(--good)}
+.est-bola .pad button .s{width:1.7rem;height:1.7rem;border-radius:50%;background:var(--c);color:var(--on-brand);display:grid;place-items:center;font-size:1rem;text-shadow:none}
+.est-fruta .pad button .s{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:1.3rem;text-shadow:none}
+.notas-on .pad button{border-style:dashed}
+.notas-on .pad button .s{font-size:1rem}
+
+/* Palco largo: tabuleiro à esquerda, ferramentas e teclado 3×3 à direita */
+@container palco (min-width:460px){
+  .jogo{flex-direction:row;gap:clamp(12px,3cqi,28px)}
+  .tab{width:min(calc(100cqi - clamp(150px, 30cqi, 236px) - clamp(12px,3cqi,28px)), calc(var(--palco-h) - 86px))}
+  .lado{width:clamp(150px, 30cqi, 236px);gap:12px}
+  .ferr{grid-template-columns:repeat(2,1fr)}
+  .pad{grid-template-columns:repeat(3,1fr);gap:7px}
+  .pad button{height:auto;aspect-ratio:1}
+  .pad button .s{font-size:1.7rem}
+  .est-bola .pad button .s{width:2.2rem;height:2.2rem;font-size:1.25rem}
+  .est-fruta .pad button .s{font-size:1.6rem}
+}
+@media (max-width:420px){
+  .pad{gap:3px}.pad button{border-radius:9px}.pad button .s{font-size:1.1rem}
+  .est-bola .pad button .s{width:1.4rem;height:1.4rem;font-size:.85rem}
+  .chip{padding:5px 10px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:10px 12px 12px;gap:8px}
+  .chip{padding:4px 10px}
+  .lado{gap:8px}
+  .ferr .btn{padding:5px 4px}
+  .ferr .btn span.t{display:none}
+}
+
+/* Pausa */
+.stage.pausado .tab{filter:blur(12px) saturate(.6);pointer-events:none}
+.stage.pausado .lado{opacity:.4;pointer-events:none}
+
+/* Confete */
+.confete{position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.confete i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;background:var(--c);animation:cai var(--dur) cubic-bezier(.3,.5,.6,1) var(--dl) forwards}
+.confete i.r{border-radius:50%;width:10px;height:10px}
+@keyframes cai{to{transform:translate(var(--dx), var(--dy)) rotate(var(--r))}}
+
+.msg{margin:0;text-align:center;color:var(--muted);font-size:.85rem;min-height:1.3em}
+.msg b{color:var(--ink)}
+.result .big-n{font-family:var(--mono);color:var(--brand-hi);font-weight:600}
+.result .arco{display:flex;justify-content:center;gap:5px;margin:2px 0 10px}
+.result .arco i{width:12px;height:12px;border-radius:50%;background:var(--c);animation:pop .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl)}
+
+/* Painel */
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 1 40%}
+.recs{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.85rem;align-items:center}
+.recs em{font-style:normal;font-weight:700;display:flex;align-items:center;gap:8px}
+.recs em i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.recs b{font-family:var(--mono);font-weight:600;text-align:right}
+.dia-ok{color:var(--good);font-weight:700}
+</style>
+</head>
+<body data-game="sudoku">
+<div class="app">
+  <header data-header data-title="Sudoku" data-sub="Preencha a grade: cada linha, coluna e quadrado com 1 a 9, sem repetir">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <rect x="4" y="4" width="36" height="36" rx="8" fill="#171c24" stroke="#2f3846" stroke-width="1.5"/>
+      <rect x="7" y="7" width="9" height="9" rx="2.5" fill="#ff5d73"/><rect x="17.5" y="7" width="9" height="9" rx="2.5" fill="#ff9f43" opacity=".35"/><rect x="28" y="7" width="9" height="9" rx="2.5" fill="#ffd23f"/>
+      <rect x="7" y="17.5" width="9" height="9" rx="2.5" fill="#7bd96a" opacity=".35"/><rect x="17.5" y="17.5" width="9" height="9" rx="2.5" fill="#2ed3b7"/><rect x="28" y="17.5" width="9" height="9" rx="2.5" fill="#4cc9f0" opacity=".35"/>
+      <rect x="7" y="28" width="9" height="9" rx="2.5" fill="#5b7cfa"/><rect x="17.5" y="28" width="9" height="9" rx="2.5" fill="#a66cff" opacity=".35"/><rect x="28" y="28" width="9" height="9" rx="2.5" fill="#ff6ad5"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="hud">
+        <div class="grp">
+          <span class="chip dif" id="hDif"></span>
+        </div>
+        <div class="grp">
+          <span class="chip"><small>Tempo</small><b id="hTempo">0:00</b></span>
+          <span class="chip erros" id="hErrosChip"><small>Erros</small><b id="hErros">0</b></span>
+          <button class="btn ico" id="btnPausa" title="Pausar (Esc)" aria-label="Pausar">
+            <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="jogo">
+        <div class="tab" id="tab" role="grid" aria-label="Grade do sudoku"></div>
+        <div class="lado">
+          <div class="ferr">
+            <button class="btn" id="bDesfazer" title="Desfazer">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 010 10H8"/></svg><span class="t">Desfazer</span></button>
+            <button class="btn" id="bApagar" title="Apagar">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v12H7l-5-6z"/><path d="M10 8l4 4M14 8l-4 4"/></svg><span class="t">Apagar</span></button>
+            <button class="btn" id="bNotas" aria-pressed="false" title="Anotações: marque os números possíveis">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l4 4-9 9H4v-4z"/><path d="M11 5l4 4"/></svg><span class="t">Notas</span><span class="bdg off" id="bNotasBdg">off</span></button>
+            <button class="btn" id="bDica" title="Dica: revela uma casa">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2a5.5 5.5 0 00-3 10.1V14h6v-1.9A5.5 5.5 0 0010 2z"/><path d="M8 17h4"/></svg><span class="t">Dica</span><span class="bdg" id="bDicaBdg">3</span></button>
+          </div>
+          <div class="pad" id="pad" aria-label="Números"></div>
+        </div>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+
+      <div class="overlay" id="pausa" hidden>
+        <div class="result">
+          <div class="eyebrow">Pausado</div>
+          <h2>Respire fundo</h2>
+          <p>O relógio está parado e a grade fica escondida até você voltar.</p>
+          <div class="row"><button class="btn primary" id="pContinuar">Continuar</button></div>
+        </div>
+      </div>
+      <div class="overlay" id="fim" hidden>
+        <div class="result">
+          <div class="arco" id="fArco"></div>
+          <div class="eyebrow" id="fEye"></div>
+          <h2 id="fTitulo"></h2>
+          <p id="fTexto"></p>
+          <div class="row" id="fBotoes"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Sudoku</p>
+        <p class="small" id="stSmall"></p>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Dificuldade</p>
+          <div class="seg wrap" id="difs"></div>
+        </div>
+        <div class="group">
+          <p class="label">Visual</p>
+          <div class="seg" id="estilos"></div>
+        </div>
+        <div class="group">
+          <p class="label">Erros</p>
+          <div class="seg" id="limites">
+            <button data-v="0">Sem limite</button>
+            <button data-v="1">Até 3 erros</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnDiario" title="O mesmo sudoku para todo mundo, um por dia">Desafio do dia</button>
+          <button class="btn primary" id="btnNova">Nova partida</button>
+        </div>
+        <p class="small" id="diaInfo" style="margin:10px 0 0;color:var(--muted);font-size:.8rem"></p>
+      </section>
+
+      <section class="card">
+        <p class="label">Seus números</p>
+        <div class="stats">
+          <div class="stat"><span>Vitórias</span><b id="sVit">0</b></div>
+          <div class="stat"><span>Partidas</span><b id="sPar">0</b></div>
+          <div class="stat"><span>Desafios</span><b id="sDes">0</b></div>
+        </div>
+        <p class="label" style="margin-top:14px">Melhor tempo</p>
+        <div class="recs" id="recs"></div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Cada <b>linha</b>, cada <b>coluna</b> e cada <b>quadrado 3×3</b> colorido precisa ter os números de 1 a 9, sem repetir.</li>
+          <li>Toque numa casa vazia e depois no número. As casas da mesma linha, coluna e quadrado ficam destacadas, e os números iguais acendem.</li>
+          <li><b>Notas</b> liga as anotações: marque os números possíveis de uma casa. Ao acertar um número, ele some das anotações vizinhas.</li>
+          <li>Número errado fica vermelho e conta um erro. Com <b>Até 3 erros</b>, no terceiro a partida acaba.</li>
+          <li>Você tem <b>3 dicas</b> por partida: cada uma revela a casa escolhida (ou uma casa vazia).</li>
+          <li>O <b>Desafio do dia</b> é o mesmo sudoku para todo mundo, e muda à meia-noite.</li>
+          <li>No visual <b>Bolinhas</b> ou <b>Frutas</b>, cada número tem a sua cor ou fruta: dá para jogar só pelas cores.</li>
+          <li>Teclado: <span data-k="move" class="kbd">↑ ← ↓ →</span> para andar, <span class="kbd">1</span>–<span class="kbd">9</span> para escrever, <span data-k="apagar" class="kbd">Backspace</span> apaga, <span data-k1="notas" class="kbd">N</span> notas, <span data-k1="desfazer" class="kbd">Z</span> desfaz, <span data-k1="dica" class="kbd">H</span> dica e <span class="kbd">Esc</span> pausa.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const ID = 'sudoku', K = ID + ':';
+const $ = id => document.getElementById(id);
+
+const DIFS = {
+  facil:        { nome: 'Fácil',        pistas: 40, n: 1 },
+  medio:        { nome: 'Médio',        pistas: 33, n: 2 },
+  dificil:      { nome: 'Difícil',      pistas: 28, n: 3 },
+  especialista: { nome: 'Especialista', pistas: 24, n: 4 },
+};
+const ESTILOS = { num: '123', bola: 'Bolinhas', fruta: 'Frutas' };
+const FRUTAS = ['', '🍓', '🍊', '🍋', '🍏', '🥝', '🍉', '🍇', '🥥', '🍑'];
+const MAX_DICAS = 3, MAX_ERROS = 3;
+const D9 = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/* ---------- Grade ---------- */
+const ROW = i => (i / 9) | 0, COL = i => i % 9, BOX = i => ((ROW(i) / 3) | 0) * 3 + ((COL(i) / 3) | 0);
+const PEERS = [], UNITS = [];
+for (let i = 0; i < 81; i++){
+  const s = [];
+  for (let j = 0; j < 81; j++) if (j !== i && (ROW(j) === ROW(i) || COL(j) === COL(i) || BOX(j) === BOX(i))) s.push(j);
+  PEERS.push(s);
+}
+for (let k = 0; k < 9; k++){
+  UNITS.push({ t: 'Linha', c: D9.map((_, x) => k * 9 + x) });
+  UNITS.push({ t: 'Coluna', c: D9.map((_, x) => x * 9 + k) });
+  UNITS.push({ t: 'Quadrado', c: D9.map((_, x) => ((k / 3 | 0) * 3 + (x / 3 | 0)) * 9 + (k % 3) * 3 + x % 3) });
+}
+const POP = new Uint8Array(1024);
+for (let m = 1; m < 1024; m++) POP[m] = POP[m >> 1] + (m & 1);
+
+function embaralha(a, rand){
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function semente(txt){
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i++){ h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Conta soluções (até `limite`), escolhendo sempre a casa com menos candidatos. Com `rand`, tenta os números em ordem sorteada. */
+function resolver(grade, limite, rand){
+  const g = Int8Array.from(grade);
+  const rm = new Int16Array(9), cm = new Int16Array(9), xm = new Int16Array(9);
+  for (let i = 0; i < 81; i++){
+    const v = g[i]; if (!v) continue;
+    const b = 1 << v, r = ROW(i), c = COL(i), x = BOX(i);
+    if ((rm[r] | cm[c] | xm[x]) & b) return { n: 0, sol: null };
+    rm[r] |= b; cm[c] |= b; xm[x] |= b;
+  }
+  let n = 0, sol = null;
+  (function rec(){
+    let melhor = -1, mm = 0, mn = 10;
+    for (let i = 0; i < 81; i++){
+      if (g[i]) continue;
+      const m = ~(rm[ROW(i)] | cm[COL(i)] | xm[BOX(i)]) & 0x3FE, k = POP[m];
+      if (!k) return;
+      if (k < mn){ mn = k; melhor = i; mm = m; if (k === 1) break; }
+    }
+    if (melhor < 0){ n++; if (!sol) sol = Array.from(g); return; }
+    const r = ROW(melhor), c = COL(melhor), x = BOX(melhor);
+    for (const d of rand ? embaralha(D9.slice(), rand) : D9){
+      const b = 1 << d; if (!(mm & b)) continue;
+      g[melhor] = d; rm[r] |= b; cm[c] |= b; xm[x] |= b;
+      rec();
+      rm[r] &= ~b; cm[c] &= ~b; xm[x] &= ~b; g[melhor] = 0;
+      if (n >= limite) return;
+    }
+  })();
+  return { n, sol };
+}
+
+/** Grade completa sorteada e retirada de pistas (em pares simétricos) mantendo a solução única. */
+function gerar(dif, rand){
+  const sol = resolver(new Array(81).fill(0), 1, rand).sol;
+  const p = sol.slice();
+  const alvo = DIFS[dif].pistas;
+  let pistas = 81;
+  for (const i of embaralha([...Array(41).keys()], rand)){
+    if (pistas <= alvo) break;
+    const j = 80 - i, a = p[i], b = p[j];
+    p[i] = 0; p[j] = 0;
+    if (resolver(p, 2).n === 1) pistas -= i === j ? 1 : 2;
+    else { p[i] = a; p[j] = b; }
+  }
+  if (pistas > alvo){
+    for (const i of embaralha([...Array(81).keys()], rand)){
+      if (pistas <= alvo) break;
+      if (!p[i]) continue;
+      const a = p[i]; p[i] = 0;
+      if (resolver(p, 2).n === 1) pistas--; else p[i] = a;
+    }
+  }
+  return { p, sol };
+}
+
+/* ---------- Preferências ---------- */
+const pega = (k, d, ok) => { const v = S.store.get(K + k, d); return ok(v) ? v : d; };
+let dif = pega('dificuldade', 'facil', v => v in DIFS);
+let estilo = pega('estilo', 'num', v => v in ESTILOS);
+let limite = pega('limite', 0, v => v === 0 || v === 1);
+
+/* ---------- Estado ---------- */
+let G = null;            // { dif, diario, p, sol, v, n, erros, dicas, t, jogadas, hist, over, sel }
+let pausado = false, notas = false;
+const hoje = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+const difDiario = () => [0, 6].includes(new Date().getDay()) ? 'dificil' : 'medio';
+const fmt = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const emJogo = () => !!G && !G.over && G.jogadas > 0;
+
+function salvar(){
+  if (!G || G.over) return;
+  S.store.set(K + 'jogo', { dif: G.dif, diario: G.diario, p: G.p.join(''), s: G.sol.join(''), v: G.v.join(''), n: G.n.slice(),
+    erros: G.erros, dicas: G.dicas, t: Math.floor(G.t), j: G.jogadas });
+}
+function carregar(){
+  const s = S.store.get(K + 'jogo', null);
+  const ok81 = x => typeof x === 'string' && /^[0-9]{81}$/.test(x);
+  if (!s || !(s.dif in DIFS) || !ok81(s.p) || !ok81(s.s) || !ok81(s.v) || !Array.isArray(s.n) || s.n.length !== 81) return false;
+  const num = x => [...x].map(Number);
+  G = { dif: s.dif, diario: typeof s.diario === 'string' ? s.diario : null, p: num(s.p), sol: num(s.s), v: num(s.v), n: s.n.map(x => +x || 0),
+    erros: +s.erros || 0, dicas: +s.dicas || 0, t: +s.t || 0, jogadas: +s.j || 0, hist: [], over: false, sel: -1 };
+  if (G.v.every((x, i) => x === G.sol[i])) { G = null; return false; }
+  G.sel = primeiraVazia(40);
+  return true;
+}
+S.progresso(K + 'jogo', { jogando: emJogo, pausar: () => pausar(true), salvar });
+
+function primeiraVazia(perto){
+  let melhor = -1, dist = 99;
+  for (let i = 0; i < 81; i++){
+    if (G.v[i] === G.sol[i]) continue;
+    const d = Math.abs(ROW(i) - ROW(perto)) + Math.abs(COL(i) - COL(perto));
+    if (d < dist){ dist = d; melhor = i; }
+  }
+  return melhor;
+}
+
+/* ---------- Tabuleiro ---------- */
+const cel = new Array(81);
+(function montar(){
+  const tab = $('tab');
+  for (let b = 0; b < 9; b++){
+    const cx = document.createElement('div'); cx.className = 'cx'; cx.setAttribute('role', 'presentation');
+    for (let k = 0; k < 9; k++){
+      const r = (b / 3 | 0) * 3 + (k / 3 | 0), c = (b % 3) * 3 + k % 3, i = r * 9 + c;
+      const el = document.createElement('button');
+      el.className = 'c'; el.dataset.i = i; el.setAttribute('role', 'gridcell'); el.tabIndex = -1;
+      cel[i] = el; cx.appendChild(el);
+    }
+    tab.appendChild(cx);
+  }
+  tab.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.c'); if (!el || !G || pausado) return;
+    selecionar(+el.dataset.i);
+  });
+  // teclado de números
+  $('pad').innerHTML = D9.map(d => `<button data-d="${d}" style="--c:var(--d${d})" aria-label="Número ${d}"><span class="s"></span><small></small></button>`).join('');
+  $('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) entrada(+b.dataset.d); });
+})();
+
+const simb = d => estilo === 'fruta' ? FRUTAS[d] : String(d);
+
+function conteudo(i){
+  const v = G.v[i];
+  if (v) return `<span class="v">${simb(v)}</span>`;
+  const n = G.n[i];
+  if (!n) return '';
+  return '<span class="nt">' + D9.map(d => n & (1 << d) ? `<i style="--c:var(--d${d})">${simb(d)}</i>` : '<i></i>').join('') + '</span>';
+}
+
+function desenhar(){
+  const st = $('stage');
+  st.classList.remove('est-num', 'est-bola', 'est-fruta'); st.classList.add('est-' + estilo);
+  st.classList.toggle('notas-on', notas);
+  const sel = G.sel, sv = sel >= 0 ? G.v[sel] : 0;
+  const cont = new Array(10).fill(0);
+  for (let i = 0; i < 81; i++){
+    const v = G.v[i], el = cel[i];
+    if (v && v === G.sol[i]) cont[v]++;
+    const viz = sel >= 0 && i !== sel && (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel));
+    el.classList.toggle('giv', G.p[i] > 0);
+    el.classList.toggle('sel', i === sel);
+    el.classList.toggle('hl', viz);
+    el.classList.toggle('same', !!sv && v === sv && i !== sel);
+    el.classList.toggle('err', !!v && v !== G.sol[i]);
+    el.style.setProperty('--c', v ? `var(--d${v})` : 'transparent');
+    const h = conteudo(i);
+    if (el._h !== h){ el.innerHTML = h; el._h = h; }
+    el.setAttribute('aria-label', `Linha ${ROW(i) + 1}, coluna ${COL(i) + 1}: ` + (v ? v + (G.p[i] ? ', pista' : v !== G.sol[i] ? ', errado' : '') : G.n[i] ? 'notas ' + D9.filter(d => G.n[i] & (1 << d)).join(' ') : 'vazia'));
+    el.setAttribute('aria-selected', String(i === sel));
+  }
+  const pads = $('pad').children;
+  for (let d = 1; d <= 9; d++){
+    const b = pads[d - 1], resta = 9 - cont[d];
+    b.querySelector('.s').textContent = simb(d);
+    b.querySelector('small').textContent = resta ? resta : '✓';
+    b.classList.toggle('feito', !resta);
+    b.classList.toggle('ativo', d === sv);
+  }
+  // HUD
+  const D = DIFS[G.dif];
+  $('hDif').innerHTML = `<span class="arco">${[1, 2, 3, 4].map(k => `<i class="${k <= D.n ? 'on' : ''}" style="--c:var(--d${[1, 3, 6, 8][k - 1]})"></i>`).join('')}</span>`
+    + `<small>${G.diario ? 'Desafio do dia' : 'Nível'}</small><b style="font-family:var(--body)">${D.nome}</b>`;
+  $('hErros').textContent = limite ? `${G.erros}/${MAX_ERROS}` : G.erros;
+  $('hErrosChip').classList.toggle('alerta', limite && G.erros >= MAX_ERROS - 1);
+  $('hTempo').textContent = fmt(G.t);
+  $('bNotas').setAttribute('aria-pressed', String(notas));
+  $('bNotasBdg').textContent = notas ? 'on' : 'off';
+  $('bNotasBdg').classList.toggle('off', !notas);
+  const rest = MAX_DICAS - G.dicas;
+  $('bDicaBdg').textContent = rest; $('bDicaBdg').classList.toggle('off', !rest);
+  $('bDica').disabled = !rest || G.over;
+  $('bDesfazer').disabled = !G.hist.length || G.over;
+}
+
+function anima(i, cls, ms){
+  const el = cel[i]; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  clearTimeout(el['_t' + cls]); el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+}
+function onda(casas, origem){
+  for (const i of casas){
+    const d = Math.abs(ROW(i) - ROW(origem)) + Math.abs(COL(i) - COL(origem));
+    cel[i].style.setProperty('--dl', (d * 0.045).toFixed(3) + 's');
+    anima(i, 'onda', 700 + d * 45);
+  }
+}
+
+/* ---------- Jogadas ---------- */
+function selecionar(i){
+  if (!G || i < 0 || i > 80) return;
+  G.sel = i;
+  desenhar();
+}
+function mover(dr, dc){
+  if (!G || G.over || pausado) return;
+  if (G.sel < 0) G.sel = 40;
+  else { const r = (ROW(G.sel) + dr + 9) % 9, c = (COL(G.sel) + dc + 9) % 9; G.sel = r * 9 + c; }
+  S.sfx('tick'); desenhar();
+}
+const pronto = () => G && !G.over && !pausado;
+
+function entrada(d){
+  if (!pronto()) return;
+  const i = G.sel;
+  if (i < 0){ msg('Escolha uma casa primeiro.'); return; }
+  if (G.p[i] || G.v[i] === G.sol[i]){
+    // casa já resolvida: só destaca os iguais
+    S.sfx('tick'); return;
+  }
+  if (notas){
+    if (G.v[i]) { msg('Apague o número errado antes de anotar.'); S.sfx('error'); return; }
+    G.hist.push([{ i, v: G.v[i], n: G.n[i] }]);
+    G.n[i] ^= 1 << d;
+    S.sfx('tick'); desenhar(); salvar();
+    return;
+  }
+  escrever(i, d, false);
+}
+
+function escrever(i, d, deDica){
+  if (G.v[i] === d) return;
+  const mud = [{ i, v: G.v[i], n: G.n[i] }];
+  G.v[i] = d; G.n[i] = 0; G.jogadas++;
+  if (d === G.sol[i]){
+    for (const j of PEERS[i]) if (G.n[j] & (1 << d)){ mud.push({ i: j, v: G.v[j], n: G.n[j] }); G.n[j] &= ~(1 << d); }
+    G.hist.push(mud);
+    desenhar();
+    anima(i, deDica ? 'dica' : 'pop', deDica ? 1400 : 400);
+    if (G.v.every((x, k) => x === G.sol[k])){ vitoria(i); return; }
+    const feitas = UNITS.filter(u => u.c.includes(i) && u.c.every(k => G.v[k] === G.sol[k]));
+    let todos9 = 0; for (let k = 0; k < 81; k++) if (G.v[k] === d && G.sol[k] === d) todos9++;
+    if (feitas.length){
+      const casas = new Set(); feitas.forEach(u => u.c.forEach(k => casas.add(k)));
+      onda(casas, i);
+      S.sfx('score');
+      msg(feitas.length > 1 ? `<b>Combo!</b> ${feitas.map(u => u.t.toLowerCase()).join(' + ')} de uma vez`
+        : `<b>${feitas[0].t} ${feitas[0].t === 'Quadrado' ? 'completo' : 'completa'}!</b>`);
+    } else S.sfx(deDica ? 'power' : 'move');
+    if (todos9 === 9){
+      setTimeout(() => S.sfx('coin'), 160);
+      if (!feitas.length) msg(`Todos os <b>${simb(d)}</b> no lugar!`);
+      const casas = []; for (let k = 0; k < 81; k++) if (G.v[k] === d) casas.push(k);
+      onda(casas, i);
+    } else if (!feitas.length && !deDica) msg('');
+  } else {
+    G.hist.push(mud);
+    G.erros++;
+    desenhar();
+    anima(i, 'treme', 450);
+    S.sfx('error');
+    if (limite && G.erros >= MAX_ERROS){ derrota(); return; }
+    msg(limite ? `Esse não encaixa. <b>${MAX_ERROS - G.erros}</b> ${MAX_ERROS - G.erros === 1 ? 'erro restante' : 'erros restantes'}.` : 'Esse número não encaixa aqui.');
+  }
+  salvar();
+}
+
+function apagar(){
+  if (!pronto()) return;
+  const i = G.sel;
+  if (i < 0 || G.p[i] || G.v[i] === G.sol[i] || (!G.v[i] && !G.n[i])) return;
+  G.hist.push([{ i, v: G.v[i], n: G.n[i] }]);
+  G.v[i] = 0; G.n[i] = 0;
+  S.sfx('flip'); desenhar(); salvar();
+}
+function desfazer(){
+  if (!pronto() || !G.hist.length) return;
+  const mud = G.hist.pop();
+  for (let k = mud.length - 1; k >= 0; k--){ const m = mud[k]; G.v[m.i] = m.v; G.n[m.i] = m.n; }
+  G.sel = mud[0].i;
+  S.sfx('whoosh', .5); desenhar(); salvar();
+}
+function dica(){
+  if (!pronto()) return;
+  if (G.dicas >= MAX_DICAS){ msg('As dicas desta partida acabaram.'); S.sfx('error'); return; }
+  let i = G.sel;
+  if (i < 0 || G.v[i] === G.sol[i]){
+    // a casa vazia com menos possibilidades
+    let mn = 10;
+    for (let k = 0; k < 81; k++){
+      if (G.v[k] === G.sol[k]) continue;
+      let m = 0; for (const j of PEERS[k]) if (G.v[j] && G.v[j] === G.sol[j]) m |= 1 << G.v[j];
+      const q = 9 - POP[m & 0x3FE];
+      if (q < mn){ mn = q; i = k; }
+    }
+  }
+  if (i < 0) return;
+  G.dicas++; G.sel = i;
+  msg(`Dica: <b>${simb(G.sol[i])}</b> na linha ${ROW(i) + 1}, coluna ${COL(i) + 1}.`);
+  escrever(i, G.sol[i], true);
+}
+function alternarNotas(){
+  if (!pronto()) return;
+  notas = !notas; S.sfx('tick');
+  msg(notas ? 'Anotações ligadas: os números entram como lembretes.' : '');
+  desenhar();
+}
+
+/* ---------- Tempo e pausa ---------- */
+let ultimo = performance.now(), ticks = 0;
+setInterval(() => {
+  const agora = performance.now();
+  if (G && !G.over && !pausado && !document.hidden){
+    G.t += (agora - ultimo) / 1000;
+    $('hTempo').textContent = fmt(G.t);
+    if (++ticks % 20 === 0) salvar();
+  }
+  ultimo = agora;
+}, 250);
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.over && G.jogadas > 0) pausar(true); salvar(); });
+window.addEventListener('pagehide', salvar);
+
+function pausar(v){
+  if (!G || G.over) return;
+  pausado = v;
+  $('stage').classList.toggle('pausado', v);
+  $('pausa').hidden = !v;
+  ultimo = performance.now();
+  if (v){ salvar(); setTimeout(() => $('pContinuar').focus(), 0); }
+  status();
+}
+$('btnPausa').addEventListener('click', () => pausar(!pausado));
+$('pContinuar').addEventListener('click', () => pausar(false));
+
+/* ---------- Fim ---------- */
+function arco(){
+  $('fArco').innerHTML = D9.map(d => `<i style="--c:var(--d${d});--dl:${(d * .06).toFixed(2)}s"></i>`).join('');
+}
+function fimTela({ eye, titulo, texto, botoes }){
+  arco();
+  $('fEye').textContent = eye; $('fTitulo').textContent = titulo; $('fTexto').innerHTML = texto;
+  const row = $('fBotoes'); row.innerHTML = '';
+  botoes.forEach(([rot, fn, pri]) => { const b = document.createElement('button'); b.className = 'btn' + (pri ? ' primary' : ''); b.textContent = rot; b.onclick = fn; row.appendChild(b); });
+  const a = document.createElement('a'); a.className = 'btn'; a.href = '../'; a.textContent = 'Miolim'; row.appendChild(a);
+  $('fim').hidden = false;
+  setTimeout(() => { const p = row.querySelector('.primary'); p && p.focus(); }, 0);
+}
+async function depoisDoAnuncio(fn){
+  $('fim').hidden = true;
+  try { if (S.anuncios) await S.anuncios.intervalo(ID); } catch(_){}
+  fn();
+}
+const somar = k => S.store.set(K + k, (S.store.get(K + k, 0) || 0) + 1);
+
+function vitoria(origem){
+  G.over = true; G.sel = -1; notas = false;
+  S.store.set(K + 'jogo', null);
+  somar('partidas'); somar('vitorias');
+  const kb = `${K}${G.dif}:melhor`, antes = S.store.get(kb, null);
+  const t = Math.max(1, Math.floor(G.t));
+  const recorde = !G.dicas && (antes == null || t < antes);
+  if (recorde) S.store.set(kb, t);
+  let extra = '';
+  if (G.diario){
+    if (S.store.get(K + 'dia', '') !== G.diario){ S.store.set(K + 'dia', G.diario); somar('desafios:vitorias'); }
+    extra = ' Volte amanhã para um desafio novo.';
+  }
+  desenhar();
+  onda([...Array(81).keys()], origem);
+  confete();
+  S.sfx('win');
+  renderStats(); status();
+  const D = DIFS[G.dif];
+  const perfeito = !G.erros && !G.dicas;
+  setTimeout(() => fimTela({
+    eye: (G.diario ? 'Desafio do dia · ' : '') + D.nome,
+    titulo: recorde && antes != null ? 'Novo recorde!' : perfeito ? 'Perfeito!' : 'Resolvido!',
+    texto: `Em <span class="big-n">${fmt(t)}</span>, com <span class="big-n">${G.erros}</span> ${G.erros === 1 ? 'erro' : 'erros'}`
+      + (G.dicas ? ` e <span class="big-n">${G.dicas}</span> ${G.dicas === 1 ? 'dica' : 'dicas'} (com dica não vale recorde)` : '') + '.'
+      + (antes != null && !recorde && !G.dicas ? ` Seu melhor no ${D.nome}: ${fmt(antes)}.` : '') + extra,
+    botoes: [['Nova partida', () => depoisDoAnuncio(() => nova(G.diario ? dif : G.dif)), true]],
+  }), 1300);
+}
+function derrota(){
+  G.over = true; notas = false;
+  S.store.set(K + 'jogo', null);
+  somar('partidas'); somar('derrotas');
+  const p = G.p.slice(), sol = G.sol.slice(), d = G.dif, di = G.diario;
+  desenhar(); renderStats(); status();
+  S.sfx('lose');
+  setTimeout(() => fimTela({
+    eye: (di ? 'Desafio do dia · ' : '') + DIFS[d].nome,
+    titulo: 'Três erros',
+    texto: 'A grade venceu desta vez. Tente o mesmo sudoku de novo ou comece outro.',
+    botoes: [
+      ['Tentar de novo', () => depoisDoAnuncio(() => iniciar(d, di, { p, sol })), true],
+      ['Nova partida', () => depoisDoAnuncio(() => nova(di ? dif : d))],
+    ],
+  }), 600);
+}
+function confete(){
+  const st = $('stage'), box = document.createElement('div'); box.className = 'confete';
+  const h = st.clientHeight + 40;
+  let html = '';
+  for (let k = 0; k < 90; k++){
+    const d = 1 + (k % 9);
+    html += `<i class="${k % 3 ? '' : 'r'}" style="--c:var(--d${d});left:${(Math.random() * 100).toFixed(1)}%;--dx:${(Math.random() * 160 - 80).toFixed(0)}px;--dy:${h}px;`
+      + `--r:${(Math.random() * 900 - 450).toFixed(0)}deg;--dur:${(1.8 + Math.random() * 1.6).toFixed(2)}s;--dl:${(Math.random() * .6).toFixed(2)}s"></i>`;
+  }
+  box.innerHTML = html; st.appendChild(box);
+  setTimeout(() => box.remove(), 4200);
+}
+
+/* ---------- Partidas ---------- */
+function iniciar(d, diario, gerado){
+  G = { dif: d, diario: diario || null, p: gerado.p.slice(), sol: gerado.sol.slice(), v: gerado.p.slice(), n: new Array(81).fill(0),
+    erros: 0, dicas: 0, t: 0, jogadas: 0, hist: [], over: false, sel: -1 };
+  G.sel = primeiraVazia(40);
+  notas = false; pausado = false;
+  $('stage').classList.remove('pausado');
+  $('pausa').hidden = true; $('fim').hidden = true;
+  ultimo = performance.now();
+  salvar(); desenhar(); status(); msg('');
+  for (let i = 0; i < 81; i++) if (G.p[i]){ cel[i].style.setProperty('--dl', ((ROW(i) + COL(i)) * .03).toFixed(2) + 's'); anima(i, 'onda', 1200); }
+  S.sfx('shuffle');
+}
+function nova(d){
+  iniciar(d, null, gerar(d, Math.random));
+}
+function desafio(){
+  const dia = hoje();
+  iniciar(difDiario(), dia, gerar(difDiario(), semente('miolim-sudoku-' + dia)));
+}
+function confirmaSair(){ return !emJogo() || confirm('Abandonar o sudoku atual?'); }
+
+/* ---------- Painel ---------- */
+function seg(el, itens, atual, escolher){
+  el.innerHTML = itens.map(([v, r]) => `<button data-v="${v}">${r}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) escolher(b.dataset.v); };
+  sincroniza(el, atual);
+}
+function sincroniza(el, atual){ el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(atual)))); }
+
+seg($('difs'), Object.entries(DIFS).map(([k, x]) => [k, x.nome]), dif, v => {
+  if (v === dif && G && !G.diario && !G.over) return;
+  if (!confirmaSair()) return;
+  dif = v; S.store.set(K + 'dificuldade', v); sincroniza($('difs'), v); nova(v);
+});
+seg($('estilos'), Object.entries(ESTILOS), estilo, v => {
+  estilo = v; S.store.set(K + 'estilo', v); sincroniza($('estilos'), v); S.sfx('tick'); renderStats(); if (G) desenhar();
+});
+sincroniza($('limites'), limite);
+$('limites').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  limite = +b.dataset.v; S.store.set(K + 'limite', limite); sincroniza($('limites'), limite);
+  if (G){ desenhar(); if (limite && !G.over && G.erros >= MAX_ERROS) derrota(); }
+};
+$('btnNova').addEventListener('click', () => { if (confirmaSair()) nova(dif); });
+$('btnDiario').addEventListener('click', () => {
+  if (G && G.diario === hoje() && !G.over) { msg('Você já está no desafio de hoje.'); return; }
+  if (confirmaSair()) desafio();
+});
+$('bDesfazer').addEventListener('click', desfazer);
+$('bApagar').addEventListener('click', apagar);
+$('bNotas').addEventListener('click', alternarNotas);
+$('bDica').addEventListener('click', dica);
+
+function renderStats(){
+  $('sVit').textContent = S.store.get(K + 'vitorias', 0);
+  $('sPar').textContent = S.store.get(K + 'partidas', 0);
+  $('sDes').textContent = S.store.get(K + 'desafios:vitorias', 0);
+  $('recs').innerHTML = Object.entries(DIFS).map(([k, x]) => {
+    const t = S.store.get(`${K}${k}:melhor`, null);
+    return `<em><i style="--c:var(--d${[1, 3, 6, 8][x.n - 1]})"></i>${x.nome}</em><b>${t == null ? '—' : fmt(t)}</b>`;
+  }).join('');
+  const feito = S.store.get(K + 'dia', '') === hoje();
+  $('diaInfo').innerHTML = feito ? '<span class="dia-ok">✓ Desafio de hoje resolvido.</span> Amanhã tem outro.'
+    : `Desafio de hoje: ${DIFS[difDiario()].nome}${[0, 6].includes(new Date().getDay()) ? ' (fim de semana)' : ''}.`;
+}
+function status(){
+  let big, small;
+  if (!G){ big = 'Sudoku'; small = ''; }
+  else if (G.over){ big = G.v.every((x, i) => x === G.sol[i]) ? 'Resolvido!' : 'Fim de partida'; small = 'Escolha uma dificuldade ou o Desafio do dia para jogar de novo.'; }
+  else if (pausado){ big = 'Pausado'; small = 'Toque em Continuar para voltar.'; }
+  else {
+    big = G.diario ? 'Desafio do dia' : DIFS[G.dif].nome;
+    const vazias = G.v.filter((x, i) => x !== G.sol[i]).length;
+    small = `Faltam ${vazias} casas. Cada linha, coluna e quadrado com 1 a 9, sem repetir.`;
+  }
+  $('stBig').textContent = big; $('stSmall').textContent = small;
+}
+let msgT = 0;
+function msg(h){
+  $('msg').innerHTML = h || '';
+  clearTimeout(msgT);
+  if (h) msgT = setTimeout(() => { $('msg').innerHTML = ''; }, 3500);
+  if (G && !G.over) status();
+}
+
+/* ---------- Teclado ---------- */
+S.teclas.definir({
+  acoes: [
+    ['cima', 'Cima', 'ArrowUp', 'KeyW'],
+    ['baixo', 'Baixo', 'ArrowDown', 'KeyS'],
+    ['esquerda', 'Esquerda', 'ArrowLeft', 'KeyA'],
+    ['direita', 'Direita', 'ArrowRight', 'KeyD'],
+    ['apagar', 'Apagar', 'Backspace', 'Delete'],
+    ['notas', 'Anotações', 'KeyN'],
+    ['desfazer', 'Desfazer', 'KeyZ'],
+    ['dica', 'Dica', 'KeyH'],
+  ],
+  pausar: () => { if (emJogo()) pausar(true); },
+});
+document.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ'){ e.preventDefault(); desfazer(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape'){ if (G && !G.over && $('fim').hidden) pausar(!pausado); return; }
+  if (pausado || !G || G.over) return;
+  const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+  if (m){ e.preventDefault(); +m[1] ? entrada(+m[1]) : apagar(); return; }
+  const acao = {
+    ArrowUp: () => mover(-1, 0), KeyW: () => mover(-1, 0),
+    ArrowDown: () => mover(1, 0), KeyS: () => mover(1, 0),
+    ArrowLeft: () => mover(0, -1), KeyA: () => mover(0, -1),
+    ArrowRight: () => mover(0, 1), KeyD: () => mover(0, 1),
+    Backspace: apagar, Delete: apagar,
+    KeyN: alternarNotas, KeyZ: desfazer, KeyH: dica,
+  }[e.code];
+  if (acao){ e.preventDefault(); acao(); }
+});
+
+/* ---------- Início ---------- */
+renderStats();
+if (carregar()){
+  if (!G.diario){ dif = G.dif; sincroniza($('difs'), dif); }
+  ultimo = performance.now();
+  desenhar(); status();
+  msg('Partida retomada de onde você parou.');
+} else nova(dif);
+})();
+</script>
+</body>
+</html>
