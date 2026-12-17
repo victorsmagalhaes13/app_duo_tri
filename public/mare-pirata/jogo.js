@@ -743,6 +743,7 @@ function passoUso(dt){
 /* ---------- telas ---------- */
 const ov = $('ov'), cx = $('cx');
 let modo = 'menu', iniciado = false, hora = J.hora, tempo = 0, camYaw = J.h, camPit = .3, zoom = 1, ociosa = 0, procT = 0, treme = 0, avT = 0;
+S.progresso(K + 'jogo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // viagem que chega da nuvem com a página aberta
 const vento = {a: rnd(0, TAU), alvo: 0, t: 0};
 function tela(h, largo){ cx.className = 'result' + (largo ? ' largo' : ''); cx.innerHTML = h; ov.hidden = false; soltaMouse(); solta0(); st.classList.remove('jogando'); }
 function volta(){ ov.hidden = true; modo = 'jogo'; st.classList.add('jogando'); $('hud').hidden = false; prendeMouse(); }

@@ -38,6 +38,7 @@ Estrutura:
 - `public/sw.js` + `manifest.webmanifest`: PWA, funciona offline no navegador.
 - App nativo: Capacitor (`capacitor.config.ts`, pasta `android/`). `npm run app:android` gera o build e abre o Android Studio.
 - Mesclagem quando o mesmo dado muda em dois aparelhos é decidida pelo **sufixo da chave**: `:vitorias|derrotas|partidas|titulos|gols|aparos|aberturas` somam (`<id>:aberturas` é gravado pelo `salao.js` a cada abertura do jogo e define o "Mais jogado" do dashboard); `:recorde|torre` maior vence; `:melhor` menor vence; o resto, o mais recente vence. `som` e `hub:filtro` nunca sobem.
+- **Save de jogo longo** (mundo aberto, carreira, qualquer save lido só ao abrir a página): registre `Salao.progresso(K + 'jogo', { jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva() })` logo depois de declarar `iniciado`. Quando a nuvem traz outro save com a página aberta, ele recarrega a página (no menu) ou pausa e pergunta qual fica (jogando ou em conflito), e trava as gravações dessa chave até a escolha. Com a chave registrada, o `conta.js` não mescla sozinho quando os dois lados mudaram.
 
 ## Regra: todo jogo novo
 

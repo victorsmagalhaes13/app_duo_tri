@@ -4,11 +4,75 @@
   const S = {};
   let ctx = null, on = true, bus = null, tom = 1, ecoVol = 0;
 
+  // Progresso de jogo longo (S.progresso): o último valor visto de cada chave e as travadas
+  // enquanto o jogador escolhe qual progresso fica (nada da memória grava por cima).
+  const vistos = {}, travadas = new Set();
+  const ordena = x => {
+    if (Array.isArray(x)) return x.map(ordena);
+    if (x && typeof x === 'object'){ const o = {}; Object.keys(x).sort().forEach(k => { o[k] = ordena(x[k]); }); return o; }
+    return x;
+  };
+  /** Valor guardado da chave: texto bruto e forma canônica (chaves ordenadas, como o conta.js grava). */
+  const lerBruto = k => { try { const s = localStorage.getItem('salao:' + k); return s == null ? {} : { raw: s, c: JSON.stringify(ordena(JSON.parse(s))) }; } catch(e){ return {}; } };
+
   S.store = {
     get(k, d){ try { const v = localStorage.getItem('salao:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
-    set(k, v){ try { localStorage.setItem('salao:' + k, JSON.stringify(v)); } catch(e){} }
+    set(k, v){
+      if (travadas.has(k)) return;
+      try { localStorage.setItem('salao:' + k, JSON.stringify(v)); } catch(e){}
+      if (k in vistos) vistos[k] = lerBruto(k);
+    }
   };
   on = S.store.get('som', true);
+
+  /* Progresso que a nuvem traz com o jogo já aberto (o conta.js grava no localStorage e dispara
+     'duotri:dados'). Jogos que leem o save só ao abrir gravariam por cima dele na próxima vez.
+     S.progresso(chaves, { jogando, pausar, salvar }):
+       - antes de começar e sem progresso no aparelho: recarrega a página com o da conta;
+       - jogando, ou com progresso próprio no aparelho: pausa e pergunta qual fica.
+     Com a chave registrada, o conta.js não mescla sozinho quando os dois lados mudaram:
+     traz o da conta e deixa a escolha para cá. */
+  S.progressoChaves = new Set();
+  S.progressoConflitos = new Set();
+  S.progresso = function(chaves, o){
+    chaves = [].concat(chaves); o = o || {};
+    chaves.forEach(k => { vistos[k] = lerBruto(k); S.progressoChaves.add(k); });
+    let aberto = false;
+    window.addEventListener('duotri:dados', () => {
+      if (aberto) return;
+      const antes = {};
+      const mudou = chaves.filter(k => { const r = lerBruto(k); return r.c !== undefined && r.c !== vistos[k].c; });
+      if (!mudou.length) return;
+      chaves.forEach(k => { antes[k] = vistos[k]; vistos[k] = lerBruto(k); travadas.add(k); });
+      const jogando = !!(o.jogando && o.jogando());
+      // Conflito: o conta.js viu as duas versões mudarem (ex.: progresso offline aqui e em outro aparelho).
+      const conflito = mudou.some(k => S.progressoConflitos.has(k) && antes[k].c !== undefined && antes[k].c !== 'null');
+      mudou.forEach(k => S.progressoConflitos.delete(k));
+      if (!jogando && !conflito){ location.reload(); return; }
+
+      aberto = true;
+      try { o.pausar && o.pausar(); } catch(e){}
+      try { document.exitPointerLock && document.exitPointerLock(); } catch(e){}
+      const m = document.createElement('div');
+      m.className = 'salao-progresso';
+      m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+      m.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;overflow:auto;padding:16px;background:rgba(0,0,0,.62)';
+      m.innerHTML = '<div style="margin:auto;max-width:420px;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)">'
+        + '<div class="eyebrow">Sua conta</div><h2 style="margin:.2em 0 .4em">Progresso de outro aparelho</h2>'
+        + '<p style="color:var(--muted);margin:0 0 14px">Chegou da nuvem um progresso salvo em outro aparelho. Qual você quer manter?</p>'
+        + '<div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn primary" data-p="conta">Carregar o da conta</button><button class="btn" data-p="aqui">Manter o deste aparelho</button></div></div>';
+      document.body.appendChild(m);
+      m.querySelector('[data-p="conta"]').onclick = () => location.reload();
+      m.querySelector('[data-p="aqui"]').onclick = () => {
+        m.remove(); aberto = false;
+        chaves.forEach(k => travadas.delete(k));
+        // Regrava o que havia aqui (novo horário: sobe e vence na nuvem) e, jogando, o estado atual.
+        mudou.forEach(k => { if (antes[k].raw != null){ try { S.store.set(k, JSON.parse(antes[k].raw)); } catch(e){} } });
+        if (jogando){ try { o.salvar && o.salvar(); } catch(e){} }
+      };
+      setTimeout(() => { const b = m.querySelector('.primary'); b && b.focus(); }, 0);
+    });
+  };
 
   S.unlock = function(){
     if (!on) return;

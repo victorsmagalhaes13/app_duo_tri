@@ -142,8 +142,13 @@
       if (ls === undefined || ls === bs){ // só a nuvem mudou
         writeLocal(k, rs); local[k] = rs; base[k] = rs; mudou = true; continue;
       }
+      // Progresso de jogo aberto nesta página (Salao.progresso): traz o da conta e o jogo pergunta qual fica.
+      if (S.progressoChaves && S.progressoChaves.has(k)){
+        S.progressoConflitos && S.progressoConflitos.add(k);
+        writeLocal(k, rs); local[k] = rs; base[k] = rs; mudou = true; continue;
+      }
       // Os dois lados mudaram: mescla e o resultado sobe no passo 2.
-      const m = canon(merge(k, parse(ls), rv, bs === undefined ? undefined : parse(bs), ts[k] || 0, tsMs(row.dados.atualizado)));
+      const m =canon(merge(k, parse(ls), rv, bs === undefined ? undefined : parse(bs), ts[k] || 0, tsMs(row.dados.atualizado)));
       base[k] = rs;
       if (m !== ls){ writeLocal(k, m); local[k] = m; mudou = true; }
     }

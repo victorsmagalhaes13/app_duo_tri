@@ -119,6 +119,7 @@ const dr = {x: p.x + 10, y: 0, z: p.z + 10, yaw: 0, pit: 0, bank: 0, vel: 0, vid
 function poeDragao(id){ if (dr.m) tira(dr.m.g, true); J.dragao = id; dr.m = dragaoModelo(D()); dr.vida = dVidaMax(); dr.fogo = 100; }
 if (J.dragao){ poeDragao(J.dragao); dr.y = altura(dr.x, dr.z); }
 let hora = J.hora, iniciado = false, modo = 'menu', yaw = PI, pit = .16, zoom = 1, tempo = 0, patr = 60;
+S.progresso(K + 'jogo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // jornada que chega da nuvem com a página aberta
 
 /* ---------- inimigos ---------- */
 const ent = [], proj = [];

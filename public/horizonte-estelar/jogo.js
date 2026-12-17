@@ -888,6 +888,7 @@ function alvoMissao(){ const m = MIS[J.mis]; const a = m && m.alvo ? m.alvo() : 
 /* ---------- telas ---------- */
 const ov = $('ov'), cx = $('cx');
 let modo = 'menu', iniciado = false, tempo = 0, zoom = 1, treme = 0, avT = 0;
+S.progresso(K + 'jogo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // viagem que chega da nuvem com a página aberta
 function tela(h, largo){ cx.className = 'result' + (largo ? ' largo' : ''); cx.innerHTML = h; ov.hidden = false; soltaMouse0(); solta0(); st.classList.remove('jogando'); }
 function volta(){ ov.hidden = true; modo = 'jogo'; st.classList.add('jogando'); $('hud').hidden = false; prendeMouse(); }
 function menu(){

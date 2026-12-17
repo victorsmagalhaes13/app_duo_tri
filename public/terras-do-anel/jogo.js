@@ -147,6 +147,7 @@ const baus = ACAMPS.map(a => { const m = new Malha().caixa(0, 0, 0, 1.1, .6, .7,
 
 /* ---------- avisos e janelas ---------- */
 let modo = 'menu', iniciado = false, tAviso = 0, hora = J.hora, agora = 0;
+S.progresso(K + 'jogo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // jornada que chega da nuvem com a página aberta
 function aviso(t, s, ms, mal){ const a = $('aviso'); a.firstElementChild.textContent = t; a.lastElementChild.textContent = s || ''; a.className = 'on' + (mal ? ' mal' : ''); tAviso = ms || 3; }
 function abre(html, largo){ modo = 'menu'; soltaMouse(); limpaTeclas(); $('cx').className = 'result' + (largo ? ' largo' : ''); $('cx').innerHTML = html; $('ov').hidden = false; const b = $('cx').querySelector('.primary') || $('cx').querySelector('button'); if (b) b.focus({preventScroll: true}); }
 function fecha(){ $('ov').hidden = true; modo = 'jogo'; st.classList.add('jogando'); $('hud').hidden = false; prendeMouse(); }

@@ -89,6 +89,7 @@ const custoDia = () => J.cad.guardas * SAL_GUARDA + J.presos.length * 6 + J.cad.
 
 /* ---------- estado da partida ---------- */
 let modo = 'menu', iniciado = false, hora = J.hora, tempo = 0, camYaw = J.h, camPit = .12, treme = 0, avT = 0, lento = 0, meio = 0, idB = 0;
+S.progresso(K + 'jogo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // carreira que chega da nuvem com a página aberta
 let dentro = null, meu = null, mouseAtk = false, miraSeg = false, padUsado = false, correTog = false, marcaAcerto = 0, recuo = 0, alarme = 0, ultDano = -9;
 let LV = 1, AV = 1, camD = 4.6, ultGiro = -9, selOc = null;
 const veics = [], peds = [], bands = [], vitimas = [], ocs = [], escolta = [], patio = [], guardasM = [];

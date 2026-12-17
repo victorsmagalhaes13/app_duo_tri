@@ -1305,6 +1305,7 @@ function ajusta(){ const v = cv.parentElement, w = v.clientWidth, h = v.clientHe
 new ResizeObserver(ajusta).observe(cv.parentElement);
 
 let ult = 0, iniciado = false, giro = 0;
+S.progresso(K + 'salvo', {jogando: () => iniciado, pausar: () => pausa(), salvar: () => salva()}); // progresso que chega da nuvem com a página aberta
 function quadro(t){
   requestAnimationFrame(quadro); let dt = Math.min(.06, (t - ult) / 1000 || 0); ult = t; lerPad(dt);
   if (modo === 'jogo'){ const n = Math.ceil(dt / .02) || 1; for (let i = 0; i < n && modo === 'jogo'; i++) simula(dt / n); camera(dt); ceu(); painel(dt); minimapa(); passoPremio(dt); }
