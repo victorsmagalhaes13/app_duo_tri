@@ -1,4 +1,4 @@
-/* Duotri — jogos de palavras e quiz: idioma do conteúdo e níveis de dificuldade.
+/* Miolim — jogos de palavras e quiz: idioma do conteúdo e níveis de dificuldade.
    Carregue depois de salao.js (e o palavras.css depois de salao.css).
 
    Salao.idioma — idioma das palavras/perguntas, o mesmo para todos os jogos de palavras.

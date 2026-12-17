@@ -1,4 +1,4 @@
-/* Duotri — jogos de palavras e quiz: paleta colorida, seletor de idioma e card de nível.
+/* Miolim — jogos de palavras e quiz: paleta colorida, seletor de idioma e card de nível.
    Carregue depois de salao.css. Cada jogo escolhe as cores do palco em <body>:
    --pv-a, --pv-b, --pv-c (padrão: rosa, ciano e amarelo). */
 :root{

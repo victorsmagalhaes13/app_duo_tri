@@ -1,4 +1,4 @@
-/* Duotri — acesso ao Firestore (Firebase) pela API REST. Carregado por salao.js depois do config.js.
+/* Miolim — acesso ao Firestore (Firebase) pela API REST. Carregado por salao.js depois do config.js.
    Fica em Salao.nuvem e é usado pelo contador de visitas, pela configuração da plataforma (salao.js),
    pela conta/sincronização (conta.js) e pelo painel admin (lib/plataforma.ts).
    REST em vez do SDK do Firestore: ~0 KB a mais por página; quem protege os dados são as regras

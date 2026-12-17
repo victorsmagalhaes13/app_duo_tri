@@ -1,6 +1,6 @@
-/* Duotri — tema compartilhado dos jogos (mesma paleta, fontes e marca do dashboard) */
+/* Miolim — tema compartilhado dos jogos (mesma paleta, fontes e marca do dashboard) */
 :root{
-  /* Paleta Duotri (igual a app/globals.css) */
+  /* Paleta Miolim (igual a app/globals.css) */
   --bg:#0b0d11; --surface:#12161c; --surface-2:#171c24; --line:#222a35; --line-2:#2f3846;
   --ink:#eef1f5; --muted:#8f9aa9; --faint:#5d6877;
   --brand:#e9b75f; --brand-hi:#f5d18f; --on-brand:#0b0d11;
@@ -55,7 +55,7 @@ html.tela-cheia .game-head{display:none}
 html.semrolar,html.semrolar body{overflow:hidden}
 html.semrolar #salaoToast{z-index:1100}
 
-/* Cabeçalho padrão: barra Duotri + título do jogo */
+/* Cabeçalho padrão: barra Miolim + título do jogo */
 .top{display:flex;flex-direction:column;gap:18px}
 .duo-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px}
 .duo-logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);border-radius:12px}

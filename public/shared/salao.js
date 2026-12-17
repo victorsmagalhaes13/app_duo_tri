@@ -286,15 +286,15 @@
   }
 
   /* Cabeçalho padrão: <header data-header data-title="..." data-em="..." data-sub="..."> */
-  /* Marca Duotri (mesma de components/Logo.tsx) */
+  /* Marca Miolim (mesma de components/Logo.tsx) */
   S.LOGO_MARK = '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#171c24" stroke="#2a323e"/><circle cx="14.5" cy="15" r="6.5" fill="#e9b75f"/><path d="M26 8.5 L33 20.5 H19Z" fill="#ff7f8e" style="mix-blend-mode:screen"/><rect x="16" y="20.5" width="13" height="13" rx="3" fill="#5ad2e6" style="mix-blend-mode:screen"/></svg>';
 
   S.header = function(el){
     const t = el.dataset;
     el.className = 'top';
     el.innerHTML = `
-      <nav class="duo-nav" aria-label="Duotri">
-        <a class="duo-logo" href="../" aria-label="Duotri — início">${S.LOGO_MARK}<span class="wordmark">duo<b>tri</b></span></a>
+      <nav class="duo-nav" aria-label="Miolim">
+        <a class="duo-logo" href="../" aria-label="Miolim — início">${S.LOGO_MARK}<span class="wordmark">mio<b>lim</b></span></a>
         <span class="nav-title" aria-hidden="true">${t.title}${t.em ? ' <em>' + t.em + '</em>' : ''}</span>
         <div class="top-actions">
           <button class="icon-btn" data-sound-btn aria-pressed="true">

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brasileirão de Futebol · Duotri</title>
+<title>Brasileirão de Futebol · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2617,7 +2617,7 @@ function drawPitch(g, w, h){
 }
 /* placas de LED: um dos blocos leva o nome do estádio nas cores dele */
 function drawAds(g, w, h, est){
-  const segs = [['BRASILEIRÃO', '#0e2a4a', '#ffd23f'], ['DUOTRI', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
+  const segs = [['BRASILEIRÃO', '#0e2a4a', '#ffd23f'], ['MIOLIM', '#121820', '#5ad2e6'], ['SÉRIE A', '#16552a', '#ffffff'], ['SALÃO DE JOGOS', '#3a0d2a', '#ff9fb0']];
   if (est) segs[2] = [est.n.toUpperCase(), est.a, lum(est.a) > .55 ? '#141414' : '#ffffff'];
   g.textAlign = 'center'; g.textBaseline = 'middle';
   segs.forEach(([txt, bg, fg], i) => {

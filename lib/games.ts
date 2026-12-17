@@ -134,6 +134,9 @@ export const GAMES: Game[] = [
   { id: 'fazenda-aurora', name: 'Fazenda Aurora', cat: 'simulacao', tag: 'Fazenda', href: 'fazenda-aurora/fazenda-aurora.html', accent: '#a8d86a', bg: '#2f5a2a', art: 'fazendaaurora', added: '2026-12-02',
     desc: 'Plante, regue e colha, cuide de galinhas, vacas, ovelhas e porcos, fabrique queijo e bolo, compre recursos e venda a produção no mercado.', players: 'Solo',
     rec: () => { const v = storeGet<number>('fazenda-aurora:recorde', 0); return v ? ['Vendas', 'R$ ' + v.toLocaleString('pt-BR')] : null; } },
+  { id: 'oficina-turbo', name: 'Oficina Turbo', cat: 'simulacao', tag: 'Oficina mecânica', href: 'oficina-turbo/oficina-turbo.html', accent: '#ffb020', bg: '#2a1b66', art: 'oficinaturbo', added: '2026-12-17T19:01',
+    desc: 'Conserte carros, motos e caminhões: troque pneu furado, desamasse, tire a ferrugem, arrume o motor e troque farol e vidro. Restaure clássicos com pintura nova e faça o tuning dos esportivos com rodas, neon, aerofólio e adesivos. Monte o seu veículo na garagem.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('oficina-turbo:recorde', 0); return v ? ['Melhor dia', 'R$ ' + v.toLocaleString('pt-BR')] : null; } },
   { id: 'parkour', name: 'Parkour', cat: 'corrida', tag: 'Corrida', href: 'parkour/parkour.html', accent: '#f2a15e', bg: '#2a1830', added: '2026-12-01',
     desc: 'Corra pelos telhados ao entardecer: pule caixotes e vãos, deslize sob canos e escale muros.', players: 'Solo', rec: () => recScore('parkour') },
   { id: 'pulo-do-gato', name: 'Pulo do Gato', cat: 'arcade', tag: 'Plataforma', href: 'pulo-do-gato/pulo-do-gato.html', accent: '#ffb347', bg: '#5db8ec', art: 'pulodogato', added: '2026-12-01',
@@ -218,12 +221,15 @@ export const GAMES: Game[] = [
   { id: 'casa-dos-sonhos', name: 'Casa dos Sonhos', cat: 'moda', tag: 'Decorar a casa', href: 'casa-dos-sonhos/casa-dos-sonhos.html', accent: '#ff7ec0', bg: '#3a1447', art: 'casadossonhos', added: '2026-12-17T14:00',
     desc: 'Arrume e decore quarto, sala, cozinha, banheiro e jardim: mais de 60 móveis, enfeites, plantas e bichinhos em várias cores, papel de parede e piso. Faça faxinas contra o relógio e atenda os pedidos das amigas para ganhar moedas.', players: 'Solo',
     rec: () => recScore('casa-dos-sonhos', 'Beleza') },
+  { id: 'doutora-coracao', name: 'Doutora Coração', cat: 'moda', tag: 'Cirurgiã', href: 'doutora-coracao/doutora-coracao.html', accent: '#ff7eb9', bg: '#3a1248', art: 'doutoracoracao', added: '2026-12-17T19:39',
+    desc: 'Monte a sua cirurgiã (cabelo, jaleco, pijama cirúrgico com estampa, touca, máscara, estetoscópio e nome no crachá) e opere os pacientes: raio-X, anestesia, bisturi, pinça, laser, choquinho no coração, pontos, gesso e curativo.', players: 'Solo',
+    rec: () => recScore('doutora-coracao') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };

@@ -127,7 +127,7 @@ function EntrarPanel({ api, st, onClose }: { api: ContaAPI; st: ContaState; onCl
   return (
     <div className="conta-body">
       <div className="conta-head">
-        <h2>{st.enabled ? 'Entrar no Duotri' : 'Seu apelido'}</h2>
+        <h2>{st.enabled ? 'Entrar no Miolim' : 'Seu apelido'}</h2>
         <button className="icon-x" onClick={onClose} aria-label="Fechar">
           <CloseIcon size={16} />
         </button>

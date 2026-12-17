@@ -1,4 +1,4 @@
-# Firebase — nuvem do Duotri
+# Firebase — nuvem do Miolim
 
 Usado para: contador de visitas, painel admin (`/painel_admin`), contas, sincronização e ranking.
 Sem configuração, tudo segue funcionando só no aparelho.

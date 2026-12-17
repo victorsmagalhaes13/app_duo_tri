@@ -54,7 +54,7 @@ export default function Perfil() {
       ) : !st.enabled ? (
         <section className="perfil-card perfil-vazio">
           <h1>Perfil</h1>
-          <p className="conta-lead">As contas estão desligadas nesta versão do Duotri. Seu progresso fica salvo só neste aparelho.</p>
+          <p className="conta-lead">As contas estão desligadas nesta versão do Miolim. Seu progresso fica salvo só neste aparelho.</p>
         </section>
       ) : !logado ? (
         <section className="perfil-card perfil-entrar conta">

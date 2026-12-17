@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Docinhos · Duotri</title>
+<title>Docinhos · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -932,7 +932,7 @@ function showResult(eye, title, stars, text, btns){
   for (const b of btns.filter(Boolean)){
     const el = document.createElement('button'); el.className = 'btn' + (b[2] ? ' primary' : ''); el.textContent = b[0]; el.onclick = b[1]; row.appendChild(el);
   }
-  const home = document.createElement('a'); home.className = 'btn'; home.href = '../'; home.textContent = 'Duotri'; row.appendChild(home);
+  const home = document.createElement('a'); home.className = 'btn'; home.href = '../'; home.textContent = 'Miolim'; row.appendChild(home);
   $('over').hidden = false;
   row.querySelector('.primary')?.focus();
 }

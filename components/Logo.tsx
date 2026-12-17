@@ -1,4 +1,4 @@
-/** Marca Duotri: círculo, triângulo e quadrado — as três mesas (tabuleiro, cartas, ação). */
+/** Marca Miolim: círculo, triângulo e quadrado — as três mesas (tabuleiro, cartas, ação). */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo-mark">
@@ -12,10 +12,10 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 
 export function Logo() {
   return (
-    <a href="./" className="logo" aria-label="Duotri — início">
+    <a href="./" className="logo" aria-label="Miolim — início">
       <LogoMark />
       <span className="wordmark">
-        duo<b>tri</b>
+        mio<b>lim</b>
       </span>
     </a>
   );

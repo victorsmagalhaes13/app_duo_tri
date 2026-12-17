@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hóquei no gelo · Duotri</title>
+<title>Hóquei no gelo · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,7 +201,7 @@ function rRect(w, h, r){
     circ(0, 0, 4.57, '#1f55b8'); c.fillStyle = '#1f55b8'; c.beginPath(); c.arc(X(0), Y(0), .15 * sc, 0, TAU); c.fill();
     for (const sx of [-1, 1]) for (const sz of [-1, 1]){ circ(sx * 20, sz * 6.7, 4.57, '#c8283a'); c.fillStyle = '#c8283a'; c.beginPath(); c.arc(X(sx * 20), Y(sz * 6.7), .3 * sc, 0, TAU); c.fill(); c.beginPath(); c.arc(X(sx * 5.8), Y(sz * 6.7), .3 * sc, 0, TAU); c.fill(); }
     for (const s of [-1, 1]){ c.fillStyle = 'rgba(70,140,230,.55)'; c.beginPath(); c.arc(X(s * GL), Y(0), 1.83 * sc, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); c.fill(); }
-    c.save(); c.translate(X(0), Y(0)); c.fillStyle = 'rgba(29,79,143,.25)'; c.font = `800 ${2.2 * sc}px 'Bricolage Grotesque','Segoe UI',sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DUOTRI', 0, 0); c.restore();
+    c.save(); c.translate(X(0), Y(0)); c.fillStyle = 'rgba(29,79,143,.25)'; c.font = `800 ${2.2 * sc}px 'Bricolage Grotesque','Segoe UI',sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MIOLIM', 0, 0); c.restore();
   });
   const g = new THREE.ShapeGeometry(rRect(2 * HL, 2 * HW, RC), 12);
   const uv = g.attributes.uv, p = g.attributes.position;
@@ -227,7 +227,7 @@ function rRect(w, h, r){
   const vm = new THREE.Mesh(vidro, new THREE.MeshPhongMaterial({color: 0xcfe8ff, transparent: true, opacity: .12, depthWrite: false, shininess: 120}));
   vm.renderOrder = 2; scene.add(vm);
   // placas de publicidade nas muretas laterais
-  const pub = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.font = "800 38px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; ['DUOTRI', 'GELO', 'DUOTRI', 'HÓQUEI'].forEach((t, i) => { c.fillStyle = i % 2 ? '#c8283a' : '#1d4f8f'; c.fillText(t, w * (i + .5) / 4, h / 2 + 2); }); }, true);
+  const pub = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.font = "800 38px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; ['MIOLIM', 'GELO', 'MIOLIM', 'HÓQUEI'].forEach((t, i) => { c.fillStyle = i % 2 ? '#c8283a' : '#1d4f8f'; c.fillText(t, w * (i + .5) / 4, h / 2 + 2); }); }, true);
   pub.repeat.set(3, 1);
   for (const s of [-1, 1]){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(2 * (HL - RC), .55), new THREE.MeshBasicMaterial({map: pub})); pl.position.set(0, .62, s * (HW - .005)); pl.rotation.y = s > 0 ? Math.PI : 0; scene.add(pl); }
   // arquibancada

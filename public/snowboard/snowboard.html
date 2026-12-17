@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Snowboard · Duotri</title>
+<title>Snowboard · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -236,7 +236,7 @@ function buildWorld(){
       ter.rotation.x = -PI / 2 - Math.atan(HP_SL); ter.position.set(s * (HF + HR + 8.5 + 210), HR + .02 + baseY(HP_L / 2), -HP_L / 2); world.add(ter);
     }
     // largada e chegada
-    const b1 = banner('DUOTRI · HALFPIPE', '#1d4f8f', 16); b1.position.set(0, HR + 7 + baseY(-6), 6); world.add(b1);
+    const b1 = banner('MIOLIM · HALFPIPE', '#1d4f8f', 16); b1.position.set(0, HR + 7 + baseY(-6), 6); world.add(b1);
     const b2 = banner('CHEGADA', '#c0392b', 14); b2.position.set(0, HR + 5 + baseY(HP_L), -HP_L); world.add(b2);
     const lista = [];
     for (let z = 20; z < HP_L + 20; z += 1.5) for (const s of [-1, 1]) for (let k = 0; k < 3; k++){ if (Math.random() < .4) continue; const x = s * (HF + HR + 4 + k * 1.4); lista.push([x, HR + baseY(z) + k * .3, -z]); }

@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doutora Coração · Miolim</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#2a0f2e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+/* Tema da Doutora Coração: as mesmas variáveis do salao.css, em rosa e lilás */
+:root{
+  --bg:#2a0f2e; --surface:#3a1640; --surface-2:#4a1c50; --line:#6e3478; --line-2:#8c4a98;
+  --ink:#fff2fa; --muted:#efbfdc; --faint:#c08ab4;
+  --brand:#ff7eb9; --brand-hi:#ffc2dd; --on-brand:#3d0a26;
+  --alert:#ff6b8a; --good:#a8f0d0;
+  --lilas:#c9a8ff; --lilas-hi:#e6d9ff; --rosa-claro:#fff0f7; --rosa-medio:#ffd9ea;
+  --tab:#ffc2dd; --cards:#ff7eb9; --action:#c9a8ff;
+}
+body{background:
+  radial-gradient(900px 520px at 8% -8%, rgba(255,126,185,.22), transparent 62%),
+  radial-gradient(800px 480px at 100% 0%, rgba(201,168,255,.2), transparent 60%),
+  var(--bg)}
+.status{border-color:rgba(255,126,185,.45)}
+
+.stage{position:relative;border-radius:28px;padding:14px;
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.vista[hidden]{display:none!important}
+.estudio,.sala{height:max(min(380px, calc(var(--palco-h) - 28px)), calc(var(--palco-h) - 28px))}
+.estudio{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px}
+.sala{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+
+/* Espelho: quarto do hospital + doutora */
+.espelho{position:relative;min-height:0;border-radius:24px;overflow:hidden;border:2px solid rgba(255,194,221,.45);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.07),0 22px 40px -26px rgba(0,0,0,.9);user-select:none;-webkit-user-select:none;background:var(--rosa-claro)}
+.espelho svg.cena,.espelho svg.fig{position:absolute;inset:0;width:100%;height:100%;display:block}
+.espelho svg.fig{top:3%;height:97%}
+.respira{animation:respira 3.4s ease-in-out infinite}
+@keyframes respira{50%{transform:translateY(-2px)}}
+.fig .pisca{transform-box:fill-box;transform-origin:center;animation:pisca 5.2s infinite}
+@keyframes pisca{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+.fig.troca{animation:troca .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes troca{30%{transform:scale(1.025)}}
+.atender{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;white-space:nowrap;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+
+.ferr{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:5;pointer-events:none}
+.ferr .sep{flex:1}
+.redondo{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--on-brand);
+  background:rgba(255,255,255,.85);border:2px solid rgba(255,255,255,.9);box-shadow:0 8px 18px -8px rgba(60,0,40,.6);transition:transform .15s,opacity .2s}
+.redondo:hover:not(:disabled){transform:scale(1.08)}
+.redondo:disabled{opacity:.45;cursor:not-allowed}
+.redondo svg{width:20px;height:20px}
+.dica{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 20px);width:max-content;
+  padding:7px 14px;border-radius:18px;font-weight:800;font-size:.8rem;text-align:center;line-height:1.25;
+  background:rgba(61,10,38,.84);color:var(--ink);border:1px solid rgba(255,194,221,.5);backdrop-filter:blur(4px);pointer-events:none;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.dica b{color:var(--brand-hi)}
+.balao{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100% - 110px);
+  background:var(--ink);color:var(--on-brand);font-weight:800;font-size:.9rem;line-height:1.3;text-align:center;padding:9px 14px;border-radius:16px;
+  box-shadow:0 12px 24px -12px rgba(0,0,0,.7);animation:pop .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.espelho .balao{top:60px;max-width:calc(100% - 28px)}
+.campo .balao{top:60px;max-width:calc(100% - 28px)}
+.fx{position:absolute;z-index:8;pointer-events:none;font-weight:800;color:var(--brand-hi);text-shadow:0 0 8px rgba(255,126,185,.8);animation:fxUp 1s ease-out forwards}
+@keyframes fxUp{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% - 60px)) scale(1.2) rotate(var(--rot,0deg))}}
+
+/* Editor */
+.editor{display:flex;flex-direction:column;min-height:0;border-radius:24px;overflow:hidden;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.abas{display:flex;gap:4px;padding:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.abas::-webkit-scrollbar{display:none}
+.aba{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 9px;border-radius:14px;border:0;background:transparent;
+  color:var(--muted);font:800 .7rem var(--body);cursor:pointer;transition:background .2s,color .2s}
+.aba:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.aba svg{width:22px;height:22px}
+.aba[aria-selected="true"]{background:linear-gradient(150deg,var(--brand),var(--lilas));color:var(--on-brand);box-shadow:0 8px 18px -10px var(--brand)}
+.opcoes{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:16px;overscroll-behavior:contain}
+.secao h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:800 .72rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-hi)}
+.secao h3::before{content:"♥";color:var(--lilas);font-size:.8rem;letter-spacing:0}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.op{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:16px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);cursor:pointer;color:var(--ink);font:700 .7rem var(--body);line-height:1.15;text-align:center;transition:border-color .2s,background .2s,transform .12s}
+.op:hover{background:rgba(255,255,255,.1)}
+.op:active{transform:scale(.96)}
+.op svg{width:100%;height:66px;display:block;border-radius:12px;background:radial-gradient(circle at 50% 35%,var(--rosa-claro),var(--rosa-medio))}
+.op[aria-pressed="true"]{border-color:var(--brand);background:rgba(255,126,185,.16);box-shadow:0 0 0 3px rgba(255,126,185,.18)}
+.op[aria-pressed="true"]::after{content:"✓";position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:var(--brand);color:var(--on-brand);font-size:.72rem;font-weight:800;box-shadow:0 0 0 2px var(--surface)}
+.cores{display:flex;flex-wrap:wrap;gap:9px}
+.cor{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.28);cursor:pointer;padding:0;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 4px 0 rgba(255,255,255,.25);transition:transform .15s,border-color .2s,box-shadow .2s}
+.cor:hover{transform:scale(1.1)}
+.cor[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.14);box-shadow:0 0 0 3px var(--brand)}
+.cor.nada{background:linear-gradient(135deg,transparent 44%,var(--alert) 44% 56%,transparent 56%),var(--surface)}
+.pilulas{display:flex;flex-wrap:wrap;gap:8px}
+.pilula{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:2px solid var(--line-2);background:rgba(255,255,255,.04);
+  color:var(--ink);font:800 .8rem var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.pilula:hover{border-color:var(--brand)}
+.pilula[aria-pressed="true"]{border-color:var(--brand);background:linear-gradient(150deg,var(--brand),var(--lilas));color:var(--on-brand)}
+.est{width:46px;height:46px;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;border:3px solid rgba(255,255,255,.22);background:none;transition:transform .15s,border-color .2s}
+.est svg{width:100%;height:100%;display:block}
+.est[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--brand);transform:scale(1.06)}
+.campo-nome{width:100%;padding:10px 14px;border-radius:14px;border:2px solid var(--line-2);background:rgba(0,0,0,.25);color:var(--ink);font:800 1rem var(--body)}
+.campo-nome:focus{outline:none;border-color:var(--brand)}
+
+/* Centro cirúrgico */
+.campo{position:relative;min-height:0;border-radius:24px;overflow:hidden;border:2px solid rgba(255,194,221,.4);background:var(--rosa-claro);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.06);touch-action:none;user-select:none;-webkit-user-select:none}
+.campo > svg.mundo{position:absolute;inset:0;width:100%;height:100%;display:block}
+.campo.mouse{cursor:none}
+.campo.mouse .redondo{cursor:pointer}
+.campo.treme{animation:treme .35s}
+@keyframes treme{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.campo.clarao::after{content:"";position:absolute;inset:0;z-index:9;background:#fff;pointer-events:none;animation:clarao .55s ease-out forwards}
+@keyframes clarao{from{opacity:.9}to{opacity:0}}
+.cursor{position:absolute;left:0;top:0;width:64px;height:64px;pointer-events:none;z-index:7;filter:drop-shadow(0 5px 6px rgba(60,0,40,.35))}
+.cursor.usando{animation:usar .14s linear infinite}
+@keyframes usar{50%{translate:1px -1px}}
+.campo .ferr{left:auto;right:10px}
+.monitor{position:absolute;left:10px;top:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:14px;
+  background:rgba(30,6,30,.86);border:1px solid var(--line-2);pointer-events:none;box-shadow:0 10px 22px -12px rgba(0,0,0,.7)}
+.monitor canvas{width:96px;height:34px;display:block}
+.monitor b{display:block;font:700 1.1rem 'JetBrains Mono',monospace;color:var(--brand-hi);text-align:right;line-height:1}
+.monitor small{display:block;font:800 .56rem var(--body);color:var(--muted);letter-spacing:.1em;text-transform:uppercase;text-align:right}
+.monitor.alerta b{color:var(--alert);animation:alerta .5s steps(2) infinite}
+@keyframes alerta{50%{opacity:.35}}
+
+.bandeja{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
+.ferramenta{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border-radius:14px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);color:var(--ink);font:800 .62rem var(--body);line-height:1.1;cursor:pointer;transition:border-color .2s,background .2s,transform .12s}
+.ferramenta:hover{background:rgba(255,255,255,.1)}
+.ferramenta:active{transform:scale(.95)}
+.ferramenta svg{width:36px;height:36px}
+.ferramenta[aria-pressed="true"]{border-color:var(--brand);background:rgba(255,126,185,.2);box-shadow:0 0 0 3px rgba(255,126,185,.15)}
+.ferramenta.precisa::after{content:"";position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--lilas);
+  box-shadow:0 0 0 2px var(--surface);animation:pulsa 1.2s infinite}
+.ferramenta.pisca-dica{animation:piscaDica .5s 4}
+@keyframes pulsa{50%{transform:scale(1.35)}}
+@keyframes piscaDica{50%{background:rgba(201,168,255,.45)}}
+
+/* Painel */
+.modo{margin-top:12px}
+.doutora-mini,.paciente{display:flex;align-items:center;gap:12px}
+.doutora-mini svg,.paciente svg{width:58px;height:58px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--rosa-claro),var(--rosa-medio));border:2px solid var(--brand)}
+.paciente svg{border-color:var(--lilas)}
+.doutora-mini b,.paciente b{display:block;font-family:var(--display);font-size:1.15rem}
+.doutora-mini span,.paciente span{display:block;color:var(--muted);font-size:.84rem;line-height:1.3}
+.cirurgia{display:inline-block;margin-top:10px;padding:4px 11px;border-radius:999px;font:800 .72rem var(--body);letter-spacing:.04em;
+  background:linear-gradient(150deg,var(--brand),var(--lilas));color:var(--on-brand)}
+.humor{margin-top:12px}
+.humor .rot{display:flex;justify-content:space-between;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:5px}
+.humor .barra{height:10px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden}
+.humor .barra i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--lilas),var(--brand));transition:width .3s}
+.pedido{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pedido li{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-weight:700;font-size:.84rem;color:var(--faint);transition:color .2s,background .2s}
+.pedido li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:.7rem;color:transparent}
+.pedido li.agora{color:var(--ink);background:rgba(255,126,185,.16);box-shadow:inset 0 0 0 1px rgba(255,126,185,.5)}
+.pedido li.agora i{border-color:var(--brand)}
+.pedido li.ok{color:var(--ink);background:rgba(168,240,208,.1)}
+.pedido li.ok i{border-color:var(--good);background:var(--good);color:var(--on-brand)}
+.estrelas{font-size:2.2rem;letter-spacing:.12em;color:var(--brand);text-shadow:0 0 14px rgba(255,126,185,.6);margin:4px 0 6px;line-height:1}
+.estrelas .apagada{color:var(--line-2);text-shadow:none}
+.result{border-color:var(--brand)}
+.result .eyebrow{color:var(--brand-hi)}
+.result ul{list-style:none;padding:0;margin:0 0 16px;text-align:left;font-size:.84rem;display:flex;flex-direction:column;gap:4px}
+.result li{color:var(--ink)}
+.result li::before{content:"♥ ";color:var(--brand);font-weight:800}
+
+@media (max-width:640px){
+  .estudio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  .espelho{height:max(min(260px, var(--palco-h)), calc(var(--palco-h) * .6))}
+  .editor{height:max(min(300px, var(--palco-h)), calc(var(--palco-h) * .7))}
+  .abas{gap:2px;padding:6px}
+  .aba{flex:1 1 0;min-width:50px;padding:6px 2px;font-size:.6rem}
+}
+@media (max-width:420px){
+  .stage{padding:10px}
+  .grade{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+  .op svg{height:56px}
+  .cor{width:30px;height:30px}
+  .redondo{width:36px;height:36px}
+  .bandeja{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .ferramenta svg{width:30px;height:30px}
+  .ferramenta{font-size:.54rem}
+  .balao{font-size:.8rem;max-width:calc(100% - 60px)}
+  .dica{font-size:.7rem;padding:5px 10px;border-radius:14px;bottom:6px;width:max-content}
+  .monitor{padding:4px 7px 4px 5px;gap:5px}
+  .monitor canvas{width:62px;height:26px}
+  .monitor b{font-size:.9rem}
+  .campo .balao{top:50px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:10px}
+  .estudio,.sala{height:max(min(380px, calc(var(--palco-h) - 20px)), calc(var(--palco-h) - 20px));gap:10px}
+  .sala{grid-template-rows:none;grid-template-columns:minmax(0,1fr) auto}
+  .bandeja{grid-template-columns:repeat(2,46px);align-content:center;overflow:auto}
+  .ferramenta{padding:3px 2px}
+  .ferramenta span{display:none}
+  .ferramenta svg{width:32px;height:32px}
+  .aba{padding:5px 7px;font-size:.64rem}
+  .aba svg{width:18px;height:18px}
+  .op svg{height:52px}
+  .espelho .balao,.campo .balao{top:54px;font-size:.8rem}
+  .monitor canvas{width:70px;height:28px}
+}
+@media (max-height:540px) and (orientation:landscape) and (min-width:640px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(220px,34%);gap:14px}
+}
+</style>
+</head>
+<body data-game="doutora-coracao">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defsG"></defs></svg>
+<div class="app">
+  <header data-header data-title="Doutora" data-em="Coração" data-sub="Monte a sua cirurgiã e opere os pacientes: raio-X, anestesia, bisturi, pinça, pontos, gesso e curativo">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M22 37C9 28 5 21 5 15C5 9 9.5 6 14 6C17.5 6 20.5 8 22 11C23.5 8 26.5 6 30 6C34.5 6 39 9 39 15C39 21 35 28 22 37Z" fill="#ff7eb9" stroke="#ffc2dd" stroke-width="2"/>
+      <path d="M8 20H15L17.5 15L21 25L24 17L26 20H36" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M37 3l1.1 2.6L40.7 6.7l-2.6 1.1L37 10.4l-1.1-2.6L33.3 6.7l2.6-1.1z" fill="#c9a8ff"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <!-- Minha doutora -->
+      <div class="estudio vista" id="vDoutora">
+        <div class="espelho" id="espelho">
+          <svg class="cena" id="cena" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <svg class="fig" id="fig" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Sua doutora">
+            <g class="respira" id="corpoG"></g>
+          </svg>
+          <div class="ferr">
+            <button class="redondo" id="bDesfazer" title="Desfazer" aria-label="Desfazer" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button class="redondo" id="bSurpresa" title="Visual surpresa" aria-label="Visual surpresa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" fill="currentColor"/><path d="M19 15.5c.2 1.5 1 2.3 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.2 2.3-1 2.5-2.5z"/></svg></button>
+            <span class="sep"></span>
+            <button class="redondo" id="bFoto" title="Tirar foto (baixar imagem)" aria-label="Tirar foto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          </div>
+          <button class="btn primary atender" id="bAtender">Ir para a cirurgia →</button>
+        </div>
+        <div class="editor">
+          <nav class="abas" id="abas" role="tablist" aria-label="Partes do visual"></nav>
+          <div class="opcoes" id="opcoes" role="tabpanel"></div>
+        </div>
+      </div>
+
+      <!-- Centro cirúrgico -->
+      <div class="sala vista" id="vSala" hidden>
+        <div class="campo" id="campo">
+          <svg class="mundo" id="mundo" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Paciente na mesa de cirurgia">
+            <g id="wBase"></g><g id="wOp"></g><g id="wCab"></g><g id="wTopo"></g>
+          </svg>
+          <div class="monitor" id="monitor" aria-hidden="true"><canvas id="ecg"></canvas><div><b id="bpm">90</b><small>bpm</small></div></div>
+          <div class="ferr"><span class="sep"></span>
+            <button class="redondo" id="bDica" title="Dica" aria-label="Dica">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+          </div>
+          <div class="balao" id="balao" hidden></div>
+          <div class="dica" id="dica" hidden></div>
+          <svg class="cursor" id="cursor" viewBox="0 0 48 48" hidden aria-hidden="true"></svg>
+        </div>
+        <div class="bandeja" id="bandeja" role="toolbar" aria-label="Instrumentos"></div>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <div id="oBody"></div>
+          <div class="row" id="oRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <div class="doutora-mini">
+          <svg id="drFoto" viewBox="70 24 160 160" aria-hidden="true"></svg>
+          <div><b id="drNome">Dra. Coração</b><span id="stSmall">Monte a sua cirurgiã: rosto, cabelo, jaleco, touca e acessórios.</span></div>
+        </div>
+        <div class="seg modo" role="group" aria-label="Modo">
+          <button id="mDoutora" aria-pressed="true">Minha doutora</button>
+          <button id="mSala" aria-pressed="false">Cirurgia</button>
+        </div>
+      </section>
+
+      <section class="card" id="cardPac" hidden>
+        <div class="paciente">
+          <svg id="pacFoto" viewBox="70 24 160 160" aria-hidden="true"></svg>
+          <div><b id="pacNome"></b><span id="pacFala"></span></div>
+        </div>
+        <span class="cirurgia" id="pacOp"></span>
+        <div class="humor">
+          <div class="rot"><span>Calma</span><span id="humorTxt"></span></div>
+          <div class="barra"><i id="humorBar" style="width:100%"></i></div>
+        </div>
+        <ul class="pedido" id="tarefas"></ul>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Paciente</span><b id="sPac">1/5</b></div>
+          <div class="stat"><span>Pontos</span><b id="sPts">0</b></div>
+          <div class="stat"><span>Tempo</span><b id="sTempo">0:00</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Hospital</p>
+        <div class="stats">
+          <div class="stat"><span>Recorde</span><b id="iRec">—</b></div>
+          <div class="stat"><span>Plantões</span><b id="iDias">0</b></div>
+          <div class="stat"><span>3 estrelas</span><b id="iPerf">0</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Em <b>Minha doutora</b>, escolha rosto, cabelo, jaleco, pijama cirúrgico com estampa, touca, máscara, estetoscópio e acessórios, e escreva o seu nome no crachá. Tudo fica salvo.</li>
+          <li>Na <b>Cirurgia</b> chegam 5 pacientes por plantão: joelho ralado, braço quebrado, apendicite, brinquedo engolido e coração cansado.</li>
+          <li>A lista mostra a etapa da vez e o pontinho lilás marca o instrumento certo. A câmera chega perto sozinha.</li>
+          <li><b>Segure</b> anestesia, raio-X, estetoscópio e choquinho; <b>esfregue</b> algodão e gesso; <b>passe</b> o bisturi e o laser pela linha; <b>toque</b> com agulha e curativo; <b>pegue e puxe</b> com a pinça e as mãos.</li>
+          <li>Instrumento errado assusta o paciente e a calma cai. Paciente calmo no fim = 3 estrelas. A lâmpada mostra onde agir.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, K = 'doutora-coracao:';
+const $ = id => document.getElementById(id);
+const ri = n => Math.floor(Math.random() * n);
+const pick = a => a[ri(a.length)];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const f1 = n => (+n).toFixed(1);
+
+/* ---------- Cores (arte) ---------- */
+function rgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+function hex(r, g, b){ return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }
+function mix(a, b, t){ const x = rgb(a), y = rgb(b); return hex(...x.map((v, i) => Math.round(v + (y[i] - v) * t))); }
+const shade = (h, t) => mix(h, t < 0 ? '#000000' : '#ffffff', Math.abs(t));
+const luz = h => { const [r, g, b] = rgb(h); return (r * .299 + g * .587 + b * .114) / 255; };
+
+const PELE = [['porcelana', '#ffe6d8'], ['clara', '#f9d3b8'], ['pêssego', '#f1c09c'], ['dourada', '#e2a77e'], ['morena', '#c98c62'], ['canela', '#a96f48'], ['chocolate', '#8a5536'], ['ébano', '#6a3d26']];
+const CORES_CABELO = [['preto', '#2b1d1f'], ['castanho', '#5a3825'], ['castanho-claro', '#8b5a32'], ['loiro', '#e6bf72'], ['platinado', '#f6e6b4'], ['ruivo', '#c4502e'], ['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#b996ff'], ['azul', '#6fc4ff'], ['menta', '#6fdcb6'], ['prateado', '#e4e2ee']];
+const IRIS = [['castanhos', '#6b4226'], ['mel', '#b37a2a'], ['verdes', '#3f9a5a'], ['azuis', '#3f86d8'], ['cinza', '#8494aa'], ['violeta', '#9562d8'], ['pretos', '#2a1d1a']];
+const ROUPA = [['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#c6a4ff'], ['roxo', '#8a55d8'], ['azul-bebê', '#a6d8ff'], ['azul', '#4a7fe0'], ['menta', '#94ebcb'], ['verde', '#46b877'], ['amarelo', '#ffe17a'], ['pêssego', '#ffb48c'], ['vermelho', '#e8445a'], ['branco', '#fbf4f8'], ['preto', '#2c2232'], ['dourado', '#e8c05a']];
+const JALECO = [['branco', '#fbfdff'], ['rosa-bebê', '#ffd9ec'], ['lilás', '#e6d9ff'], ['azul-bebê', '#d6ecff'], ['menta', '#d4f7ec'], ['amarelinho', '#fff4c7']];
+const BATONS = [['nude', '#d4877a'], ['rosa', '#ff7aa8'], ['pink', '#ff3d8b'], ['vermelho', '#d42340'], ['coral', '#ff7a5c'], ['roxo', '#8a3ad0']];
+
+const CABELOS = [['longo', 'Longo liso'], ['ondulado', 'Ondulado'], ['cacheado', 'Cacheado'], ['blackpower', 'Black power'], ['chanel', 'Chanel'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['trancas', 'Tranças'], ['chiquinhas', 'Maria-chiquinha'], ['curtinho', 'Curtinho']];
+const FRANJAS = [['nenhuma', 'Sem franja'], ['reta', 'Reta'], ['lateral', 'De lado'], ['repartida', 'Repartida']];
+const OLHOS = [['grandes', 'Grandes'], ['brilhantes', 'Brilhantes'], ['amendoados', 'Amendoados'], ['felizes', 'Felizes']];
+const BOCAS = [['sorriso', 'Sorriso'], ['risada', 'Risada'], ['biquinho', 'Biquinho']];
+const JALECOS = [['longo', 'Jaleco longo'], ['curto', 'Jaleco curto'], ['sem', 'Só o pijama']];
+const BAIXOS = [['calca', 'Calça'], ['saia', 'Saia']];
+const SAPATOS = [['tenis', 'Tênis'], ['sapatilha', 'Sapatilha'], ['tamanco', 'Tamanco']];
+const ESTAMPAS = [['liso', 'Liso'], ['bolinhas', 'Bolinhas'], ['coracoes', 'Corações'], ['estrelas', 'Estrelas'], ['cruzinhas', 'Cruzinhas']];
+const CABECA = [['nenhum', 'Nada'], ['touca', 'Touca'], ['laco', 'Laço'], ['tiara', 'Tiara']];
+const OCULOS = [['nenhum', 'Sem'], ['redondos', 'Redondos'], ['gatinho', 'Gatinho'], ['coracao', 'Coração']];
+const BRINCOS = [['nenhum', 'Sem'], ['perola', 'Pérola'], ['argola', 'Argola'], ['coracao', 'Coração']];
+const BROCHES = [['nenhum', 'Sem'], ['coracao', 'Coração'], ['estrela', 'Estrela'], ['cruz', 'Cruz']];
+const MAOS = [['nada', 'Nada'], ['prancheta', 'Prancheta'], ['ursinho', 'Ursinho'], ['balao', 'Balão']];
+
+const DR0 = {
+  nome: '', pele: 2, olhos: 'brilhantes', corOlhos: 0, boca: 'sorriso', batom: 1, sardas: false,
+  cabelo: 'rabo', franja: 'lateral', corCabelo: 1,
+  jaleco: 'longo', corJaleco: 0, corPijama: 0, estPijama: 'liso', baixo: 'calca', sapato: 'tenis', corSapato: 2,
+  cabeca: 'touca', corAcess: 1, estTouca: 'coracoes', oculos: 'nenhum', mascara: false, esteto: true, brincos: 'perola', broche: 'coracao', mao: 'prancheta',
+};
+const OPCOES = { olhos: OLHOS, boca: BOCAS, cabelo: CABELOS, franja: FRANJAS, jaleco: JALECOS, baixo: BAIXOS, sapato: SAPATOS,
+  estPijama: ESTAMPAS, estTouca: ESTAMPAS, cabeca: CABECA, oculos: OCULOS, brincos: BRINCOS, broche: BROCHES, mao: MAOS };
+const PALETAS = { pele: PELE, corOlhos: IRIS, corCabelo: CORES_CABELO, batom: BATONS, corJaleco: JALECO, corPijama: ROUPA, corSapato: ROUPA, corAcess: ROUPA };
+/** Visual válido: campos que faltam (ou saves antigos) voltam ao padrão. */
+function normal(l){
+  const L = Object.assign({}, DR0);
+  if (!l || typeof l !== 'object') return L;
+  for (const k in DR0){
+    const v = l[k];
+    if (k === 'nome'){ if (typeof v === 'string') L.nome = v.slice(0, 14); }
+    else if (OPCOES[k]){ if (OPCOES[k].some(o => o[0] === v)) L[k] = v; }
+    else if (PALETAS[k]){ if (Number.isInteger(v) && v >= (k === 'batom' ? -1 : 0) && v < PALETAS[k].length) L[k] = v; }
+    else if (typeof v === 'boolean') L[k] = v;
+  }
+  return L;
+}
+
+/* ---------- Formas e definições SVG ---------- */
+const star = (x, y, r, f, extra) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${f}" ${extra || ''}/>`;
+const star5 = (x, y, r, f, extra) => { let d = ''; for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${f}" ${extra || ''}/>`; };
+const heart = (x, y, s, f, extra) => `<path d="M${x} ${y + s * .9}C${x - s * 1.6} ${y - s * .1} ${x - s * .9} ${y - s * 1.3} ${x} ${y - s * .45}C${x + s * .9} ${y - s * 1.3} ${x + s * 1.6} ${y - s * .1} ${x} ${y + s * .9}Z" fill="${f}" ${extra || ''}/>`;
+const cruz = (x, y, s, f, extra) => `<path d="M${x - s * .35} ${y - s}h${s * .7}v${s * .65}h${s * .65}v${s * .7}h${-s * .65}v${s * .65}h${-s * .7}v${-s * .65}h${-s * .65}v${-s * .7}h${s * .65}Z" fill="${f}" ${extra || ''}/>`;
+
+const DEFS = (() => {
+  let d = '<filter id="dc-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>'
+    + '<radialGradient id="dc-iris" cx="50%" cy="25%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>'
+    + '<linearGradient id="dc-parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2f9"/><stop offset="1" stop-color="#ffd6ea"/></linearGradient>'
+    + '<radialGradient id="dc-interior" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#8a1f45"/><stop offset=".7" stop-color="#b8365e"/><stop offset="1" stop-color="#d9597e"/></radialGradient>'
+    + '<radialGradient id="dc-sombra" cx="50%" cy="45%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a1040" stop-opacity=".22"/></radialGradient>'
+    + '<pattern id="dc-piso" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#fbe8f3"/><rect width="30" height="30" fill="#f5d9ec"/><rect x="30" y="30" width="30" height="30" fill="#f5d9ec"/></pattern>';
+  const formas = {
+    bolinhas: [16, 16, f => `<circle cx="4" cy="4" r="2.4" fill="${f}"/><circle cx="12" cy="12" r="2.4" fill="${f}"/>`],
+    coracoes: [18, 18, f => heart(9, 9, 3.6, f)],
+    estrelas: [20, 20, f => star5(10, 10, 5, f)],
+    cruzinhas: [18, 18, f => cruz(9, 9, 4, f)],
+  };
+  for (const k in formas){
+    const [w, h, fn] = formas[k];
+    d += `<pattern id="dc-${k}-c" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(255,255,255,.75)')}</pattern>`;
+    d += `<pattern id="dc-${k}-e" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(200,60,140,.38)')}</pattern>`;
+  }
+  return d;
+})();
+$('defsG').innerHTML = DEFS;
+const estampa = (est, cor) => `url(#dc-${est}-${luz(cor) > .78 ? 'e' : 'c'})`;
+/** Desenha uma peça na cor e, por cima, a estampa. fn(pintura, corDosDetalhes|null). */
+const peca = (fn, cor, est) => fn(cor, shade(cor, -.2)) + (est && est !== 'liso' ? fn(estampa(est, cor), null) : '');
+const ESPELHAR = '<g transform="matrix(-1 0 0 1 300 0)">';
+
+/* ---------- Corpo da doutora ---------- */
+const ARM_L = 'M110 214 Q96 250 92 278 Q88 306 88 328', ARM_R = 'M190 214 Q204 250 208 278 Q212 306 212 328';
+const TORSO = 'M104 206 Q150 196 196 206 Q200 230 192 250 Q184 272 184 292 Q190 312 190 330 L110 330 Q110 312 116 292 Q116 272 108 250 Q100 230 104 206Z';
+const BLUSA = (p, d) => `<path d="M104 206 Q118 200 130 200 L150 232 L170 200 Q182 200 196 206 Q200 230 192 250 Q186 272 186 300 L114 300 Q114 272 108 250 Q100 230 104 206Z" fill="${p}"/>`
+  + (d ? `<path d="M130 200 L150 232 L170 200" stroke="${d}" stroke-width="3" fill="none"/><path d="M164 248 h18 v13 q0 3 -3 3 h-12 q-3 0 -3 -3z" fill="none" stroke="${d}" stroke-width="2"/>` : '');
+const CALCA = (p, d) => `<path d="M114 286 L186 286 L190 334 L110 334Z" fill="${p}"/><path d="M134 322 L132 462 M166 322 L168 462" stroke="${p}" stroke-width="32" fill="none"/>`
+  + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="5"/><path d="M146 292 q-3 10 -6 14 M154 292 q3 10 6 14" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M117 458 L148 458 M152 458 L184 458" stroke="${d}" stroke-width="4"/>` : '');
+const SAIA = (p, d) => `<path d="M114 286 L186 286 L196 384 Q150 392 104 384Z" fill="${p}"/>`
+  + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="5"/><path d="M150 330 L150 388" stroke="${d}" stroke-width="2"/>` : '');
+
+function sapatos(L){
+  const c = ROUPA[L.corSapato][1], d = shade(c, -.25);
+  return [132, 168].map(x => {
+    switch (L.sapato){
+      case 'tenis': return `<path d="M${x - 14} 468 Q${x - 16} 488 ${x} 488 Q${x + 16} 488 ${x + 14} 468 Q${x} 460 ${x - 14} 468Z" fill="${c}"/>`
+        + `<path d="M${x - 15} 483 Q${x} 492 ${x + 15} 483" stroke="#fff" stroke-width="4" fill="none"/><path d="M${x - 6} 468 L${x + 6} 468 M${x - 6} 473 L${x + 6} 473" stroke="${luz(c) > .8 ? d : '#fff'}" stroke-width="1.8"/>`;
+      case 'sapatilha': return `<path d="M${x - 13} 472 Q${x - 14} 488 ${x} 488 Q${x + 14} 488 ${x + 13} 472 Q${x} 478 ${x - 13} 472Z" fill="${c}"/>`
+        + heart(x, 475, 3.2, d);
+      default: return `<path d="M${x - 16} 470 Q${x - 17} 491 ${x} 491 Q${x + 17} 491 ${x + 16} 470 Q${x} 461 ${x - 16} 470Z" fill="${c}"/>`
+        + `<path d="M${x - 16} 474 Q${x} 486 ${x + 16} 474" stroke="${d}" stroke-width="3" fill="none"/>`
+        + [-8, -2, 4, 10].map(k => `<circle cx="${x + k - 1}" cy="${468 + Math.abs(k) * .2}" r="1.8" fill="${d}"/>`).join('') + `<circle cx="${x - 12}" cy="476" r="3" fill="#fff"/>`;
+    }
+  }).join('');
+}
+function pernas(L){
+  const pele = PELE[L.pele][1], cp = ROUPA[L.corPijama][1];
+  let s = `<path d="M134 322 L132 472 M166 322 L168 472" stroke="${pele}" stroke-width="26" stroke-linecap="round"/>`
+    + `<ellipse cx="132" cy="479" rx="12" ry="9" fill="${pele}"/><ellipse cx="168" cy="479" rx="12" ry="9" fill="${pele}"/>`;
+  s += peca(L.baixo === 'saia' ? SAIA : CALCA, cp, L.estPijama);
+  return s + sapatos(L);
+}
+function maoItem(L){
+  const a = ROUPA[L.corAcess][1];
+  switch (L.mao){
+    case 'prancheta': return `<rect x="196" y="280" width="36" height="48" rx="5" fill="#c9a8ff" stroke="#9a78d8" stroke-width="1.5"/><rect x="200" y="288" width="28" height="36" rx="2" fill="#fff"/>`
+      + `<rect x="207" y="275" width="14" height="9" rx="2.5" fill="#aab4c2"/><path d="M204 312h20M204 317h14" stroke="#e8b8d8" stroke-width="2" stroke-linecap="round"/>`
+      + `<path d="M203 300 h5 l2 -4 l3 8 l2 -4 h9" stroke="#ff4f9a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case 'ursinho': {
+      const u = '#e8b48a', ud = '#c48a60';
+      return `<circle cx="212" cy="292" r="5" fill="${u}" stroke="${ud}"/><circle cx="232" cy="292" r="5" fill="${u}" stroke="${ud}"/>`
+        + `<ellipse cx="222" cy="322" rx="13" ry="15" fill="${u}" stroke="${ud}"/><circle cx="222" cy="302" r="11" fill="${u}" stroke="${ud}"/>`
+        + `<ellipse cx="222" cy="306" rx="5" ry="3.6" fill="#f6dcc4"/><circle cx="222" cy="304.6" r="1.5" fill="#3a2430"/><circle cx="218" cy="300" r="1.3" fill="#3a2430"/><circle cx="226" cy="300" r="1.3" fill="#3a2430"/>`
+        + `<rect x="213" y="317" width="18" height="7" rx="3.5" fill="#fff" stroke="#ffb3d1" transform="rotate(-20 222 320)"/>` + heart(222, 330, 3, a);
+    }
+    case 'balao': return `<path d="M212 334 Q218 300 226 270" stroke="#fff" stroke-width="1.4" fill="none"/>` + heart(228, 254, 14, a, `stroke="${shade(a, -.2)}" stroke-width="1.5"`)
+      + `<path d="M219 247 q3 -5 8 -4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    default: return '';
+  }
+}
+function cracha(L){
+  const n = (L.nome || '').trim().slice(0, 10);
+  const txt = n ? 'Dra. ' + esc(n) : 'Cirurgiã';
+  return `<rect x="119" y="266" width="4" height="8" rx="1" fill="#9aa6b4"/><rect x="104" y="272" width="34" height="20" rx="3" fill="#fff" stroke="#ffc2dd"/>`
+    + `<path d="M104 278 v-3 q0 -3 3 -3 h28 q3 0 3 3 v3z" fill="#ff7eb9"/>`
+    + `<text x="121" y="287.5" text-anchor="middle" font-family="Manrope,Arial,sans-serif" font-weight="800" font-size="${txt.length > 11 ? 3.9 : 5.2}" fill="#5a1036">${txt}</text>`;
+}
+function broche(L){
+  const a = ROUPA[L.corAcess][1];
+  switch (L.broche){
+    case 'coracao': return heart(121, 232, 6, a, 'stroke="#fff" stroke-width="1.2"');
+    case 'estrela': return star5(121, 232, 8, '#f0c860', 'stroke="#fff" stroke-width="1"');
+    case 'cruz': return cruz(121, 232, 7, '#fff', `stroke="${a}" stroke-width="1.6"`);
+    default: return '';
+  }
+}
+function estetoscopio(){
+  return `<path d="M136 204 Q128 238 142 252 Q150 258 158 252 Q172 238 164 204" stroke="#9a78d8" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+    + `<circle cx="136" cy="204" r="2.4" fill="#aab4c2"/><circle cx="164" cy="204" r="2.4" fill="#aab4c2"/>`
+    + `<path d="M150 256 Q148 272 158 284" stroke="#9a78d8" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+    + `<circle cx="160" cy="290" r="7.5" fill="#e6edf5" stroke="#aab4c2" stroke-width="2"/><circle cx="160" cy="290" r="3.6" fill="#ff7eb9"/>`;
+}
+function tronco(L){
+  const pele = PELE[L.pele][1], cp = ROUPA[L.corPijama][1], cj = JALECO[L.corJaleco][1], dj = shade(cj, -.16);
+  let s = `<path d="${TORSO}" fill="${pele}"/>` + peca(BLUSA, cp, L.estPijama);
+  if (L.jaleco !== 'sem'){
+    const fim = L.jaleco === 'longo' ? 412 : 318;
+    const painel = `<path d="M104 206 Q114 201 126 201 L142 268 L145 ${fim} Q121 ${fim + 4} 97 ${fim - 2} Q98 ${fim > 400 ? 330 : 290} 106 252 Q99 230 104 206Z" fill="${cj}" stroke="${dj}" stroke-width="1.5"/>`
+      + `<path d="M126 201 L141 262 L128 244 L113 212Z" fill="${shade(cj, -.05)}" stroke="${dj}" stroke-width="1.2"/>`;
+    s += painel + ESPELHAR + painel + '</g>';
+    if (L.jaleco === 'longo') s += `<path d="M108 338 h26 v20 q0 4 -4 4 h-18 q-4 0 -4 -4z" fill="none" stroke="${dj}" stroke-width="2"/>`;
+    s += `<path d="M173 248 v-12 M184 248 v-11" stroke-width="3" stroke-linecap="round" stroke="#c9a8ff"/><path d="M179 248 v-9" stroke="#ff7eb9" stroke-width="3" stroke-linecap="round"/>`
+      + `<path d="M168 246 h21 v14 q0 3 -3 3 h-15 q-3 0 -3 -3z" fill="${cj}" stroke="${dj}" stroke-width="1.6"/>` + heart(178.5, 253, 2.6, '#ff7eb9');
+  }
+  if (L.esteto) s += estetoscopio();
+  s += `<path d="${ARM_L} ${ARM_R}" stroke="${pele}" stroke-width="18" stroke-linecap="round" fill="none"/>`;
+  if (L.jaleco !== 'sem'){
+    s += `<path d="${ARM_L} ${ARM_R}" stroke="${dj}" stroke-width="26" stroke-linecap="round" fill="none"/><path d="${ARM_L} ${ARM_R}" stroke="${cj}" stroke-width="23" stroke-linecap="round" fill="none"/>`;
+  } else {
+    const fn = p => `<path d="M110 214 Q104 230 100 246 M190 214 Q196 230 200 246" stroke="${p}" stroke-width="25" stroke-linecap="round" fill="none"/>`;
+    s += fn(cp) + (L.estPijama !== 'liso' ? fn(estampa(L.estPijama, cp)) : '');
+  }
+  s += maoItem(L);
+  s += `<circle cx="88" cy="334" r="10.5" fill="${pele}"/><circle cx="212" cy="334" r="10.5" fill="${pele}"/>`;
+  return s + cracha(L) + broche(L);
+}
+
+/* ---------- Cabelo ---------- */
+const CAP_CURTO = c => `<path d="M96 116 Q90 56 150 44 Q210 56 204 116 L204 150 Q150 160 96 150Z" fill="${c}"/>`;
+function cabeloTras(L, c){
+  const d = shade(c, -.22);
+  switch (L.cabelo){
+    case 'longo': return `<path d="M92 112 Q86 56 150 42 Q214 56 208 112 L214 298 Q196 308 182 302 Q166 310 150 304 Q134 310 118 302 Q104 308 86 298Z" fill="${c}"/>`
+      + `<path d="M98 150 L94 292 M202 150 L206 292" stroke="${d}" stroke-width="2" opacity=".4"/>`;
+    case 'ondulado': return `<path d="M92 110 Q84 58 150 44 Q216 58 208 110 Q224 150 210 190 Q228 230 212 270 Q222 302 196 312 L104 312 Q78 302 88 270 Q72 230 90 190 Q76 150 92 110Z" fill="${c}"/>`
+      + `<path d="M98 140 Q88 170 98 196 Q86 230 98 262 M202 140 Q212 170 202 196 Q214 230 202 262" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'cacheado': {
+      let s = `<circle cx="150" cy="100" r="64" fill="${c}"/>`;
+      for (let y = 96, i = 0; y <= 286; y += 21, i++){
+        const k = i % 2 ? 4 : -4;
+        s += `<circle cx="${92 + k}" cy="${y}" r="19" fill="${i % 2 ? c : shade(c, -.08)}"/><circle cx="${208 - k}" cy="${y}" r="19" fill="${i % 2 ? shade(c, -.08) : c}"/>`;
+        s += `<circle cx="106" cy="${y + 10}" r="15" fill="${c}"/><circle cx="194" cy="${y + 10}" r="15" fill="${c}"/>`;
+      }
+      return s;
+    }
+    case 'blackpower': {
+      let s = `<circle cx="150" cy="104" r="88" fill="${c}"/>`;
+      for (let i = 0; i < 22; i++){ const a = i / 22 * Math.PI * 2; s += `<circle cx="${(150 + 86 * Math.cos(a)).toFixed(1)}" cy="${(104 + 82 * Math.sin(a)).toFixed(1)}" r="17" fill="${i % 2 ? c : shade(c, -.07)}"/>`; }
+      return s;
+    }
+    case 'chanel': return `<path d="M94 112 Q88 56 150 44 Q212 56 206 112 L210 186 Q180 194 150 190 Q120 194 90 186Z" fill="${c}"/>`;
+    case 'rabo': return CAP_CURTO(c) + `<path d="M182 70 Q238 82 230 170 Q226 240 200 274 Q214 210 202 160 Q194 118 174 92Z" fill="${c}"/>`
+      + `<path d="M206 120 Q214 170 206 230" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'coque': return CAP_CURTO(c) + `<circle cx="150" cy="38" r="26" fill="${c}"/><path d="M136 34 Q150 22 164 36 Q152 46 140 40" stroke="${d}" stroke-width="2.4" fill="none"/>`;
+    case 'chiquinhas': {
+      const puff = x => `<circle cx="${x}" cy="108" r="27" fill="${c}"/><circle cx="${x - 14}" cy="94" r="13" fill="${c}"/><circle cx="${x + 14}" cy="94" r="13" fill="${c}"/><circle cx="${x - 16}" cy="122" r="13" fill="${c}"/><circle cx="${x + 16}" cy="122" r="13" fill="${c}"/>`;
+      return CAP_CURTO(c) + puff(76) + puff(224);
+    }
+    case 'trancas': return CAP_CURTO(c);
+    default: return `<path d="M98 120 Q92 56 150 46 Q208 56 202 120 L202 134 L98 134Z" fill="${c}"/>`;
+  }
+}
+const CACHINHOS = [[102, 112], [106, 96], [116, 84], [130, 76], [150, 73], [170, 76], [184, 84], [194, 96], [198, 112]];
+function cabeloFrente(L, c){
+  const d = shade(c, -.22), h = shade(c, .4), A = ROUPA[L.corAcess][1];
+  let s = '';
+  if (L.cabelo === 'blackpower'){
+    s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+    return s + CACHINHOS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="10" fill="${i % 2 ? c : shade(c, -.07)}"/>`).join('');
+  }
+  switch (L.franja){
+    case 'reta': s = `<path d="M99 118 C95 62 122 46 150 46 C178 46 205 62 201 118 C200 104 199 96 196 92 L188 96 L180 91 L172 96 L164 91 L156 96 L148 91 L140 96 L132 91 L124 96 L116 91 L108 96 L104 92 C101 98 100 106 99 118Z" fill="${c}"/>`; break;
+    case 'lateral': s = `<path d="M98 124 C94 64 122 46 150 46 C180 46 206 64 202 124 C198 100 190 86 178 80 C160 96 128 104 102 112 C100 116 99 120 98 124Z" fill="${c}"/>`; break;
+    case 'repartida': s = `<path d="M98 126 C94 64 122 46 150 46 C178 46 206 64 202 126 C198 98 180 80 151 70 L149 70 C120 80 102 98 98 126Z" fill="${c}"/><path d="M150 48 L150 70" stroke="${d}" stroke-width="2"/>`; break;
+    default: s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+  }
+  s += `<path d="M118 58 Q150 46 182 58" stroke="${h}" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  if (L.cabelo === 'cacheado') s += CACHINHOS.filter((_, i) => i % 2 === 0 || L.franja === 'nenhuma').map(([x, y]) => `<circle cx="${x}" cy="${y - 2}" r="8" fill="${c}"/>`).join('');
+  if (L.cabelo === 'longo' || L.cabelo === 'ondulado' || L.cabelo === 'chanel'){
+    const fim = L.cabelo === 'chanel' ? 186 : 214;
+    s += `<path d="M98 118 Q90 ${fim - 40} 98 ${fim} L108 ${fim - 4} Q100 ${fim - 50} 106 120Z" fill="${c}"/><path d="M202 118 Q210 ${fim - 40} 202 ${fim} L192 ${fim - 4} Q200 ${fim - 50} 194 120Z" fill="${c}"/>`;
+  }
+  if (L.cabelo === 'trancas'){
+    for (const lado of [-1, 1]){
+      const x0 = 150 + lado * 50;
+      for (let i = 0; i < 9; i++){
+        const y = 136 + i * 18, x = x0 + lado * i * 1.2 + (i % 2 ? lado * 3 : -lado * 3);
+        s += `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${13 - i * .4}" ry="11" fill="${i % 2 ? c : shade(c, -.08)}" stroke="${d}" stroke-width="1"/>`;
+      }
+      const xf = x0 + lado * 10;
+      s += `<rect x="${xf - 7}" y="292" width="14" height="7" rx="3" fill="${A}"/><path d="M${xf - 7} 298 L${xf} 316 L${xf + 7} 298Z" fill="${c}"/>`;
+    }
+  }
+  if (L.cabelo === 'rabo') s += `<circle cx="184" cy="74" r="7" fill="${A}"/>`;
+  if (L.cabelo === 'coque') s += `<ellipse cx="150" cy="60" rx="15" ry="5" fill="${A}"/>`;
+  if (L.cabelo === 'chiquinhas') s += `<circle cx="100" cy="102" r="7" fill="${A}"/><circle cx="200" cy="102" r="7" fill="${A}"/>`;
+  return s;
+}
+
+/* ---------- Rosto ---------- */
+const EY = 122;
+function olho(tipo, iris, cilios){
+  const ex = 128, ey = EY, esc_ = '#2a1620';
+  let s = '';
+  if (tipo === 'felizes'){
+    s = `<path d="M${ex - 11} ${ey + 2} Q${ex} ${ey - 10} ${ex + 11} ${ey + 2}" stroke="${esc_}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  } else if (tipo === 'dormindo'){
+    s = `<path d="M${ex - 11} ${ey} Q${ex} ${ey + 9} ${ex + 11} ${ey}" stroke="${esc_}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  } else if (tipo === 'amendoados'){
+    s = `<g class="pisca"><path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1} Q${ex} ${ey + 10} ${ex - 13} ${ey + 1}Z" fill="#fff"/>`
+      + `<ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="${iris}"/><ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="url(#dc-iris)"/><circle cx="${ex}" cy="${ey}" r="2.8" fill="#1a1020"/><circle cx="${ex + 2.2}" cy="${ey - 2}" r="1.8" fill="#fff"/>`
+      + `<path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1}" stroke="${esc_}" stroke-width="2.4" fill="none"/></g>`;
+  } else {
+    const ry = tipo === 'brilhantes' ? 14 : 13;
+    s = `<g class="pisca"><ellipse cx="${ex}" cy="${ey}" rx="11" ry="${ry}" fill="#fff"/>`
+      + `<circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="${iris}"/><circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="url(#dc-iris)"/><circle cx="${ex}" cy="${ey + 2}" r="4" fill="#1a1020"/>`
+      + (tipo === 'brilhantes' ? star(ex + 3, ey - 2, 5, '#fff') + `<circle cx="${ex - 3.5}" cy="${ey + 6}" r="1.8" fill="#fff"/>`
+        : `<circle cx="${ex + 3}" cy="${ey - 2}" r="3" fill="#fff"/><circle cx="${ex - 3}" cy="${ey + 6}" r="1.5" fill="#fff"/>`)
+      + `<path d="M${ex - 12} ${ey - 3} Q${ex} ${ey - ry - 4} ${ex + 12} ${ey - 3}" stroke="${esc_}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`;
+  }
+  if (cilios){
+    const ly = tipo === 'felizes' ? ey - 3 : tipo === 'dormindo' ? ey + 1 : ey - 5;
+    s += tipo === 'dormindo' ? `<path d="M${ex - 10} ${ly + 3} l-5 3 M${ex - 6} ${ly + 6} l-3 4" stroke="#1a0f18" stroke-width="1.8" stroke-linecap="round"/>`
+      : `<path d="M${ex - 11} ${ly + 1} l-6 -3 M${ex - 8} ${ly - 4} l-4 -5" stroke="#1a0f18" stroke-width="1.8" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+function sobrancelha(cor){
+  const ex = 128, ey = EY;
+  return `<path d="M${ex - 12} ${ey - 21} Q${ex - 1} ${ey - 29} ${ex + 11} ${ey - 24}" stroke="${cor}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+function boca(L, pele){
+  const lc = L.batom >= 0 ? BATONS[L.batom][1] : mix(pele, '#e0607a', .55), ld = shade(lc, -.3);
+  switch (L.boca){
+    case 'risada': return `<path d="M136 153 Q150 177 164 153Z" fill="#7a2338"/><path d="M138 154 L162 154 L160 159 L140 159Z" fill="#fff"/><ellipse cx="150" cy="166" rx="6" ry="3.5" fill="#ff8fa3"/><path d="M136 153 Q150 177 164 153Z" stroke="${lc}" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`;
+    case 'biquinho': return `<ellipse cx="150" cy="154" rx="5" ry="3.6" fill="${lc}"/><ellipse cx="150" cy="159.5" rx="5.6" ry="3.8" fill="${shade(lc, .06)}"/>${heart(176, 146, 5, '#ff5fa0')}`;
+    case 'o': return `<ellipse cx="150" cy="157" rx="4" ry="4.6" fill="#7a2338" stroke="${lc}" stroke-width="1.6"/>`;
+    default: return `<path d="M137 155 Q150 169 163 155 Q150 160 137 155Z" fill="${lc}"/><path d="M136 155 Q150 166 164 155" stroke="${ld}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  }
+}
+function mascara(L){
+  if (!L.mascara) return '';
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.18);
+  const lado = `<path d="M116 136 L101 120 M118 164 L102 130" stroke="${d}" stroke-width="1.8" fill="none"/>`;
+  return lado + ESPELHAR + lado + '</g>'
+    + `<path d="M114 134 Q150 124 186 134 Q190 160 172 174 Q150 182 128 174 Q110 160 114 134Z" fill="${a}" stroke="${d}" stroke-width="1.5"/>`
+    + `<path d="M120 146 Q150 140 180 146 M122 156 Q150 150 178 156 M126 165 Q150 160 174 165" stroke="${d}" stroke-width="1.4" fill="none" opacity=".7"/>`
+    + heart(168, 160, 4, '#fff', 'opacity=".85"');
+}
+function rosto(L, cilios){
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = `<ellipse cx="101" cy="124" rx="8" ry="12" fill="${pele}"/><ellipse cx="199" cy="124" rx="8" ry="12" fill="${pele}"/>`
+    + `<path d="M100 110 C100 68 124 58 150 58 C176 58 200 68 200 110 C200 150 178 176 150 176 C122 176 100 150 100 110Z" fill="${pele}"/>`;
+  s += `<g filter="url(#dc-blur)" opacity=".55"><ellipse cx="116" cy="146" rx="12" ry="7" fill="#ff8fae"/><ellipse cx="184" cy="146" rx="12" ry="7" fill="#ff8fae"/></g>`;
+  if (L.sardas) s += [[124, 143], [129, 147], [120, 148], [133, 142], [176, 143], [171, 147], [180, 148], [167, 142]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${shade(pele, -.35)}"/>`).join('');
+  const iris = IRIS[L.corOlhos][1];
+  s += olho(L.olhos, iris, cilios) + ESPELHAR + olho(L.olhos, iris, cilios) + '</g>';
+  const corS = luz(cab) > .75 ? shade(cab, -.35) : shade(cab, -.12);
+  s += sobrancelha(corS) + ESPELHAR + sobrancelha(corS) + '</g>';
+  s += `<path d="M149 139 Q146 146 152 147" stroke="${pd}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += boca(L, pele) + mascara(L);
+  return s;
+}
+function brincos(L){
+  const a = ROUPA[L.corAcess][1];
+  return [101, 199].map(x => {
+    switch (L.brincos){
+      case 'argola': return `<circle cx="${x}" cy="143" r="7" stroke="#f0c860" stroke-width="2.2" fill="none"/>`;
+      case 'perola': return `<circle cx="${x}" cy="136" r="3.8" fill="#fff8fb" stroke="#e6cbd9"/>`;
+      case 'coracao': return `<circle cx="${x}" cy="135" r="1.8" fill="#f0c860"/>` + heart(x, 142, 4.2, a, 'stroke="#fff" stroke-width=".8"');
+      default: return '';
+    }
+  }).join('');
+}
+function oculos(L){
+  const a = ROUPA[L.corAcess][1], aro = luz(a) > .8 ? '#3a2430' : shade(a, -.15);
+  const lente = fn => fn(128) + ESPELHAR + fn(128) + '</g>' + `<path d="M140 120 Q150 114 160 120" stroke="${aro}" stroke-width="2.4" fill="none"/>`;
+  switch (L.oculos){
+    case 'redondos': return lente(x => `<circle cx="${x}" cy="${EY}" r="14" stroke="#3a2430" stroke-width="2.6" fill="#fff" fill-opacity=".14"/><path d="M114 119 L102 116" stroke="#3a2430" stroke-width="2.4"/>`);
+    case 'gatinho': return lente(x => `<path d="M${x - 17} 112 Q${x - 15} 132 ${x} 134 Q${x + 13} 132 ${x + 14} 120 Q${x + 2} 112 ${x - 17} 112Z" stroke="${aro}" stroke-width="2.8" fill="#fff" fill-opacity=".14"/><path d="M${x - 17} 113 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    case 'coracao': return lente(x => heart(x, EY - 2, 15, '#ff4f9a', `fill-opacity=".5" stroke="${aro}" stroke-width="2.6"`) + `<path d="M${x - 14} 116 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    default: return '';
+  }
+}
+function cabecaAcess(L){
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.22);
+  switch (L.cabeca){
+    case 'touca': {
+      const forma = f => `<path d="M93 110 Q86 38 150 32 Q214 38 207 110 Q196 88 150 86 Q104 88 93 110Z" fill="${f}"/>`;
+      return forma(a) + (L.estTouca !== 'liso' ? forma(estampa(L.estTouca, a)) : '')
+        + `<path d="M93 110 Q104 88 150 86 Q196 88 207 110" stroke="${d}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M118 46 Q150 36 182 46" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    }
+    case 'laco': return `<g transform="rotate(18 180 58)"><path d="M180 58 Q156 36 156 58 Q156 80 180 58Z" fill="${a}"/><path d="M180 58 Q204 36 204 58 Q204 80 180 58Z" fill="${a}"/><path d="M180 58 Q160 46 162 58 M180 58 Q200 46 198 58" stroke="${d}" stroke-width="2" fill="none"/><circle cx="180" cy="58" r="6" fill="${d}"/></g>`;
+    case 'tiara': return `<path d="M100 104 Q104 54 150 50 Q196 54 200 104" stroke="${a}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M100 104 Q104 54 150 50 Q196 54 200 104" stroke="#fff" stroke-width="1.6" fill="none" opacity=".5" stroke-dasharray="3 5"/>`
+      + heart(150, 50, 9, '#ff4f9a', 'stroke="#fff" stroke-width="1.6"');
+    default: return '';
+  }
+}
+
+/* ---------- Personagem completa ---------- */
+function render(L, o = {}){
+  const corpo = o.corpo !== false, cabeca = o.cabeca !== false;
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = '';
+  if (corpo) s += '<ellipse cx="150" cy="492" rx="64" ry="10" fill="#5a1040" opacity=".18"/>';
+  if (cabeca) s += cabeloTras(L, cab);
+  if (corpo) s += pernas(L);
+  s += `<path d="M139 160 L161 160 L163 212 L137 212Z" fill="${pele}"/><path d="M139 166 Q150 180 161 166 L161 176 Q150 186 139 176Z" fill="${pd}" opacity=".55"/>`;
+  if (corpo) s += tronco(L);
+  if (cabeca) s += rosto(L, o.cilios !== false) + cabeloFrente(L, cab) + brincos(L) + oculos(L) + cabecaAcess(L);
+  return s;
+}
+
+/* ---------- Cenário: quarto do hospital ---------- */
+function cena(){
+  let s = `<rect width="300" height="520" fill="url(#dc-parede)"/>`;
+  s += `<rect y="300" width="300" height="120" fill="#ecdfff"/>`;
+  for (let x = 10; x < 300; x += 24) s += `<rect x="${x}" y="308" width="16" height="104" rx="6" fill="#fff" opacity=".35"/>`;
+  s += `<rect y="296" width="300" height="6" fill="#c9a8ff"/>`;
+  s += `<rect x="16" y="60" width="96" height="120" rx="10" fill="#ffd6ea" stroke="#fff" stroke-width="6"/><path d="M64 60V180M16 120H112" stroke="#fff" stroke-width="4"/>`
+    + `<g fill="#fff"><ellipse cx="44" cy="92" rx="16" ry="6"/><ellipse cx="56" cy="86" rx="10" ry="6"/><ellipse cx="90" cy="150" rx="12" ry="4"/></g><circle cx="96" cy="78" r="8" fill="#ffe27a"/>`
+    + `<path d="M10 56 Q30 72 22 186 L8 186Z M118 56 Q98 72 106 186 L120 186Z" fill="#ff9ccf"/>`;
+  s += `<rect x="190" y="50" width="92" height="118" rx="8" fill="#fff" stroke="#ffb3d6" stroke-width="3"/>` + heart(236, 104, 22, '#ff7eb9')
+    + `<path d="M204 100 H220 L225 90 L231 112 L237 94 L241 100 H268" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    + star(206, 66, 5, '#c9a8ff') + star(266, 66, 4, '#ffb3d1') + star(268, 128, 3, '#ffe17a')
+    + `<text x="236" y="157" text-anchor="middle" font-family="Bricolage Grotesque,Arial,sans-serif" font-weight="800" font-size="14" fill="#d64a92">CUIDE-SE!</text>`;
+  s += `<rect x="186" y="200" width="106" height="6" rx="3" fill="#d9b8f0"/><rect x="196" y="178" width="18" height="22" rx="4" fill="#ffc6e2"/>`
+    + cruz(205, 189, 5, '#fff') + `<rect x="226" y="182" width="26" height="18" rx="4" fill="#ecdfff" stroke="#c9a8ff"/><rect x="230" y="176" width="18" height="7" rx="2" fill="#ff7eb9"/>`
+    + `<circle cx="272" cy="190" r="10" fill="#94ebcb"/><path d="M272 200v-8M266 186l6 5 6-5" stroke="#46b877" stroke-width="2" fill="none"/><rect x="264" y="192" width="16" height="8" rx="2" fill="#ff9ccf"/>`;
+  s += `<rect y="420" width="300" height="100" fill="#ffd9ea"/>`;
+  for (let x = -60; x < 360; x += 40) s += `<path d="M150 420 L${x * 1.6 - 90} 520" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  s += `<path d="M0 446H300M0 480H300" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  s += `<rect x="212" y="376" width="88" height="22" rx="6" fill="#fff"/><path d="M212 380 Q256 370 300 378 L300 410 Q256 402 214 412Z" fill="#ff9ccf"/><path d="M212 380 Q256 370 300 378 L300 410 Q256 402 214 412Z" fill="url(#dc-coracoes-c)"/>`
+    + `<rect x="218" y="410" width="5" height="22" fill="#aab4c2"/><rect x="288" y="410" width="5" height="22" fill="#aab4c2"/><rect x="290" y="330" width="10" height="56" rx="3" fill="#e6edf5"/>`;
+  return s;
+}
+
+/* ---------- Estado da doutora ---------- */
+const fig = $('fig'), corpoG = $('corpoG'), cenaEl = $('cena'), espelho = $('espelho');
+let look = normal(S.store.get(K + 'doutora', null));
+let hist = [], mexeu = false, abaAtual = 'rosto', modo = 'doutora';
+
+S.progresso([K + 'doutora'], {
+  jogando: () => mexeu || modo === 'sala',
+  pausar(){},
+  salvar(){ S.store.set(K + 'doutora', look); },
+});
+function salvar(){ S.store.set(K + 'doutora', look); }
+function nomeDr(){ const n = (look.nome || '').trim(); return n ? 'Dra. ' + n : 'Dra. Coração'; }
+
+function desenhar(anima){
+  cenaEl.innerHTML = cena();
+  corpoG.innerHTML = render(look);
+  $('drFoto').innerHTML = render(look, { corpo: false });
+  $('drNome').textContent = nomeDr();
+  if (anima){ fig.classList.remove('troca'); void fig.getBoundingClientRect(); fig.classList.add('troca'); }
+}
+function mudar(k, v){
+  if (look[k] === v) return;
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look[k] = v; mexeu = true;
+  salvar(); desenhar(true); desenharEditor();
+  $('bDesfazer').disabled = !hist.length;
+  S.sfx('chip');
+}
+$('bDesfazer').onclick = () => {
+  if (!hist.length) return;
+  look = normal(JSON.parse(hist.pop()));
+  salvar(); desenhar(true); desenharEditor();
+  $('bDesfazer').disabled = !hist.length; S.sfx('flip');
+};
+
+/* ---------- Efeitos ---------- */
+function paraTela(svg, box, x, y){
+  const m = svg.getScreenCTM(), r = box.getBoundingClientRect();
+  if (!m) return [r.width / 2, r.height / 2];
+  return [m.a * x + m.e - r.left, m.d * y + m.f - r.top];
+}
+function fx(box, x, y, txt, n, cor){
+  for (let i = 0; i < (n || 1); i++){
+    const e = document.createElement('span'); e.className = 'fx'; e.textContent = txt || pick(['♥', '✦', '✧', '✿']);
+    e.style.left = (x + (Math.random() * 30 - 15)) + 'px'; e.style.top = (y + (Math.random() * 20 - 10)) + 'px';
+    e.style.fontSize = (14 + Math.random() * 14) + 'px';
+    if (cor){ e.style.color = cor; e.style.textShadow = '0 0 6px rgba(0,0,0,.25)'; }
+    e.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); e.style.setProperty('--rot', (Math.random() * 90 - 45) + 'deg');
+    box.appendChild(e); setTimeout(() => e.remove(), 1000);
+  }
+}
+function festa(box, n){
+  const r = box.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => fx(box, Math.random() * r.width, r.height * (.2 + Math.random() * .6)), i * 40);
+}
+
+/* ---------- Editor ---------- */
+const ICON = {
+  rosto: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10.5h.01M15 10.5h.01M9 14.5c1.7 1.6 4.3 1.6 6 0"/>',
+  cabelo: '<path d="M5 20c-1.2-6.5 0-14.5 7-14.5s8.2 8 7 14.5"/><path d="M8.5 20c0-5 1-8.5 3.5-10.5 2.5 2 3.5 5.5 3.5 10.5"/>',
+  roupa: '<path d="M8 3 4 6v15h16V6l-4-3"/><path d="M8 3l4 6 4-6M12 9v12"/>',
+  extras: '<path d="M12 20C5 15 3 11.5 3 8.5 3 5.5 5.3 4 7.5 4c1.8 0 3.4 1 4.5 2.6C13.1 5 14.7 4 16.5 4 18.7 4 21 5.5 21 8.5c0 3-2 6.5-9 11.5z"/>',
+};
+const ABAS = [
+  { id: 'rosto', nome: 'Rosto', secoes: () => [
+    { t: 'Tom de pele', tipo: 'cor', k: 'pele' },
+    { t: 'Olhos', tipo: 'prev', k: 'olhos', vb: '100 92 100 56', corpo: false },
+    { t: 'Cor dos olhos', tipo: 'cor', k: 'corOlhos' },
+    { t: 'Boca', tipo: 'prev', k: 'boca', vb: '124 136 56 36', corpo: false, semMascara: true },
+    { t: 'Batom', tipo: 'cor', k: 'batom', nada: true },
+    { t: 'Detalhes', tipo: 'liga', itens: [['sardas', 'Sardinhas']] },
+  ] },
+  { id: 'cabelo', nome: 'Cabelo', secoes: () => [
+    { t: 'Penteado', tipo: 'prev', k: 'cabelo', vb: '36 8 228 300', corpo: false, semTouca: true },
+    { t: 'Franja', tipo: 'prev', k: 'franja', vb: '84 34 132 104', corpo: false, semTouca: true },
+    { t: 'Cor', tipo: 'cor', k: 'corCabelo' },
+  ] },
+  { id: 'roupa', nome: 'Roupa', secoes: L => {
+    const s = [{ t: 'Jaleco', tipo: 'prev', k: 'jaleco', vb: '50 190 200 240', cabeca: false }];
+    if (L.jaleco !== 'sem') s.push({ t: 'Cor do jaleco', tipo: 'cor', k: 'corJaleco' });
+    s.push({ t: 'Cor do pijama cirúrgico', tipo: 'cor', k: 'corPijama' }, { t: 'Estampa do pijama', tipo: 'est', k: 'estPijama', cor: 'corPijama' },
+      { t: 'Calça ou saia', tipo: 'prev', k: 'baixo', vb: '76 278 148 200', cabeca: false },
+      { t: 'Sapatos', tipo: 'prev', k: 'sapato', vb: '100 440 100 60', cabeca: false }, { t: 'Cor dos sapatos', tipo: 'cor', k: 'corSapato' });
+    return s;
+  } },
+  { id: 'extras', nome: 'Extras', secoes: L => {
+    const s = [{ t: 'Nome no crachá', tipo: 'nome' },
+      { t: 'Na cabeça', tipo: 'prev', k: 'cabeca', vb: '60 14 180 150', corpo: false },
+      { t: 'Cor dos acessórios', tipo: 'cor', k: 'corAcess' }];
+    if (L.cabeca === 'touca') s.push({ t: 'Estampa da touca', tipo: 'est', k: 'estTouca', cor: 'corAcess' });
+    s.push({ t: 'De médica', tipo: 'liga', itens: [['esteto', 'Estetoscópio'], ['mascara', 'Máscara']] },
+      { t: 'Óculos', tipo: 'prev', k: 'oculos', vb: '92 94 116 58', corpo: false },
+      { t: 'Brincos', tipo: 'prev', k: 'brincos', vb: '86 100 48 60', corpo: false },
+      { t: 'Broche', tipo: 'prev', k: 'broche', vb: '98 208 46 46', cabeca: false },
+      { t: 'Na mão', tipo: 'prev', k: 'mao', vb: '168 224 90 136', cabeca: false });
+    return s;
+  } },
+];
+const abasEl = $('abas'), opcoesEl = $('opcoes');
+abasEl.innerHTML = ABAS.map(a => `<button class="aba" role="tab" data-aba="${a.id}" aria-selected="${a.id === abaAtual}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[a.id]}</svg>${a.nome}</button>`).join('');
+abasEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (!b || b.dataset.aba === abaAtual) return;
+  abaAtual = b.dataset.aba;
+  abasEl.querySelectorAll('.aba').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  opcoesEl.scrollTop = 0; desenharEditor(); S.sfx('flip');
+});
+
+function secaoHTML(s){
+  let h = `<section class="secao"><h3>${s.t}</h3>`;
+  if (s.tipo === 'prev'){
+    h += '<div class="grade">' + OPCOES[s.k].map(([id, n]) => {
+      const L = Object.assign({}, look, { [s.k]: id });
+      if (s.semMascara) L.mascara = false;
+      if (s.semTouca) L.cabeca = 'nenhum';
+      return `<button class="op" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}">`
+        + `<svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${render(L, { corpo: s.corpo, cabeca: s.cabeca })}</svg><span>${n}</span></button>`;
+    }).join('') + '</div>';
+  } else if (s.tipo === 'cor'){
+    h += '<div class="cores">' + (s.nada ? `<button class="cor nada" data-k="${s.k}" data-n="-1" aria-pressed="${look[s.k] === -1}" title="Sem" aria-label="Sem"></button>` : '')
+      + PALETAS[s.k].map(([n, c], i) => `<button class="cor" style="background-color:${c}" data-k="${s.k}" data-n="${i}" aria-pressed="${look[s.k] === i}" title="${n}" aria-label="${n}"></button>`).join('') + '</div>';
+  } else if (s.tipo === 'est'){
+    const c = ROUPA[look[s.cor]][1];
+    h += '<div class="cores">' + ESTAMPAS.map(([id, n]) => `<button class="est" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}" aria-label="${n}">`
+      + `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${c}"/>${id !== 'liso' ? `<rect width="40" height="40" fill="${estampa(id, c)}"/>` : ''}</svg></button>`).join('') + '</div>';
+  } else if (s.tipo === 'liga'){
+    h += '<div class="pilulas">' + s.itens.map(([k, n]) => `<button class="pilula" data-t="${k}" aria-pressed="${!!look[k]}">${look[k] ? '✓ ' : ''}${n}</button>`).join('') + '</div>';
+  } else if (s.tipo === 'nome'){
+    h += `<input class="campo-nome" id="inNome" type="text" maxlength="14" autocomplete="off" placeholder="Seu nome" value="${esc(look.nome)}" aria-label="Nome da doutora">`;
+  }
+  return h + '</section>';
+}
+function desenharEditor(){
+  const top = opcoesEl.scrollTop;
+  const aba = ABAS.find(a => a.id === abaAtual);
+  opcoesEl.innerHTML = aba.secoes(look).map(secaoHTML).join('');
+  opcoesEl.scrollTop = top;
+}
+opcoesEl.addEventListener('click', e => {
+  const t = e.target.closest('[data-t]');
+  if (t){ mudar(t.dataset.t, !look[t.dataset.t]); return; }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  mudar(b.dataset.k, b.dataset.n != null ? +b.dataset.n : b.dataset.v);
+  const er = espelho.getBoundingClientRect(); fx(espelho, er.width * (.3 + Math.random() * .4), er.height * (.2 + Math.random() * .5), null, 2);
+});
+opcoesEl.addEventListener('input', e => {
+  if (e.target.id !== 'inNome') return;
+  look.nome = e.target.value.slice(0, 14); mexeu = true;
+  salvar(); corpoG.innerHTML = render(look); $('drNome').textContent = nomeDr();
+});
+
+/* ---------- Surpresa e foto ---------- */
+function aleatorio(base){
+  const L = Object.assign({}, base);
+  const o = k => pick(OPCOES[k])[0], c = k => ri(PALETAS[k].length);
+  Object.assign(L, {
+    pele: c('pele'), olhos: o('olhos'), corOlhos: c('corOlhos'), boca: o('boca'), batom: Math.random() < .25 ? -1 : c('batom'), sardas: Math.random() < .25,
+    cabelo: o('cabelo'), franja: o('franja'), corCabelo: c('corCabelo'),
+    jaleco: o('jaleco'), corJaleco: c('corJaleco'), corPijama: c('corPijama'), estPijama: Math.random() < .5 ? 'liso' : o('estPijama'), baixo: o('baixo'),
+    sapato: o('sapato'), corSapato: c('corSapato'), cabeca: o('cabeca'), corAcess: c('corAcess'), estTouca: o('estTouca'),
+    oculos: Math.random() < .7 ? 'nenhum' : o('oculos'), mascara: Math.random() < .25, esteto: Math.random() < .7, brincos: o('brincos'), broche: o('broche'), mao: o('mao'),
+  });
+  return L;
+}
+$('bSurpresa').onclick = () => {
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look = aleatorio(look); mexeu = true;
+  salvar(); desenhar(true); desenharEditor(); $('bDesfazer').disabled = false;
+  S.sfx('power'); festa(espelho, 10);
+};
+$('bFoto').onclick = () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1040" viewBox="0 0 300 520"><defs>${DEFS}</defs>${cena()}${render(look)}`
+    + `<text x="150" y="512" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="800" font-size="11" fill="#7a1850" opacity=".8">Doutora Coração · Miolim</text></svg>`;
+  const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 1040;
+    cv.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    cv.toBlob(b => {
+      if (!b){ S.toast('Não deu para salvar a foto.'); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'doutora-coracao.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      S.sfx('flash'); S.toast('Foto salva!');
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); S.toast('Não deu para salvar a foto.'); };
+  img.src = url;
+};
+
+/* ================= Centro cirúrgico ================= */
+const FERR = {
+  mascara:  { n: 'Anestesia' },
+  raiox:    { n: 'Raio-X' },
+  esteto:   { n: 'Estetoscópio' },
+  algodao:  { n: 'Algodão' },
+  bisturi:  { n: 'Bisturi', fere: true },
+  pinca:    { n: 'Pinça', fere: true },
+  maos:     { n: 'Mãos' },
+  laser:    { n: 'Laser' },
+  choque:   { n: 'Choquinho', fere: true },
+  agulha:   { n: 'Agulha', fere: true },
+  gesso:    { n: 'Gesso' },
+  curativo: { n: 'Curativo' },
+};
+const ORDEM = Object.keys(FERR);
+/* Ícones 48×48 com a ponta em (4,24): depois de girar fica em (10,38) */
+const ICONES = {
+  mascara: '<path d="M16 24 Q26 14 33 22 T46 19" stroke="#c9a8ff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M16 14 Q3 14 3 24 Q3 34 16 34Z" fill="#d9f4ff" stroke="#7fc4e8" stroke-width="1.8"/><rect x="14" y="19" width="5" height="10" rx="2" fill="#7fc4e8"/><path d="M8 20 q2 -2 4 0" stroke="#fff" stroke-width="1.6" fill="none"/>',
+  raiox: '<rect x="20" y="20" width="26" height="8" rx="4" fill="#8a7cff"/><rect x="2" y="12" width="20" height="24" rx="6" fill="#5b6cff" stroke="#c9d1ff" stroke-width="1.6"/><rect x="6" y="16" width="12" height="16" rx="3" fill="#9fe8ff"/><path d="M9 20v8M12 19v10M15 20v8" stroke="#fff" stroke-width="1.4"/>',
+  esteto: '<path d="M14 24 Q26 24 30 16 Q34 9 42 12 M30 16 Q37 26 45 22" stroke="#c9a8ff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="24" r="6.5" fill="#e6edf5" stroke="#aab4c2" stroke-width="2"/><circle cx="9" cy="24" r="3.2" fill="#ff7eb9"/>',
+  algodao: '<path d="M12 24H45" stroke="#aab4c2" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="24" r="6.5" fill="#fff" stroke="#f0c8dc"/><circle cx="5" cy="20" r="3.6" fill="#fff"/><circle cx="5" cy="28" r="3.6" fill="#ffe0ee"/><circle cx="11" cy="19.5" r="3.2" fill="#fff"/>',
+  bisturi: '<path d="M3 24 Q9 17 19 20 L19 27 Q10 28 3 24Z" fill="#eef2f7" stroke="#aab4c2" stroke-width="1.3"/><rect x="18" y="20" width="28" height="7.5" rx="3.7" fill="#ff7eb9"/><circle cx="40" cy="23.7" r="1.7" fill="#fff"/>',
+  pinca: '<path d="M44 20.5L5 23.4M44 27.5L5 24.6" stroke="#b9c2d0" stroke-width="3.2" stroke-linecap="round"/><path d="M44 20.5Q48 24 44 27.5" stroke="#b9c2d0" stroke-width="3.2" fill="none"/><circle cx="34" cy="24" r="2.4" fill="#ff7eb9"/>',
+  maos: '<path d="M4 24 Q4 17 10 17 L22 18 Q32 15 38 19 L46 21 L46 29 L38 31 Q30 34 22 31 L10 31 Q4 31 4 24Z" fill="#ffc2dd" stroke="#e86aa8" stroke-width="1.5"/><path d="M8 21 H20 M8 24.5 H20 M8 28 H19" stroke="#e86aa8" stroke-width="1.3" stroke-linecap="round"/><path d="M38 19 L46 21 L46 29 L38 31Z" fill="#c9a8ff"/>',
+  laser: '<rect x="14" y="19" width="32" height="10" rx="5" fill="#f4f0ff" stroke="#b9a6ff" stroke-width="1.4"/><path d="M14 21 L7 23 L7 25 L14 27Z" fill="#b9a6ff"/><circle cx="4.5" cy="24" r="4.5" fill="#7fe0ff" opacity=".55"/><circle cx="4.5" cy="24" r="2" fill="#fff"/><rect x="28" y="21.5" width="9" height="5" rx="2" fill="#7fe0ff"/>',
+  choque: '<rect x="17" y="20" width="29" height="8" rx="4" fill="#7a5ab0"/><rect x="2" y="12" width="17" height="24" rx="5" fill="#ffd84a" stroke="#e0a820" stroke-width="1.6"/><path d="M12 15 L6.5 25 H10.5 L8.5 33 L15 21 H11Z" fill="#fff"/>',
+  agulha: '<path d="M3 24 Q12 17 22 21" stroke="#b9c2d0" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="20.5" cy="20.6" r="1.3" fill="none" stroke="#7a8494"/><path d="M21 21 Q29 33 36 23 Q42 13 46 25" stroke="#c9a8ff" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+  gesso: '<rect x="22" y="14" width="22" height="20" rx="6" fill="#fff" stroke="#d8c8e8" stroke-width="1.4"/><ellipse cx="22" cy="24" rx="4" ry="10" fill="#f4ecff" stroke="#d8c8e8" stroke-width="1.4"/><path d="M22 29 Q12 29 3 26 L3 22 Q12 25 22 25" fill="#fff" stroke="#d8c8e8" stroke-width="1.2"/><path d="M29 14v20M35 14v20M41 14v20" stroke="#ffc2dd" stroke-width="1.6"/>',
+  curativo: '<rect x="2" y="17" width="44" height="14" rx="7" fill="#ffb3d1" stroke="#ff7eb9" stroke-width="1.4"/><rect x="16" y="18.5" width="16" height="11" rx="2" fill="#fff0f7"/>' + heart(24, 24, 3.2, '#ff4f9a') + '<circle cx="8" cy="22" r=".9" fill="#ff7eb9"/><circle cx="8" cy="26" r=".9" fill="#ff7eb9"/><circle cx="40" cy="22" r=".9" fill="#ff7eb9"/><circle cx="40" cy="26" r=".9" fill="#ff7eb9"/>',
+};
+const iconeSVG = id => `<g transform="rotate(-45 24 24)">${ICONES[id]}</g>`;
+
+/* ---------- Mundo: paciente deitada, cabeça à esquerda (800×400) ---------- */
+const VISTAS = { geral: [400, 200, 800, 320], cabeca: [150, 200, 220, 165], peito: [288, 194, 230, 172], barriga: [427, 210, 250, 186], braco: [358, 104, 240, 170], joelho: [600, 172, 200, 150] };
+const REG = {
+  peito:   { x: 226, y: 148, w: 124, h: 92, a: [252, 192], b: [322, 192] },
+  barriga: { x: 352, y: 160, w: 150, h: 100, a: [390, 216], b: [470, 216] },
+  joelho:  { cx: 600, cy: 170, rx: 48, ry: 38 },
+};
+/* Braço de cima: cotovelo → punho, com a fratura no meio */
+const COT = [300, 106], PUN = [408, 98];
+const U = (() => { const dx = PUN[0] - COT[0], dy = PUN[1] - COT[1], l = Math.hypot(dx, dy); return [dx / l, dy / l]; })();
+const FRAT = [COT[0] + U[0] * 56, COT[1] + U[1] * 56];
+const GESSO_A = [296, 106.3], GESSO_B = [414, 97.6];
+const CORES_GESSO = ['#fff4fa', '#ffd0e6', '#e6d9ff', '#d4f7ec', '#fff4c7', '#d6ecff'];
+const AVENTAIS = ['#bfe3ff', '#ffd0e6', '#e6d9ff', '#c9f3e4', '#fff0b8'];
+
+const BRINQ = {
+  patinho: ['um patinho de borracha', (x, y, r) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${r})"><ellipse cx="-1" cy="2" rx="8.5" ry="6" fill="#ffd84a" stroke="#e0a820" stroke-width=".9"/><circle cx="5" cy="-4" r="4.8" fill="#ffd84a" stroke="#e0a820" stroke-width=".9"/><path d="M9 -4.5 L13 -3.4 L9 -2Z" fill="#ff8a3c"/><circle cx="6" cy="-5.2" r="1" fill="#3a2430"/><path d="M-6 1 Q-2 5 2 1" stroke="#e0a820" stroke-width="1" fill="none"/></g>`],
+  dado: ['um dadinho', (x, y, r) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${r})"><rect x="-7" y="-7" width="14" height="14" rx="3" fill="#fff" stroke="#c9a8ff" stroke-width="1.2"/><circle cx="-3.4" cy="-3.4" r="1.5" fill="#ff4f9a"/><circle cx="0" cy="0" r="1.5" fill="#ff4f9a"/><circle cx="3.4" cy="3.4" r="1.5" fill="#ff4f9a"/></g>`],
+  estrela: ['uma estrelinha de brinquedo', (x, y, r) => `<g transform="rotate(${r} ${f1(x)} ${f1(y)})">${star5(+f1(x), +f1(y), 9, '#ffd84a', 'stroke="#e0a820" stroke-width="1"')}<circle cx="${f1(x - 2.5)}" cy="${f1(y - 1)}" r=".9" fill="#3a2430"/><circle cx="${f1(x + 2.5)}" cy="${f1(y - 1)}" r=".9" fill="#3a2430"/></g>`],
+  bloco: ['um bloquinho de montar', (x, y, r) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${r})"><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#ff7eb9" stroke="#d64a92" stroke-width="1"/><circle cx="-4.5" cy="0" r="2.6" fill="#ff9ccf" stroke="#d64a92" stroke-width=".8"/><circle cx="4.5" cy="0" r="2.6" fill="#ff9ccf" stroke="#d64a92" stroke-width=".8"/></g>`],
+  moeda: ['uma moedinha', (x, y, r) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${r})"><circle r="7.5" fill="#f0c860" stroke="#c89a30" stroke-width="1.2"/><circle r="4.8" fill="none" stroke="#c89a30" stroke-width="1"/>${star5(0, 0, 3, '#fff6c8')}</g>`],
+};
+const OPS = {
+  joelho: { nome: 'Joelho ralado', falas: ['Caí do patinete e ralei o joelho!', 'Tropecei no parquinho e entrou farpa no meu joelho!'] },
+  braco: { nome: 'Braço quebrado', falas: ['Caí do balanço e meu braço está doendo muito!', 'Escorreguei no skate... acho que quebrei o braço!'] },
+  apendicite: { nome: 'Apendicite', falas: ['Minha barriga está doendo muito, bem aqui do lado!', 'Ai, ai... estou com uma dor forte na barriga!'] },
+  brinquedo: { nome: 'Brinquedo engolido', falas: ['Ops... engoli um brinquedo sem querer!', 'Eu estava brincando e o brinquedo sumiu... na minha barriga!'] },
+  coracao: { nome: 'Coração cansado', falas: ['Meu coração está fazendo tum... tu-tum... estranho.', 'Fico cansada rapidinho, meu coração está fraquinho.'] },
+};
+const NOMES = [['Ana', 0], ['Bia', 0], ['Malu', 0], ['Nina', 0], ['Sofia', 0], ['Lara', 0], ['Alice', 0], ['Helena', 0], ['Luna', 0], ['Duda', 0], ['Lis', 0], ['Mel', 0],
+  ['Davi', 1], ['Lucas', 1], ['Theo', 1], ['Pedro', 1], ['Gael', 1], ['Enzo', 1], ['Miguel', 1], ['Bento', 1]];
+
+function criarOp(tipo){
+  const P = (x, y) => ({ x, y, ok: false });
+  const linha = (a, b, n, t0 = 0, t1 = 1) => Array.from({ length: n }, (_, i) => { const t = t0 + (t1 - t0) * i / (n - 1); return P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); });
+  const o = { tipo, i: 0, abre: 0, dormindo: false, batendo: false, gessoCor: pick(CORES_GESSO) };
+  const anest = { id: 'anestesia', f: 'mascara', tipo: 'segurar', v: 'cabeca', q: 1.8, alvo: [142, 200, 24], txt: 'Anestesia: hora do soninho',
+    ajuda: 'Segure a <b>Anestesia</b> no rostinho até dormir.' };
+  const incisao = (R, v, antes, meio) => {
+    const mid = [(R.a[0] + R.b[0]) / 2, (R.a[1] + R.b[1]) / 2];
+    return [...antes, anest,
+      { id: 'limpar', f: 'algodao', tipo: 'esfregar', v, q: 760, forma: { r: [R.x, R.y, R.w, R.h] }, txt: 'Limpar a pele com algodão', ajuda: 'Esfregue o <b>Algodão</b> na pele até brilhar.' },
+      { id: 'corte', f: 'bisturi', tipo: 'tracar', v, pts: linha(R.a, R.b, 7), txt: 'Abrir com o bisturi', ajuda: 'Passe o <b>Bisturi</b> por cima da linha pontilhada.' },
+      ...meio,
+      { id: 'costura', f: 'agulha', tipo: 'pontos', v, pts: linha(R.a, R.b, 5, .1, .9), txt: 'Dar os pontos', ajuda: 'Toque com a <b>Agulha</b> em cada bolinha para costurar.' },
+      { id: 'curativo', f: 'curativo', tipo: 'pontos', v, pts: [P(mid[0], mid[1])], txt: 'Colocar o curativo', ajuda: 'Toque com o <b>Curativo</b> em cima dos pontos.' }];
+  };
+  if (tipo === 'joelho'){
+    const R = REG.joelho;
+    o.sujeira = Array.from({ length: 9 }, () => [R.cx + rnd(-26, 26), R.cy + rnd(-16, 16), rnd(1.4, 2.8)]);
+    o.steps = [
+      { id: 'limpar', f: 'algodao', tipo: 'esfregar', v: 'joelho', q: 620, forma: { e: [R.cx, R.cy, R.rx, R.ry] }, txt: 'Limpar o machucado', ajuda: 'Esfregue o <b>Algodão</b> no joelho para tirar a sujeira.' },
+      { id: 'farpas', f: 'pinca', tipo: 'arrastar', v: 'joelho', fora: 30, itens: [0, 1, 2].map(i => { const x = R.cx - 14 + i * 14 + rnd(-3, 3), y = R.cy + rnd(-8, 8); return { tipo: 'farpa', x, y, hx: x, hy: y, rot: rnd(-50, 50), ok: false }; }),
+        txt: 'Tirar as farpas', ajuda: 'Pegue cada farpa com a <b>Pinça</b> e puxe para fora do joelho.' },
+      { id: 'curativo', f: 'curativo', tipo: 'pontos', v: 'joelho', pts: [P(R.cx, R.cy + 2)], txt: 'Colocar o curativo', ajuda: 'Toque com o <b>Curativo</b> no machucado.' },
+    ];
+  } else if (tipo === 'braco'){
+    const home = [FRAT[0] + 7, FRAT[1] + 15];
+    o.steps = [
+      { id: 'raiox', f: 'raiox', tipo: 'segurar', v: 'braco', q: 1.4, alvo: [FRAT[0], FRAT[1], 18], txt: 'Tirar raio-X do braço', ajuda: 'Segure o <b>Raio-X</b> em cima do roxinho do braço.' },
+      anest,
+      { id: 'osso', f: 'maos', tipo: 'encaixar', v: 'braco', item: { x: home[0], y: home[1], hx: home[0], hy: home[1], rot: 16, ok: false }, txt: 'Colocar o osso no lugar', ajuda: 'Com as <b>Mãos</b>, arraste o pedaço de osso até o contorno.' },
+      { id: 'gesso', f: 'gesso', tipo: 'esfregar', v: 'braco', q: 560, bins: Array(8).fill(0), txt: 'Passar o gesso', ajuda: 'Esfregue o <b>Gesso</b> no braço todo, do cotovelo ao punho.' },
+      { id: 'adesivos', f: 'curativo', tipo: 'pontos', v: 'braco', pts: [.24, .5, .76].map(t => P(GESSO_A[0] + (GESSO_B[0] - GESSO_A[0]) * t, GESSO_A[1] + (GESSO_B[1] - GESSO_A[1]) * t)), txt: 'Enfeitar o gesso', ajuda: 'Toque com o <b>Curativo</b> nas bolinhas para enfeitar o gesso.' },
+    ];
+  } else if (tipo === 'apendicite'){
+    const it = { tipo: 'apendice', x: 450, y: 228, hx: 450, hy: 228, rot: 0, ok: false };
+    o.steps = incisao(REG.barriga, 'barriga', [], [
+      { id: 'tirar', f: 'pinca', tipo: 'arrastar', v: 'barriga', fora: 40, itens: [it], txt: 'Tirar o apêndice inflamado', ajuda: 'Pegue o apêndice vermelho com a <b>Pinça</b> e puxe para fora.' }]);
+  } else if (tipo === 'brinquedo'){
+    const bt = pick(Object.keys(BRINQ)), x = rnd(408, 452), y = rnd(207, 224);
+    o.toy = { tipo: bt, x, y, hx: x, hy: y, rot: rnd(-30, 30), ok: false };
+    o.steps = incisao(REG.barriga, 'barriga', [
+      { id: 'raiox', f: 'raiox', tipo: 'segurar', v: 'barriga', q: 1.2, alvo: [x, y, 12], txt: 'Achar o brinquedo no raio-X', ajuda: 'Segure o <b>Raio-X</b> e passeie pela barriga até achar o brinquedo.' }], [
+      { id: 'tirar', f: 'pinca', tipo: 'arrastar', v: 'barriga', fora: 40, itens: [o.toy], txt: 'Tirar o brinquedo', ajuda: 'Pegue o brinquedo com a <b>Pinça</b> e puxe para fora.' }]);
+  } else {
+    const cx = 287, cy = 195;
+    o.steps = incisao(REG.peito, 'peito', [
+      { id: 'ouvir', f: 'esteto', tipo: 'segurar', v: 'peito', q: 2, alvo: [cx, cy - 3, 22], txt: 'Ouvir o coração', ajuda: 'Segure o <b>Estetoscópio</b> no peito para ouvir o coração.' }], [
+      { id: 'laser', f: 'laser', tipo: 'tracar', v: 'peito', pts: [[289, 183], [284, 188.5], [289.5, 194], [284.5, 199.5], [288.5, 205]].map(([x, y]) => P(x, y)), txt: 'Fechar a rachadinha com laser', ajuda: 'Passe o <b>Laser</b> por cima da rachadinha do coração.' },
+      { id: 'choque', f: 'choque', tipo: 'segurar', v: 'peito', q: 1.3, alvo: [cx, cy - 2, 18], txt: 'Choquinho para bater forte', ajuda: 'Segure o <b>Choquinho</b> no coração.' }]);
+  }
+  o.steps.forEach(s => { s.prog = s.prog || 0; });
+  return o;
+}
+
+/* ---------- Estado da cirurgia ---------- */
+const campo = $('campo'), mundo = $('mundo'), wBase = $('wBase'), wOp = $('wOp'), wCab = $('wCab'), wTopo = $('wTopo'), cursor = $('cursor'), bandeja = $('bandeja');
+let dia = null, pac = null, op = null, ferr = 'mascara', ativo = false, pt = null, ptAnt = null, pxAnt = null, distPx = 0, hover = false;
+let pego = null, avisou = false, sujo = true, raf = 0, tAnt = 0, relogio = 0, somT = 0, fxT = 0, dicaAte = 0;
+let cam = null, camAlvo = 'geral', campoW = 1, campoH = 1;
+const passo = () => op && op.steps[op.i];
+const etapa = id => op && op.steps.find(s => s.id === id);
+const feito = st => !!st && op.steps.indexOf(st) < op.i;
+const agoraE = st => !!st && passo() === st;
+
+bandeja.innerHTML = ORDEM.map(id => `<button class="ferramenta" data-f="${id}" aria-pressed="${id === ferr}" title="${FERR[id].n}"><svg viewBox="0 0 48 48" aria-hidden="true">${iconeSVG(id)}</svg><span>${FERR[id].n}</span></button>`).join('');
+bandeja.addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  escolher(b.dataset.f); S.sfx('chip');
+});
+function escolher(id){
+  ferr = id;
+  bandeja.querySelectorAll('.ferramenta').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === id)));
+  cursor.innerHTML = iconeSVG(id);
+}
+cursor.innerHTML = iconeSVG(ferr);
+
+/* Câmera: cada etapa chega perto da parte do corpo */
+function caixa(k){
+  const [cx, cy, w, h] = VISTAS[k], a = campoW / campoH, z = k !== 'geral' && campoW < 520 ? .8 : 1;
+  let W = w * z, H = h * z;
+  if (W / H < a) W = H * a; else H = W / a;
+  return [cx - W / 2, cy - H / 2, W, H];
+}
+function atualizarCamera(dt, pular){
+  if (campoW < 2 || campoH < 2) return;
+  const alvo = caixa(camAlvo);
+  if (!cam || pular) cam = alvo.slice();
+  else {
+    const k = 1 - Math.exp(-dt * 4.5);
+    let mud = false;
+    for (let i = 0; i < 4; i++){ const d = alvo[i] - cam[i]; if (Math.abs(d) > .02){ cam[i] += d * k; mud = true; } else cam[i] = alvo[i]; }
+    if (!mud) return;
+  }
+  mundo.setAttribute('viewBox', cam.map(v => v.toFixed(2)).join(' '));
+}
+const upx = () => cam ? cam[2] / campoW : 1;
+new ResizeObserver(() => {
+  const r = campo.getBoundingClientRect();
+  if (r.width < 2) return;
+  campoW = r.width; campoH = r.height;
+  atualizarCamera(0, true); tamanhoEcg();
+}).observe(campo);
+
+/* ---------- Desenho do mundo ---------- */
+function desenharBase(){
+  const pele = PELE[pac.look.pele][1], ps = shade(pele, -.12), av = pac.avental;
+  let s = `<rect x="-900" y="-700" width="2600" height="1800" fill="url(#dc-piso)"/>`;
+  s += `<rect x="24" y="66" width="772" height="274" rx="40" fill="#b9c2d6"/><rect x="24" y="70" width="772" height="264" rx="40" fill="#d6dcea"/>`
+    + `<rect x="36" y="80" width="748" height="240" rx="32" fill="#ecdfff"/><rect x="36" y="80" width="748" height="240" rx="32" fill="url(#dc-coracoes-e)" opacity=".45"/>`;
+  s += `<ellipse cx="104" cy="200" rx="64" ry="72" fill="#fff8fc" stroke="#ffd0e6" stroke-width="3"/><path d="M58 158 Q104 146 150 158 M58 242 Q104 254 150 242" stroke="#ffe0ee" stroke-width="3" fill="none"/>`;
+  s += `<rect x="156" y="186" width="34" height="28" fill="${pele}"/>`;
+  const LEN = 'M176 124 Q186 108 226 112 L480 118 Q506 114 530 126 L752 134 Q784 136 786 164 L786 236 Q784 264 752 266 L530 274 Q506 286 480 282 L226 288 Q186 292 176 276 Q166 200 176 124Z';
+  s += `<path d="${LEN}" fill="#5a1040" opacity=".1" transform="translate(0 7)"/><path d="${LEN}" fill="#ffb3d6"/><path d="${LEN}" fill="url(#dc-coracoes-c)" opacity=".75"/><path d="${LEN}" fill="none" stroke="#f08cbc" stroke-width="3"/>`
+    + `<path d="M534 200 Q660 196 780 200" stroke="#f08cbc" stroke-width="3" fill="none" opacity=".7"/><path d="M520 140 Q540 170 532 196 M520 260 Q540 230 532 204" stroke="#f08cbc" stroke-width="2" fill="none" opacity=".45"/>`
+    + `<path d="M178 174 Q170 200 178 226 L194 226 Q188 200 194 174Z" fill="${av}" stroke="${shade(av, -.12)}" stroke-width="1.5"/>`;
+  const braco = `<path d="M208 132 Q252 112 300 106 Q356 100 410 98" stroke="${ps}" stroke-width="23" stroke-linecap="round" fill="none"/><path d="M208 132 Q252 112 300 106 Q356 100 410 98" stroke="${pele}" stroke-width="19" stroke-linecap="round" fill="none"/>`
+    + `<path d="M210 131 Q234 119 256 113" stroke="${av}" stroke-width="29" stroke-linecap="round" fill="none"/>`
+    + `<ellipse cx="426" cy="97" rx="15" ry="11" fill="${pele}" stroke="${ps}" stroke-width="1.5"/><ellipse cx="417" cy="86" rx="5" ry="7.5" fill="${pele}" stroke="${ps}" stroke-width="1.5" transform="rotate(-35 417 86)"/>`
+    + `<path d="M434 92 L441 92 M435 97 L443 97 M434 102 L441 102" stroke="${ps}" stroke-width="1.4" stroke-linecap="round"/>`;
+  s += braco + `<g transform="matrix(1 0 0 -1 0 400)">${braco}</g>`;
+  wBase.innerHTML = s;
+}
+function desenharCabeca(){
+  if (!pac) return;
+  const L = Object.assign({}, pac.look, {
+    cabeca: 'touca', corAcess: pac.toucaCor, estTouca: pac.toucaEst, oculos: 'nenhum', brincos: 'nenhum', mascara: false,
+    cabelo: pac.look.cabelo === 'blackpower' ? 'blackpower' : 'curtinho',
+    olhos: op && op.dormindo ? 'dormindo' : pac.fim ? 'felizes' : pac.look.olhos,
+    boca: op && op.dormindo ? 'o' : 'sorriso',
+  });
+  wCab.innerHTML = `<g transform="translate(118 200) rotate(-90) scale(.62) translate(-150 -112)">${render(L, { corpo: false, cilios: !pac.menino })}</g>`;
+}
+function janela(R, pele){
+  return `<rect x="${R.x - 6}" y="${R.y - 6}" width="${R.w + 12}" height="${R.h + 12}" rx="18" fill="#e27fb0"/>`
+    + `<rect x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" rx="14" fill="${pele}"/>`
+    + `<rect x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" rx="14" fill="url(#dc-sombra)"/>`;
+}
+function lente(R, k){
+  const [ax, ay] = R.a, [bx, by] = R.b, mx = (ax + bx) / 2, my = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay);
+  const nx = -(by - ay) / len, ny = (bx - ax) / len, c = len * .36 * 2 * k;
+  return `M${ax} ${ay}Q${f1(mx + nx * c)} ${f1(my + ny * c)} ${bx} ${by}Q${f1(mx - nx * c)} ${f1(my - ny * c)} ${ax} ${ay}Z`;
+}
+function desenhaItem(it, x, y, k){
+  x = x == null ? it.x : x; y = y == null ? it.y : y; k = k || 1;
+  if (it.tipo === 'farpa') return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(it.rot)}) scale(${k})"><path d="M-8 -1.8 L6 -1 L9 0 L6 1 L-8 1.8Z" fill="#a8743e" stroke="#6b4522" stroke-width=".7"/><path d="M-5 -.5 L4 -.2" stroke="#c8945a" stroke-width=".6"/></g>`;
+  if (it.tipo === 'apendice'){
+    const p = 'M-12 -2 Q-4 -9 4 -4 Q12 1 10 8';
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${k})"><circle r="15" fill="#ff3d6e" opacity=".22"/><path d="${p}" stroke="#a81c3e" stroke-width="11.5" fill="none" stroke-linecap="round"/><path d="${p}" stroke="#ff5a7a" stroke-width="8.5" fill="none" stroke-linecap="round"/>`
+      + `<path d="M-9 -4 Q-4 -8 1 -6" stroke="#ff9fb4" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-4" cy="-3.5" r="1.1" fill="#3a0a18"/><circle cx="2" cy="-2.4" r="1.1" fill="#3a0a18"/><path d="M-3.4 1.2 Q-1 -.8 1.4 1.4" stroke="#3a0a18" stroke-width=".9" fill="none" stroke-linecap="round"/></g>`;
+  }
+  const fn = BRINQ[it.tipo][1];
+  return k !== 1 ? `<g transform="translate(${f1(x)} ${f1(y)}) scale(${k}) translate(${f1(-x)} ${f1(-y)})">${fn(x, y, f1(it.rot))}</g>` : fn(x, y, f1(it.rot));
+}
+/* Ossos do antebraço: parte fixa (cotovelo → fratura) e pedaço solto (âncora em A, girado rot graus) */
+function ossoPar(a, ux, uy, len, cor, w){
+  const nx = -uy, ny = ux, b = [a[0] + ux * len, a[1] + uy * len];
+  return [-3.6, 3.6].map(o => `<path d="M${f1(a[0] + nx * o)} ${f1(a[1] + ny * o)}L${f1(b[0] + nx * o)} ${f1(b[1] + ny * o)}" stroke="${cor}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
+}
+function antebraco(A, rot, cor, extra){
+  const r = rot * Math.PI / 180, ux = U[0] * Math.cos(r) - U[1] * Math.sin(r), uy = U[0] * Math.sin(r) + U[1] * Math.cos(r);
+  let s = ossoPar(A, ux, uy, 52, cor, 4.6);
+  const w = [A[0] + ux * 60, A[1] + uy * 60];
+  s += [-5, 0, 5].map(o => `<circle cx="${f1(w[0] - uy * o)}" cy="${f1(w[1] + ux * o)}" r="2.6" fill="${cor}"/>`).join('');
+  return `<g ${extra || ''}>${s}</g>`;
+}
+function raioXMundo(){
+  const C = '#e6f0ff';
+  const b = (d, w) => `<path d="${d}" stroke="${C}" stroke-width="${w}" stroke-linecap="round" fill="none" opacity=".9"/>`;
+  let s = `<rect x="-900" y="-700" width="2600" height="1800" fill="#0f1a3e"/>`;
+  s += `<circle cx="110" cy="200" r="42" fill="none" stroke="${C}" stroke-width="5" opacity=".85"/><ellipse cx="127" cy="187" rx="7" ry="9" fill="#25366a"/><ellipse cx="127" cy="213" rx="7" ry="9" fill="#25366a"/>`;
+  for (let x = 160; x < 486; x += 13) s += `<rect x="${x}" y="194" width="10" height="12" rx="3" fill="${C}" opacity=".85"/>`;
+  for (let i = 0; i < 6; i++){ const x = 214 + i * 20; s += b(`M${x} 194 Q${x + 14} 150 ${x + 28} 132`, 4) + b(`M${x} 206 Q${x + 14} 250 ${x + 28} 268`, 4); }
+  s += `<path d="M486 200 Q504 140 534 148 Q524 200 534 252 Q504 260 486 200Z" fill="${C}" opacity=".65"/>`;
+  s += b('M534 168 L776 166', 9) + b('M534 232 L776 234', 9) + `<circle cx="600" cy="167" r="8" fill="${C}"/><circle cx="600" cy="233" r="8" fill="${C}"/>`;
+  const quebrado = op.tipo === 'braco' && !feito(etapa('osso'));
+  const humero = b('M212 130 Q256 112 298 106', 7);
+  const it = quebrado ? etapa('osso').item : null;
+  const cima = humero + ossoPar(COT, U[0], U[1], quebrado ? 54 : 108, C, 4.6) + (quebrado ? antebraco([it.x, it.y], it.rot, C) : antebraco([COT[0] + U[0] * 56, COT[1] + U[1] * 56], 0, C, 'opacity="0"')
+    + [-5, 0, 5].map(o => `<circle cx="${f1(PUN[0] + U[0] * 8 - U[1] * o)}" cy="${f1(PUN[1] + U[1] * 8 + U[0] * o)}" r="2.6" fill="${C}"/>`).join(''));
+  s += cima + `<g transform="matrix(1 0 0 -1 0 400)">${humero + ossoPar(COT, U[0], U[1], 108, C, 4.6)}</g>`;
+  if (quebrado) s += `<circle cx="${f1(FRAT[0])}" cy="${f1(FRAT[1] + 6)}" r="13" fill="none" stroke="#ff7eb9" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+  if (op.toy && !op.toy.ok) s += `<circle cx="${f1(op.toy.x)}" cy="${f1(op.toy.y)}" r="13" fill="#9ff0ff" opacity=".3"/>` + desenhaItem(op.toy);
+  return s;
+}
+
+function camadaJoelho(){
+  const R = REG.joelho, pele = PELE[pac.look.pele][1];
+  const lim = etapa('limpar'), far = etapa('farpas'), cur = etapa('curativo');
+  let s = `<ellipse cx="${R.cx}" cy="${R.cy}" rx="${R.rx + 6}" ry="${R.ry + 6}" fill="#e27fb0"/><ellipse cx="${R.cx}" cy="${R.cy}" rx="${R.rx}" ry="${R.ry}" fill="${pele}"/>`
+    + `<ellipse cx="${R.cx}" cy="${R.cy}" rx="${R.rx}" ry="${R.ry}" fill="url(#dc-sombra)"/><path d="M${R.cx - 18} ${R.cy - 22} Q${R.cx} ${R.cy - 30} ${R.cx + 18} ${R.cy - 22}" stroke="${shade(pele, -.12)}" stroke-width="2" fill="none"/>`;
+  const pl = feito(lim) ? 1 : lim.prog;
+  if (!feito(cur) || !cur.pts[0].ok){
+    s += `<ellipse cx="${R.cx}" cy="${R.cy + 1}" rx="26" ry="15" fill="#ff6b8a" opacity="${f1(.5 - .2 * pl)}" filter="url(#dc-blur)"/>`
+      + [-10, -3, 4, 11].map((o, i) => `<path d="M${R.cx + o - 9} ${R.cy - 6 + i * 3} l16 ${3 - i}" stroke="#e8445a" stroke-width="1.6" stroke-linecap="round" opacity="${f1(.75 - .3 * pl)}"/>`).join('');
+    if (pl < 1) s += op.sujeira.map(([x, y, r]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#8a6440" opacity="${f1(.85 * (1 - pl))}"/>`).join('');
+    if (pl > 0) s += `<ellipse cx="${R.cx}" cy="${R.cy}" rx="${R.rx}" ry="${R.ry}" fill="#ffb3d6" opacity="${f1(.32 * pl)}"/>`;
+  }
+  for (const it of far.itens) if (!it.ok && it !== pego) s += desenhaItem(it);
+  if (cur.pts[0].ok) s += `<g transform="rotate(-8 ${R.cx} ${R.cy})"><rect x="${R.cx - 32}" y="${R.cy - 14}" width="64" height="30" rx="14" fill="#ffb3d1" stroke="#ff7eb9" stroke-width="1.6"/>`
+    + `<rect x="${R.cx - 32}" y="${R.cy - 14}" width="64" height="30" rx="14" fill="url(#dc-coracoes-c)"/><rect x="${R.cx - 12}" y="${R.cy - 10}" width="24" height="22" rx="4" fill="#fff0f7"/>${heart(R.cx, R.cy + 1, 5, '#ff4f9a')}</g>`;
+  else if (agoraE(cur)) s += `<rect x="${R.cx - 32}" y="${R.cy - 13}" width="64" height="30" rx="14" fill="none" stroke="#9a78d8" stroke-width="2" stroke-dasharray="4 4" transform="rotate(-8 ${R.cx} ${R.cy})"/>`;
+  return s;
+}
+function camadaBraco(){
+  const os = etapa('osso'), ge = etapa('gesso'), ad = etapa('adesivos');
+  let s = '';
+  if (!feito(ge)) s += `<ellipse cx="${f1(FRAT[0])}" cy="${f1(FRAT[1] + 1)}" rx="20" ry="10" fill="#b07ad8" opacity="${feito(os) ? .2 : .45}" filter="url(#dc-blur)"/>`;
+  if (agoraE(os)){
+    const C = '#e6f0ff', it = os.item;
+    s += `<path d="M${GESSO_A[0] - 4} ${f1(GESSO_A[1] + .3)} L${GESSO_B[0] + 18} ${f1(GESSO_B[1] - 1.3)}" stroke="#7fb8ff" stroke-width="50" stroke-linecap="round" opacity=".9"/>`
+      + `<path d="M${GESSO_A[0] - 4} ${f1(GESSO_A[1] + .3)} L${GESSO_B[0] + 18} ${f1(GESSO_B[1] - 1.3)}" stroke="#14214a" stroke-width="46" stroke-linecap="round"/>`
+      + ossoPar(COT, U[0], U[1], 54, C, 4.6)
+      + antebraco(FRAT, 0, '#ffc2dd', 'opacity=".7" stroke-dasharray="3 3"').replace(/stroke-width="4.6"/g, 'stroke-width="1.6" fill="none" stroke-dasharray="3 3"').replace(/r="2.6" fill="#ffc2dd"/g, 'r="2.6" fill="none" stroke="#ffc2dd" stroke-width="1"')
+      + antebraco([it.x, it.y], it.rot, C);
+  }
+  if (ge){
+    const n = ge.bins.length, cor = op.gessoCor, d = shade(cor, -.1);
+    const P = t => [GESSO_A[0] + (GESSO_B[0] - GESSO_A[0]) * t, GESSO_A[1] + (GESSO_B[1] - GESSO_A[1]) * t];
+    if (feito(ge)){
+      s += `<path d="M${GESSO_A[0]} ${GESSO_A[1]}L${GESSO_B[0]} ${GESSO_B[1]}" stroke="${d}" stroke-width="29" stroke-linecap="round"/><path d="M${GESSO_A[0]} ${GESSO_A[1]}L${GESSO_B[0]} ${GESSO_B[1]}" stroke="${cor}" stroke-width="26" stroke-linecap="round"/>`;
+      for (let t = .06; t < .98; t += .08){ const [x, y] = P(t); s += `<path d="M${f1(x - 4)} ${f1(y - 12)}L${f1(x + 4)} ${f1(y + 12)}" stroke="${d}" stroke-width="1.2" opacity=".7"/>`; }
+    } else ge.bins.forEach((v, i) => {
+      if (v <= 0) return;
+      const [x0, y0] = P(i / n), [x1, y1] = P((i + 1) / n);
+      s += `<path d="M${f1(x0)} ${f1(y0)}L${f1(x1)} ${f1(y1)}" stroke="${cor}" stroke-width="26" stroke-linecap="round" opacity="${f1(Math.min(1, v) * .95)}"/>`;
+      if (v >= 1){ const [x, y] = P((i + .5) / n); s += `<path d="M${f1(x - 4)} ${f1(y - 12)}L${f1(x + 4)} ${f1(y + 12)}" stroke="${d}" stroke-width="1.2" opacity=".7"/>`; }
+    });
+    if (agoraE(ge)) s += `<path d="M${GESSO_A[0]} ${GESSO_A[1]}L${GESSO_B[0]} ${GESSO_B[1]}" stroke="#9a78d8" stroke-width="30" stroke-linecap="round" fill="none" opacity=".18"/>`;
+  }
+  if (ad) ad.pts.forEach((p, i) => {
+    if (p.ok) s += i % 3 === 0 ? heart(p.x, p.y + 1, 6, '#ff4f9a', 'stroke="#fff" stroke-width="1.2"') : i % 3 === 1 ? star5(p.x, p.y, 8, '#ffd84a', 'stroke="#fff" stroke-width="1"') : cruz(p.x, p.y, 6.5, '#c9a8ff', 'stroke="#fff" stroke-width="1"');
+    else if (agoraE(ad)) s += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="7" fill="none" stroke="#9a78d8" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+  });
+  return s;
+}
+function costuraX(p, R, cor){
+  const [ax, ay] = R.a, [bx, by] = R.b, l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, nx = -uy, ny = ux;
+  return `<path d="M${f1(p.x + nx * 6 + ux * 3)} ${f1(p.y + ny * 6 + uy * 3)}L${f1(p.x - nx * 6 - ux * 3)} ${f1(p.y - ny * 6 - uy * 3)}M${f1(p.x + nx * 6 - ux * 3)} ${f1(p.y + ny * 6 - uy * 3)}L${f1(p.x - nx * 6 + ux * 3)} ${f1(p.y - ny * 6 + uy * 3)}" stroke="${cor}" stroke-width="1.8" stroke-linecap="round"/>`;
+}
+function interior(R){
+  let s = '';
+  if (op.tipo === 'apendicite'){
+    s += ['M380 200 Q402 188 424 202 T470 200', 'M382 228 Q404 240 426 226 T476 232'].map(d => `<path d="${d}" stroke="#e87b9a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#ffb0c4" stroke-width="10" fill="none" stroke-linecap="round"/>`).join('');
+    const it = etapa('tirar').itens[0];
+    if (!it.ok && it !== pego) s += desenhaItem(it);
+  } else if (op.tipo === 'brinquedo'){
+    s += `<ellipse cx="430" cy="215" rx="40" ry="24" fill="#ff9fb8" stroke="#e87b9a" stroke-width="2"/><path d="M404 208 Q430 200 456 208" stroke="#ffc2d4" stroke-width="3" fill="none"/>`;
+    if (!op.toy.ok && op.toy !== pego) s += desenhaItem(op.toy);
+  } else if (op.tipo === 'coracao'){
+    const ch = etapa('choque'), la = etapa('laser');
+    const t = performance.now() / 1000, bat = op.batendo ? Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.25)), 6) : Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * .7)), 10) * .5;
+    const k = 1 + .09 * bat, cx = 287, cy = 195;
+    const cor = feito(ch) ? '#ff4f8a' : '#e695b0';
+    s += `<path d="M280 182 Q276 170 268 166 M292 182 Q296 168 308 166" stroke="#a88aff" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    s += `<g transform="translate(${cx} ${cy}) scale(${k.toFixed(3)}) translate(${-cx} ${-cy})">` + heart(cx, cy, 13, cor, `stroke="${shade(cor, -.25)}" stroke-width="1.4"`)
+      + `<path d="M${cx - 12} ${cy - 8} q3 -5 8 -5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`
+      + `<path d="M${cx - 7} ${cy - 1} q2.4 2 4.8 0 M${cx + 2.2} ${cy - 1} q2.4 2 4.8 0" stroke="#5a1030" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+      + `<ellipse cx="${cx - 9}" cy="${cy + 3}" rx="2.6" ry="1.5" fill="#ffb3d1"/><ellipse cx="${cx + 9}" cy="${cy + 3}" rx="2.6" ry="1.5" fill="#ffb3d1"/>`;
+    const ps = la.pts;
+    for (let i = 0; i < ps.length - 1; i++){
+      const a = ps[i], b = ps[i + 1], fechado = a.ok && b.ok;
+      s += `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="${fechado ? '#bff4ff' : '#7a1030'}" stroke-width="${fechado ? 2.6 : 1.8}" stroke-linecap="round" opacity="${fechado ? .9 : 1}"/>`;
+    }
+    if (agoraE(la)) s += ps.filter(p => !p.ok).map(p => `<circle cx="${p.x}" cy="${p.y}" r="2.2" fill="none" stroke="#bff4ff" stroke-width="1"/>`).join('');
+    s += '</g>';
+  }
+  return s;
+}
+function camadaIncisao(R){
+  const pele = PELE[pac.look.pele][1], lim = etapa('limpar'), corte = etapa('corte'), cost = etapa('costura'), cur = etapa('curativo');
+  let s = janela(R, pele);
+  if (op.tipo !== 'coracao') s += `<path d="M${R.x + 18} ${R.y + 40} q4 6 0 12" stroke="${shade(pele, -.2)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const pl = feito(lim) ? 1 : lim.prog;
+  if (pl > 0) s += `<rect x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" rx="14" fill="#ff9fc8" opacity="${f1(.38 * pl)}"/>`
+    + (pl >= 1 ? star(R.x + 18, R.y + 16, 4, '#fff', 'opacity=".9"') + star(R.x + R.w - 16, R.y + R.h - 14, 3, '#fff', 'opacity=".9"') : '');
+  const [ax, ay] = R.a, [bx, by] = R.b;
+  if (!feito(corte)){
+    s += `<path d="M${ax} ${ay}L${bx} ${by}" stroke="#7a3cc8" stroke-width="1.6" stroke-dasharray="2.5 4" stroke-linecap="round" opacity=".8"/>`;
+    const ps = corte.pts;
+    for (let i = 0; i < ps.length - 1; i++) if (ps[i].ok && ps[i + 1].ok) s += `<path d="M${f1(ps[i].x)} ${f1(ps[i].y)}L${f1(ps[i + 1].x)} ${f1(ps[i + 1].y)}" stroke="#b0204a" stroke-width="2" stroke-linecap="round"/>`;
+    if (agoraE(corte)) s += ps.filter(p => !p.ok).map(p => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="2.3" fill="#c9a8ff"/>`).join('');
+    return s;
+  }
+  s += `<path d="M${ax} ${ay}L${bx} ${by}" stroke="#c44a74" stroke-width="1.8" stroke-linecap="round"/>`;
+  if (op.abre > .02){
+    const d = lente(R, op.abre);
+    s += `<clipPath id="dc-abre"><path d="${d}"/></clipPath><path d="${d}" fill="url(#dc-interior)"/><g clip-path="url(#dc-abre)">${interior(R)}</g><path d="${d}" fill="none" stroke="#d65a86" stroke-width="2.4"/>`;
+    if (op.abre > .5){
+      const len = Math.hypot(bx - ax, by - ay), hw = len * .36 * op.abre, mx = (ax + bx) / 2, my = (ay + by) / 2, nx = -(by - ay) / len, ny = (bx - ax) / len;
+      for (const sg of [-1, 1]){
+        const x = mx + nx * sg * (hw + 1), y = my + ny * sg * (hw + 1);
+        s += `<path d="M${f1(x - 9)} ${f1(y)} Q${f1(x)} ${f1(y - sg * 6)} ${f1(x + 9)} ${f1(y)}" stroke="#c9d1de" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${f1(x)} ${f1(y - sg * 3)} L${f1(x)} ${f1(y + sg * 22)}" stroke="#c9d1de" stroke-width="3.4" stroke-linecap="round"/><circle cx="${f1(x)}" cy="${f1(y + sg * 22)}" r="3" fill="#ff7eb9"/>`;
+      }
+    }
+  }
+  s += cost.pts.filter(p => p.ok).map(p => costuraX(p, R, '#8a4adf')).join('');
+  if (agoraE(cost)) s += cost.pts.filter(p => !p.ok).map(p => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="4.5" fill="#fff" fill-opacity=".35" stroke="#8a4adf" stroke-width="1.6" stroke-dasharray="2.5 2"/>`).join('');
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay), ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+  if (cur.pts[0].ok) s += `<g transform="rotate(${f1(ang)} ${mx} ${my})"><rect x="${f1(mx - len * .6)}" y="${my - 11}" width="${f1(len * 1.2)}" height="22" rx="10" fill="#ffb3d1" stroke="#ff7eb9" stroke-width="1.6"/>`
+    + `<rect x="${f1(mx - len * .6)}" y="${my - 11}" width="${f1(len * 1.2)}" height="22" rx="10" fill="url(#dc-coracoes-c)"/><rect x="${f1(mx - len * .32)}" y="${my - 8}" width="${f1(len * .64)}" height="16" rx="4" fill="#fff0f7"/>`
+    + heart(mx - len * .14, my + 1, 3.4, '#ff4f9a') + heart(mx + len * .14, my + 1, 3.4, '#ff4f9a') + heart(mx, my + 1, 3.4, '#c9a8ff') + '</g>';
+  else if (agoraE(cur)) s += `<rect x="${f1(mx - len * .6)}" y="${my - 11}" width="${f1(len * 1.2)}" height="22" rx="10" fill="none" stroke="#9a78d8" stroke-width="2" stroke-dasharray="4 4" transform="rotate(${f1(ang)} ${mx} ${my})"/>`;
+  return s;
+}
+function desenharOp(){
+  if (!op){ wOp.innerHTML = ''; return; }
+  let s = op.tipo === 'joelho' ? camadaJoelho() : op.tipo === 'braco' ? camadaBraco() : camadaIncisao(op.tipo === 'coracao' ? REG.peito : REG.barriga);
+  if (pego && pego.tipo) s += `<ellipse cx="${f1(pego.x + 3)}" cy="${f1(pego.y + 6)}" rx="10" ry="4" fill="#5a1040" opacity=".18"/>` + desenhaItem(pego, null, null, 1.15);
+  wOp.innerHTML = s;
+}
+function centro(st){
+  if (st.alvo) return [st.alvo[0], st.alvo[1]];
+  if (st.pts){ const r = st.pts.filter(p => !p.ok); const l = r.length ? r : st.pts; return [l.reduce((a, p) => a + p.x, 0) / l.length, l.reduce((a, p) => a + p.y, 0) / l.length]; }
+  if (st.itens){ const it = st.itens.find(i => !i.ok) || st.itens[0]; return [it.x, it.y]; }
+  if (st.item) return [st.item.x, st.item.y];
+  if (st.bins){ const i = st.bins.findIndex(v => v < 1); const t = ((i < 0 ? 0 : i) + .5) / st.bins.length; return [GESSO_A[0] + (GESSO_B[0] - GESSO_A[0]) * t, GESSO_A[1] + (GESSO_B[1] - GESSO_A[1]) * t]; }
+  if (st.forma.r){ const [x, y, w, h] = st.forma.r; return [x + w / 2, y + h / 2]; }
+  return [st.forma.e[0], st.forma.e[1]];
+}
+function desenharTopo(t){
+  if (!op){ wTopo.innerHTML = ''; return; }
+  let s = '';
+  const st = passo(), k = upx();
+  if (pt && ferr === 'raiox' && (ativo || hover) && !pac.fim){
+    const r = 30;
+    s += `<clipPath id="dc-lupa"><circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="${r}"/></clipPath><g clip-path="url(#dc-lupa)">${raioXMundo()}</g>`
+      + `<circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="${r}" fill="none" stroke="#9fe8ff" stroke-width="2"/><circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="${r + 3}" fill="none" stroke="#5b6cff" stroke-width="2.4" opacity=".6"/>`;
+  }
+  if (pt && ativo && ferr === 'mascara' && Math.hypot(pt.x - 142, pt.y - 200) < 40){
+    s += `<path d="M131 200 Q110 170 96 150" stroke="#c9a8ff" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="142" cy="200" rx="12" ry="16" fill="#d9f4ff" opacity=".9" stroke="#7fc4e8" stroke-width="1.8"/>`
+      + `<circle cx="${f1(150 + Math.sin(t / 300) * 3)}" cy="${f1(186 - (t / 20) % 20)}" r="2" fill="#fff" opacity=".8"/>`;
+  }
+  if (pt && ativo && ferr === 'esteto'){
+    for (let i = 0; i < 3; i++){ const f = ((t / 900) + i / 3) % 1; s += `<circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="${f1(6 + f * 26)}" fill="none" stroke="#ff7eb9" stroke-width="1.6" opacity="${f1(1 - f)}"/>`; }
+  }
+  if (pt && ativo && ferr === 'choque'){
+    const f = (t / 120) % 1; s += `<circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="${f1(10 + f * 6)}" fill="#ffe84a" opacity="${f1(.35 + .2 * (1 - f))}"/>`;
+  }
+  if (pt && ativo && ferr === 'laser') s += `<circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="5" fill="#7fe0ff" opacity=".55"/><circle cx="${f1(pt.x)}" cy="${f1(pt.y)}" r="2" fill="#fff"/>`;
+  if (st && t < dicaAte){
+    const [x, y] = centro(st), r = st.alvo ? st.alvo[2] + 8 : st.bins ? 22 : 18 * Math.max(.8, k * 3);
+    s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="none" stroke="#ff4f9a" stroke-width="${f1(3 * Math.max(.6, k * 2))}" stroke-dasharray="6 4" style="animation:none" transform="rotate(${f1((t / 10) % 360)} ${f1(x)} ${f1(y)})"/>`;
+  }
+  if (op.dormindo && !pac.fim){
+    for (let i = 0; i < 3; i++){
+      const f = ((t / 2400) + i / 3) % 1;
+      s += `<text x="${f1(112 - f * 18)}" y="${f1(160 - f * 34)}" font-family="Bricolage Grotesque,Arial,sans-serif" font-weight="800" font-size="${f1(9 + f * 9)}" fill="#9a78d8" opacity="${f1(Math.sin(f * Math.PI))}">z</text>`;
+    }
+  }
+  wTopo.innerHTML = s;
+}
+
+/* ---------- Monitor cardíaco ---------- */
+const ecg = $('ecg'), ectx = ecg.getContext('2d');
+let ecgBuf = new Array(120).fill(0), ecgFase = 0, ecgAcc = 0, bpm = 92, stress = 0, bpmT = 0;
+function tamanhoEcg(){
+  const r = ecg.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  ecg.width = Math.max(10, Math.round(r.width * d)); ecg.height = Math.max(10, Math.round(r.height * d));
+}
+function onda(f){
+  if (f < .08) return Math.sin(f / .08 * Math.PI) * .12;
+  if (f >= .14 && f < .17) return -.16;
+  if (f >= .17 && f < .2) return 1;
+  if (f >= .2 && f < .23) return -.32;
+  if (f > .38 && f < .52) return Math.sin((f - .38) / .14 * Math.PI) * .22;
+  return 0;
+}
+function ecgPasso(dt, t){
+  const irregular = op && op.tipo === 'coracao' && !feito(etapa('choque'));
+  const base = op && op.dormindo ? 74 : 92;
+  const alvo = base + stress * 55 + (irregular ? Math.sin(t / 700) * 16 : 0);
+  bpm += (alvo - bpm) * Math.min(1, dt * 1.8);
+  stress = Math.max(0, stress - dt * .22);
+  ecgAcc += dt * 60;
+  while (ecgAcc >= 1){
+    ecgAcc--;
+    ecgFase += bpm / 60 / 60;
+    if (ecgFase >= 1) ecgFase -= 1;
+    let v = onda(ecgFase);
+    if (irregular && ecgFase > .17 && ecgFase < .2) v *= .55 + .45 * Math.abs(Math.sin(t / 333));
+    ecgBuf.push(v + (Math.random() - .5) * .03); ecgBuf.shift();
+  }
+  const W = ecg.width, H = ecg.height;
+  ectx.clearRect(0, 0, W, H);
+  ectx.strokeStyle = 'rgba(255,194,221,.12)'; ectx.lineWidth = 1;
+  for (let x = 0; x < W; x += W / 6){ ectx.beginPath(); ectx.moveTo(x, 0); ectx.lineTo(x, H); ectx.stroke(); }
+  ectx.strokeStyle = bpm > 118 ? '#ff6b8a' : '#ff9ccf'; ectx.lineWidth = Math.max(1.4, H / 18); ectx.lineJoin = 'round';
+  ectx.beginPath();
+  ecgBuf.forEach((v, i) => { const x = i / (ecgBuf.length - 1) * W, y = H * .62 - v * H * .5; i ? ectx.lineTo(x, y) : ectx.moveTo(x, y); });
+  ectx.stroke();
+  if (t - bpmT > 400){ bpmT = t; $('bpm').textContent = Math.round(bpm); $('monitor').classList.toggle('alerta', bpm > 118); }
+}
+
+/* ---------- Paciente ---------- */
+function lookPaciente(menino){
+  return normal(Object.assign({}, DR0, {
+    pele: ri(PELE.length), olhos: pick(['grandes', 'brilhantes']), corOlhos: ri(IRIS.length), boca: 'sorriso', batom: -1, sardas: Math.random() < .3,
+    cabelo: menino ? pick(['curtinho', 'curtinho', 'blackpower']) : pick(['chanel', 'coque', 'chiquinhas', 'rabo', 'cacheado', 'longo', 'trancas']), franja: pick(FRANJAS)[0], corCabelo: ri(6),
+    cabeca: menino ? 'nenhum' : pick(['nenhum', 'laco', 'tiara']), corAcess: ri(ROUPA.length), oculos: Math.random() < .2 ? pick(['redondos', 'gatinho']) : 'nenhum',
+    mascara: false, esteto: false, brincos: 'nenhum',
+  }));
+}
+function novoPaciente(n){
+  const tipo = dia.fila[n];
+  const [nome, menino] = pick(NOMES.filter(x => !dia.nomes.includes(x[0]))); dia.nomes.push(nome);
+  let fala = pick(OPS[tipo].falas);
+  if (menino) fala = fala.replace('cansada', 'cansado');
+  return { nome, menino, tipo, look: lookPaciente(menino), avental: pick(AVENTAIS), toucaCor: pick([0, 2, 4, 6, 8, 11]), toucaEst: pick(['bolinhas', 'coracoes', 'estrelas', 'cruzinhas']),
+    humor: 100, inicio: Date.now(), feitos: 0, dores: 0, fim: false, fala };
+}
+
+/* ---------- Interação ---------- */
+function svgPt(e){
+  const p = mundo.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const m = mundo.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : null;
+}
+function distSeg(p, a, b){
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+function dentroForma(f, q){
+  if (f.r){ const [x, y, w, h] = f.r; return q.x >= x - 4 && q.x <= x + w + 4 && q.y >= y - 4 && q.y <= y + h + 4; }
+  const [cx, cy, rx, ry] = f.e; return ((q.x - cx) / (rx + 4)) ** 2 + ((q.y - cy) / (ry + 4)) ** 2 <= 1;
+}
+let dicaTxtT = 0;
+function dica(html, ms){
+  const el = $('dica'); el.innerHTML = html; el.hidden = false;
+  clearTimeout(dicaTxtT); dicaTxtT = setTimeout(() => { el.hidden = true; }, ms || 2600);
+}
+let balaoT = 0;
+function balao(txt, ms){ const b = $('balao'); b.textContent = txt; b.hidden = false; clearTimeout(balaoT); balaoT = setTimeout(() => { b.hidden = true; }, ms || 2600); }
+function telaDe(x, y){ return paraTela(mundo, campo, x, y); }
+
+function dor(){
+  pac.humor = Math.max(0, pac.humor - 12); pac.dores++;
+  stress = Math.min(1.3, stress + .75);
+  if (op.dormindo){ balao(pick(['Hmm... (o monitor apitou!)', 'Piii! Cuidado, doutora!', 'Hmm... (mexeu no sono)']), 1600); S.sfx('error'); }
+  else { balao(pick(['Ai!', 'Ui, doeu!', 'Aiii, doutora!', 'Ai, ai, ai!']), 1500); S.sfx('hurt'); }
+  campo.classList.remove('treme'); void campo.offsetWidth; campo.classList.add('treme');
+  atualizarHumor();
+}
+function errado(){
+  if (avisou) return;
+  avisou = true;
+  const st = passo(); if (!st) return;
+  if (FERR[ferr].fere) dor(); else S.sfx('flip');
+  dica(`Agora é a vez de: <b>${FERR[st.f].n}</b>`);
+}
+function entrarPasso(){
+  const st = passo(); if (!st) return;
+  camAlvo = st.v; sujo = true;
+  dica(st.ajuda, 3600);
+  if (st.id === 'anestesia') setTimeout(() => { if (passo() === st && !op.dormindo) balao(pick(['Vou dormir um pouquinho...', 'Pode contar até três, doutora!', 'Estou com soninho...']), 2400); }, 500);
+  atualizarTarefas();
+}
+function concluirPasso(){
+  const st = passo(); if (!st) return;
+  op.i++; pac.feitos++; sujo = true;
+  pac.humor = Math.min(100, pac.humor + 2);
+  const [cx, cy] = centro(st), [x, y] = telaDe(cx, cy);
+  fx(campo, x, y, null, 5);
+  switch (st.id){
+    case 'anestesia': op.dormindo = true; desenharCabeca(); S.sfx('chip'); balao('Zzz... dormiu tranquilinho.', 1800); break;
+    case 'ouvir': S.sfx('thud'); balao('Tum... tu-tum... tum! Esse coração precisa de ajuda.', 2600); break;
+    case 'raiox': S.sfx('flash'); balao(op.tipo === 'braco' ? 'Achei! O ossinho quebrou bem aqui.' : `Olha ele aí: ${BRINQ[op.toy.tipo][0]}!`, 2600); break;
+    case 'corte': S.sfx('whoosh'); break;
+    case 'osso': S.sfx('clack'); balao('Ossinho no lugar!', 1800); break;
+    case 'choque': op.batendo = true; S.sfx('power'); campo.classList.remove('clarao'); void campo.offsetWidth; campo.classList.add('clarao'); balao('Tum-tum! Tum-tum! Batendo forte!', 2200); break;
+    case 'tirar': S.sfx('coin'); break;
+    default: S.sfx(op.i >= op.steps.length ? 'coin' : 'chip');
+  }
+  atualizarTarefas(); atualizarHumor();
+  if (op.i >= op.steps.length) terminarPaciente();
+  else setTimeout(() => { if (op && passo() && !pac.fim) entrarPasso(); }, st.id === 'anestesia' ? 900 : 350);
+}
+function tracar(st, a, b){
+  const tol = upx() * 16 + 1.5;
+  let n = 0;
+  for (const p of st.pts) if (!p.ok && distSeg(p, a, b) <= tol){ p.ok = true; n++; }
+  if (!n) return;
+  sujo = true;
+  const agora = performance.now();
+  if (agora - somT > 70){ somT = agora; S.sfx(ferr === 'laser' ? 'chip' : 'tick'); }
+  const [x, y] = telaDe(b.x, b.y); fx(campo, x, y, ferr === 'laser' ? '✧' : '•', 1, ferr === 'laser' ? '#7fe0ff' : '#ff7eb9');
+  if (st.pts.every(p => p.ok)) concluirPasso();
+}
+function trabalhar(dt){
+  const st = passo(); if (!st || ferr !== st.f || !pt) return;
+  const agora = performance.now(), d = distPx; distPx = 0;
+  if (st.tipo === 'segurar'){
+    const [ax, ay, ar] = st.alvo;
+    if (Math.hypot(pt.x - ax, pt.y - ay) > ar + upx() * 12) return;
+    st.prog = Math.min(1, st.prog + dt / st.q);
+    const som = { mascara: ['whoosh', 800], raiox: ['tick', 220], esteto: ['thud', 520], choque: ['zap', 260] }[ferr];
+    if (som && agora - somT > som[1]){ somT = agora; S.sfx(som[0], .6); }
+    if (agora - fxT > 160){ fxT = agora; const [x, y] = telaDe(pt.x, pt.y); fx(campo, x, y, { mascara: 'z', raiox: '✧', esteto: '♥', choque: '⚡' }[ferr], 1, { mascara: '#c9a8ff', raiox: '#9fe8ff', esteto: '#ff7eb9', choque: '#ffd84a' }[ferr]); }
+    if (st.prog >= 1) concluirPasso();
+    return;
+  }
+  if (st.tipo === 'esfregar' && d > 0){
+    if (st.bins){
+      const a = { x: GESSO_A[0], y: GESSO_A[1] }, b = { x: GESSO_B[0], y: GESSO_B[1] };
+      if (distSeg(pt, a, b) > 16 + upx() * 14) return;
+      const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(.999, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / (dx * dx + dy * dy)));
+      const i = Math.floor(t * st.bins.length);
+      st.bins[i] = Math.min(1, st.bins[i] + d / (st.q / st.bins.length));
+      st.prog = st.bins.reduce((s, v) => s + v, 0) / st.bins.length;
+      sujo = true;
+      if (agora - somT > 170){ somT = agora; S.sfx('step', .7); }
+      if (st.bins.every(v => v >= 1)) concluirPasso();
+      return;
+    }
+    if (!dentroForma(st.forma, pt)) return;
+    st.prog = Math.min(1, st.prog + d / st.q); sujo = true;
+    if (agora - somT > 150){ somT = agora; S.sfx('tick'); }
+    if (agora - fxT > 110){ fxT = agora; const [x, y] = telaDe(pt.x, pt.y); fx(campo, x, y, pick(['○', '✧']), 1, '#ffffff'); }
+    if (st.prog >= 1) concluirPasso();
+  }
+}
+function soltarItem(){
+  const st = passo(), it = pego; pego = null; sujo = true;
+  if (!st || !it) return;
+  if (st.tipo === 'encaixar'){
+    if (Math.hypot(it.x - FRAT[0], it.y - FRAT[1]) <= upx() * 18 + 3){ it.x = FRAT[0]; it.y = FRAT[1]; it.rot = 0; it.ok = true; concluirPasso(); }
+    else { it.x = it.hx; it.y = it.hy; it.rot = 16; dica('Leve o osso até o <b>contorno rosa</b> e solte.'); S.sfx('flip'); }
+    return;
+  }
+  if (Math.hypot(it.x - it.hx, it.y - it.hy) >= st.fora){
+    it.ok = true;
+    const [x, y] = telaDe(it.x, it.y); fx(campo, x, y, '✦', 4, '#ffd84a');
+    S.sfx('coin');
+    if (it.tipo === 'apendice') balao('Tchau, apêndice dodói!', 1800);
+    else if (BRINQ[it.tipo]) balao(`Saiu ${BRINQ[it.tipo][0]}! Fica de lembrança.`, 2200);
+    if (st.itens.every(i => i.ok)) concluirPasso(); else atualizarTarefas();
+  } else {
+    it.x = it.hx; it.y = it.hy;
+    dica('Puxe mais longe, <b>para fora</b>, antes de soltar.');
+  }
+}
+function moverCursor(e){
+  const r = campo.getBoundingClientRect(), k = cursor.getBoundingClientRect().width / 48 || 64 / 48;
+  cursor.style.transform = `translate(${e.clientX - r.left - 10 * k}px, ${e.clientY - r.top - 38 * k}px)`;
+}
+campo.addEventListener('pointerdown', e => {
+  if (!pac || pac.fim || !over.hidden || e.target.closest('button')) return;
+  e.preventDefault();
+  try { campo.setPointerCapture(e.pointerId); } catch(_){}
+  S.unlock && S.unlock();
+  ativo = true; avisou = false; distPx = 0;
+  pt = svgPt(e); ptAnt = pt; pxAnt = [e.clientX, e.clientY];
+  moverCursor(e); cursor.hidden = false; cursor.classList.add('usando');
+  const st = passo(); if (!st || !pt) return;
+  if (ferr !== st.f){ errado(); return; }
+  if (st.tipo === 'pontos'){
+    const tol = upx() * 26 + 2;
+    const p = st.pts.filter(q => !q.ok).sort((a, b) => Math.hypot(a.x - pt.x, a.y - pt.y) - Math.hypot(b.x - pt.x, b.y - pt.y))[0];
+    if (p && Math.hypot(p.x - pt.x, p.y - pt.y) <= tol + (st.pts.length === 1 ? 14 : 0)){
+      p.ok = true; sujo = true; S.sfx(ferr === 'agulha' ? 'clack' : 'chip');
+      const [x, y] = telaDe(p.x, p.y); fx(campo, x, y, ferr === 'agulha' ? '✚' : '♥', 2, ferr === 'agulha' ? '#c9a8ff' : '#ff7eb9');
+      if (st.pts.every(q => q.ok)) concluirPasso();
+    } else dica(st.ajuda, 2400);
+  } else if (st.tipo === 'arrastar'){
+    const tol = upx() * 30 + 3;
+    const it = st.itens.filter(i => !i.ok).sort((a, b) => Math.hypot(a.x - pt.x, a.y - pt.y) - Math.hypot(b.x - pt.x, b.y - pt.y))[0];
+    if (it && Math.hypot(it.x - pt.x, it.y - pt.y) <= tol){ pego = it; it.dx = it.x - pt.x; it.dy = it.y - pt.y; sujo = true; S.sfx('step'); }
+    else dica(st.ajuda, 2400);
+  } else if (st.tipo === 'encaixar'){
+    const it = st.item, r = it.rot * Math.PI / 180, ux = U[0] * Math.cos(r) - U[1] * Math.sin(r), uy = U[0] * Math.sin(r) + U[1] * Math.cos(r);
+    if (distSeg(pt, { x: it.x, y: it.y }, { x: it.x + ux * 58, y: it.y + uy * 58 }) <= upx() * 26 + 4){ pego = it; it.dx = it.x - pt.x; it.dy = it.y - pt.y; S.sfx('step'); }
+    else dica(st.ajuda, 2400);
+  } else if (st.tipo === 'tracar') tracar(st, pt, pt);
+  else if (ferr === 'choque') S.sfx('zap', .5);
+  else if (ferr === 'raiox') S.sfx('flash');
+});
+campo.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse'){ campo.classList.add('mouse'); cursor.hidden = false; hover = true; }
+  moverCursor(e);
+  const q = svgPt(e); if (!q) return;
+  if (!ativo){ if (hover){ pt = q; } return; }
+  if (pxAnt) distPx += Math.hypot(e.clientX - pxAnt[0], e.clientY - pxAnt[1]);
+  pxAnt = [e.clientX, e.clientY];
+  ptAnt = pt; pt = q;
+  const st = passo(); if (!st || ferr !== st.f) return;
+  if (pego){
+    pego.x = pt.x + pego.dx; pego.y = pt.y + pego.dy;
+    if (st.tipo === 'encaixar') pego.rot = 16 * Math.min(1, Math.hypot(pego.x - FRAT[0], pego.y - FRAT[1]) / 14);
+    sujo = true;
+  } else if (st.tipo === 'tracar' && ptAnt) tracar(st, ptAnt, pt);
+});
+const soltar = e => {
+  if (pego) soltarItem();
+  ativo = false; cursor.classList.remove('usando');
+  if (e && e.pointerType !== 'mouse'){ cursor.hidden = true; pt = null; }
+};
+campo.addEventListener('pointerup', soltar);
+campo.addEventListener('pointercancel', soltar);
+campo.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ativo){ cursor.hidden = true; hover = false; campo.classList.remove('mouse'); } });
+
+$('bDica').onclick = () => {
+  const st = passo(); if (!st || pac.fim) return;
+  dicaAte = performance.now() + 2800;
+  const b = bandeja.querySelector(`[data-f="${st.f}"]`);
+  bandeja.querySelectorAll('.pisca-dica').forEach(x => x.classList.remove('pisca-dica'));
+  if (b){ void b.offsetWidth; b.classList.add('pisca-dica'); b.addEventListener('animationend', () => b.classList.remove('pisca-dica'), { once: true }); }
+  dica(st.ajuda, 3200); S.sfx('tick');
+};
+
+/* ---------- Painel ---------- */
+function atualizarTarefas(){
+  if (!op) return;
+  $('tarefas').innerHTML = op.steps.map((s, i) => {
+    let extra = '';
+    if (i === op.i){
+      if (s.pts && s.pts.length > 1) extra = `${s.pts.filter(p => p.ok).length}/${s.pts.length}`;
+      else if (s.itens && s.itens.length > 1) extra = `${s.itens.filter(p => p.ok).length}/${s.itens.length}`;
+    }
+    return `<li class="${i < op.i ? 'ok' : i === op.i ? 'agora' : ''}"><i>✓</i>${s.txt}${extra ? `<em style="margin-left:auto;font-style:normal;font-size:.75rem">${extra}</em>` : ''}</li>`;
+  }).join('');
+  const st = passo();
+  bandeja.querySelectorAll('.ferramenta').forEach(b => b.classList.toggle('precisa', !!st && !pac.fim && b.dataset.f === st.f));
+}
+function atualizarHumor(){
+  if (!pac) return;
+  const h = Math.round(pac.humor);
+  $('humorBar').style.width = h + '%';
+  $('humorTxt').textContent = h >= 75 ? 'Tranquilidade total' : h >= 50 ? 'Um pouco de receio' : h >= 25 ? 'Nervosismo' : 'Muito medo';
+}
+function tique(){
+  if (!pac || pac.fim) return;
+  const s = Math.floor((Date.now() - pac.inicio) / 1000);
+  $('sTempo').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  if (over.hidden) pac.humor = Math.max(0, pac.humor - .12);
+  atualizarHumor();
+}
+
+/* ---------- Plantão ---------- */
+function loop(ts){
+  raf = requestAnimationFrame(loop);
+  const dt = Math.min(.05, Math.max(0, (ts - tAnt) / 1000)); tAnt = ts;
+  if (modo !== 'sala') return;
+  atualizarCamera(dt);
+  ecgPasso(dt, ts);
+  if (!op) return;
+  if (ativo && !pac.fim) trabalhar(dt);
+  const corte = etapa('corte');
+  if (corte){
+    const cost = etapa('costura');
+    const alvo = !feito(corte) ? 0 : feito(cost) ? 0 : 1 - cost.pts.filter(p => p.ok).length / cost.pts.length * .85;
+    if (Math.abs(alvo - op.abre) > .004){ op.abre += (alvo - op.abre) * Math.min(1, dt * 6); sujo = true; }
+    if (op.tipo === 'coracao' && op.abre > .02) sujo = true;
+  }
+  if (sujo){ sujo = false; desenharOp(); }
+  desenharTopo(ts);
+}
+function comecarDia(){
+  dia = { n: 0, pontos: 0, perfeitos: 0, nomes: [], fila: ['joelho', ...S.shuffle(['braco', 'apendicite', 'brinquedo', 'coracao'])] };
+  dia.total = dia.fila.length;
+  proximoPaciente();
+}
+function proximoPaciente(){
+  pac = novoPaciente(dia.n);
+  op = criarOp(pac.tipo);
+  pego = null; ativo = false; stress = 0; dicaAte = 0;
+  camAlvo = 'geral'; atualizarCamera(0, true);
+  desenharBase(); desenharCabeca(); sujo = true;
+  $('pacNome').textContent = pac.nome;
+  $('pacFala').textContent = '“' + pac.fala + '”';
+  $('pacOp').textContent = OPS[pac.tipo].nome;
+  $('pacFoto').innerHTML = render(pac.look, { corpo: false, cilios: !pac.menino });
+  $('sPac').textContent = (dia.n + 1) + '/' + dia.total;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  atualizarTarefas(); atualizarHumor();
+  balao(`Oi, ${nomeDr()}! ${pac.fala}`, 3400);
+  S.sfx('oneup');
+  setTimeout(() => { if (op && op.i === 0 && !pac.fim) entrarPasso(); }, 1500);
+  clearInterval(relogio); relogio = setInterval(tique, 500); tique();
+}
+function estrelasHTML(n){ return '<div class="estrelas">' + [0, 1, 2].map(i => i < n ? '★' : '<span class="apagada">★</span>').join('') + '</div>'; }
+function terminarPaciente(){
+  pac.fim = true; ativo = false; pego = null; clearInterval(relogio);
+  atualizarTarefas();
+  const seg = (Date.now() - pac.inicio) / 1000, humor = Math.round(pac.humor);
+  const est = humor >= 70 ? 3 : humor >= 40 ? 2 : 1;
+  const bonus = Math.max(0, Math.round(200 - seg * 1.5));
+  const pts = pac.feitos * 50 + humor * 2 + bonus;
+  dia.pontos += pts; if (est === 3) dia.perfeitos++;
+  dia.n++;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  const nome = pac.nome, feitos = pac.feitos, dores = pac.dores, menino = pac.menino, nomeOp = OPS[pac.tipo].nome, fim = dia.n >= dia.total;
+  const p0 = pac;
+  setTimeout(() => {
+    if (pac !== p0) return;
+    op.dormindo = false; desenharCabeca(); camAlvo = 'geral';
+    const falas = ['', 'Doeu um pouquinho, mas valeu!', 'Já acabou? Obrigado, doutora!', 'Acordei! Estou novinho em folha!'];
+    const fala = menino ? falas[est] : falas[est].replace('Obrigado', 'Obrigada').replace('novinho', 'novinha');
+    balao(fala, 3000);
+    festa(campo, 14); S.sfx('win');
+    setTimeout(() => {
+      if (pac !== p0) return;
+      mostrar(`${nome} ${est === 3 ? 'saiu feliz da vida!' : menino ? 'foi operado' : 'foi operada'}`, nomeOp + ': sucesso!',
+        estrelasHTML(est) + '<ul>'
+        + `<li>${feitos} ${feitos === 1 ? 'etapa' : 'etapas'} × 50</li><li>Calma ${humor}% × 2</li>`
+        + (bonus ? `<li>Bônus de rapidez: ${bonus}</li>` : '')
+        + '</ul>' + `<p>+${pts.toLocaleString('pt-BR')} pontos${dores ? ` · ${dores} ${dores === 1 ? 'susto' : 'sustos'}` : ''}</p>`,
+        [[fim ? 'Encerrar o plantão' : 'Próximo paciente', () => { esconder(); fim ? fimDia() : proximoPaciente(); }, true]]);
+    }, 1700);
+  }, 700);
+}
+function fimDia(){
+  const rec = S.store.get(K + 'recorde', 0) || 0, novo = dia.pontos > rec;
+  if (novo) S.store.set(K + 'recorde', dia.pontos);
+  S.store.set(K + 'partidas', (S.store.get(K + 'partidas', 0) || 0) + 1);
+  if (dia.perfeitos) S.store.set(K + 'vitorias', (S.store.get(K + 'vitorias', 0) || 0) + dia.perfeitos);
+  placar();
+  if (novo) festa(campo, 30);
+  S.sfx(novo ? 'oneup' : 'win');
+  pac = null; op = null; sujo = true; desenharOp(); desenharTopo(0);
+  bandeja.querySelectorAll('.precisa').forEach(b => b.classList.remove('precisa'));
+  mostrar(novo ? 'Novo recorde!' : 'Fim do plantão', `${dia.pontos.toLocaleString('pt-BR')} pontos`,
+    `<p>${dia.perfeitos} de ${dia.total} pacientes saíram com 3 estrelas.${!novo && rec ? ` Seu recorde é ${rec.toLocaleString('pt-BR')}.` : ''}</p>`,
+    [['Novo plantão', async () => { esconder(); try { if (S.anuncios) await S.anuncios.intervalo('doutora-coracao-plantao'); } catch(_){} if (modo === 'sala') comecarDia(); }, true],
+     ['Minha doutora', () => { esconder(); trocarModo('doutora'); }]]);
+}
+const over = $('over');
+function mostrar(eye, title, html, btns){
+  $('oEye').textContent = eye; $('oTitle').textContent = title; $('oBody').innerHTML = html;
+  const row = $('oRow'); row.innerHTML = '';
+  btns.forEach(([t, fn, prim]) => { const b = document.createElement('button'); b.className = 'btn' + (prim ? ' primary' : ''); b.textContent = t; b.onclick = fn; row.appendChild(b); });
+  over.hidden = false; setTimeout(() => { const p = row.querySelector('.primary'); p && p.focus(); }, 50);
+}
+function esconder(){ over.hidden = true; }
+
+function trocarModo(m){
+  if (m === modo) return;
+  modo = m;
+  $('mDoutora').setAttribute('aria-pressed', String(m === 'doutora'));
+  $('mSala').setAttribute('aria-pressed', String(m === 'sala'));
+  $('vDoutora').hidden = m !== 'doutora';
+  $('vSala').hidden = m !== 'sala';
+  $('cardPac').hidden = m !== 'sala';
+  clearInterval(relogio); esconder();
+  $('balao').hidden = true; $('dica').hidden = true;
+  if (m === 'sala'){
+    salvar();
+    $('stSmall').textContent = 'Plantão aberto! Opere 5 pacientes e deixe todo mundo tranquilo.';
+    escolher('mascara');
+    requestAnimationFrame(() => { const r = campo.getBoundingClientRect(); campoW = r.width; campoH = r.height; tamanhoEcg(); comecarDia(); });
+  } else {
+    dia = null; pac = null; op = null; ativo = false; pego = null;
+    $('stSmall').textContent = 'Monte a sua cirurgiã: rosto, cabelo, jaleco, touca e acessórios.';
+    desenhar(true); desenharEditor();
+  }
+  S.sfx('flip');
+}
+$('mDoutora').onclick = () => trocarModo('doutora');
+$('mSala').onclick = () => trocarModo('sala');
+$('bAtender').onclick = () => trocarModo('sala');
+
+function placar(){
+  const r = S.store.get(K + 'recorde', 0) || 0;
+  $('iRec').textContent = r ? r.toLocaleString('pt-BR') : '—';
+  $('iDias').textContent = (S.store.get(K + 'partidas', 0) || 0).toLocaleString('pt-BR');
+  $('iPerf').textContent = (S.store.get(K + 'vitorias', 0) || 0).toLocaleString('pt-BR');
+}
+
+desenhar(); desenharEditor(); placar();
+tAnt = performance.now(); raf = requestAnimationFrame(loop);
+window.__testeDoutoraCoracao = { get op(){ return op; }, get pac(){ return pac; }, get dia(){ return dia; }, passo, escolher, trocarModo,
+  tela: (x, y) => { const m = mundo.getScreenCTM(); return [m.a * x + m.e, m.d * y + m.f]; } };
+})();
+</script>
+</body>
+</html>

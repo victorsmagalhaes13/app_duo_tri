@@ -1,4 +1,4 @@
-/* Duotri — conta e sincronização na nuvem (Firebase). Carregado por salao.js depois do nuvem.js.
+/* Miolim — conta e sincronização na nuvem (Firebase). Carregado por salao.js depois do nuvem.js.
    Offline-first: os jogos continuam lendo/gravando só no localStorage (Salao.store).
    Este módulo espelha essas chaves no Firestore (usuarios/{uid}/kv) quando há conta e internet.
    Login: Firebase Auth (link no e-mail ou conta Google); dados pela API REST (Salao.nuvem).
@@ -209,7 +209,7 @@
     if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') return 'Link inválido ou expirado. Peça outro.';
     if (code === 'auth/invalid-email') return 'E-mail inválido.';
     if (code === 'auth/popup-blocked') return 'O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente de novo.';
-    if (code === 'auth/account-exists-with-different-credential') return 'Este e-mail já tem conta no Duotri. Entre pelo link no e-mail.';
+    if (code === 'auth/account-exists-with-different-credential') return 'Este e-mail já tem conta no Miolim. Entre pelo link no e-mail.';
     if (code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') return 'Este navegador não permite entrar com Google. Use o link no e-mail.';
     if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') return 'Esse tipo de login está desativado no Firebase (Authentication → Sign-in method).';
     if (code === 'auth/unauthorized-continue-uri' || code === 'auth/unauthorized-domain') return 'Domínio do site não autorizado no Firebase (Authentication → Settings → Authorized domains).';
@@ -286,7 +286,7 @@
     const href = location.href;
     if (!auth.isSignInWithEmailLink(href)) return;
     let email = readJ(M + 'email', null);
-    if (!email) email = window.prompt('Confirme o e-mail usado para entrar no Duotri:') || '';
+    if (!email) email = window.prompt('Confirme o e-mail usado para entrar no Miolim:') || '';
     limparUrl();
     if (!email) return;
     try {

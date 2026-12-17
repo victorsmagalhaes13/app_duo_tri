@@ -1,4 +1,4 @@
-/* Duotri — efeitos compartilhados (opcional; carregar depois de salao.js).
+/* Miolim — efeitos compartilhados (opcional; carregar depois de salao.js).
    Salao.fx: vibração, controle de videogame, partículas, tremor, pausa de impacto e música. */
 (function(){
   'use strict';

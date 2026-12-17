@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bobsled · Duotri</title>
+<title>Bobsled · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -414,7 +414,7 @@ const bandTex = canvasTex(512, 64, (c, w, h) => {
   c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h);
   c.fillStyle = '#ffd23f'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5);
   c.fillStyle = '#fff'; c.font = "800 38px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('DUOTRI', w * .25, h / 2 + 2); c.fillText('DUOTRI', w * .75, h / 2 + 2);
+  c.fillText('MIOLIM', w * .25, h / 2 + 2); c.fillText('MIOLIM', w * .75, h / 2 + 2);
 }, true);
 const shadowTex = canvasTex(64, 128, (c, w, h) => {
   const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
@@ -496,7 +496,7 @@ function buildWorld(){
     }
   }
   world.add(meshFrom(pos, uv, gridIdx(rows, M), iceMat));
-  /* faixa DUOTRI no alto da parede + borda e parede externa de concreto */
+  /* faixa MIOLIM no alto da parede + borda e parede externa de concreto */
   for (const side of [-1, 1]){
     pos = []; uv = [];
     const cpos = [];

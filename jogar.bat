@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Duotri
+title Miolim
 cd /d "%~dp0"
 
 where npm >nul 2>nul
@@ -22,7 +22,7 @@ if not exist "node_modules" (
 
 set "PORT=3002"
 
-rem Se a porta ja estiver em uso, o Duotri provavelmente ja esta rodando: so abre o navegador
+rem Se a porta ja estiver em uso, o Miolim provavelmente ja esta rodando: so abre o navegador
 powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue) { exit 1 }"
 if errorlevel 1 (
   echo A porta %PORT% ja esta em uso - abrindo http://localhost:%PORT%
@@ -33,7 +33,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Iniciando o Duotri em http://localhost:%PORT%
+echo Iniciando o Miolim em http://localhost:%PORT%
 echo Feche esta janela (ou Ctrl+C) para encerrar.
 echo.
 

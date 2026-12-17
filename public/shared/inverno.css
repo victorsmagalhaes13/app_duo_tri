@@ -1,4 +1,4 @@
-/* Duotri — base visual dos jogos de inverno (depois de salao.css). Palco 3D imersivo, HUD, toque, países e tabela. */
+/* Miolim — base visual dos jogos de inverno (depois de salao.css). Palco 3D imersivo, HUD, toque, países e tabela. */
 .stage{position:relative;border-radius:20px;padding:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
 .view{position:relative;height:calc(var(--palco-h) - 16px);min-height:min(380px, calc(var(--palco-h) - 16px));border-radius:13px;overflow:hidden;background:var(--bg);
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Curling · Duotri</title>
+<title>Curling · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -281,7 +281,7 @@ const iceTex = I.canvasTex(512, 4096, (c, w, h) => {
   c.fillStyle = '#1d2a44'; c.fillRect(X(0) - 2, Y(Z1), 4, Y(HACK) - Y(Z1));
   c.fillStyle = '#20242c'; c.fillRect(X(-.22), Y(HACK) - 10, 28, 20); c.fillRect(X(.22) - 28, Y(HACK) - 10, 28, 20);
   c.fillStyle = 'rgba(29,79,143,.85)'; c.font = "800 96px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.save(); c.translate(X(0), Y(12)); c.rotate(-Math.PI / 2); c.globalAlpha = .18; c.fillText('DUOTRI', 0, 0); c.restore();
+  c.save(); c.translate(X(0), Y(12)); c.rotate(-Math.PI / 2); c.globalAlpha = .18; c.fillText('MIOLIM', 0, 0); c.restore();
 });
 const iceMat = new THREE.MeshPhongMaterial({map: iceTex, specular: 0x99aabb, shininess: 90});
 function pista(ox){
@@ -294,7 +294,7 @@ pista(0); pista(-5.2); pista(5.2);
 /* chão, muretas, arquibancada e luzes */
 {
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(40, 70), new THREE.MeshLambertMaterial({color: 0x2a3240})); chao.rotation.x = -Math.PI / 2; chao.position.set(0, -.01, -(Z0 + Z1) / 2); scene.add(chao);
-  const placa = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.fillRect(0, 0, w, 5); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; for (let i = 0; i < 4; i++) c.fillText(i % 2 ? 'CURLING' : 'DUOTRI', w * (i + .5) / 4, h / 2 + 3); }, true);
+  const placa = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.fillRect(0, 0, w, 5); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; for (let i = 0; i < 4; i++) c.fillText(i % 2 ? 'CURLING' : 'MIOLIM', w * (i + .5) / 4, h / 2 + 3); }, true);
   placa.repeat.set(4, 1);
   const pm = new THREE.MeshLambertMaterial({map: placa});
   for (const sx of [-1, 1]){

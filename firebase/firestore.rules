@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Duotri — regras do Firestore. Publique com `npx firebase-tools deploy --only firestore:rules`
+// Miolim — regras do Firestore. Publique com `npx firebase-tools deploy --only firestore:rules`
 // ou cole no console (Firestore Database → Regras). Tudo que não está aqui é negado.
 service cloud.firestore {
   match /databases/{database}/documents {

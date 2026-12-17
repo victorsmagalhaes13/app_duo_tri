@@ -1,4 +1,4 @@
-/* Duotri — animações e níveis dos jogos de cartas (carregar depois de salao.js e efeitos.js). */
+/* Miolim — animações e níveis dos jogos de cartas (carregar depois de salao.js e efeitos.js). */
 (function(){
   'use strict';
   const S = window.Salao, C = S.cartas = {};

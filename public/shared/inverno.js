@@ -1,4 +1,4 @@
-/* Duotri — base dos jogos de inverno (opcional; carregar depois de salao.js e, se usar o 3D, de three.min.js).
+/* Miolim — base dos jogos de inverno (opcional; carregar depois de salao.js e, se usar o 3D, de three.min.js).
    Salao.inverno: países e bandeiras, painel (seletor de país, botões segmentados, tabela de resultado)
    e peças de cenário em three.js (céu, montanhas, pinheiros, neve caindo, texturas de canvas). */
 (function(){

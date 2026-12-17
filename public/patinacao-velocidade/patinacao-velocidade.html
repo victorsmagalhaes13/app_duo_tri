@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Patinação de velocidade · Duotri</title>
+<title>Patinação de velocidade · Miolim</title>
 <link rel="icon" href="../icon.svg">
 <meta name="theme-color" content="#0b0d11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -276,7 +276,7 @@ const dl = new THREE.DirectionalLight(0xffffff, .5); dl.position.set(20, 40, 30)
     cruz(fp, '#d8323c', 6);
     for (const d of [500, 1000, 1500]) cruz(((FIN - d) % 400 + 400) % 400, '#1d2a44', 3);
     c.font = `800 ${3 * sc}px 'Bricolage Grotesque','Segoe UI',sans-serif`; c.fillStyle = 'rgba(29,79,143,.3)'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('DUOTRI', X(0), Y(0));
+    c.fillText('MIOLIM', X(0), Y(0));
     c.fillStyle = 'rgba(29,79,143,.22)'; c.fillText('400 m', X(0), Y(9));
   });
   const ice = new THREE.Mesh(new THREE.PlaneGeometry(AW, AH), new THREE.MeshPhongMaterial({map: tex, specular: 0x8899aa, shininess: 80}));
@@ -286,7 +286,7 @@ const dl = new THREE.DirectionalLight(0xffffff, .5); dl.position.set(20, 40, 30)
   let k = 0; for (const base of [SR / LN * 400, (2 * SR + Math.PI * RN) / LN * 400]) for (let i = 0; i < 30; i++){ const q = ponto(base + i / 29 * (Math.PI * RN / LN * 400), RI - 2); mm.makeTranslation(q.x, .05, q.z); blk.setMatrixAt(k++, mm); }
   scene.add(blk);
   // muretas acolchoadas
-  const pad = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; ['DUOTRI', '400 m', 'DUOTRI', 'OVAL'].forEach((t, i) => c.fillText(t, w * (i + .5) / 4, h / 2 + 2)); }, true);
+  const pad = I.canvasTex(1024, 64, (c, w, h) => { c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "800 40px 'Bricolage Grotesque','Segoe UI',sans-serif"; c.textBaseline = 'middle'; c.textAlign = 'center'; ['MIOLIM', '400 m', 'MIOLIM', 'OVAL'].forEach((t, i) => c.fillText(t, w * (i + .5) / 4, h / 2 + 2)); }, true);
   pad.repeat.set(10, 1);
   const pts = []; for (let p = 0; p <= 400; p += 2){ const q = ponto(p, RO + 5); pts.push(q); }
   const pp = [], uu = [], ix = [];

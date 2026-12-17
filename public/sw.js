@@ -1,4 +1,4 @@
-/* Duotri — service worker: funciona offline no navegador.
+/* Miolim — service worker: funciona offline no navegador.
    Rede primeiro (nunca mostra versão velha quando há internet); sem rede, usa a última cópia.
    Cada página/arquivo aberto online fica disponível offline. Só arquivos do próprio site. */
 const CACHE = 'duotri-v1';

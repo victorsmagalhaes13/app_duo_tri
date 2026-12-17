@@ -1,4 +1,4 @@
-/* Duotri — anúncios (Google AdSense + H5 Games Ads / Ad Placement API). Carregado pelo salao.js só quando
+/* Miolim — anúncios (Google AdSense + H5 Games Ads / Ad Placement API). Carregado pelo salao.js só quando
    config.js tem anuncios.adsense, fora do app nativo e do painel admin.
    Ligar/desligar fica no /painel_admin (plataforma.anuncios: { ativo, banners, intervalos, frequencia }):
    enquanto estiver desligado, o script do Google nem é baixado.

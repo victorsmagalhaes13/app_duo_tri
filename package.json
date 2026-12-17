@@ -2,7 +2,7 @@
   "name": "duotri",
   "version": "1.0.0",
   "private": true,
-  "description": "Duotri — plataforma de jogos no navegador",
+  "description": "Miolim — plataforma de jogos no navegador",
   "scripts": {
     "postinstall": "node scripts/copy-vendor.mjs",
     "dev": "next dev",
