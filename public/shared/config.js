@@ -16,7 +16,7 @@ window.DUOTRI_CONFIG = {
      Lembre de pôr o mesmo pub-... no public/ads.txt. Dentro do app nativo (Capacitor) não aparece: lá é AdMob. */
   anuncios: {
     adsense: 'ca-pub-1092300916230128',
-    banner: '',
+    banner: '5599508002',
     teste: false,
   },
 };
