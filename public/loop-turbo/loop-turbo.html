@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loop Turbo · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+.col{min-width:0;container-type:inline-size;display:flex;flex-direction:column;gap:16px}
+.stage{position:relative;border-radius:20px;padding:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.view{position:relative;height:min(calc(var(--palco-h) - 16px), 60cqw);min-height:min(250px, calc(var(--palco-h) - 16px));border-radius:13px;overflow:hidden;background:var(--surface)}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage .overlay{border-radius:13px}
+.stage.cheio .overlay{border-radius:0}
+.result .linhas{display:grid;gap:4px;margin:-4px 0 16px;font-size:.86rem;text-align:left}
+.result .linhas div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:3px}
+.result .linhas b{font-family:var(--mono);color:var(--ink)}
+.result .linhas .tot{border:0;font-size:1rem;color:var(--ink)}
+.result .linhas .tot b{color:var(--brand-hi)}
+.result .medalha{font-family:var(--display);font-weight:800;font-size:3.2rem;line-height:1;margin:2px 0 4px;background:linear-gradient(95deg,var(--tab),var(--cards) 55%,var(--action));-webkit-background-clip:text;background-clip:text;color:transparent}
+@container overlay (max-height:420px){.result .medalha{font-size:2rem}.result .linhas{font-size:.8rem;gap:2px}}
+
+/* Toque */
+.tbtns{position:absolute;left:14px;right:14px;bottom:14px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:5}
+.view.toque.correndo .tbtns{display:flex}
+.tgrp{display:flex;gap:10px}
+.tbtn{pointer-events:auto;width:72px;height:64px;border-radius:18px;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);background:color-mix(in srgb,var(--surface) 40%,transparent);color:var(--ink);font-weight:800;font-size:.78rem;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;backdrop-filter:blur(2px)}
+.tbtn svg{width:26px;height:26px}
+.tbtn.on{background:color-mix(in srgb,var(--brand) 65%,transparent);color:var(--on-brand)}
+.tbtn.nitro{border-color:color-mix(in srgb,var(--action) 75%,transparent);color:var(--action)}
+.tbtn.nitro.on{background:var(--action);color:var(--on-brand)}
+@media (max-width:420px){.tbtns{left:8px;right:8px;bottom:8px}.tgrp{gap:6px}.tbtn{width:54px;height:50px;font-size:.66rem;border-radius:14px}.tbtn svg{width:20px;height:20px}}
+@media (max-height:420px){.tbtn{width:58px;height:50px}}
+
+/* Painel */
+.carteira{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--brand) 22%,transparent),color-mix(in srgb,var(--cards) 14%,transparent) 60%,color-mix(in srgb,var(--action) 16%,transparent));border:1px solid color-mix(in srgb,var(--brand) 40%,var(--line))}
+.carteira svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.carteira b{font-family:var(--display);font-size:1.7rem;font-weight:800;line-height:1;display:block}
+.carteira span{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pistas{display:flex;flex-direction:column;gap:8px}
+.pista{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:12px;padding:6px 8px 6px 6px;cursor:pointer;transition:border-color .2s,background .2s}
+.pista:hover:not(:disabled){border-color:var(--line-2)}
+.pista[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.pista:disabled{cursor:not-allowed}
+.pista .thumb{width:62px;height:40px;border-radius:8px;flex:none;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pista:disabled .thumb{filter:grayscale(1) brightness(.55)}
+.pista .txt{flex:1;min-width:0}
+.pista b{display:block;font-size:.9rem;line-height:1.2}
+.pista small{display:block;color:var(--muted);font-size:.72rem;line-height:1.3}
+.pista .med{flex:none;font-family:var(--display);font-weight:800;font-size:.8rem;min-width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-2);color:var(--muted)}
+.pista .med.m1{background:linear-gradient(140deg,#ffe58a,#e0a91f);color:#3a2800;border:0}
+.pista .med.m2{background:linear-gradient(140deg,#f1f4f8,#a9b2bf);color:#22262d;border:0}
+.pista .med.m3{background:linear-gradient(140deg,#ffc69a,#b8693a);color:#3a1a05;border:0}
+.pista .med svg{width:14px;height:14px}
+
+/* Garagem */
+.garagem{display:flex;flex-direction:column;gap:14px}
+.gar-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gar-cab h2{font-family:var(--display);font-weight:800;font-size:1.5rem;margin:0;line-height:1}
+.gar-cab h2 em{font-style:normal;background:linear-gradient(95deg,var(--tab),var(--cards) 60%,var(--action));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.chip svg{width:18px;height:18px}
+.vitrine{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line-2);background:var(--surface)}
+.vitrine canvas{display:block;width:100%;height:clamp(170px, 36cqw, 300px)}
+.vit-info{position:absolute;left:14px;top:12px;pointer-events:none}
+.vit-info b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(1.1rem,3.4cqw,1.6rem);line-height:1;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vit-info span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,.8);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.gar-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+@container (max-width:640px){.gar-grid{grid-template-columns:minmax(0,1fr)}}
+.atr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.atr i{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.3);position:relative;overflow:hidden}
+.atr i::after{content:"";position:absolute;inset:0;width:var(--v);border-radius:4px;background:linear-gradient(90deg,var(--action),var(--brand) 60%,var(--cards));transition:width .35s var(--ease)}
+.atr i::before{content:"";position:absolute;inset:0;width:var(--d,0%);border-radius:4px;background:color-mix(in srgb,var(--good) 70%,transparent);z-index:1;mix-blend-mode:screen}
+.atr em{font-style:normal;font-family:var(--mono);color:var(--ink);font-size:.74rem}
+.slots{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.slot{flex:1 1 90px;min-height:52px;border-radius:12px;border:1px dashed var(--line-2);display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:.76rem;color:var(--muted);font-weight:700;line-height:1.2}
+.slot.cheio{border-style:solid;color:var(--ink);background:color-mix(in srgb,var(--c) 16%,transparent);border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.slot .ic{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c, var(--line-2)) 30%,transparent)}
+.slot .ic svg{width:18px;height:18px}
+.abas{flex-wrap:wrap}
+.abas button{min-width:90px}
+.sec-t{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:14px 0 8px}
+.sec-t:first-child{margin-top:4px}
+.cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:8px}
+.cor{aspect-ratio:1;border-radius:50%;border:2px solid rgba(0,0,0,.35);cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),inset 0 4px 0 rgba(255,255,255,.3);padding:0}
+.cor[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.item{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:14px;padding:8px;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+.item:hover{border-color:var(--line-2)}
+.item:active{transform:translateY(1px)}
+.item[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.item canvas{width:100%;height:58px;display:block;border-radius:9px}
+.item b{font-size:.86rem;line-height:1.15}
+.item small{color:var(--muted);font-size:.72rem;line-height:1.3}
+.preco{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:.76rem;font-weight:600;color:var(--brand-hi)}
+.preco svg{width:14px;height:14px}
+.preco.falta{color:var(--alert)}
+.tag-ok{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--good)}
+.ups{display:flex;flex-direction:column;gap:10px}
+.up{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:14px;padding:10px}
+.up .ic,.hab .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 85%,#fff 15%),color-mix(in srgb,var(--c) 70%,#000 30%));color:#fff;box-shadow:0 8px 18px -10px var(--c)}
+.up .ic svg,.hab .ic svg{width:24px;height:24px}
+.up b{display:block;font-size:.92rem}
+.up small{display:block;color:var(--muted);font-size:.74rem;line-height:1.3}
+.pips{display:flex;gap:4px;margin-top:5px}
+.pips i{width:20px;height:7px;border-radius:4px;background:rgba(255,255,255,.08)}
+.pips i.on{background:var(--c);box-shadow:0 0 8px -1px var(--c)}
+.up .btn{white-space:nowrap}
+.btn.primary .preco{color:inherit}
+@container (max-width:470px){.up{grid-template-columns:44px minmax(0,1fr)}.up > .btn,.up > .tag-ok{grid-column:1 / -1;justify-content:center}}
+.habs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.hab{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:14px;padding:10px}
+.hab.eq{border-color:color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.hab b{display:block;font-size:.9rem}
+.hab small{display:block;color:var(--muted);font-size:.74rem;line-height:1.35;margin:2px 0 8px}
+.hab .btn{padding:6px 10px;font-size:.8rem}
+.opc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{width:76px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-family:var(--mono)}
+.gar-acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+details.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.86rem;display:grid;gap:6px}
+details.card summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body data-game="loop-turbo" data-orientacao="paisagem">
+<div class="app">
+  <header data-header data-title="Loop" data-em="Turbo" data-sub="Carrinhos a mil em pistas com loopings, saltos e boosters. Ganhe moedas e turbine seu carro na garagem">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#1d1450"/><circle cx="22" cy="19" r="11" fill="none" stroke="#ff8a1f" stroke-width="4.5"/><circle cx="22" cy="19" r="11" fill="none" stroke="#ffc46b" stroke-width="1.2" stroke-dasharray="3 4"/><path d="M2 32h40" stroke="#ff8a1f" stroke-width="4.5"/><rect x="11" y="24" width="20" height="6" rx="2.5" fill="#ff3fb4"/><path d="M15 24l3-4h7l3 4z" fill="#ff3fb4"/><path d="M18.5 23.5l1.5-2.5h5l1.5 2.5z" fill="#bfe9ff"/><circle cx="15" cy="30" r="2.6" fill="#1b1c22"/><circle cx="27" cy="30" r="2.6" fill="#1b1c22"/><circle cx="15" cy="30" r="1.1" fill="#ffd21f"/><circle cx="27" cy="30" r="1.1" fill="#ffd21f"/><path d="M6 27h4M4 25h5" stroke="#16c6e8" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </header>
+  <div class="layout">
+    <div class="col">
+      <div class="stage" id="stage" data-imersivo><div class="view" id="view">
+        <canvas id="c" aria-label="Pista do Loop Turbo"></canvas>
+        <div class="tbtns">
+          <div class="tgrp">
+            <button class="tbtn" id="tTras" aria-label="Girar para trás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Trás</button>
+            <button class="tbtn" id="tFrente" aria-label="Girar para frente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Frente</button>
+          </div>
+          <div class="tgrp">
+            <button class="tbtn" id="tPulo" aria-label="Pulo turbo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Pulo</button>
+            <button class="tbtn nitro" id="tNitro" aria-label="Nitro"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>Nitro</button>
+          </div>
+        </div>
+        <div class="overlay" id="ov"><div class="result" id="ovBox"></div></div>
+      </div></div>
+
+      <section class="card garagem" id="garagem" hidden>
+        <div class="gar-cab">
+          <h2>Garagem <em>Turbo</em></h2>
+          <span class="chip" title="Moedas"><svg viewBox="0 0 24 24"><use href="#iMoeda"/></svg><b id="gMoedas">0</b></span>
+        </div>
+        <div class="vitrine"><canvas id="vitrine" aria-label="Seu carro"></canvas><div class="vit-info"><span id="vitModelo">Modelo</span><b id="vitNome">Faísca</b></div></div>
+        <div class="gar-grid">
+          <div>
+            <div class="seg abas" id="abas" role="tablist"></div>
+            <div id="garAba"></div>
+          </div>
+          <div class="card" style="padding:14px">
+            <p class="label">Desempenho</p>
+            <div class="atr" id="atr"></div>
+            <p class="label" style="margin-top:14px">Habilidades equipadas</p>
+            <div class="slots" id="slots"></div>
+          </div>
+        </div>
+        <div class="gar-acoes">
+          <button class="btn" id="gVoltar">Voltar</button>
+          <button class="btn primary" id="gCorrer">Correr!</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <section class="card">
+        <div class="carteira"><svg viewBox="0 0 24 24"><use href="#iMoeda"/></svg><div><b id="pMoedas">0</b><span>moedas</span></div></div>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Posição</span><b id="sPos">–</b></div>
+          <div class="stat"><span>Tempo</span><b id="sTempo">–</b></div>
+          <div class="stat"><span>Recorde</span><b id="sRec">–</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="bGaragem">Garagem</button>
+          <button class="btn primary" id="bCorrer">Correr</button>
+          <button class="btn wide" id="bPausa" disabled>Pausar</button>
+        </div>
+      </section>
+      <section class="card">
+        <p class="label">Pistas</p>
+        <div class="pistas" id="listaPistas"></div>
+      </section>
+      <details class="card">
+        <summary>Controles e dicas</summary>
+        <ul>
+          <li>O carrinho acelera sozinho. <span class="kbd" data-k="nitro">Espaço</span> solta o <b>nitro</b>.</li>
+          <li>No ar, <span class="kbd" data-k1="tras">←</span> gira para trás e <span class="kbd" data-k1="frente">→</span> para frente. No chão, <span class="kbd" data-k1="tras">←</span> freia.</li>
+          <li>Pouse com as rodas alinhadas à pista: pouso torto perde velocidade e de cabeça para baixo é batida.</li>
+          <li>Looping, mortal, voo longo e pouso perfeito dão pontos, moedas e enchem o nitro.</li>
+          <li>Sem velocidade o carro despenca do looping: use o nitro antes dele.</li>
+          <li>Chegue no pódio para liberar a próxima pista. Na garagem, troque pintura e modelo, compre melhorias e habilidades.</li>
+          <li><span class="kbd" data-k="pausa">P</span> ou <span class="kbd">Esc</span> pausa. No celular, use os botões da tela.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gMoedaG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd21f"/><stop offset="1" stop-color="#c98a00"/></radialGradient>
+    <symbol id="iMoeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="url(#gMoedaG)" stroke="#9a6400" stroke-width="1.2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#b97c00" stroke-width="1.2" opacity=".8"/><path d="M13.2 6.5l-4 6.2h3l-.8 4.8 4-6.2h-3z" fill="#9a6400"/></symbol>
+  </defs>
+</svg>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script>Salao.teclas.definir({ acoes: [['nitro','Nitro','Space','ShiftLeft'],['tras','Girar para trás / frear','ArrowLeft','KeyA'],['frente','Girar para frente','ArrowRight','KeyD'],['pulo','Pulo turbo','ArrowUp','KeyW'],['pausa','Pausar','KeyP']] });</script>
+<script src="../shared/efeitos.js"></script>
+<script src="pista.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, LP = window.LoopPista;
+const $ = s => document.querySelector(s);
+const ID = 'loop-turbo', K = ID + ':';
+const cv = $('#c'), ctx = cv.getContext('2d'), view = $('#view');
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const DISP = '"Bricolage Grotesque", "Segoe UI", sans-serif', MONO = '"JetBrains Mono", Consolas, monospace';
+const fx = S.fx || { vibrar(){}, menosMovimento: () => false, controle: () => () => {} };
+const calmo = () => fx.menosMovimento && fx.menosMovimento();
+const fmtT = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+const fmtN = n => Math.round(n).toLocaleString('pt-BR');
+const ord = n => n + 'º';
+const moedaSvg = '<svg viewBox="0 0 24 24"><use href="#iMoeda"/></svg>';
+
+/* ===================== Catálogo ===================== */
+const MODELOS = {
+  faisca: { nome: 'Faísca', tipo: 'Esportivo', desc: 'Equilibrado e fácil de pilotar.', preco: 0, m: { vel: 1, ace: 1, nitro: 1, ader: 1, ar: 1 }, R: 11, rodas: [-34, 35],
+    corpo: [[-54, -9], [-56, -22], [-50, -26], [-30, -28], [-14, -41], [10, -41], [26, -29], [46, -25], [56, -18], [57, -10], [50, -7], [-48, -7]],
+    vidro: [[-25, -30], [-12, -38], [7, -38], [20, -30]], porta: [-3, -18], aero: [-50, -27], escape: [-56, -12], farol: [54, -17] },
+  tubarao: { nome: 'Tubarão', tipo: 'Muscle', desc: 'Voa nas retas, mas gira devagar no ar.', preco: 1500, m: { vel: 1.08, ace: .96, nitro: 1, ader: .9, ar: .88 }, R: 12.5, rodas: [-36, 37],
+    corpo: [[-56, -9], [-58, -27], [-36, -29], [-24, -43], [2, -43], [14, -31], [52, -29], [58, -22], [58, -10], [52, -7], [-50, -7]],
+    vidro: [[-31, -30], [-21, -40], [0, -40], [10, -30]], porta: [-8, -20], aero: [-54, -28], escape: [-58, -12], farol: [56, -24], capo: true },
+  besouro: { nome: 'Besouro', tipo: 'Buggy', desc: 'Saltitante: gira rápido no ar e gruda nos loopings.', preco: 2000, m: { vel: .96, ace: 1.06, nitro: 1, ader: 1.2, ar: 1.3 }, R: 14, rodas: [-31, 33],
+    corpo: [[-46, -17], [-50, -28], [-38, -44], [-14, -53], [10, -52], [30, -40], [48, -31], [52, -21], [46, -17]],
+    vidro: [[-6, -49], [8, -48.5], [24, -38], [-6, -38]], porta: [-24, -30], aero: [-44, -40], escape: [-50, -22], farol: [49, -28], gaiola: true },
+  bolido: { nome: 'Bólido', tipo: 'Fórmula', desc: 'Arranca forte e não larga o looping.', preco: 3200, m: { vel: 1.06, ace: 1.14, nitro: 1, ader: 1.25, ar: .92 }, R: 12.5, rodas: [-37, 39],
+    corpo: [[-56, -9], [-54, -22], [-24, -23], [-17, -30], [5, -30], [12, -22], [40, -17], [61, -12], [61, -8], [-50, -7]],
+    porta: [24, -14], aero: [-52, -23], escape: [-56, -14], farol: null, piloto: [-5, -31], asas: true },
+  foguete: { nome: 'Foguete', tipo: 'Jato', desc: 'Velocidade final absurda e nitro de sobra.', preco: 5000, m: { vel: 1.14, ace: 1.02, nitro: 1.3, ader: .95, ar: 1 }, R: 11, rodas: [-38, 40],
+    corpo: [[-60, -9], [-62, -24], [-50, -26], [-36, -27], [-18, -36], [6, -37], [24, -27], [60, -16], [64, -11], [58, -7], [-52, -7]],
+    vidro: [[-15, -30], [-11, -34.5], [4, -35], [18, -28.5]], porta: [36, -16], aero: null, escape: [-63, -16], farol: [61, -13], aleta: true }
+};
+const CORES = ['#ff3b30', '#ff7a1a', '#ffd21f', '#8cff3f', '#1fd17a', '#16c6e8', '#2f6bff', '#8f5bff', '#ff3fb4', '#ff9ecf', '#ffffff', '#c9ced6', '#2a2b33', '#d4a017'];
+const PADROES = {
+  liso: { nome: 'Liso', preco: 0 }, faixas: { nome: 'Faixas', preco: 0 }, chamas: { nome: 'Chamas', preco: 300 }, raio: { nome: 'Raio', preco: 300 },
+  bolinhas: { nome: 'Bolinhas', preco: 250 }, xadrez: { nome: 'Xadrez', preco: 400 }, estrelas: { nome: 'Estrelas', preco: 450 }, tigre: { nome: 'Tigre', preco: 500 }
+};
+const RODAS = { classica: 'Clássica', estrela: 'Estrela', disco: 'Disco', raios: 'Raios', turbina: 'Turbina' };
+const AROS = { prata: ['Prata', '#d9dde3'], ouro: ['Ouro', '#ffcf4a'], preto: ['Preto', '#3a3b44'], cobre: ['Cobre', '#e08a4f'], cor: ['Cor do detalhe', null] };
+const IC = {
+  motor: '<path d="M4 9h3l2-2h5l2 2h2v3h2v-2h1v6h-1v-2h-2v3h-3l-2 2H9l-2-2H4z" fill="currentColor"/>',
+  cambio: '<path d="M6 4v16M12 4v16M18 4v8H6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+  nitro: '<path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="currentColor"/>',
+  pneus: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="2"/>',
+  chassi: '<path d="M12 3a9 9 0 1 1-8.5 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M2 4l2 5 5-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  foguete: '<path d="M12 2c4 3 5 8 3 13H9C7 10 8 5 12 2z" fill="currentColor"/><circle cx="12" cy="9" r="2" fill="#0006"/><path d="M9 15l-3 3 3 1zM15 15l3 3-3 1zM10.5 17h3l-1.5 5z" fill="currentColor"/>',
+  ima: '<path d="M5 3h4v8a3 3 0 0 0 6 0V3h4v8a7 7 0 0 1-14 0z" fill="currentColor"/><path d="M5 3h4v3H5zM15 3h4v3h-4z" fill="#fff8"/>',
+  escudo: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><path d="M8 12l3 3 5-6" fill="none" stroke="#0007" stroke-width="2.2" stroke-linecap="round"/>',
+  giro: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="12" cy="12" rx="9" ry="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+  pulo: '<path d="M12 3l7 8h-4v5H9v-5H5z" fill="currentColor"/><path d="M6 20h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  acrobata: '<path d="M12 2l2.6 6.3 6.9.6-5.2 4.5 1.6 6.7L12 16.6 6.1 20.1l1.6-6.7L2.5 8.9l6.9-.6z" fill="currentColor"/>',
+  booster: '<path d="M3 6l7 6-7 6zM11 6l7 6-7 6z" fill="currentColor"/><path d="M20 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  ventosa: '<path d="M4 20a8 8 0 0 1 16 0z" fill="currentColor"/><rect x="10" y="4" width="4" height="9" rx="2" fill="currentColor"/>',
+  fenix: '<path d="M12 21c-5-2-7-6-6-10 1 2 2 3 4 3-2-4 0-8 2-11 1 4 4 5 4 9 1-1 1.5-2 1.5-3.5 2 3 2 9-5.5 12.5z" fill="currentColor"/>',
+  slot: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+};
+const ico = id => `<svg viewBox="0 0 24 24">${IC[id]}</svg>`;
+const UPS = [
+  { id: 'motor', nome: 'Motor', desc: 'Velocidade máxima', efeito: '+6% de velocidade final por nível', cor: '#ff3b30' },
+  { id: 'cambio', nome: 'Câmbio', desc: 'Aceleração', efeito: '+10% de arrancada por nível', cor: '#ff9f1c' },
+  { id: 'nitro', nome: 'Tanque de nitro', desc: 'Nitro dura mais e recarrega', efeito: '+0,35 s de nitro e recarga mais rápida', cor: '#16c6e8' },
+  { id: 'pneus', nome: 'Pneus', desc: 'Aderência nos loopings', efeito: 'segura no looping com menos velocidade', cor: '#1fd17a' },
+  { id: 'chassi', nome: 'Chassi leve', desc: 'Giro no ar', efeito: '+10% de rotação no ar por nível', cor: '#8f5bff' }
+];
+const PRECO_UP = [250, 500, 900, 1400, 2000];
+const HABS = [
+  { id: 'foguete', nome: 'Largada Foguete', desc: 'Larga com nitro cheio e sai disparado no "VAI!".', preco: 600, cor: '#ff3b30' },
+  { id: 'ima', nome: 'Ímã de Moedas', desc: 'Puxa as moedas por perto, até as fora do caminho.', preco: 700, cor: '#ffd21f' },
+  { id: 'escudo', nome: 'Escudo Bolha', desc: 'Uma vez por corrida, pouso torto ou capotada vira pouso seguro.', preco: 900, cor: '#16c6e8' },
+  { id: 'giro', nome: 'Giroscópio', desc: 'Endireita o carro sozinho no ar quando você não está girando.', preco: 800, cor: '#8f5bff' },
+  { id: 'pulo', nome: 'Pulo Turbo', desc: 'A tecla de pulo faz o carro saltar da pista para manobras.', preco: 750, cor: '#1fd17a' },
+  { id: 'acrobata', nome: 'Acrobata', desc: 'Manobras valem 50% mais pontos e o dobro de nitro.', preco: 1000, cor: '#ff3fb4' },
+  { id: 'booster', nome: 'Super Booster', desc: 'Os boosters da pista jogam você 18% mais rápido.', preco: 850, cor: '#ff9f1c' },
+  { id: 'ventosa', nome: 'Pneus Ventosa', desc: 'Gruda no looping mesmo com pouca velocidade.', preco: 1100, cor: '#2f6bff' },
+  { id: 'fenix', nome: 'Fênix', desc: 'Depois de uma batida volta logo, e com nitro extra.', preco: 650, cor: '#ff7a1a' }
+];
+const PRECO_SLOT = 2500;
+const PISTAS = [
+  { id: 'parque', nome: 'Parque Solar', desc: 'Colinas verdes, céu azul e os primeiros loopings.', rival: .86, rup: 0, mult: 1 },
+  { id: 'canion', nome: 'Cânion Fervente', desc: 'Pôr do sol no deserto, saltos sobre o abismo e looping duplo.', rival: .9, rup: 1, mult: 1.4 },
+  { id: 'neon', nome: 'Cidade Neon', desc: 'Pista rosa entre arranha-céus acesos na madrugada.', rival: .93, rup: 1, mult: 1.8 },
+  { id: 'geleira', nome: 'Geleira Glacial', desc: 'Neve, montanhas brancas e saltos em sequência.', rival: .95, rup: 2, mult: 2.3 },
+  { id: 'vulcao', nome: 'Vulcão Rugido', desc: 'Lava, brasas, dez loopings e três loopings duplos.', rival: .97, rup: 3, mult: 3 }
+];
+const PREMIO = [350, 220, 140, 80], BONUS_POS = [3000, 2000, 1200, 600];
+const RIVAIS = [
+  { nome: 'Pimenta', modelo: 'tubarao', cor: '#ff3b30', cor2: '#ffd21f', padrao: 'chamas', roda: 'estrela', aro: 'ouro', numero: 13 },
+  { nome: 'Turquesa', modelo: 'bolido', cor: '#16c6e8', cor2: '#ffffff', padrao: 'faixas', roda: 'disco', aro: 'prata', numero: 8 },
+  { nome: 'Trovão', modelo: 'foguete', cor: '#8f5bff', cor2: '#ffd21f', padrao: 'raio', roda: 'turbina', aro: 'cor', numero: 99 },
+  { nome: 'Limão', modelo: 'besouro', cor: '#8cff3f', cor2: '#1d4d2b', padrao: 'bolinhas', roda: 'raios', aro: 'preto', numero: 21 },
+  { nome: 'Flamingo', modelo: 'faisca', cor: '#ff9ecf', cor2: '#ffffff', padrao: 'estrelas', roda: 'classica', aro: 'prata', numero: 3 },
+  { nome: 'Tigrão', modelo: 'tubarao', cor: '#ff9f1c', cor2: '#1b1b1b', padrao: 'tigre', roda: 'classica', aro: 'preto', numero: 44 },
+  { nome: 'Cobalto', modelo: 'faisca', cor: '#2f6bff', cor2: '#ff3fb4', padrao: 'xadrez', roda: 'raios', aro: 'cobre', numero: 5 }
+];
+
+/* ===================== Save ===================== */
+function novoSave(){
+  return { v: 1, moedas: 0, total: 0, mod: ['faisca'], pad: ['liso', 'faixas'], hab: [], eq: [], slots: 2,
+    up: { motor: 0, cambio: 0, nitro: 0, pneus: 0, chassi: 0 },
+    car: { modelo: 'faisca', cor: '#ff3b30', cor2: '#ffffff', padrao: 'faixas', roda: 'classica', aro: 'prata', aerofolio: true, numero: 7 },
+    pistas: { parque: { lib: 1, pos: 0 } }, pista: 'parque' };
+}
+function lerSave(){
+  const d = novoSave(), s = S.store.get(K + 'jogo', null);
+  if (!s || typeof s !== 'object') return d;
+  const o = Object.assign(d, s);
+  o.up = Object.assign(novoSave().up, s.up || {});
+  o.car = Object.assign(novoSave().car, s.car || {});
+  o.pistas = Object.assign({ parque: { lib: 1, pos: 0 } }, s.pistas || {});
+  ['mod', 'pad', 'hab', 'eq'].forEach(k => { if (!Array.isArray(o[k])) o[k] = novoSave()[k]; });
+  if (!o.mod.includes('faisca')) o.mod.unshift('faisca');
+  if (!MODELOS[o.car.modelo] || !o.mod.includes(o.car.modelo)) o.car.modelo = 'faisca';
+  if (!PADROES[o.car.padrao] || !o.pad.includes(o.car.padrao)) o.car.padrao = 'liso';
+  o.eq = o.eq.filter(h => o.hab.includes(h)).slice(0, o.slots);
+  if (!PISTAS.some(p => p.id === o.pista) || !lib(o, o.pista)) o.pista = 'parque';
+  return o;
+}
+function lib(o, id){ return !!(o.pistas[id] && o.pistas[id].lib); }
+let save = lerSave();
+function salvar(){ S.store.set(K + 'jogo', save); }
+
+/* ===================== Desenho do carro ===================== */
+function caminhoSuave(g, pts){
+  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(pts[n - 1], pts[0]);
+  g.beginPath(); g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++){ const p = pts[i], q = mid(p, pts[(i + 1) % n]); g.quadraticCurveTo(p[0], p[1], q[0], q[1]); }
+  g.closePath();
+}
+function estrela(g, x, y, r, ri, pontas){
+  g.beginPath();
+  for (let i = 0; i < pontas * 2; i++){ const a = -Math.PI / 2 + i * Math.PI / pontas, rr = i % 2 ? ri : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath();
+}
+function clarear(hex, p){
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+  if (p >= 0){ r += (255 - r) * p; gg += (255 - gg) * p; b += (255 - b) * p; } else { r *= 1 + p; gg *= 1 + p; b *= 1 + p; }
+  return `rgb(${r | 0},${gg | 0},${b | 0})`;
+}
+function padrao(g, id, c2){
+  g.fillStyle = c2; g.strokeStyle = c2;
+  switch (id){
+    case 'faixas': g.fillRect(-80, -23, 160, 5.5); g.fillRect(-80, -15.5, 160, 2.6); break;
+    case 'chamas': {
+      g.beginPath(); g.moveTo(72, -36);
+      const L = [44, 70, 54, 82, 58], ys = [-36, -29, -22, -15, -8];
+      for (let k = 0; k < L.length; k++){
+        const y = ys[k];
+        g.quadraticCurveTo(66 - L[k] * .5, y - 3, 66 - L[k], y + 2);
+        g.quadraticCurveTo(66 - L[k] * .5, y + 6, 66 - L[k] * .25, y + 7);
+      }
+      g.lineTo(72, -2); g.closePath(); g.fill();
+      g.globalAlpha = .45; g.fillStyle = '#fff3a0';
+      g.beginPath(); g.moveTo(72, -30);
+      for (let k = 1; k < 4; k++){ const y = ys[k]; g.quadraticCurveTo(66 - L[k] * .35, y - 1, 66 - L[k] * .62, y + 2.5); g.quadraticCurveTo(66 - L[k] * .3, y + 5, 66 - L[k] * .1, y + 6); }
+      g.lineTo(72, -8); g.closePath(); g.fill(); g.globalAlpha = 1;
+      break;
+    }
+    case 'raio':
+      g.lineWidth = 5; g.lineJoin = 'miter';
+      g.beginPath(); g.moveTo(-66, -14); g.lineTo(-34, -25); g.lineTo(-22, -13); g.lineTo(8, -27); g.lineTo(20, -13); g.lineTo(50, -27); g.lineTo(66, -18); g.stroke();
+      break;
+    case 'bolinhas':
+      for (let y = -50, r = 0; y < -4; y += 9, r++) for (let x = -64 + (r % 2) * 6; x < 66; x += 12){ g.beginPath(); g.arc(x, y, 2.8, 0, TAU); g.fill(); }
+      break;
+    case 'xadrez':
+      for (let x = -66, i = 0; x < 66; x += 5, i++){ g.fillRect(x, -25 + (i % 2) * 5, 5, 5); g.fillRect(x, -15 + (i % 2) * 5 - 5, 5, 5); }
+      break;
+    case 'estrelas':
+      [[-36, -19, 5.5], [-4, -27, 4.2], [22, -17, 6.5], [44, -23, 3.8], [-18, -12, 3.2], [8, -34, 3]].forEach(([x, y, r]) => { estrela(g, x, y, r, r * .45, 5); g.fill(); });
+      break;
+    case 'tigre':
+      for (let x = -52; x < 60; x += 13){
+        g.beginPath(); g.moveTo(x, -50); g.quadraticCurveTo(x + 10, -34, x + 1, -18); g.quadraticCurveTo(x + 4, -33, x - 5, -50); g.fill();
+        g.beginPath(); g.moveTo(x + 6, -2); g.quadraticCurveTo(x + 12, -9, x + 5, -16); g.quadraticCurveTo(x + 8, -9, x + 1, -2); g.fill();
+      }
+      break;
+  }
+}
+function roda(g, x, y, R, giro, estilo, aro){
+  g.fillStyle = '#17181d'; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, R - 2.2, 0, TAU); g.stroke();
+  const r2 = R * .62;
+  g.save(); g.translate(x, y); g.rotate(giro);
+  g.fillStyle = aro; g.strokeStyle = aro;
+  switch (estilo){
+    case 'estrela': estrela(g, 0, 0, r2, r2 * .42, 5); g.fill(); g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.stroke(); break;
+    case 'disco': g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.fill(); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(-r2 * .9, -1, r2 * 1.8, 2); g.beginPath(); g.arc(0, 0, r2 * .7, 0, TAU); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke(); break;
+    case 'raios': g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.stroke(); g.lineWidth = 1;
+      for (let k = 0; k < 10; k++){ const a = k * TAU / 10; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.stroke(); } break;
+    case 'turbina': g.fillStyle = '#2a2b33'; g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.fill(); g.fillStyle = aro;
+      for (let k = 0; k < 6; k++){ g.rotate(TAU / 6); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r2 * .9, -r2 * .2, r2 * .95, r2 * .35); g.quadraticCurveTo(r2 * .4, r2 * .1, 0, 0); g.fill(); } break;
+    default: g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.fill(); g.fillStyle = '#2a2b33';
+      for (let k = 0; k < 5; k++){ const a = k * TAU / 5; g.beginPath(); g.arc(Math.cos(a) * r2 * .56, Math.sin(a) * r2 * .56, r2 * .2, 0, TAU); g.fill(); }
+  }
+  g.fillStyle = '#eef0f3'; g.beginPath(); g.arc(0, 0, r2 * .24, 0, TAU); g.fill();
+  g.restore();
+}
+/* Desenha o carro com as rodas tocando (x,y), rumo ang, escala e. o: { giro, nitro, sombra, alfa } */
+function desenharCarro(g, car, x, y, e, ang, o){
+  o = o || {};
+  const M = MODELOS[car.modelo] || MODELOS.faisca, R = M.R;
+  const aro = car.aro === 'cor' ? car.cor2 : (AROS[car.aro] || AROS.prata)[1];
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(e, e);
+  if (o.alfa != null) g.globalAlpha = o.alfa;
+  if (o.sombra){ g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 1, 58, 5, 0, 0, TAU); g.fill(); }
+  // chama do nitro
+  if (o.nitro){
+    const [ex, ey] = M.escape, f = .75 + Math.random() * .5;
+    const gr = g.createLinearGradient(ex, 0, ex - 60 * f, 0);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(.2, '#7ff0ff'); gr.addColorStop(.55, '#2f6bff'); gr.addColorStop(1, 'rgba(143,91,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(ex + 2, ey - 6); g.quadraticCurveTo(ex - 40 * f, ey - 9, ex - 62 * f, ey); g.quadraticCurveTo(ex - 40 * f, ey + 9, ex + 2, ey + 6); g.fill();
+  }
+  // aerofólio e aleta ficam atrás da carroceria
+  if (car.aerofolio && M.aero){
+    const [ax, ay] = M.aero;
+    g.fillStyle = '#2a2b33'; g.fillRect(ax + 1, ay - 9, 3, 10);
+    g.fillStyle = car.cor2; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(ax - 9, ay - 13); g.lineTo(ax + 13, ay - 12); g.lineTo(ax + 12, ay - 8); g.lineTo(ax - 10, ay - 9); g.closePath(); g.fill(); g.stroke();
+  }
+  if (M.aleta){
+    g.fillStyle = car.cor2; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(-58, -22); g.lineTo(-66, -48); g.lineTo(-55, -48); g.lineTo(-40, -25); g.closePath(); g.fill(); g.stroke();
+  }
+  if (M.asas){
+    g.fillStyle = '#2a2b33'; g.fillRect(-55, -34, 3, 12);
+    g.fillStyle = car.cor2; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.rect(-64, -39, 22, 6); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(50, -6); g.lineTo(68, -6); g.lineTo(68, -2); g.lineTo(48, -2); g.closePath(); g.fill(); g.stroke();
+  }
+  // carroceria
+  caminhoSuave(g, M.corpo);
+  g.fillStyle = car.cor; g.fill();
+  g.save(); g.clip();
+  if (car.padrao && car.padrao !== 'liso') padrao(g, car.padrao, car.cor2);
+  const gr = g.createLinearGradient(0, -52, 0, -4);
+  gr.addColorStop(0, 'rgba(255,255,255,.42)'); gr.addColorStop(.35, 'rgba(255,255,255,.08)'); gr.addColorStop(.62, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)');
+  g.fillStyle = gr; g.fillRect(-80, -60, 160, 60);
+  g.restore();
+  caminhoSuave(g, M.corpo);
+  g.strokeStyle = 'rgba(10,10,20,.7)'; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
+  // vidro
+  if (M.vidro){
+    caminhoSuave(g, M.vidro);
+    const gv = g.createLinearGradient(0, -50, 0, -28);
+    gv.addColorStop(0, '#d9f4ff'); gv.addColorStop(.5, '#5aa9d6'); gv.addColorStop(1, '#1d3550');
+    g.fillStyle = gv; g.fill(); g.strokeStyle = 'rgba(10,10,20,.75)'; g.lineWidth = 1.4; g.stroke();
+    const v0 = M.vidro[1], v1 = M.vidro[2];
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(v0[0] + 3, v0[1] + 4); g.lineTo(v0[0] + 7, v0[1] + 1); g.stroke();
+    g.beginPath(); g.moveTo(lerp(v0[0], v1[0], .5), v0[1] + 6); g.lineTo(lerp(v0[0], v1[0], .5) + 3, v0[1] + 2); g.stroke();
+  }
+  if (M.gaiola){ g.strokeStyle = '#2a2b33'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-30, -44); g.quadraticCurveTo(-22, -62, -4, -54); g.stroke(); }
+  if (M.capo){ g.fillStyle = '#1d1e24'; g.beginPath(); g.moveTo(22, -30); g.lineTo(26, -36); g.lineTo(40, -36); g.lineTo(42, -30); g.closePath(); g.fill(); }
+  if (M.piloto){
+    const [px, py] = M.piloto;
+    g.fillStyle = car.cor2; g.strokeStyle = 'rgba(10,10,20,.7)'; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(px, py, 7.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#1d3550'; g.beginPath(); g.ellipse(px + 3.5, py - .5, 3.6, 2.6, 0, 0, TAU); g.fill();
+  }
+  // número
+  if (car.numero != null && M.porta){
+    const [nx, ny] = M.porta;
+    g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(10,10,20,.6)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(nx, ny, 7.2, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = car.cor2 === '#ffffff' ? car.cor : car.cor2; g.font = `800 ${String(car.numero).length > 1 ? 8.2 : 10}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(car.numero), nx, ny + .6);
+  }
+  // faróis
+  if (M.farol){ g.fillStyle = '#fff6b0'; g.beginPath(); g.ellipse(M.farol[0], M.farol[1], 3, 2.2, 0, 0, TAU); g.fill(); }
+  g.fillStyle = '#ff2d4a'; g.fillRect(M.corpo[0][0] - 1, M.corpo[0][1] - 13, 3, 4);
+  // rodas
+  for (const rx of M.rodas){
+    g.fillStyle = 'rgba(10,10,20,.85)'; g.beginPath(); g.arc(rx, -R, R + 2.6, Math.PI, TAU); g.fill();
+    roda(g, rx, -R, R, (o.giro || 0) / R * 1, car.roda, aro);
+  }
+  g.restore();
+}
+
+/* ===================== Temas (cenário) ===================== */
+const TEMAS = {
+  parque: { ceu: ['#38b6ff', '#9fe0ff', '#fff4c9'], pista: ['#ff8a1f', '#ffc46b', '#b85400'], pilar: ['#2f6bff', '#7aa2ff'], chao: ['#5fcb4b', '#3f9e36'],
+    camadas: [['#a7dcff', '#d6efff', .45, .3], ['#7ed957', '#9ae86f', .32, .2], ['#4cb043', '#5fc24f', .2, .12]], sol: '#fff2a0', nuvens: true },
+  canion: { ceu: ['#ff6f61', '#ffab6b', '#ffe6a6'], pista: ['#16c6e8', '#8ff2ff', '#0a7f99'], pilar: ['#7a3b2a', '#a5584a'], chao: ['#e69a55', '#c9783c'],
+    camadas: [['#e88a68', '#f3a682', .42, .2], ['#c0583f', '#d06a50', .3, .14], ['#8f3b2e', '#a84a3a', .18, .1]], sol: '#fff0c4', mesas: true },
+  neon: { ceu: ['#0b0630', '#2b0f5e', '#ff3fa4'], pista: ['#ff3fb4', '#ffa3dc', '#a3126b'], pilar: ['#3a2a8a', '#6a5ad6'], chao: ['#1a1240', '#120c30'],
+    camadas: [['#2a1d63', '#3a2a7a', .5, .3], ['#1d1450', '#2a1d63', .36, .2], ['#130c38', '#1d1450', .22, .12]], estrelas: true, predios: true },
+  geleira: { ceu: ['#4fbfff', '#b8ecff', '#f4fcff'], pista: ['#8f5bff', '#c9adff', '#5a2fd1'], pilar: ['#5b7fa6', '#8fb0d4'], chao: ['#eaf6ff', '#cfe6f7'],
+    camadas: [['#d6ebff', '#ffffff', .5, .4], ['#a6d6ff', '#cfe9ff', .32, .2], ['#1f7a6a', '#2d9a84', .2, .14]], neve: true, sol: '#ffffff' },
+  vulcao: { ceu: ['#1a0508', '#5c1012', '#ff5a1f'], pista: ['#ffd21f', '#fff08a', '#b88600'], pilar: ['#3a2a2a', '#5a4040'], chao: ['#3a0f0c', '#ff5a1f'],
+    camadas: [['#3b1215', '#5a1a1c', .55, .45], ['#2c0d10', '#3e1418', .34, .22], ['#1c0709', '#2a0c0e', .2, .14]], brasas: true }
+};
+let tema = TEMAS.parque, camadas = [];
+function seeded(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+/* Camada de silhueta repetível (largura TW), base no fundo do canvas */
+function fazerCamadas(id, H, q){
+  const t = TEMAS[id], TW = 1200, out = [];
+  t.camadas.forEach(([c1, c2, alt, var_], li) => {
+    const h = Math.ceil(H * (alt + var_) + 40);
+    const c = document.createElement('canvas'); c.width = Math.ceil(TW * q); c.height = Math.ceil(h * q);
+    const g = c.getContext('2d'); g.scale(q, q);
+    const rnd = seeded(17 + li * 101 + id.length * 7);
+    const fase = [rnd() * TAU, rnd() * TAU, rnd() * TAU, rnd() * TAU];
+    const fr = li === 0 ? [2, 3, 7, 11] : li === 1 ? [3, 5, 9, 17] : [4, 7, 13, 23];
+    const altura = x => {
+      const u = x / TW * TAU;
+      let v = Math.sin(u * fr[0] + fase[0]) * .45 + Math.sin(u * fr[1] + fase[1]) * .3 + Math.sin(u * fr[2] + fase[2]) * .15 + Math.sin(u * fr[3] + fase[3]) * .1;
+      return h - (H * alt) - v * H * var_ * .5;
+    };
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c2); gr.addColorStop(1, c1);
+    g.fillStyle = gr;
+    if (t.mesas && li < 3){
+      // planaltos de topo reto
+      g.beginPath(); g.moveTo(0, h);
+      let x = 0; const r2 = seeded(5 + li * 13);
+      while (x < TW){
+        const w = 80 + r2() * 160, top = h - H * alt * (.55 + r2() * .7), gap = 30 + r2() * 90;
+        const xe = Math.min(TW, x + w);
+        g.lineTo(x, h - H * alt * .25); g.lineTo(x + 14, top); g.lineTo(xe - 14, top); g.lineTo(xe, h - H * alt * .25);
+        x = xe + gap; if (x < TW) g.lineTo(x, h - H * alt * .25);
+      }
+      g.lineTo(TW, h - H * alt * .25); g.lineTo(TW, h); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = h - H * alt * 1.2; y < h; y += 14) g.fillRect(0, y, TW, 3);
+    } else if (t.predios && li < 2){
+      let x = 0; const r2 = seeded(9 + li * 31);
+      while (x < TW){
+        const w = 40 + r2() * 70, top = h - H * alt * (.45 + r2() * .9), xe = Math.min(TW, x + w);
+        g.fillStyle = gr; g.fillRect(x, top, xe - x, h - top);
+        for (let yy = top + 8; yy < h - 6; yy += 12) for (let xx = x + 6; xx < xe - 8; xx += 10){
+          const r = r2(); if (r < .32){ g.fillStyle = ['#ffd98a', '#7ff0ff', '#ff9fdc'][Math.floor(r * 9) % 3]; g.globalAlpha = .45 + r; g.fillRect(xx, yy, 4, 5); g.globalAlpha = 1; }
+        }
+        if (li === 1 && r2() < .5){ g.strokeStyle = r2() < .5 ? '#ff3fb4' : '#16c6e8'; g.lineWidth = 2.5; g.shadowColor = g.strokeStyle; g.shadowBlur = 10; g.strokeRect(x + 1, top + 1, xe - x - 2, 10); g.shadowBlur = 0; }
+        x = xe + 4 + r2() * 14;
+      }
+    } else {
+      g.beginPath(); g.moveTo(0, h);
+      for (let x = 0; x <= TW; x += 6) g.lineTo(x, altura(x));
+      g.lineTo(TW, h); g.closePath(); g.fill();
+      if ((id === 'geleira' || id === 'parque') && li === 0){
+        // neve / brilho nos picos
+        g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.85)';
+        for (let x = 0; x <= TW; x += 6){ const y = altura(x); if (y < h - H * alt * 1.05) g.fillRect(x, y, 6, (h - H * alt * 1.05 - y) * .6 + 4); }
+        g.restore();
+      }
+      if (id === 'vulcao' && li === 0){
+        // crateras com brilho de lava
+        for (let k = 0; k < 3; k++){
+          let bx = 0, by = h; for (let x = k * 400; x < (k + 1) * 400; x += 6){ const y = altura(x); if (y < by){ by = y; bx = x; } }
+          const rg = g.createRadialGradient(bx, by, 2, bx, by, 60); rg.addColorStop(0, 'rgba(255,170,60,.95)'); rg.addColorStop(1, 'rgba(255,60,20,0)');
+          g.fillStyle = rg; g.fillRect(bx - 60, by - 60, 120, 120);
+          g.strokeStyle = 'rgba(255,110,30,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, by + 2);
+          for (let yy = by; yy < h; yy += 10) g.lineTo(bx + Math.sin(yy * .08 + k) * 8, yy); g.stroke();
+        }
+      }
+    }
+    // decoração na camada mais próxima
+    if (li === 2){
+      const r3 = seeded(77 + id.length);
+      for (let k = 0; k < 16; k++){
+        const x = r3() * TW, y = altura(x) + 4, s = .7 + r3() * .6;
+        if (id === 'parque'){
+          g.fillStyle = '#7a4a24'; g.fillRect(x - 2.5 * s, y - 16 * s, 5 * s, 18 * s);
+          g.fillStyle = ['#2f9e3a', '#3fb54a', '#ff8fb0'][k % 3]; g.beginPath(); g.arc(x, y - 24 * s, 13 * s, 0, TAU); g.arc(x - 9 * s, y - 16 * s, 9 * s, 0, TAU); g.arc(x + 9 * s, y - 16 * s, 9 * s, 0, TAU); g.fill();
+        } else if (id === 'canion'){
+          g.fillStyle = '#2f8f5b'; g.fillRect(x - 3 * s, y - 30 * s, 6 * s, 32 * s); g.fillRect(x - 11 * s, y - 20 * s, 4 * s, 10 * s); g.fillRect(x - 11 * s, y - 14 * s, 9 * s, 4 * s); g.fillRect(x + 7 * s, y - 24 * s, 4 * s, 10 * s); g.fillRect(x + 2 * s, y - 18 * s, 9 * s, 4 * s);
+        } else if (id === 'geleira'){
+          g.fillStyle = '#17594d'; g.beginPath(); g.moveTo(x, y - 40 * s); g.lineTo(x + 13 * s, y); g.lineTo(x - 13 * s, y); g.closePath(); g.fill();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x, y - 40 * s); g.lineTo(x + 6 * s, y - 22 * s); g.lineTo(x - 6 * s, y - 22 * s); g.closePath(); g.fill();
+        } else if (id === 'neon'){
+          g.strokeStyle = '#ff3fb4'; g.lineWidth = 2; g.shadowColor = '#ff3fb4'; g.shadowBlur = 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 34 * s); g.stroke();
+          g.fillStyle = '#7ff0ff'; g.beginPath(); g.arc(x, y - 36 * s, 3 * s, 0, TAU); g.fill(); g.shadowBlur = 0;
+        } else if (id === 'vulcao'){
+          g.fillStyle = 'rgba(255,90,31,.85)'; g.beginPath(); g.ellipse(x, y + 6, 22 * s, 4 * s, 0, 0, TAU); g.fill();
+        }
+      }
+    }
+    out.push({ c, h, TW, q, base: c1 });
+  });
+  return out;
+}
+
+/* ===================== Estado ===================== */
+let W = 800, H = 450, dpr = 1;
+let pistaMeta = PISTAS[0], T = null, OX = null, OY = null;
+let estado = 'menu', pausado = false;
+let corredores = [], eu = null, camX = 0, camY = 0, zoom = .5, tempo = 0, contagem = 0, tremor = 0, relogio = 0;
+let moedasPista = [], pegou = null, coletadas = 0, pontos = 0, manobras = 0, popups = [], parts = [], resultado = null, fimT = 0;
+let attract = 0, largadaOk = false, gasAntes = false, prontoParaVai = false;
+const inp = { tras: false, frente: false, nitro: false, pulo: false };
+const toq = { tras: false, frente: false, nitro: false, pulo: false };
+const pad = { tras: false, frente: false, nitro: false, pulo: false };
+
+function prepararPista(id){
+  pistaMeta = PISTAS.find(p => p.id === id) || PISTAS[0];
+  T = LP.construir(LP.PLANOS[pistaMeta.id]);
+  OX = new Float32Array(T.N); OY = new Float32Array(T.N);
+  for (let i = 0; i < T.N; i++){ OX[i] = T.X[i] - Math.sin(T.A[i]) * 11; OY[i] = T.Y[i] + Math.cos(T.A[i]) * 11; }
+  tema = TEMAS[pistaMeta.id];
+  camadas = fazerCamadas(pistaMeta.id, H, Math.min(dpr, 1.5));
+  moedasPista = T.moedas.map(m => ({ x: m.x, y: m.y, x0: m.x, y0: m.y }));
+  pegou = new Uint8Array(moedasPista.length);
+}
+function habsEq(){ const h = {}; save.eq.forEach(k => h[k] = true); return h; }
+function paramsJogador(){ return LP.parametros(MODELOS[save.car.modelo].m, save.up, habsEq()); }
+
+function novaCorrida(){
+  prepararPista(save.pista);
+  const P = paramsJogador();
+  eu = LP.novoCorredor(T, P); eu.car = save.car; eu.nome = 'Você'; eu.eu = true;
+  const pool = RIVAIS.slice().sort(() => Math.random() - .5).filter(r => r.cor !== save.car.cor).slice(0, 3);
+  corredores = pool.map((rv, i) => {
+    const M = MODELOS[rv.modelo];
+    const ups = { motor: pistaMeta.rup, cambio: pistaMeta.rup, nitro: pistaMeta.rup, pneus: pistaMeta.rup, chassi: pistaMeta.rup };
+    const p = LP.parametros(M.m, ups, {});
+    const k = pistaMeta.rival * (1 + (i - 1) * .025);
+    p.vmax *= k; p.acc *= k;
+    const r = LP.novoCorredor(T, p); r.car = rv; r.nome = rv.nome; r.k = k;
+    return r;
+  });
+  corredores.push(eu);
+  // grade de largada: você sai por último
+  const grid = [330, 240, 150, 60];
+  corredores.forEach((r, i) => { r.s = grid[i]; r.prog = r.s; const p = LP.ponto(T, r.s); r.x = p.x; r.y = p.y; r.dist = 0; r.fimT = null; });
+  coletadas = 0; pontos = 0; manobras = 0; popups = []; parts = []; resultado = null; fimT = 0; tempo = 0;
+  contagem = 3.2; estado = 'contagem'; pausado = false; largadaOk = false; gasAntes = false;
+  camX = eu.x + 300; camY = eu.y - 100;
+  if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+  fecharOverlay(); $('#bPausa').disabled = false; $('#bPausa').textContent = 'Pausar';
+  view.classList.add('correndo');
+  $('#tPulo').hidden = !P.pulo;
+  S.store.set(K + 'partidas', S.store.get(K + 'partidas', 0) + 1);
+  motor.ligar();
+  atualizarPainel();
+}
+
+/* ===================== Som do motor ===================== */
+const motor = {
+  o: null, g: null, f: null,
+  ligar(){
+    const a = S.audio && S.audio(); if (!a || this.o) return;
+    try {
+      this.o = a.createOscillator(); this.o.type = 'sawtooth'; this.o.frequency.value = 60;
+      this.o2 = a.createOscillator(); this.o2.type = 'square'; this.o2.frequency.value = 30;
+      this.f = a.createBiquadFilter(); this.f.type = 'lowpass'; this.f.frequency.value = 700;
+      this.g = a.createGain(); this.g.gain.value = 0;
+      const g2 = a.createGain(); g2.gain.value = .4;
+      this.o.connect(this.f); this.o2.connect(g2).connect(this.f); this.f.connect(this.g).connect(a.destination);
+      this.o.start(); this.o2.start();
+    } catch (e){ this.o = null; }
+  },
+  ajustar(v, nitro, ativo){
+    if (!this.o) return;
+    const a = S.audio && S.audio();
+    const t = a ? a.currentTime : 0;
+    const f = 55 + Math.abs(v) * .085 + (nitro ? 30 : 0);
+    this.o.frequency.setTargetAtTime(f, t, .05); this.o2.frequency.setTargetAtTime(f / 2, t, .05);
+    this.f.frequency.setTargetAtTime(500 + Math.abs(v) * .9 + (nitro ? 900 : 0), t, .08);
+    this.g.gain.setTargetAtTime(ativo && S.isSoundOn() ? .035 : 0, t, .08);
+  },
+  desligar(){
+    if (!this.o) return;
+    try { this.o.stop(); this.o2.stop(); this.g.disconnect(); } catch (e){}
+    this.o = null;
+  }
+};
+
+/* ===================== Partículas e popups ===================== */
+function soltar(x, y, n, o){
+  if (calmo() && !o.sempre) n = Math.ceil(n / 4);
+  for (let i = 0; i < n && parts.length < 500; i++){
+    const a = o.ang == null ? Math.random() * TAU : o.ang + (Math.random() - .5) * (o.abre || 1);
+    const v = (o.vel || 300) * (.35 + Math.random() * .65);
+    parts.push({ x, y, vx: Math.cos(a) * v + (o.vx || 0), vy: Math.sin(a) * v + (o.vy || 0), t: 1, d: 1 / (o.vida || .6) * (.7 + Math.random() * .6),
+      r: (o.r || 4) * (.6 + Math.random() * .7), g: o.g == null ? 600 : o.g, c: o.cores[i % o.cores.length], tipo: o.tipo || 'p', giro: Math.random() * 6 });
+  }
+}
+function popup(txt, cor, pts){
+  popups.push({ txt, cor: cor || '#fff', t: 0, pts: pts || 0, y: popups.filter(p => p.t < 1.4).length });
+}
+
+/* ===================== Eventos da física ===================== */
+function eventosDo(r){
+  for (const e of r.eventos){
+    const tipo = e[0];
+    if (r === eu){
+      const acro = eu.P.acrobata ? 1.5 : 1, nit = eu.P.acrobata ? 2 : 1;
+      if (tipo === 'booster'){ S.sfx('launch', .7); soltar(eu.x - 40, eu.y - 20, 14, { cores: ['#fff08a', '#ff8a1f', '#ffffff'], ang: Math.PI, abre: .8, vel: 500, vida: .4, g: 0, tipo: 'linha' }); if (eu.P.booster > 1700) eu.nitro = Math.min(1, eu.nitro + .15); fx.vibrar(15); }
+      else if (tipo === 'loop'){ const p = Math.round(250 * acro); pontos += p; manobras += p; eu.nitro = Math.min(1, eu.nitro + .18 * nit); popup('LOOPING!', '#ffd21f', p); S.sfx('power'); }
+      else if (tipo === 'caiuLoop'){ popup('Faltou velocidade!', '#ff8a7a'); }
+      else if (tipo === 'pulo'){ S.sfx('jump'); soltar(eu.x, eu.y, 10, { cores: ['#ffffff', '#cfe6f7'], ang: -Math.PI / 2, abre: 2.4, vel: 200, vida: .5, g: 100, r: 6, tipo: 'fumaca' }); }
+      else if (tipo === 'pouso'){
+        const [, q, ar, giro] = e;
+        const voltas = Math.floor((Math.abs(giro) + .9) / TAU);
+        let tot = 0;
+        if (q === 'ruim'){ popup('Pouso torto', '#ff8a7a'); S.sfx('thud'); tremor = Math.max(tremor, 8); fx.vibrar(40); }
+        else {
+          if (voltas > 0){
+            const p = Math.round(500 * voltas * acro); tot += p;
+            popup((voltas > 1 ? 'MORTAL ×' + voltas : 'MORTAL') + (giro < 0 ? ' PARA TRÁS' : ' PARA FRENTE') + '!', '#ff3fb4', p);
+            eu.nitro = Math.min(1, eu.nitro + .3 * voltas * nit); S.sfx('oneup');
+          }
+          if (ar > .7){ const p = Math.round(ar * 120 * acro); tot += p; popup('Voo ' + ar.toFixed(1).replace('.', ',') + ' s', '#7ff0ff', p); eu.nitro = Math.min(1, eu.nitro + .08 * ar * nit); }
+          if (q === 'perfeito' && ar > .35){ const p = Math.round(150 * acro); tot += p; popup('POUSO PERFEITO', '#8cff3f', p); eu.nitro = Math.min(1, eu.nitro + .12 * nit); S.sfx('score'); }
+          if (q === 'escudo'){ popup('Escudo salvou!', '#16c6e8'); S.sfx('zap'); }
+          if (ar > .25) S.sfx('thud');
+        }
+        pontos += tot; manobras += tot;
+        if (ar > .25) soltar(eu.x, eu.y, 12, { cores: ['#fff6b0', '#ffd21f', '#ffffff'], ang: Math.PI + eu.ang, abre: 1.6, vel: 380, vida: .35, g: 900, r: 2.5, tipo: 'linha' });
+      }
+      else if (tipo === 'batida'){
+        S.sfx('boom', .8); tremor = 16; fx.vibrar([60, 40, 90]);
+        popup(e[1] === 'queda' ? 'Caiu da pista!' : 'Capotou!', '#ff8a7a');
+        soltar(eu.x, eu.y - 20, 30, { cores: ['#ff8a1f', '#ffd21f', '#ff3b30', '#ffffff'], vel: 520, vida: .7, r: 4 });
+        soltar(eu.x, eu.y - 20, 12, { cores: ['#5a5a66', '#8a8a96'], vel: 120, vida: 1.1, g: -60, r: 10, tipo: 'fumaca' });
+      }
+      else if (tipo === 'renasceu'){ S.sfx('whoosh'); }
+      else if (tipo === 'chegada'){ /* tratado no laço */ }
+    }
+    if (tipo === 'batida' && r !== eu) soltar(r.x, r.y - 20, 16, { cores: ['#ff8a1f', '#ffd21f', '#ffffff'], vel: 420, vida: .6, r: 3.5 });
+    if (tipo === 'chegada' && r.fimT == null) r.fimT = tempo;
+  }
+}
+
+/* ===================== Laço ===================== */
+let ultimo = 0, painelT = 0;
+const lerPad = fx.controle({ nitro: [0, 7, 5], tras: [14, 2, 6], frente: [15, 1], pulo: [3, 12], pausa: [9] }, (a, on) => {
+  if (a === 'pausa'){ if (on) alternarPausa(); return; }
+  pad[a] = on;
+});
+function quadro(t){
+  requestAnimationFrame(quadro);
+  const dt = Math.min(.05, (t - (ultimo || t)) / 1000); ultimo = t;
+  relogio += dt;
+  lerPad();
+  if (!pausado) atualizar(dt);
+  desenhar(dt);
+  painelT -= dt; if (painelT <= 0){ painelT = .25; atualizarPainel(); }
+}
+function entrada(){
+  return { tras: inp.tras || toq.tras || pad.tras, frente: inp.frente || toq.frente || pad.frente, nitro: inp.nitro || toq.nitro || pad.nitro, pulo: inp.pulo || toq.pulo || pad.pulo };
+}
+function atualizar(dt){
+  if (estado === 'menu'){
+    attract += dt;
+    if (T){ const s = (attract * 700) % (T.fim + 200); const p = LP.ponto(T, s); camX = lerp(camX, p.x + 200, Math.min(1, dt * 3)); camY = lerp(camY, p.y - 60, Math.min(1, dt * 3)); zoom = lerp(zoom, alvoZoom(.3), dt * 2); }
+    passoParticulas(dt); return;
+  }
+  if (estado === 'garagem') return;
+  const e = entrada();
+  if (estado === 'contagem'){
+    const antes = Math.ceil(contagem);
+    contagem -= dt;
+    if (e.nitro || e.frente) gasAntes = true;
+    if (Math.ceil(contagem) !== antes && contagem > 0) S.sfx('tick');
+    if (contagem <= 0){
+      estado = 'corrida'; S.sfx('flash');
+      popup('VAI!', '#8cff3f');
+      for (const r of corredores){
+        if (r === eu){
+          if (eu.P.foguete){ eu.v = 1500; popup('LARGADA FOGUETE!', '#ff3b30'); soltar(eu.x - 50, eu.y - 14, 24, { cores: ['#ffd21f', '#ff8a1f', '#fff'], ang: Math.PI, abre: .6, vel: 600, vida: .5, g: 0, tipo: 'linha' }); }
+          else eu.v = 300;
+        } else r.v = 300 + Math.random() * 300;
+      }
+    }
+    seguirCamera(dt);
+    passoParticulas(dt);
+    return;
+  }
+  tempo += dt;
+  // física em subpassos
+  const sub = 3, h = dt / sub;
+  for (let k = 0; k < sub; k++){
+    for (const r of corredores){
+      const antes = r.chao, x0 = r.x;
+      let i;
+      if (r === eu){
+        i = { gas: true, freio: e.tras && r.chao, tras: e.tras, frente: e.frente, nitro: e.nitro, pulo: e.pulo };
+        if (r.fimT != null){ i.gas = false; i.nitro = false; }
+      } else {
+        i = LP.cerebro(T, r, { agressivo: true });
+        // elástico leve
+        const d = eu.prog - r.prog;
+        const fat = d > 1500 ? 1.05 : d < -2500 ? .96 : 1;
+        r.P.acc = r.P.acc0 = r.P.acc0 || r.P.acc; r.P.acc = r.P.acc0 * fat;
+        if (r.fimT != null){ i.gas = false; i.nitro = false; }
+      }
+      LP.passo(T, r, i, h);
+      if (antes && !r.chao && r !== eu) r.erro = (Math.random() - .5) * .5 * (1.1 - pistaMeta.rival);
+      r.dist += Math.abs(r.x - x0) + 0;
+      eventosDo(r);
+    }
+  }
+  // moedas
+  for (let j = 0; j < moedasPista.length; j++){
+    if (pegou[j]) continue;
+    const m = moedasPista[j];
+    const cx = eu.x + Math.sin(eu.ang) * 22, cy = eu.y - Math.cos(eu.ang) * 22;
+    const dx = cx - m.x, dy = cy - m.y, d2 = dx * dx + dy * dy;
+    if (eu.P.ima && d2 < 300 * 300 && eu.batido <= 0){ const d = Math.sqrt(d2) || 1, v = Math.min(d, 1300 * dt); m.x += dx / d * v; m.y += dy / d * v; }
+    if (d2 < 48 * 48 && eu.batido <= 0){
+      pegou[j] = 1; coletadas++; pontos += 10;
+      if (coletadas % 3 === 1) S.sfx('coin');
+      soltar(m.x, m.y, 5, { cores: ['#fff6b0', '#ffd21f'], vel: 180, vida: .35, g: 0, r: 2.5 });
+    }
+  }
+  // efeitos contínuos
+  if (eu.usandoNitro && Math.random() < .8){
+    const M = MODELOS[eu.car.modelo], [ex, ey] = M.escape, c = Math.cos(eu.ang), s = Math.sin(eu.ang);
+    soltar(eu.x + ex * c - ey * s, eu.y + ex * s + ey * c, 1, { cores: ['#7ff0ff', '#2f6bff', '#ffffff'], ang: eu.ang + Math.PI, abre: .4, vel: 260, vida: .35, g: 0, r: 5, tipo: 'fumaca' });
+  }
+  for (const r of corredores) if (r.chao && r.v > 1500 && Math.random() < .12) soltar(r.x - Math.cos(r.ang) * 50, r.y - Math.sin(r.ang) * 50, 1, { cores: ['rgba(255,255,255,.7)'], ang: r.ang + Math.PI, abre: .3, vel: 120, vida: .4, g: -40, r: 5, tipo: 'fumaca' });
+  if (tema.brasas && Math.random() < .3) soltar(camX + rand(-W, W) / zoom * .6, camY + H / zoom * .6, 1, { cores: ['#ff8a1f', '#ffd21f'], ang: -Math.PI / 2, abre: .8, vel: 160, vida: 2.2, g: -30, r: 2.2 });
+  passoParticulas(dt);
+  seguirCamera(dt);
+  motor.ajustar(eu.v, eu.usandoNitro, estado === 'corrida' && eu.batido <= 0 && eu.fimT == null);
+  if (estado === 'corrida' && eu.fimT != null){
+    estado = 'fim'; fimT = 0;
+    const pos = colocacao().indexOf(eu) + 1;
+    popup(pos === 1 ? 'VITÓRIA!' : ord(pos) + ' LUGAR', pos === 1 ? '#ffd21f' : '#ffffff');
+    S.sfx(pos <= 3 ? 'win' : 'lose');
+    if (pos === 1) for (let k = 0; k < 4; k++) soltar(eu.x + rand(-200, 200), eu.y - 260, 26, { cores: ['#ff3fb4', '#ffd21f', '#16c6e8', '#8cff3f', '#ff8a1f'], vel: 420, vida: 1.8, g: 500, r: 5, tipo: 'confete', sempre: true });
+  }
+  if (estado === 'fim'){
+    fimT += dt;
+    if (fimT > 3.2 || corredores.every(r => r.fimT != null) && fimT > 1.6) terminar();
+  }
+}
+function passoParticulas(dt){
+  let j = 0;
+  for (const p of parts){
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= p.d * dt; p.giro += dt * 8;
+    if (p.tipo === 'fumaca'){ p.r += dt * 18; p.vx *= .96; p.vy *= .96; }
+    if (p.t > 0) parts[j++] = p;
+  }
+  parts.length = j;
+  for (const p of popups) p.t += dt;
+  popups = popups.filter(p => p.t < 1.8);
+  tremor *= Math.pow(.02, dt); if (tremor < .3) tremor = 0;
+}
+function alvoZoom(f){ return clamp(H / 860, .3, 1) * (1 - .2 * f); }
+function seguirCamera(dt){
+  const r = eu;
+  const vx = r.chao ? Math.cos(r.ang) * r.v : r.vx, vy = r.chao ? Math.sin(r.ang) * r.v : r.vy;
+  const tx = r.x + clamp(vx * .32, -300, 620), ty = r.y - 90 + clamp(vy * .12, -160, 220);
+  const k = Math.min(1, dt * 4.5);
+  camX = lerp(camX, tx, k); camY = lerp(camY, ty, Math.min(1, dt * 3.2));
+  const f = clamp(Math.hypot(vx, vy) / 2200, 0, 1);
+  zoom = lerp(zoom, alvoZoom(f), Math.min(1, dt * 1.5));
+}
+function colocacao(){
+  return corredores.slice().sort((a, b) => {
+    if (a.fimT != null && b.fimT != null) return a.fimT - b.fimT;
+    if (a.fimT != null) return -1; if (b.fimT != null) return 1;
+    return b.prog - a.prog;
+  });
+}
+
+/* ===================== Desenho ===================== */
+function desenhar(dt){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!T){ ctx.fillStyle = '#38b6ff'; ctx.fillRect(0, 0, W, H); return; }
+  desenharCeu();
+  const sx = tremor ? (Math.random() - .5) * tremor : 0, sy = tremor ? (Math.random() - .5) * tremor : 0;
+  const z = zoom;
+  ctx.setTransform(z * dpr, 0, 0, z * dpr, (W / 2 - camX * z + sx) * dpr, (H / 2 - camY * z + sy) * dpr);
+  const vw = W / z, vh = H / z;
+  const v = { x0: camX - vw / 2 - 250, x1: camX + vw / 2 + 250, y0: camY - vh / 2 - 300, y1: camY + vh / 2 + 300 };
+  desenharChao(v);
+  desenharPilares(v);
+  desenharBoosters(v, false);
+  desenharPista(v);
+  desenharMoedas(v);
+  desenharArcos(v);
+  if (estado !== 'menu' && estado !== 'garagem'){
+    for (const r of corredores) if (r !== eu) desenharCorredor(r, v);
+    desenharCorredor(eu, v);
+  }
+  desenharBoosters(v, true);
+  desenharParticulas();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (estado === 'contagem' || estado === 'corrida' || estado === 'fim') hud();
+}
+let ceuCache = null;
+function desenharCeu(){
+  if (!ceuCache || ceuCache.w !== W || ceuCache.h !== H || ceuCache.t !== tema){
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, tema.ceu[0]); gr.addColorStop(.6, tema.ceu[1]); gr.addColorStop(1, tema.ceu[2]);
+    ceuCache = { w: W, h: H, t: tema, gr };
+  }
+  ctx.fillStyle = ceuCache.gr; ctx.fillRect(0, 0, W, H);
+  if (tema.estrelas){
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 70; i++){ const x = ((i * 137.5 - camX * .02) % W + W) % W, y = (i * 71.3) % (H * .55); ctx.globalAlpha = .3 + .5 * Math.abs(Math.sin(relogio * 1.3 + i)); ctx.fillRect(x, y, 1.6, 1.6); }
+    ctx.globalAlpha = 1;
+    // lua e sol retrô
+    const mx = W * .78, my = H * .2;
+    const rg = ctx.createRadialGradient(mx, my, 4, mx, my, H * .16); rg.addColorStop(0, '#fff3b0'); rg.addColorStop(.35, '#ff9fdc'); rg.addColorStop(1, 'rgba(255,63,180,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(mx, my, H * .16, 0, TAU); ctx.fill();
+  }
+  if (tema.sol){
+    const sx = W * .8, sy = H * (tema.mesas ? .42 : .18), r = H * (tema.mesas ? .11 : .07);
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(relogio * .08);
+    ctx.fillStyle = tema.mesas ? 'rgba(255,240,196,.18)' : 'rgba(255,255,255,.22)';
+    for (let k = 0; k < 12; k++){ ctx.rotate(TAU / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 4, -r * .35); ctx.lineTo(r * 4, r * .35); ctx.fill(); }
+    ctx.restore();
+    const rg = ctx.createRadialGradient(sx, sy, r * .2, sx, sy, r * 1.8); rg.addColorStop(0, tema.sol); rg.addColorStop(.5, tema.sol); rg.addColorStop(.52, 'rgba(255,255,255,.25)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(sx, sy, r * 1.8, 0, TAU); ctx.fill();
+  }
+  if (tema.nuvens){
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for (let i = 0; i < 6; i++){
+      const w = 1600, x = ((i * 297 - camX * .05 - relogio * 8) % w + w) % w - 150, y = H * (.08 + (i % 3) * .08), s = H / 420 * (.8 + (i % 2) * .4);
+      ctx.beginPath(); ctx.ellipse(x, y, 46 * s, 14 * s, 0, 0, TAU); ctx.ellipse(x - 22 * s, y - 6 * s, 22 * s, 16 * s, 0, 0, TAU); ctx.ellipse(x + 16 * s, y - 10 * s, 26 * s, 20 * s, 0, 0, TAU); ctx.fill();
+    }
+  }
+  // camadas com paralaxe; a base acompanha o chão do mundo
+  const chaoTela = (T.chao - camY) * zoom + H / 2;
+  const fat = [.18, .38, .62];
+  camadas.forEach((L, i) => {
+    const base = clamp(H * .82 + (chaoTela - H * .82) * fat[i], H * .45, H * 1.5);
+    const top = base - L.h;
+    const off = -((camX * zoom * fat[i] * .5) % L.TW + L.TW) % L.TW;
+    for (let x = off; x < W; x += L.TW) ctx.drawImage(L.c, x, top, L.TW, L.h);
+    if (base < H){ ctx.fillStyle = L.base; ctx.fillRect(0, base - 1, W, H - base + 1); }
+  });
+  if (tema.neve){
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (let i = 0; i < 60; i++){ const x = ((i * 97.3 + relogio * 20 * (1 + i % 3) - camX * .1) % W + W) % W, y = ((i * 53.7 + relogio * 40 * (1 + i % 2)) % H); ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3), 0, TAU); ctx.fill(); }
+  }
+}
+function desenharChao(v){
+  const y = T.chao;
+  if (y > v.y1) return;
+  const gr = ctx.createLinearGradient(0, y, 0, y + 400);
+  gr.addColorStop(0, tema.chao[0]); gr.addColorStop(1, tema.chao[1]);
+  ctx.fillStyle = gr; ctx.fillRect(v.x0, y, v.x1 - v.x0, Math.max(0, v.y1 - y) + 400);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(v.x0, y, v.x1 - v.x0, 6);
+  if (tema === TEMAS.neon){
+    ctx.strokeStyle = 'rgba(255,63,180,.45)'; ctx.lineWidth = 3;
+    for (let x = Math.floor(v.x0 / 160) * 160; x < v.x1; x += 160){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 800); ctx.stroke(); }
+    for (let yy = y + 60; yy < y + 800; yy += 80){ ctx.beginPath(); ctx.moveTo(v.x0, yy); ctx.lineTo(v.x1, yy); ctx.stroke(); }
+  } else if (tema === TEMAS.vulcao){
+    ctx.fillStyle = `rgba(255,${150 + Math.sin(relogio * 3) * 40 | 0},40,.5)`;
+    for (let x = Math.floor(v.x0 / 300) * 300; x < v.x1; x += 300) { ctx.beginPath(); ctx.ellipse(x + 120, y + 40, 90, 12, 0, 0, TAU); ctx.fill(); }
+  } else if (tema === TEMAS.parque){
+    ctx.fillStyle = 'rgba(0,0,0,.08)';
+    for (let x = Math.floor(v.x0 / 120) * 120; x < v.x1; x += 120) ctx.fillRect(x, y + 6, 60, 600);
+  }
+}
+function desenharPilares(v){
+  const passo = 460;
+  const [c1, c2] = tema.pilar;
+  for (const [s0, s1] of T.pilares){
+    for (let s = Math.ceil(s0 / passo) * passo; s <= s1; s += passo){
+      const i = Math.round(s / LP.DS);
+      const x = T.X[i]; if (x < v.x0 || x > v.x1) continue;
+      const y = OY[i] + 10; if (T.chao < v.y0 || y > v.y1) continue;
+      if (Math.abs(LP.wrap(T.A[i])) > 1.1) continue;
+      ctx.fillStyle = c1; ctx.fillRect(x - 9, y, 18, T.chao - y);
+      ctx.fillStyle = c2; ctx.fillRect(x - 9, y, 5, T.chao - y);
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = y + 40; yy < T.chao; yy += 90) ctx.fillRect(x - 9, yy, 18, 6);
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.moveTo(x - 26, T.chao); ctx.lineTo(x - 12, T.chao - 18); ctx.lineTo(x + 12, T.chao - 18); ctx.lineTo(x + 26, T.chao); ctx.fill();
+      ctx.fillStyle = c2; ctx.fillRect(x - 16, y - 4, 32, 8);
+    }
+  }
+}
+function blocosVisiveis(v){ return T.blocos.filter(b => b.x1 >= v.x0 && b.x0 <= v.x1 && b.y1 >= v.y0 && b.y0 <= v.y1); }
+function tracarFaixa(bls, XA, YA){
+  ctx.beginPath();
+  for (const b of bls){
+    let caneta = false;
+    for (let i = b.i0; i <= b.i1; i++){
+      if (!T.S[i] || (i > 0 && !T.S[i - 1] && caneta)){ caneta = false; if (!T.S[i]) continue; }
+      if (!caneta){ ctx.moveTo(XA[i], YA[i]); caneta = true; } else ctx.lineTo(XA[i], YA[i]);
+    }
+  }
+}
+function desenharPista(v){
+  const bls = blocosVisiveis(v);
+  if (!bls.length) return;
+  const [cP, cL, cE] = tema.pista;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+  tracarFaixa(bls, OX, OY);
+  ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 28; ctx.stroke();
+  ctx.strokeStyle = cE; ctx.lineWidth = 24; ctx.stroke();
+  ctx.strokeStyle = cP; ctx.lineWidth = 17; ctx.stroke();
+  tracarFaixa(bls, T.X, T.Y);
+  ctx.strokeStyle = cL; ctx.lineWidth = 4.5; ctx.stroke();
+  // emendas da pista de plástico
+  ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (const b of bls) for (let i = Math.ceil(b.i0 / 34) * 34; i <= b.i1; i += 34){
+    if (!T.S[i]) continue;
+    const nx = -Math.sin(T.A[i]), ny = Math.cos(T.A[i]);
+    ctx.moveTo(T.X[i] + nx * 3, T.Y[i] + ny * 3); ctx.lineTo(T.X[i] + nx * 21, T.Y[i] + ny * 21);
+  }
+  ctx.stroke();
+}
+function desenharBoosters(v, frente){
+  for (const bo of T.boosters){
+    const p0 = LP.ponto(T, bo.s0), p1 = LP.ponto(T, bo.s1);
+    if (p1.x < v.x0 || p0.x > v.x1 || p0.y < v.y0 - 200 || p0.y > v.y1) continue;
+    const x0 = p0.x, x1 = p1.x, y = p0.y, w = x1 - x0;
+    if (!frente){
+      const gr = ctx.createLinearGradient(0, y - 110, 0, y);
+      gr.addColorStop(0, 'rgba(30,20,60,.85)'); gr.addColorStop(1, 'rgba(30,20,60,.55)');
+      ctx.fillStyle = gr; ctx.fillRect(x0 + 10, y - 104, w - 20, 104);
+      // setas animadas
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 + 10, y - 104, w - 20, 104); ctx.clip();
+      const off = (relogio * 260) % 60;
+      for (let x = x0 - 60 + off; x < x1; x += 60){
+        ctx.fillStyle = `rgba(255,${200 + Math.sin(x * .05 + relogio * 6) * 55 | 0},40,.9)`;
+        ctx.beginPath(); ctx.moveTo(x, y - 82); ctx.lineTo(x + 22, y - 52); ctx.lineTo(x, y - 22); ctx.lineTo(x + 12, y - 22); ctx.lineTo(x + 34, y - 52); ctx.lineTo(x + 12, y - 82); ctx.fill();
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#ff2d55'; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.rect(x0, y - 112, 16, 132); ctx.rect(x1 - 16, y - 112, 16, 132); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd21f'; ctx.beginPath(); ctx.rect(x0 - 10, y - 132, w + 20, 28); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff2d55';
+      for (let x = x0 - 10; x < x1 + 10; x += 28){ ctx.beginPath(); ctx.moveTo(x, y - 104); ctx.lineTo(x + 14, y - 132); ctx.lineTo(x + 26, y - 132); ctx.lineTo(x + 12, y - 104); ctx.fill(); }
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 22px ${DISP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5; ctx.strokeStyle = '#1d1450'; ctx.strokeText('TURBO', (x0 + x1) / 2, y - 118); ctx.fillText('TURBO', (x0 + x1) / 2, y - 118);
+      // rodas giratórias nas pontas
+      [x0 + 8, x1 - 8].forEach(x => roda(ctx, x, y - 140, 16, relogio * 30, 'raios', '#d9dde3'));
+    }
+  }
+}
+function desenharArcos(v){
+  const arco = (s, txt) => {
+    const p = LP.ponto(T, s); if (p.x < v.x0 - 200 || p.x > v.x1 + 200) return;
+    const x = p.x, y = p.y, h = 230;
+    ctx.fillStyle = '#2a2b33'; ctx.fillRect(x - 6, y - h, 12, h + 30); ctx.fillRect(x - 160, y - h, 10, h + 30);
+    ctx.save(); ctx.translate(x - 155, y - h - 46);
+    const w = 160, q = 12;
+    for (let i = 0; i < w / q; i++) for (let j = 0; j < 4; j++){ ctx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; ctx.fillRect(i * q, j * q, q, q); }
+    ctx.restore();
+    ctx.fillStyle = '#ff3fb4'; ctx.fillRect(x - 160, y - h - 72, 170, 28);
+    ctx.fillStyle = '#fff'; ctx.font = `800 20px ${DISP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x - 75, y - h - 57);
+  };
+  arco(440, 'LARGADA');
+  arco(T.fim, 'CHEGADA');
+}
+function desenharMoedas(v){
+  const fase = relogio * 5;
+  for (let j = 0; j < moedasPista.length; j++){
+    if (pegou && pegou[j]) continue;
+    const m = moedasPista[j];
+    if (m.x < v.x0 || m.x > v.x1 || m.y < v.y0 || m.y > v.y1) continue;
+    const sx = Math.abs(Math.cos(fase + j * .4)) * .85 + .15;
+    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(sx, 1);
+    ctx.fillStyle = '#b97c00'; ctx.beginPath(); ctx.arc(0, 1.5, 15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffd21f'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#c98a00'; ctx.beginPath(); ctx.moveTo(1.6, -7); ctx.lineTo(-4, 1); ctx.lineTo(0, 1); ctx.lineTo(-1.6, 7); ctx.lineTo(4, -1); ctx.lineTo(0, -1); ctx.fill();
+    ctx.restore();
+  }
+}
+function desenharCorredor(r, v){
+  if (r.x < v.x0 - 200 || r.x > v.x1 + 200 || r.y < v.y0 - 200 || r.y > v.y1 + 200) return;
+  const piscar = r.batido > 0 && Math.floor(relogio * 14) % 2 === 0;
+  desenharCarro(ctx, r.car, r.x, r.y, 1, r.ang, { giro: r.dist, nitro: r.usandoNitro && r.batido <= 0, sombra: r.chao, alfa: piscar ? .45 : (r === eu ? 1 : .96) });
+  if (r.P.escudo && r.escudo && r === eu){
+    ctx.strokeStyle = `rgba(127,240,255,${.35 + Math.sin(relogio * 5) * .15})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(r.x + Math.sin(r.ang) * 26, r.y - Math.cos(r.ang) * 26, 72, 40, r.ang, 0, TAU); ctx.stroke();
+  }
+  if (r !== eu){
+    const nx = r.x + Math.sin(r.ang) * 80, ny = r.y - Math.cos(r.ang) * 80;
+    ctx.font = `800 17px ${DISP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(r.nome).width + 16;
+    ctx.fillStyle = 'rgba(10,10,20,.55)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(nx - w / 2, ny - 12, w, 24, 12) : ctx.rect(nx - w / 2, ny - 12, w, 24); ctx.fill();
+    ctx.fillStyle = r.car.cor; ctx.fillText(r.nome, nx, ny + 1);
+  } else if (estado === 'contagem'){
+    const nx = r.x, ny = r.y - 110 + Math.sin(relogio * 6) * 6;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(nx - 12, ny - 14); ctx.lineTo(nx + 12, ny - 14); ctx.lineTo(nx, ny); ctx.fill();
+    ctx.font = `800 20px ${DISP}`; ctx.textAlign = 'center'; ctx.fillText('VOCÊ', nx, ny - 28);
+  }
+}
+function desenharParticulas(){
+  for (const p of parts){
+    ctx.globalAlpha = clamp(p.t, 0, 1);
+    ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
+    if (p.tipo === 'linha'){ ctx.lineWidth = p.r; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); ctx.stroke(); }
+    else if (p.tipo === 'confete'){ const w = p.r * 2 * Math.abs(Math.cos(p.giro)) + .6; ctx.fillRect(p.x - w / 2, p.y - p.r, w, p.r * 2); }
+    else { ctx.globalAlpha *= p.tipo === 'fumaca' ? .5 : 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+function caixa(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function hud(){
+  const u = clamp(H / 30, 11, 22), m = Math.max(10, u * .6);
+  const ord_ = colocacao(), pos = ord_.indexOf(eu) + 1;
+  ctx.textBaseline = 'alphabetic';
+  // posição
+  ctx.fillStyle = 'rgba(10,10,25,.64)'; caixa(m, m, u * 6.4, u * 3.2, u * .7); ctx.fill();
+  ctx.font = `800 ${u * 2.4}px ${DISP}`; ctx.textAlign = 'left';
+  ctx.fillStyle = pos === 1 ? '#ffd21f' : '#ffffff'; ctx.fillText(pos + 'º', m + u * .5, m + u * 2.45);
+  const lw = ctx.measureText(pos + 'º').width;
+  ctx.font = `700 ${u}px ${DISP}`; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('/4', m + u * .6 + lw, m + u * 2.45);
+  ctx.font = `600 ${u * .78}px ${MONO}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right'; ctx.fillText(fmtT(eu.fimT != null ? eu.fimT : tempo), m + u * 6, m + u * 1.2);
+  // nitro
+  const nx = m, ny = m + u * 3.6, nw = u * 6.4, nh = u * .8;
+  ctx.fillStyle = 'rgba(10,10,25,.64)'; caixa(nx, ny, nw, nh, nh / 2); ctx.fill();
+  const gN = ctx.createLinearGradient(nx, 0, nx + nw, 0); gN.addColorStop(0, '#2f6bff'); gN.addColorStop(1, '#7ff0ff');
+  ctx.fillStyle = gN; caixa(nx + 2, ny + 2, Math.max(0, (nw - 4) * eu.nitro), nh - 4, (nh - 4) / 2); ctx.fill();
+  ctx.font = `800 ${u * .62}px ${DISP}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.fillText('NITRO', nx + 6, ny + nh * .78);
+  // velocidade
+  ctx.font = `800 ${u * 1.3}px ${DISP}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
+  const kmh = Math.round(Math.abs(eu.chao ? eu.v : Math.hypot(eu.vx, eu.vy)) * .12);
+  ctx.fillText(kmh, m + 2, ny + nh + u * 1.6);
+  const kw = ctx.measureText(kmh).width;
+  ctx.font = `700 ${u * .6}px ${DISP}`; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText('km/h', m + kw + 6, ny + nh + u * 1.6);
+  // moedas e pontos
+  ctx.textAlign = 'right';
+  const rx = W - m;
+  ctx.fillStyle = 'rgba(10,10,25,.64)'; caixa(rx - u * 6.2, m, u * 6.2, u * 2.6, u * .7); ctx.fill();
+  ctx.fillStyle = '#ffd21f'; ctx.beginPath(); ctx.arc(rx - u * 5.3, m + u * .95, u * .55, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#b97c00'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.font = `800 ${u * 1.05}px ${DISP}`; ctx.fillStyle = '#ffffff'; ctx.fillText(coletadas, rx - u * .5, m + u * 1.3);
+  ctx.font = `600 ${u * .66}px ${MONO}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText(fmtN(pontos) + ' pts', rx - u * .5, m + u * 2.25);
+  // progresso
+  const pw = Math.min(W * .36, 380), px = W / 2 - pw / 2, py = m + u * .7;
+  if (W > 520){
+    ctx.fillStyle = 'rgba(10,10,25,.45)'; caixa(px - 10, py - u * .55, pw + 20, u * 1.1, u * .55); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(px, py - 1.5, pw, 3);
+    for (let i = 0; i < 6; i++){ ctx.fillStyle = i % 2 ? '#111' : '#fff'; ctx.fillRect(px + pw - 6 + (i % 2) * 3, py - 6 + Math.floor(i / 2) * 4, 3, 4); }
+    for (const r of corredores){
+      const f = clamp(r.prog / T.fim, 0, 1), x = px + pw * f;
+      ctx.fillStyle = r.car.cor; ctx.strokeStyle = r === eu ? '#ffffff' : 'rgba(0,0,0,.6)'; ctx.lineWidth = r === eu ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.arc(x, py, r === eu ? u * .42 : u * .3, 0, TAU); ctx.fill(); ctx.stroke();
+    }
+  }
+  // contagem
+  if (estado === 'contagem'){
+    const n = Math.ceil(contagem);
+    const f = contagem - Math.floor(contagem);
+    if (n <= 3 && n >= 1){
+      ctx.save(); ctx.translate(W / 2, H * .42); const s = 1 + f * .4; ctx.scale(s, s);
+      ctx.font = `800 ${u * 5}px ${DISP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = u * .5; ctx.strokeStyle = '#1d1450'; ctx.strokeText(n, 0, 0);
+      ctx.fillStyle = ['#ffd21f', '#ff8a1f', '#ff3b30'][n - 1]; ctx.fillText(n, 0, 0);
+      ctx.restore();
+    }
+    // semáforo
+    const lx = W / 2 - u * 2.4, ly = H * .2;
+    ctx.fillStyle = 'rgba(10,10,25,.7)'; caixa(lx - u * .6, ly - u * .8, u * 6, u * 1.6, u * .8); ctx.fill();
+    for (let i = 0; i < 3; i++){ ctx.fillStyle = 3 - i >= n + 1 || n < 1 ? '#ff3b30' : 'rgba(255,255,255,.15)'; if (n < 1) ctx.fillStyle = '#8cff3f'; ctx.beginPath(); ctx.arc(lx + u * .3 + i * u * 1.8, ly, u * .55, 0, TAU); ctx.fill(); }
+  }
+  // popups de manobra
+  let yb = H * .3;
+  for (const p of popups){
+    const a = p.t < .15 ? p.t / .15 : p.t > 1.3 ? Math.max(0, 1 - (p.t - 1.3) / .5) : 1;
+    const s = p.t < .15 ? .6 + p.t / .15 * .5 : 1.1 - Math.min(.1, (p.t - .15));
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, yb - p.t * u * 1.5); ctx.scale(s, s);
+    ctx.font = `800 ${u * (p.txt === 'VAI!' || p.txt === 'VITÓRIA!' ? 3 : 1.5)}px ${DISP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = u * .32; ctx.strokeStyle = 'rgba(20,10,40,.85)'; ctx.lineJoin = 'round';
+    ctx.strokeText(p.txt, 0, 0); ctx.fillStyle = p.cor; ctx.fillText(p.txt, 0, 0);
+    if (p.pts){ ctx.font = `800 ${u * .95}px ${DISP}`; ctx.strokeText('+' + fmtN(p.pts), 0, u * 1.25); ctx.fillStyle = '#ffffff'; ctx.fillText('+' + fmtN(p.pts), 0, u * 1.25); }
+    ctx.restore();
+    yb += u * (p.pts ? 2.7 : 2);
+  }
+  if (pausado){
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ===================== Fim da corrida ===================== */
+function terminar(){
+  estado = 'resultado'; motor.desligar();
+  view.classList.remove('correndo');
+  $('#bPausa').disabled = true;
+  const ordem = colocacao(), pos = ordem.indexOf(eu) + 1;
+  const premio = Math.round(PREMIO[pos - 1] * pistaMeta.mult);
+  const extra = Math.floor(manobras / 25);
+  const ganho = coletadas + premio + extra;
+  pontos += BONUS_POS[pos - 1];
+  save.moedas += ganho; save.total = (save.total || 0) + ganho;
+  const pm = save.pistas[pistaMeta.id] || (save.pistas[pistaMeta.id] = { lib: 1, pos: 0 });
+  const novaMedalha = !pm.pos || pos < pm.pos;
+  if (novaMedalha) pm.pos = pos;
+  let liberou = null;
+  const idx = PISTAS.indexOf(pistaMeta);
+  if (pos <= 3 && PISTAS[idx + 1] && !lib(save, PISTAS[idx + 1].id)){ liberou = PISTAS[idx + 1]; save.pistas[liberou.id] = { lib: 1, pos: 0 }; }
+  salvar();
+  const melhorK = K + pistaMeta.id + ':melhor', antes = S.store.get(melhorK, null);
+  const recordeTempo = antes == null || eu.fimT < antes;
+  if (recordeTempo) S.store.set(melhorK, +eu.fimT.toFixed(2));
+  const rec = S.store.get(K + 'recorde', 0), novoRec = pontos > rec;
+  if (novoRec) S.store.set(K + 'recorde', pontos);
+  if (pos === 1) S.store.set(K + 'vitorias', S.store.get(K + 'vitorias', 0) + 1);
+  resultado = { pos, premio, extra, ganho, liberou, novoRec, recordeTempo };
+  const linhas = ordem.map((r, i) => `<div><span>${i + 1}º ${r === eu ? '<b style="color:var(--brand-hi)">Você</b>' : r.nome}</span><b>${r.fimT != null ? fmtT(r.fimT) : '—'}</b></div>`).join('');
+  abrirOverlay(`
+    <div class="eyebrow">${pistaMeta.nome}</div>
+    <div class="medalha">${pos}º lugar</div>
+    <p>${pos === 1 ? 'Vitória! Ninguém segura esse carrinho.' : pos <= 3 ? 'Pódio garantido!' : 'Turbine o carro na garagem e tente de novo.'}${liberou ? ` <b style="color:var(--good)">Pista liberada: ${liberou.nome}!</b>` : ''}</p>
+    <div class="linhas">${linhas}</div>
+    <div class="linhas">
+      <div><span>Moedas na pista</span><b>${coletadas}</b></div>
+      <div><span>Prêmio do ${pos}º lugar</span><b>${premio}</b></div>
+      <div><span>Manobras (${fmtN(manobras)} pts)</span><b>${extra}</b></div>
+      <div class="tot"><span>Total ganho</span><b>+${fmtN(ganho)}</b></div>
+      <div><span>Pontuação${novoRec ? ' · <b style="color:var(--good)">recorde!</b>' : ''}</span><b>${fmtN(pontos)}</b></div>
+    </div>
+    <div class="row">
+      <button class="btn primary" data-a="denovo">Correr de novo</button>
+      ${liberou ? `<button class="btn" data-a="proxima">Próxima pista</button>` : ''}
+      <button class="btn" data-a="garagem">Garagem</button>
+    </div>`, true);
+  montarPistas(); atualizarPainel();
+}
+async function intervalo(){
+  try { if (S.anuncios && S.anuncios.intervalo) await S.anuncios.intervalo('fim-corrida'); } catch (e){}
+}
+
+/* ===================== Overlay ===================== */
+const ov = $('#ov'), ovBox = $('#ovBox');
+let ovAbertoEm = 0;
+/* trava: no resultado, o Espaço/toque do nitro não pode cair num botão logo que ele aparece */
+function abrirOverlay(html, trava){
+  ovBox.innerHTML = html; ov.hidden = false; ovAbertoEm = trava ? performance.now() : 0;
+  if (document.activeElement && document.activeElement.blur && ov.contains(document.activeElement) === false) document.activeElement.blur();
+  const b = ovBox.querySelector('.primary');
+  if (b && !trava) setTimeout(() => b.focus({ preventScroll: true }), 30);
+  if (b && trava) setTimeout(() => { if (!ov.hidden && ovBox.contains(b) && !inp.nitro) b.focus({ preventScroll: true }); }, 1200);
+}
+function fecharOverlay(){ ov.hidden = true; }
+ovBox.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (ovAbertoEm && performance.now() - ovAbertoEm < 900) return;
+  const a = b.dataset.a;
+  if (a === 'correr') novaCorrida();
+  else if (a === 'denovo'){ await intervalo(); novaCorrida(); }
+  else if (a === 'proxima'){ await intervalo(); if (resultado && resultado.liberou){ save.pista = resultado.liberou.id; salvar(); montarPistas(); } novaCorrida(); }
+  else if (a === 'garagem'){ if (estado === 'resultado') await intervalo(); abrirGaragem(); }
+  else if (a === 'continuar') alternarPausa();
+  else if (a === 'sair'){ motor.desligar(); irMenu(); }
+});
+function telaMenu(){
+  const pm = pistaMeta;
+  abrirOverlay(`
+    <div class="eyebrow">Pista ${PISTAS.indexOf(pm) + 1} de ${PISTAS.length}</div>
+    <h2>${pm.nome}</h2>
+    <p>${pm.desc} Três rivais, loopings e saltos: chegue no pódio para liberar a próxima.</p>
+    <div class="row"><button class="btn primary" data-a="correr">Correr</button><button class="btn" data-a="garagem">Garagem</button></div>`);
+}
+function irMenu(){
+  estado = 'menu'; pausado = false; motor.desligar();
+  view.classList.remove('correndo');
+  $('#garagem').hidden = true; $('#stage').hidden = false;
+  prepararPista(save.pista);
+  attract = 0; const p = LP.ponto(T, 0); camX = p.x; camY = p.y;
+  $('#bPausa').disabled = true; $('#bPausa').textContent = 'Pausar';
+  telaMenu(); atualizarPainel();
+}
+function alternarPausa(){
+  if (estado !== 'corrida' && estado !== 'contagem' && estado !== 'fim') return;
+  pausado = !pausado;
+  $('#bPausa').textContent = pausado ? 'Continuar' : 'Pausar';
+  if (pausado){ motor.ajustar(0, false, false); abrirOverlay(`<div class="eyebrow">${pistaMeta.nome}</div><h2>Pausado</h2><p>Respire fundo: o looping espera.</p><div class="row"><button class="btn primary" data-a="continuar">Continuar</button><button class="btn" data-a="sair">Sair da corrida</button></div>`); }
+  else fecharOverlay();
+}
+
+/* ===================== Painel ===================== */
+function atualizarPainel(){
+  $('#pMoedas').textContent = fmtN(save.moedas);
+  const g = $('#gMoedas'); if (g) g.textContent = fmtN(save.moedas);
+  const correndo = estado === 'corrida' || estado === 'contagem' || estado === 'fim';
+  $('#sPos').textContent = correndo && eu ? ord(colocacao().indexOf(eu) + 1) + '/4' : resultado ? ord(resultado.pos) : '–';
+  $('#sTempo').textContent = correndo ? fmtT(eu.fimT != null ? eu.fimT : tempo) : '–';
+  const rec = S.store.get(K + 'recorde', 0);
+  $('#sRec').textContent = rec ? fmtN(rec) : '–';
+}
+function thumbCss(id){
+  const t = TEMAS[id];
+  return `background:linear-gradient(180deg,${t.ceu[0]},${t.ceu[1]} 55%,${t.camadas[1][0]} 56%,${t.camadas[2][0]})`;
+}
+function montarPistas(){
+  const el = $('#listaPistas'); el.innerHTML = '';
+  PISTAS.forEach((p, i) => {
+    const ok = lib(save, p.id), pm = save.pistas[p.id], pos = pm && pm.pos;
+    const b = document.createElement('button'); b.className = 'pista'; b.disabled = !ok;
+    b.setAttribute('aria-pressed', String(save.pista === p.id));
+    const t = TEMAS[p.id];
+    b.innerHTML = `<span class="thumb" style="${thumbCss(p.id)}"><svg viewBox="0 0 62 40" width="62" height="40" style="position:absolute;inset:0"><path d="M-2 32 H18 a8 8 0 1 1 0.1 0 H64" fill="none" stroke="${t.pista[0]}" stroke-width="3.2"/></svg></span>
+      <span class="txt"><b>${p.nome}</b><small>${ok ? (pos ? 'Melhor: ' + pos + 'º lugar' : 'Ainda sem pódio') : 'Chegue no pódio em ' + PISTAS[i - 1].nome}</small></span>
+      <span class="med ${pos && pos <= 3 ? 'm' + pos : ''}">${ok ? (pos ? pos + 'º' : '–') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}</span>`;
+    b.addEventListener('click', () => {
+      if (!ok) return;
+      if (estado === 'corrida' || estado === 'contagem' || estado === 'fim'){ S.toast('Termine ou saia da corrida para trocar de pista'); return; }
+      save.pista = p.id; salvar(); montarPistas();
+      if (estado === 'garagem') return;
+      irMenu();
+    });
+    el.appendChild(b);
+  });
+}
+
+/* ===================== Garagem ===================== */
+let aba = 'pintura', vitCanvas = $('#vitrine'), vitCtx = vitCanvas.getContext('2d'), vitW = 600, vitH = 260, vitAnim = 0;
+function abrirGaragem(){
+  if (estado === 'corrida' || estado === 'contagem' || estado === 'fim'){ S.toast('Termine a corrida antes de ir para a garagem'); return; }
+  estado = 'garagem'; motor.desligar(); fecharOverlay();
+  $('#stage').hidden = true; $('#garagem').hidden = false;
+  $('#bPausa').disabled = true;
+  montarGaragem();
+  redimVitrine();
+  $('#garagem').scrollIntoView({ block: 'start', behavior: calmo() ? 'auto' : 'smooth' });
+}
+function fecharGaragem(){ $('#garagem').hidden = true; $('#stage').hidden = false; requestAnimationFrame(redimensionar); irMenu(); }
+function montarAbas(){
+  const el = $('#abas'); el.innerHTML = '';
+  [['pintura', 'Pintura'], ['modelos', 'Modelos'], ['melhorias', 'Melhorias'], ['habilidades', 'Habilidades']].forEach(([id, nome]) => {
+    const b = document.createElement('button'); b.textContent = nome; b.setAttribute('role', 'tab'); b.setAttribute('aria-pressed', String(aba === id)); b.setAttribute('aria-selected', String(aba === id));
+    b.addEventListener('click', () => { aba = id; montarGaragem(); });
+    el.appendChild(b);
+  });
+}
+function precoHtml(p){ return `<span class="preco ${p > save.moedas ? 'falta' : ''}">${moedaSvg}${fmtN(p)}</span>`; }
+function comprar(preco, fn){
+  if (save.moedas < preco){ S.toast(`Faltam ${fmtN(preco - save.moedas)} moedas`); S.sfx('error'); return false; }
+  save.moedas -= preco; fn(); salvar(); S.sfx('coin'); fx.vibrar(20);
+  for (let i = 0; i < 18; i++) vitBrilhos.push({ x: rand(.2, .8), y: rand(.3, .8), t: 1, vx: rand(-.2, .2), vy: rand(-.5, -.1), c: ['#ffd21f', '#ff3fb4', '#7ff0ff'][i % 3] });
+  return true;
+}
+function miniCarro(cv, car){
+  const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(10, Math.round((r.width || 130) * d)); cv.height = Math.round((r.height || 58) * d);
+  const g = cv.getContext('2d'); g.scale(d, d);
+  const w = cv.width / d, h = cv.height / d;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(255,255,255,.01)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const e = Math.min(w / 140, h / 62);
+  desenharCarro(g, car, w / 2, h - 6, e, 0, { sombra: true, giro: 0 });
+}
+function montarGaragem(){
+  montarAbas();
+  const el = $('#garAba'); const c = save.car;
+  let html = '';
+  if (aba === 'pintura'){
+    html += `<p class="sec-t">Cor principal</p><div class="cores" data-grp="cor">${CORES.map(k => `<button class="cor" style="background:${k}" data-v="${k}" aria-label="Cor ${k}" aria-pressed="${c.cor === k}"></button>`).join('')}</div>`;
+    html += `<p class="sec-t">Cor do detalhe</p><div class="cores" data-grp="cor2">${CORES.map(k => `<button class="cor" style="background:${k}" data-v="${k}" aria-label="Detalhe ${k}" aria-pressed="${c.cor2 === k}"></button>`).join('')}</div>`;
+    html += `<p class="sec-t">Desenho</p><div class="itens" data-grp="padrao">${Object.entries(PADROES).map(([id, p]) => {
+      const tem = save.pad.includes(id);
+      return `<button class="item" data-v="${id}" aria-pressed="${c.padrao === id}"><canvas data-mini="padrao:${id}"></canvas><b>${p.nome}</b>${tem ? (c.padrao === id ? '<span class="tag-ok">Em uso</span>' : '<small>Toque para usar</small>') : precoHtml(p.preco)}</button>`;
+    }).join('')}</div>`;
+    html += `<p class="sec-t">Rodas</p><div class="itens" data-grp="roda">${Object.entries(RODAS).map(([id, n]) => `<button class="item" data-v="${id}" aria-pressed="${c.roda === id}"><canvas data-mini="roda:${id}"></canvas><b>${n}</b></button>`).join('')}</div>`;
+    html += `<p class="sec-t">Aro</p><div class="seg" data-grp="aro">${Object.entries(AROS).map(([id, [n]]) => `<button data-v="${id}" aria-pressed="${c.aro === id}">${n}</button>`).join('')}</div>`;
+    html += `<p class="sec-t">Extras</p><div class="opc"><div class="seg" data-grp="aerofolio"><button data-v="1" aria-pressed="${!!c.aerofolio}">Com aerofólio</button><button data-v="0" aria-pressed="${!c.aerofolio}">Sem</button></div>
+      <label class="opc" style="gap:8px;color:var(--muted);font-size:.86rem;font-weight:600">Número <input class="num" id="gNumero" type="number" min="0" max="99" value="${c.numero == null ? '' : c.numero}" inputmode="numeric"></label></div>`;
+  } else if (aba === 'modelos'){
+    html += `<div class="itens" data-grp="modelo" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${Object.entries(MODELOS).map(([id, M]) => {
+      const tem = save.mod.includes(id);
+      return `<button class="item" data-v="${id}" aria-pressed="${c.modelo === id}"><canvas data-mini="modelo:${id}" style="height:70px"></canvas><b>${M.nome} <small style="display:inline">· ${M.tipo}</small></b><small>${M.desc}</small>${tem ? (c.modelo === id ? '<span class="tag-ok">Na garagem · em uso</span>' : '<small>Na garagem · toque para usar</small>') : precoHtml(M.preco)}</button>`;
+    }).join('')}</div>`;
+  } else if (aba === 'melhorias'){
+    html += `<div class="ups">${UPS.map(u => {
+      const n = save.up[u.id] || 0, max = n >= 5;
+      return `<div class="up" style="--c:${u.cor}"><span class="ic">${ico(u.id)}</span><div><b>${u.nome}</b><small>${u.desc} · ${u.efeito}</small><div class="pips">${[0, 1, 2, 3, 4].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div></div>
+        ${max ? '<span class="tag-ok">Máximo</span>' : `<button class="btn ${PRECO_UP[n] <= save.moedas ? 'primary' : ''}" data-up="${u.id}">Nível ${n + 1} · ${precoHtml(PRECO_UP[n])}</button>`}</div>`;
+    }).join('')}</div>`;
+  } else {
+    html += `<p class="sec-t">Equipe até ${save.slots} habilidades${save.slots < 3 ? ` · <button class="btn" data-slot style="padding:4px 10px;font-size:.78rem;margin-left:6px">3º espaço · ${precoHtml(PRECO_SLOT)}</button>` : ''}</p>`;
+    html += `<div class="habs">${HABS.map(h => {
+      const tem = save.hab.includes(h.id), eq = save.eq.includes(h.id);
+      return `<div class="hab ${eq ? 'eq' : ''}" style="--c:${h.cor}"><span class="ic">${ico(h.id)}</span><div><b>${h.nome}</b><small>${h.desc}</small>
+        ${tem ? `<button class="btn ${eq ? '' : 'primary'}" data-eq="${h.id}">${eq ? 'Tirar' : 'Equipar'}</button>` : `<button class="btn" data-hab="${h.id}">Comprar · ${precoHtml(h.preco)}</button>`}</div></div>`;
+    }).join('')}</div>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('canvas[data-mini]').forEach(cvm => {
+    const [tipo, v] = cvm.dataset.mini.split(':');
+    const car = Object.assign({}, c);
+    if (tipo === 'padrao'){ car.padrao = v; if (v === 'liso') car.padrao = 'liso'; }
+    if (tipo === 'roda'){ car.roda = v; }
+    if (tipo === 'modelo'){ car.modelo = v; }
+    if (tipo === 'roda'){
+      const r = cvm.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      cvm.width = Math.round((r.width || 130) * d); cvm.height = Math.round((r.height || 58) * d);
+      const g = cvm.getContext('2d'); g.scale(d, d);
+      const aro = c.aro === 'cor' ? c.cor2 : AROS[c.aro][1];
+      roda(g, cvm.width / d / 2, cvm.height / d / 2, Math.min(24, cvm.height / d / 2 - 4), .3, v, aro);
+    } else miniCarro(cvm, car);
+  });
+  atualizarAtributos(); montarSlots(); atualizarPainel();
+  $('#vitNome').textContent = MODELOS[c.modelo].nome + (c.numero != null && c.numero !== '' ? ' #' + c.numero : '');
+  $('#vitModelo').textContent = MODELOS[c.modelo].tipo + ' · ' + PADROES[c.padrao].nome;
+}
+$('#garAba').addEventListener('click', e => {
+  const c = save.car;
+  const grp = e.target.closest('[data-grp]'), it = e.target.closest('[data-v]');
+  if (grp && it && grp.contains(it)){
+    const g = grp.dataset.grp, v = it.dataset.v;
+    if (g === 'cor' || g === 'cor2'){ c[g] = v; }
+    else if (g === 'roda' || g === 'aro'){ c[g] = v; }
+    else if (g === 'aerofolio'){ c.aerofolio = v === '1'; }
+    else if (g === 'padrao'){
+      if (!save.pad.includes(v)){ if (!comprar(PADROES[v].preco, () => save.pad.push(v))) return; }
+      c.padrao = v;
+    } else if (g === 'modelo'){
+      if (!save.mod.includes(v)){ if (!comprar(MODELOS[v].preco, () => save.mod.push(v))) return; S.toast(MODELOS[v].nome + ' chegou na garagem!'); }
+      c.modelo = v;
+    }
+    S.sfx('tick'); salvar(); vitAnim = 1; montarGaragem(); return;
+  }
+  const up = e.target.closest('[data-up]');
+  if (up){ const id = up.dataset.up, n = save.up[id] || 0; if (n < 5 && comprar(PRECO_UP[n], () => save.up[id] = n + 1)){ S.sfx('power'); vitAnim = 1; montarGaragem(); } return; }
+  const hb = e.target.closest('[data-hab]');
+  if (hb){ const h = HABS.find(x => x.id === hb.dataset.hab); if (comprar(h.preco, () => { save.hab.push(h.id); if (save.eq.length < save.slots) save.eq.push(h.id); })){ S.toast(h.nome + ' comprada!'); montarGaragem(); } return; }
+  const eqb = e.target.closest('[data-eq]');
+  if (eqb){
+    const id = eqb.dataset.eq, i = save.eq.indexOf(id);
+    if (i >= 0) save.eq.splice(i, 1);
+    else { if (save.eq.length >= save.slots){ S.toast(`Só cabem ${save.slots}: tire uma antes`); S.sfx('error'); return; } save.eq.push(id); }
+    S.sfx('tick'); salvar(); montarGaragem(); return;
+  }
+  if (e.target.closest('[data-slot]')){ if (comprar(PRECO_SLOT, () => save.slots = 3)){ S.toast('Novo espaço de habilidade!'); montarGaragem(); } }
+});
+$('#garAba').addEventListener('change', e => {
+  if (e.target.id === 'gNumero'){
+    const n = parseInt(e.target.value, 10);
+    save.car.numero = isNaN(n) ? null : clamp(n, 0, 99);
+    salvar(); montarGaragem();
+  }
+});
+function atualizarAtributos(){
+  const P = paramsJogador(), B = LP.parametros(MODELOS.faisca.m, {}, {}), MX = LP.parametros({ vel: 1.14, ace: 1.14, nitro: 1.3, ader: 1.25, ar: 1.3 }, { motor: 5, cambio: 5, nitro: 5, pneus: 5, chassi: 5 }, {});
+  const lin = [
+    ['Velocidade', P.vmax, B.vmax * .9, MX.vmax, Math.round(P.vmax * .12) + ' km/h'],
+    ['Aceleração', P.acc, B.acc * .9, MX.acc, Math.round(P.acc / B.acc * 100) + '%'],
+    ['Nitro', P.nitroDur, B.nitroDur * .9, MX.nitroDur, P.nitroDur.toFixed(1).replace('.', ',') + ' s'],
+    ['Aderência', P.grip, 0, MX.grip + .35, Math.round(P.grip * 100) + '%'],
+    ['Giro no ar', P.giro, B.giro * .8, MX.giro, Math.round(P.giro / B.giro * 100) + '%']
+  ];
+  $('#atr').innerHTML = lin.map(([n, v, a, b, txt]) => `<span>${n}</span><i style="--v:${clamp((v - a) / (b - a), .04, 1) * 100}%"></i><em>${txt}</em>`).join('');
+}
+function montarSlots(){
+  const el = $('#slots'); let html = '';
+  for (let i = 0; i < 3; i++){
+    const id = save.eq[i], h = HABS.find(x => x.id === id);
+    if (i >= save.slots) html += `<div class="slot" style="opacity:.5"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Bloqueado</div>`;
+    else if (h) html += `<div class="slot cheio" style="--c:${h.cor}"><span class="ic" style="color:${h.cor}">${ico(h.id)}</span>${h.nome}</div>`;
+    else html += `<div class="slot"><span class="ic">${ico('slot')}</span>Vazio</div>`;
+  }
+  el.innerHTML = html;
+}
+/* vitrine animada */
+let vitBrilhos = [];
+function redimVitrine(){
+  const r = vitCanvas.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  vitW = Math.max(200, r.width); vitH = Math.max(120, r.height);
+  vitCanvas.width = Math.round(vitW * d); vitCanvas.height = Math.round(vitH * d);
+  vitCtx.setTransform(d, 0, 0, d, 0, 0);
+}
+function desenharVitrine(dt){
+  if (estado !== 'garagem') return;
+  const g = vitCtx, w = vitW, h = vitH, t = relogio;
+  const c = save.car;
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, '#2b0f5e'); gr.addColorStop(.5, '#1d1450'); gr.addColorStop(1, '#0b3a5c');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // feixes de luz coloridos
+  g.save(); g.globalCompositeOperation = 'lighter';
+  [['#ff3fb4', .2, .7], ['#16c6e8', .8, -.6], ['#ffd21f', .5, .3]].forEach(([cor, fx_, vel], i) => {
+    const a = Math.sin(t * vel + i) * .35;
+    g.save(); g.translate(w * fx_, -10); g.rotate(a);
+    const lg = g.createLinearGradient(0, 0, 0, h * 1.1); lg.addColorStop(0, cor + '88'); lg.addColorStop(1, cor + '00');
+    g.fillStyle = lg; g.beginPath(); g.moveTo(-8, 0); g.lineTo(8, 0); g.lineTo(w * .16, h * 1.1); g.lineTo(-w * .16, h * 1.1); g.fill(); g.restore();
+  });
+  g.restore();
+  // chão reluzente e plataforma giratória
+  const py = h * .8;
+  const fl = g.createLinearGradient(0, py - 20, 0, h); fl.addColorStop(0, 'rgba(255,255,255,.06)'); fl.addColorStop(1, 'rgba(0,0,0,.3)');
+  g.fillStyle = fl; g.fillRect(0, py - 10, w, h);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(w / 2, py + 6, w * .3, h * .07, 0, 0, TAU); g.fill();
+  const pg = g.createLinearGradient(0, py - 8, 0, py + 14); pg.addColorStop(0, '#ff8a1f'); pg.addColorStop(1, '#b85400');
+  g.fillStyle = pg; g.beginPath(); g.ellipse(w / 2, py, w * .28, h * .06, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.setLineDash([10, 12]); g.lineDashOffset = -t * 30;
+  g.beginPath(); g.ellipse(w / 2, py, w * .24, h * .045, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+  // carro
+  vitAnim = Math.max(0, vitAnim - dt * 2.5);
+  const e = Math.min(w / 150, h / 85) * (1 + Math.sin(vitAnim * Math.PI) * .06);
+  const pulo = Math.sin(vitAnim * Math.PI) * 18;
+  desenharCarro(g, c, w / 2, py - pulo, e, Math.sin(t * 1.4) * .02 - vitAnim * .1, { giro: t * 24, sombra: false, nitro: vitAnim > .3 });
+  // reflexo
+  g.save(); g.globalAlpha = .18; g.translate(0, py * 2 + 2); g.scale(1, -1);
+  desenharCarro(g, c, w / 2, py, e, 0, { giro: t * 24 }); g.restore();
+  // brilhos
+  for (const b of vitBrilhos){ b.t -= dt * .9; b.x += b.vx * dt; b.y += b.vy * dt; g.globalAlpha = Math.max(0, b.t); g.fillStyle = b.c; estrela(g, b.x * w, b.y * h, 6, 2.4, 4); g.fill(); }
+  g.globalAlpha = 1; vitBrilhos = vitBrilhos.filter(b => b.t > 0);
+  if (Math.random() < dt * 3) vitBrilhos.push({ x: rand(.3, .7), y: rand(.35, .7), t: 1, vx: 0, vy: -.05, c: '#ffffff' });
+}
+
+/* ===================== Entrada ===================== */
+const MAPA = { ArrowLeft: 'tras', KeyA: 'tras', ArrowRight: 'frente', KeyD: 'frente', Space: 'nitro', ShiftLeft: 'nitro', ShiftRight: 'nitro', ArrowUp: 'pulo', KeyW: 'pulo' };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (e.code === 'KeyP' || e.code === 'Escape'){ if (estado === 'corrida' || estado === 'contagem' || estado === 'fim'){ alternarPausa(); e.preventDefault(); } return; }
+  const a = MAPA[e.code]; if (!a) return;
+  if (estado === 'corrida' || estado === 'contagem' || estado === 'fim'){ e.preventDefault(); inp[a] = true; }
+  else if ((e.code === 'Space') && estado === 'menu' && !ov.hidden && document.activeElement === document.body){ e.preventDefault(); novaCorrida(); }
+});
+addEventListener('keyup', e => { const a = MAPA[e.code]; if (!a) return; inp[a] = false; if (estado === 'corrida' || estado === 'contagem' || estado === 'fim') e.preventDefault(); });
+addEventListener('blur', () => { for (const k in inp) inp[k] = false; for (const k in toq) toq[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !pausado && (estado === 'corrida' || estado === 'contagem')) alternarPausa(); });
+function segurar(id, k){
+  const b = $(id);
+  const on = e => { e.preventDefault(); toq[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_){} };
+  const off = () => { toq[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+segurar('#tTras', 'tras'); segurar('#tFrente', 'frente'); segurar('#tNitro', 'nitro'); segurar('#tPulo', 'pulo');
+const mqToque = matchMedia('(hover:none), (pointer:coarse)');
+const marcarToque = () => view.classList.toggle('toque', mqToque.matches);
+marcarToque(); mqToque.addEventListener && mqToque.addEventListener('change', marcarToque);
+cv.addEventListener('pointerdown', () => { if (estado === 'corrida' && mqToque.matches) view.classList.add('toque'); });
+
+$('#bCorrer').addEventListener('click', () => { if (estado === 'garagem'){ $('#garagem').hidden = true; $('#stage').hidden = false; redimensionar(); } if (estado === 'corrida' || estado === 'contagem'){ S.toast('Já está correndo!'); return; } novaCorrida(); $('#stage').scrollIntoView({ block: 'nearest' }); });
+$('#bGaragem').addEventListener('click', () => abrirGaragem());
+$('#bPausa').addEventListener('click', alternarPausa);
+$('#gVoltar').addEventListener('click', fecharGaragem);
+$('#gCorrer').addEventListener('click', () => { $('#garagem').hidden = true; $('#stage').hidden = false; redimensionar(); novaCorrida(); $('#stage').scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }); });
+
+/* ===================== Tamanho ===================== */
+function redimensionar(){
+  const r = view.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  if (T) camadas = fazerCamadas(pistaMeta.id, H, Math.min(dpr, 1.5));
+  ceuCache = null;
+}
+new ResizeObserver(redimensionar).observe(view);
+new ResizeObserver(() => { if (estado === 'garagem') redimVitrine(); }).observe(vitCanvas);
+addEventListener('resize', () => { redimensionar(); if (estado === 'garagem') redimVitrine(); });
+
+/* Progresso salvo que chega da nuvem com a página aberta */
+if (S.progresso) S.progresso(K + 'jogo', { jogando: () => estado === 'corrida' || estado === 'contagem' || estado === 'fim', pausar: () => { if (!pausado) alternarPausa(); }, salvar: () => salvar() });
+
+/* laço da vitrine junto do principal */
+const quadroOrig = quadro;
+let ultV = 0;
+function laco(t){
+  const dt = Math.min(.05, (t - (ultV || t)) / 1000); ultV = t;
+  desenharVitrine(dt);
+  requestAnimationFrame(laco);
+}
+
+redimensionar();
+irMenu();
+montarPistas();
+requestAnimationFrame(quadroOrig);
+requestAnimationFrame(laco);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (estado === 'garagem') montarGaragem(); });
+window.__testeLoopTurbo = { get estado(){ return estado; }, get eu(){ return eu; }, get T(){ return T; }, get corredores(){ return corredores; }, get save(){ return save; }, novaCorrida, abrirGaragem, irMenu, set moedas(v){ save.moedas = v; salvar(); atualizarPainel(); } };
+})();
+</script>
+</body>
+</html>

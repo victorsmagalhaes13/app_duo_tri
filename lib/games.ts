@@ -2,7 +2,7 @@ import { storeGet } from './store';
 
 export type CategoryId =
   | 'tabuleiro' | 'cartas' | 'palavras' | 'quebra-cabeca' | 'arcade' | 'corrida'
-  | 'luta' | 'tiro' | 'esporte' | 'simulacao' | 'mundo-aberto' | 'sobrevivencia';
+  | 'luta' | 'tiro' | 'esporte' | 'simulacao' | 'mundo-aberto' | 'sobrevivencia' | 'moda';
 
 export type Category = {
   id: CategoryId;
@@ -17,13 +17,14 @@ export const CATEGORIES: Category[] = [
   { id: 'palavras', name: 'Palavras e quiz', blurb: 'Letras, dicas e perguntas para testar o que você sabe.', color: '#8fb8ff' },
   { id: 'quebra-cabeca', name: 'Quebra-cabeça', blurb: 'Pares, combinações e fases para resolver com calma.', color: '#7ee0c3' },
   { id: 'arcade', name: 'Arcade', blurb: 'Partidas rápidas de reflexo, pontaria e plataforma para bater recorde.', color: '#ff5fd2' },
-  { id: 'corrida', name: 'Corrida', blurb: 'Pé no acelerador: kart, racha de rua e telhados.', color: '#ffe066' },
+  { id: 'corrida', name: 'Corrida', blurb: 'Pé no acelerador: kart, racha de rua, loopings e telhados.', color: '#ffe066' },
   { id: 'luta', name: 'Luta', blurb: 'Duelos um contra um, contra a CPU ou um amigo.', color: '#ff6b4a' },
   { id: 'tiro', name: 'Tiro', blurb: 'Mira firme: tiro tático, atirador de elite e combate espacial.', color: '#5ad2e6' },
   { id: 'esporte', name: 'Esporte', blurb: 'Futebol, sinuca e esportes de inverno com física de verdade.', color: '#6fdc8c' },
   { id: 'simulacao', name: 'Simulação', blurb: 'Cuide, produza e administre: bichinho, lanchonete e fazenda.', color: '#ffb347' },
   { id: 'mundo-aberto', name: 'Mundo aberto', blurb: 'Mapas 3D para explorar no seu ritmo: cidades, reinos, mares e o espaço.', color: '#b99cff' },
   { id: 'sobrevivencia', name: 'Sobrevivência', blurb: 'Mundos 3D onde é preciso coletar, construir e aguentar até o fim.', color: '#d9926a' },
+  { id: 'moda', name: 'Moda e beleza', blurb: 'Cabelo, maquiagem e roupas: monte o visual e personalize a sua personagem.', color: '#ff8fc8' },
 ];
 
 export type GameRecord = [label: string, value: string | number] | null;
@@ -133,6 +134,8 @@ export const GAMES: Game[] = [
     desc: 'Kart com galinha, batata, capivara zen e outros pilotos sem noção: casca de banana, torta na cara e chinelo teleguiado.', players: 'Solo vs. CPU', rec: () => recWins('kart-maluco') },
   { id: 'racha-noturno', name: 'Racha Noturno', cat: 'corrida', tag: 'Corrida de rua', href: 'racha-noturno/racha-noturno.html', accent: '#ff3d7f', bg: '#140c2a', art: 'rachanoturno', added: '2026-12-02',
     desc: 'Racha de rua à noite contra três rivais: costure o trânsito, pegue o vácuo, ganhe nitro nos raspões e cruze a linha em primeiro no Centro, no Porto ou na Serra.', players: 'Solo vs. 3 CPU', rec: () => recWins('racha-noturno') },
+  { id: 'loop-turbo', name: 'Loop Turbo', cat: 'corrida', tag: 'Corrida de carrinhos', href: 'loop-turbo/loop-turbo.html', accent: '#ff8a1f', bg: '#1d1450', art: 'loopturbo', added: '2026-12-17',
+    desc: 'Carrinhos a mil em pistas de plástico com loopings, saltos e boosters. Faça mortais no ar, ganhe moedas e turbine seu carro na garagem: pintura, modelos, melhorias e habilidades.', players: 'Solo vs. 3 CPU', rec: () => recScore('loop-turbo') },
   { id: 'cidade-sem-lei', name: 'Cidade Sem Lei', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'cidade-sem-lei/cidade-sem-lei.html', accent: '#ff8fb0', bg: '#2a1840', art: 'cidadesemlei', added: '2026-12-02',
     desc: 'Explore duas cidades 3D a pé, de carro, moto, bicicleta ou helicóptero: 20 missões com recompensa, gangues, casas para comprar, prédios para escalar, táxi, lojas, tiroteio, rádio, dia e noite e polícia com cinco estrelas na sua cola.', players: 'Solo',
     rec: () => { const v = storeGet<number>('cidade-sem-lei:recorde', 0); return v ? ['Total ganho', '$ ' + v.toLocaleString('pt-BR')] : null; } },
@@ -195,12 +198,15 @@ export const GAMES: Game[] = [
     rec: () => { const v = storeGet<number>('fortaleza:recorde', 0); return v ? ['Ataques', v] : null; } },
   { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'tiro', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao', added: '2026-12-01',
     desc: 'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players: 'Solo', rec: () => recScore('esquadrao-estelar') },
+  { id: 'estudio-glamour', name: 'Estúdio Glamour', cat: 'moda', tag: 'Salão de beleza', href: 'estudio-glamour/estudio-glamour.html', accent: '#ff7eb9', bg: '#3a1248', art: 'estudioglamour', added: '2026-12-17T12:00',
+    desc: 'Crie a sua personagem do jeito que quiser: tom de pele, olhos, 10 penteados, franjas, maquiagem, vestidos, roupas com estampas, acessórios e cenários. No salão, penteie os nós e monte o visual que cada cliente pediu.', players: 'Solo',
+    rec: () => recScore('estudio-glamour') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel']);
+const SCORE_GAMES = new Set(['pinball', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };

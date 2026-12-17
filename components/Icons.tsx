@@ -98,6 +98,10 @@ export const CampfireIcon = ({ size }: P) => (
   <svg {...base(size)}><path d="M4 20.5 20 16.5M4 16.5l16 4M12 14c-2 0-3.3-1.3-3.3-3 0-2.3 2.3-3.3 3.3-6.5 1 3.2 3.3 4.2 3.3 6.5 0 1.7-1.3 3-3.3 3z" /></svg>
 );
 
+export const DressIcon = ({ size }: P) => (
+  <svg {...base(size)}><path d="M9 3h6l-1 4 4 4-2 1 3 9H5l3-9-2-1 4-4z" /><path d="M10 7h4" /></svg>
+);
+
 const CATEGORY_ICONS: Record<CategoryId, (p: P) => ReactElement> = {
   tabuleiro: BoardIcon,
   cartas: CardsIcon,
@@ -111,6 +115,7 @@ const CATEGORY_ICONS: Record<CategoryId, (p: P) => ReactElement> = {
   simulacao: SproutIcon,
   'mundo-aberto': GlobeIcon,
   sobrevivencia: CampfireIcon,
+  moda: DressIcon,
 };
 
 export function CategoryIcon({ id, size }: P & { id: CategoryId }) {

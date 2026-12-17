@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estúdio Glamour · Duotri</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#1f0d24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+/* Tema do Estúdio Glamour: as mesmas variáveis do salao.css, em rosa e lilás */
+:root{
+  --bg:#1f0d24; --surface:#2b1233; --surface-2:#37183f; --line:#4e2459; --line-2:#663073;
+  --ink:#fff2f8; --muted:#e3b6d8; --faint:#a982a8;
+  --brand:#ff7eb9; --brand-hi:#ffb8d9; --on-brand:#3a0a26;
+  --alert:#ff8aa0; --good:#9ff0c8;
+  --lilas:#c9a8ff; --lilas-hi:#e4d4ff; --rosa-claro:#ffe0ef; --rosa-medio:#ffc6e2;
+  --tab:#ffb8d9; --cards:#ff7eb9; --action:#c9a8ff;
+}
+body{background:
+  radial-gradient(900px 520px at 8% -8%, rgba(255,126,185,.24), transparent 62%),
+  radial-gradient(800px 480px at 100% 0%, rgba(201,168,255,.2), transparent 60%),
+  var(--bg)}
+.status{border-color:rgba(255,126,185,.45)}
+
+.stage{position:relative;border-radius:28px;padding:14px;
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.estudio{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;
+  height:max(min(380px, calc(var(--palco-h) - 28px)), calc(var(--palco-h) - 28px))}
+
+/* Espelho: cenário + personagem */
+.espelho{position:relative;min-height:0;border-radius:24px;overflow:hidden;border:2px solid rgba(255,184,217,.4);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.07),0 22px 40px -26px rgba(0,0,0,.9);user-select:none;-webkit-user-select:none;background:var(--rosa-claro)}
+.espelho svg.cena,.espelho svg.fig{position:absolute;inset:0;width:100%;height:100%;display:block}
+.espelho svg.fig{top:3%;height:97%}
+.espelho.nos{cursor:grab;touch-action:none}
+.espelho.nos.penteando{cursor:grabbing}
+.respira{animation:respira 3.4s ease-in-out infinite}
+@keyframes respira{50%{transform:translateY(-2px)}}
+.fig .pisca{transform-box:fill-box;transform-origin:center;animation:pisca 5.2s infinite}
+@keyframes pisca{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+.fig .no{transition:opacity .15s}
+.fig.troca{animation:troca .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes troca{30%{transform:scale(1.025)}}
+
+.ferr{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:5;pointer-events:none}
+.ferr .sep{flex:1}
+.redondo{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--on-brand);
+  background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.9);box-shadow:0 8px 18px -8px rgba(60,10,40,.6);transition:transform .15s,opacity .2s}
+.redondo:hover:not(:disabled){transform:scale(1.08)}
+.redondo:disabled{opacity:.45;cursor:not-allowed}
+.redondo svg{width:20px;height:20px}
+.dica{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;max-width:calc(100% - 20px);
+  display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:.8rem;
+  background:rgba(58,10,38,.78);color:var(--ink);border:1px solid rgba(255,184,217,.5);backdrop-filter:blur(4px);white-space:nowrap;pointer-events:none;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.dica b{color:var(--brand-hi)}
+.balao{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100% - 28px);
+  background:var(--ink);color:var(--on-brand);font-weight:800;font-size:.9rem;line-height:1.3;text-align:center;padding:9px 14px;border-radius:16px;
+  box-shadow:0 12px 24px -12px rgba(0,0,0,.7);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.balao::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--ink)}
+.pente{position:absolute;z-index:7;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.fx{position:absolute;z-index:8;pointer-events:none;font-weight:800;color:var(--brand-hi);text-shadow:0 0 8px rgba(255,126,185,.8);animation:fxUp 1s ease-out forwards}
+@keyframes fxUp{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% - 60px)) scale(1.2) rotate(var(--rot,0deg))}}
+
+/* Editor */
+.editor{display:flex;flex-direction:column;min-height:0;border-radius:24px;overflow:hidden;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.abas{display:flex;gap:4px;padding:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.abas::-webkit-scrollbar{display:none}
+.aba{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 9px;border-radius:14px;border:0;background:transparent;
+  color:var(--muted);font:800 .7rem var(--body);cursor:pointer;transition:background .2s,color .2s}
+.aba:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.aba svg{width:22px;height:22px}
+.aba[aria-selected="true"]{background:linear-gradient(150deg,var(--brand),var(--lilas));color:var(--on-brand);box-shadow:0 8px 18px -10px var(--brand)}
+.opcoes{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:16px;overscroll-behavior:contain}
+.secao h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:800 .72rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-hi)}
+.secao h3::before{content:"♥";color:var(--brand);font-size:.8rem;letter-spacing:0}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.grade.cenas{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.op{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:16px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);cursor:pointer;color:var(--ink);font:700 .7rem var(--body);line-height:1.15;text-align:center;transition:border-color .2s,background .2s,transform .12s}
+.op:hover{background:rgba(255,255,255,.1)}
+.op:active{transform:scale(.96)}
+.op svg{width:100%;height:66px;display:block;border-radius:12px;background:radial-gradient(circle at 50% 35%,var(--rosa-claro),var(--rosa-medio))}
+.grade.cenas .op svg{height:96px}
+.op[aria-pressed="true"]{border-color:var(--brand);background:rgba(255,126,185,.16);box-shadow:0 0 0 3px rgba(255,126,185,.18)}
+.op[aria-pressed="true"]::after{content:"✓";position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:var(--brand);color:var(--on-brand);font-size:.72rem;font-weight:800;box-shadow:0 0 0 2px var(--surface)}
+.cores{display:flex;flex-wrap:wrap;gap:9px}
+.cor{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.28);cursor:pointer;padding:0;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 4px 0 rgba(255,255,255,.25);transition:transform .15s,border-color .2s,box-shadow .2s}
+.cor:hover{transform:scale(1.1)}
+.cor[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.14);box-shadow:0 0 0 3px var(--brand)}
+.cor.nada{background:linear-gradient(135deg,transparent 44%,var(--alert) 44% 56%,transparent 56%),var(--surface)}
+.pilulas{display:flex;flex-wrap:wrap;gap:8px}
+.pilula{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:2px solid var(--line-2);background:rgba(255,255,255,.04);
+  color:var(--ink);font:800 .8rem var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.pilula:hover{border-color:var(--brand)}
+.pilula[aria-pressed="true"]{border-color:var(--brand);background:linear-gradient(150deg,var(--brand),var(--lilas));color:var(--on-brand)}
+.pilula svg{width:16px;height:16px}
+.est{width:46px;height:46px;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;border:3px solid rgba(255,255,255,.22);background:none;transition:transform .15s,border-color .2s}
+.est svg{width:100%;height:100%;display:block}
+.est[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--brand);transform:scale(1.06)}
+
+/* Painel */
+.modo{margin-top:12px}
+.pedido{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pedido li{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-weight:700;font-size:.86rem;color:var(--muted);transition:color .2s,background .2s}
+.pedido li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:.7rem;color:transparent}
+.pedido li.ok{color:var(--ink);background:rgba(159,240,200,.1)}
+.pedido li.ok i{border-color:var(--good);background:var(--good);color:var(--on-brand)}
+.cliente{display:flex;align-items:center;gap:12px}
+.cliente svg{width:58px;height:58px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--rosa-claro),var(--rosa-medio));border:2px solid var(--brand)}
+.cliente b{display:block;font-family:var(--display);font-size:1.1rem}
+.cliente span{display:block;color:var(--muted);font-size:.84rem;line-height:1.3}
+.galeria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.mini{position:relative;padding:0;border:2px solid var(--line-2);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--rosa-claro);aspect-ratio:300/520;transition:border-color .2s,transform .15s}
+.mini:hover{border-color:var(--brand);transform:translateY(-2px)}
+.mini svg{width:100%;height:100%;display:block}
+.mini .x{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:800;
+  background:rgba(58,10,38,.8);color:var(--ink);border:0;cursor:pointer;line-height:1}
+.vazio{color:var(--muted);font-size:.84rem;margin:8px 0 0}
+.estrelas{font-size:2.2rem;letter-spacing:.12em;color:var(--brand);text-shadow:0 0 14px rgba(255,126,185,.6);margin:4px 0 6px;line-height:1}
+.estrelas .apagada{color:var(--line-2);text-shadow:none}
+.result{border-color:var(--brand)}
+.result .eyebrow{color:var(--brand-hi)}
+.result ul{list-style:none;padding:0;margin:0 0 16px;text-align:left;font-size:.84rem;display:flex;flex-direction:column;gap:4px}
+.result li{color:var(--muted)}
+.result li.ok{color:var(--ink)}
+.result li::before{content:"✗ ";color:var(--alert);font-weight:800}
+.result li.ok::before{content:"✓ ";color:var(--good)}
+
+@media (max-width:640px){
+  .estudio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  .espelho{height:max(min(260px, var(--palco-h)), calc(var(--palco-h) * .6))}
+  .editor{height:max(min(300px, var(--palco-h)), calc(var(--palco-h) * .7))}
+  .abas{gap:2px;padding:6px}
+  .aba{flex:1 1 0;min-width:50px;padding:6px 2px;font-size:.6rem}
+}
+@media (max-width:420px){
+  .stage{padding:10px}
+  .grade{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+  .op svg{height:56px}
+  .cor{width:30px;height:30px}
+  .redondo{width:36px;height:36px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .stage{padding:10px}
+  .estudio{height:max(min(380px, calc(var(--palco-h) - 20px)), calc(var(--palco-h) - 20px));gap:10px}
+  .aba{padding:5px 7px;font-size:.64rem}
+  .aba svg{width:18px;height:18px}
+  .op svg{height:52px}
+  .balao{top:54px;font-size:.8rem}
+}
+@media (max-height:540px) and (orientation:landscape) and (min-width:640px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(220px,34%);gap:14px}
+}
+</style>
+</head>
+<body data-game="estudio-glamour">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defsG"></defs></svg>
+<div class="app">
+  <header data-header data-title="Estúdio" data-em="Glamour" data-sub="Cabelo, maquiagem e roupas: monte o visual da sua personagem ou atenda as clientes do salão">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <rect x="19" y="27" width="6" height="14" rx="3" fill="#c9a8ff"/>
+      <circle cx="22" cy="17" r="14" fill="#ff7eb9"/>
+      <circle cx="22" cy="17" r="10" fill="#ffe0ef"/>
+      <path d="M16 12q3-3 6-3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M33 4l1.2 2.8L37 8l-2.8 1.2L33 12l-1.2-2.8L29 8l2.8-1.2z" fill="#fff"/>
+    </svg>
+  </header>
+  <main class="layout">
+    <section class="stage" id="stage">
+      <div class="estudio">
+        <div class="espelho" id="espelho">
+          <svg class="cena" id="cena" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <svg class="fig" id="fig" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Sua personagem">
+            <g class="respira"><g id="corpoG"></g><g id="nosG"></g></g>
+          </svg>
+          <div class="ferr">
+            <button class="redondo" id="bDesfazer" title="Desfazer" aria-label="Desfazer" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button class="redondo" id="bSurpresa" title="Visual surpresa" aria-label="Visual surpresa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" fill="currentColor"/><path d="M19 15.5c.2 1.5 1 2.3 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.2 2.3-1 2.5-2.5z"/></svg></button>
+            <span class="sep"></span>
+            <button class="redondo" id="bGuardar" title="Guardar look" aria-label="Guardar look">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15.5 3.5 9.5a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/></svg></button>
+            <button class="redondo" id="bFoto" title="Tirar foto (baixar imagem)" aria-label="Tirar foto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          </div>
+          <div class="balao" id="balao" hidden></div>
+          <div class="dica" id="dica" hidden></div>
+          <svg class="pente" id="pente" viewBox="0 0 48 48" hidden aria-hidden="true">
+            <rect x="6" y="8" width="36" height="12" rx="6" fill="#ff7eb9" stroke="#fff" stroke-width="2"/>
+            <path d="M11 20v16M16 20v18M21 20v18M26 20v18M31 20v18M36 20v16" stroke="#ff7eb9" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="14" cy="14" r="2" fill="#fff"/>
+          </svg>
+        </div>
+
+        <div class="editor">
+          <nav class="abas" id="abas" role="tablist" aria-label="Partes do visual"></nav>
+          <div class="opcoes" id="opcoes" role="tabpanel"></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="over" hidden>
+        <div class="result">
+          <div class="eyebrow" id="oEye"></div>
+          <h2 id="oTitle"></h2>
+          <div id="oBody"></div>
+          <div class="row" id="oRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card status">
+        <p class="big" id="stBig">Crie sua personagem</p>
+        <p class="small" id="stSmall">Escolha rosto, cabelo, maquiagem, roupas e acessórios.</p>
+        <div class="seg modo" role="group" aria-label="Modo">
+          <button id="mCriar" aria-pressed="true">Criar livre</button>
+          <button id="mSalao" aria-pressed="false">Salão</button>
+        </div>
+      </section>
+
+      <section class="card" id="cardCliente" hidden>
+        <div class="cliente">
+          <svg id="cliFoto" viewBox="80 40 140 140" aria-hidden="true"></svg>
+          <div><b id="cliNome"></b><span id="cliFala"></span></div>
+        </div>
+        <ul class="pedido" id="pedido"></ul>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span>Cliente</span><b id="sCli">1/5</b></div>
+          <div class="stat"><span>Pontos</span><b id="sPts">0</b></div>
+          <div class="stat"><span>Tempo</span><b id="sTempo">0:00</b></div>
+        </div>
+        <div class="actions"><button class="btn primary wide" id="bEntregar">Entregar visual</button></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Meus looks</p>
+        <div class="galeria" id="galeria"></div>
+        <p class="vazio" id="galVazio">Toque no coração do espelho para guardar o visual aqui.</p>
+      </section>
+
+      <section class="card">
+        <p class="label">Salão</p>
+        <div class="stats">
+          <div class="stat"><span>Recorde</span><b id="iRec">—</b></div>
+          <div class="stat"><span>Dias</span><b id="iDias">0</b></div>
+          <div class="stat"><span>Perfeitos</span><b id="iPerf">0</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Use as abas <b>Rosto</b>, <b>Cabelo</b>, <b>Maquiagem</b>, <b>Roupas</b>, <b>Acessórios</b> e <b>Cenário</b> para montar o visual. Tudo fica salvo sozinho.</li>
+          <li>Cabelo com <b>nós</b>? Passe o dedo ou o mouse por cima do cabelo para pentear até sumirem todos.</li>
+          <li>O coração guarda o look em <b>Meus looks</b>; a câmera baixa uma foto. A estrelinha cria um visual surpresa.</li>
+          <li>No <b>Salão</b> chegam 5 clientes por dia. Penteie o cabelo, cumpra cada pedido e escolha o cenário do passeio dela. Cada pedido vale 100 pontos e quem é rápida ganha bônus.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+<script src="../shared/salao.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao, K = 'estudio-glamour:';
+const $ = id => document.getElementById(id);
+const ri = n => Math.floor(Math.random() * n);
+const pick = a => a[ri(a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/* ---------- Cores (arte) ---------- */
+function rgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+function hex(r, g, b){ return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }
+function mix(a, b, t){ const x = rgb(a), y = rgb(b); return hex(...x.map((v, i) => Math.round(v + (y[i] - v) * t))); }
+const shade = (h, t) => mix(h, t < 0 ? '#000000' : '#ffffff', Math.abs(t));
+const luz = h => { const [r, g, b] = rgb(h); return (r * .299 + g * .587 + b * .114) / 255; };
+
+const PELE = [['porcelana', '#ffe6d8'], ['clara', '#f9d3b8'], ['pêssego', '#f1c09c'], ['dourada', '#e2a77e'], ['morena', '#c98c62'], ['canela', '#a96f48'], ['chocolate', '#8a5536'], ['ébano', '#6a3d26']];
+const CORES_CABELO = [['preto', '#2b1d1f'], ['castanho', '#5a3825'], ['castanho-claro', '#8b5a32'], ['loiro', '#e6bf72'], ['platinado', '#f6e6b4'], ['ruivo', '#c4502e'], ['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#b996ff'], ['azul', '#6fc4ff'], ['menta', '#6fdcb6'], ['prateado', '#e4e2ee']];
+const IRIS = [['castanhos', '#6b4226'], ['mel', '#b37a2a'], ['verdes', '#3f9a5a'], ['azuis', '#3f86d8'], ['cinza', '#8494aa'], ['violeta', '#9562d8'], ['pretos', '#2a1d1a']];
+const ROUPA = [['rosa', '#ff9ccf'], ['pink', '#ff4f9a'], ['lilás', '#c6a4ff'], ['roxo', '#8a55d8'], ['azul-bebê', '#a6d8ff'], ['azul', '#4a7fe0'], ['menta', '#94ebcb'], ['verde', '#46b877'], ['amarelo', '#ffe17a'], ['pêssego', '#ffb48c'], ['vermelho', '#e8445a'], ['branco', '#fbf4f8'], ['preto', '#2c2232'], ['dourado', '#e8c05a']];
+const BATONS = [['nude', '#d4877a'], ['rosa', '#ff7aa8'], ['pink', '#ff3d8b'], ['vermelho', '#d42340'], ['vinho', '#8a1f3d'], ['coral', '#ff7a5c'], ['roxo', '#8a3ad0'], ['cereja', '#c2185b']];
+const SOMBRAS = [['rosa', '#ff9ccf'], ['lilás', '#c09aff'], ['dourada', '#f0c860'], ['azul', '#7ab8ff'], ['verde', '#7ee0b0'], ['pêssego', '#ffb08a'], ['marrom', '#a8704a'], ['preta', '#3a2a3a']];
+const BLUSHES = [['rosado', '#ff8fae'], ['pêssego', '#ffa585'], ['coral', '#ff7a7a'], ['lilás', '#d89aff']];
+
+const CABELOS = [['longo', 'Longo liso'], ['ondulado', 'Ondulado'], ['cacheado', 'Cacheado'], ['blackpower', 'Black power'], ['chanel', 'Chanel'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['trancas', 'Tranças'], ['chiquinhas', 'Maria-chiquinha'], ['curtinho', 'Curtinho']];
+const FRANJAS = [['nenhuma', 'Sem franja'], ['reta', 'Reta'], ['lateral', 'De lado'], ['repartida', 'Repartida']];
+const OLHOS = [['grandes', 'Grandes'], ['brilhantes', 'Brilhantes'], ['amendoados', 'Amendoados'], ['felizes', 'Felizes'], ['piscadinha', 'Piscadinha']];
+const SOBRANCELHAS = [['fina', 'Fina'], ['grossa', 'Grossa'], ['arqueada', 'Arqueada'], ['reta', 'Reta']];
+const BOCAS = [['sorriso', 'Sorriso'], ['risada', 'Risada'], ['carnuda', 'Carnuda'], ['biquinho', 'Biquinho'], ['surpresa', 'Surpresa']];
+const CILIOS = [['nenhum', 'Sem'], ['naturais', 'Naturais'], ['volume', 'Volume']];
+const DELINEADOR = [['nenhum', 'Sem'], ['fino', 'Fino'], ['gatinho', 'Gatinho']];
+const BLUSAS = [['camiseta', 'Camiseta'], ['regata', 'Regata'], ['cropped', 'Cropped'], ['moletom', 'Moletom'], ['ombro', 'Ombro a ombro']];
+const BAIXOS = [['saia', 'Saia rodada'], ['longa', 'Saia longa'], ['tutu', 'Saia de tule'], ['calca', 'Calça'], ['shorts', 'Shorts']];
+const VESTIDOS = [['nenhum', 'Sem vestido'], ['princesa', 'Princesa'], ['tubinho', 'Tubinho'], ['verao', 'Verão'], ['sereia', 'Sereia']];
+const SAPATOS = [['tenis', 'Tênis'], ['sapatilha', 'Sapatilha'], ['salto', 'Salto'], ['bota', 'Bota'], ['sandalia', 'Sandália']];
+const ESTAMPAS = [['liso', 'Liso'], ['bolinhas', 'Bolinhas'], ['listras', 'Listras'], ['xadrez', 'Xadrez'], ['coracoes', 'Corações'], ['estrelas', 'Estrelas']];
+const CABECA = [['nenhum', 'Nada'], ['tiara', 'Coroa'], ['laco', 'Laço'], ['chapeu', 'Chapéu'], ['flores', 'Flores'], ['orelhas', 'Orelhinhas'], ['faixa', 'Faixa']];
+const OCULOS = [['nenhum', 'Sem'], ['redondos', 'Redondos'], ['gatinho', 'Gatinho'], ['coracao', 'Coração'], ['estrela', 'Estrela']];
+const BRINCOS = [['nenhum', 'Sem'], ['argola', 'Argola'], ['perola', 'Pérola'], ['gota', 'Gota'], ['estrela', 'Estrela']];
+const COLARES = [['nenhum', 'Sem'], ['coracao', 'Coração'], ['perolas', 'Pérolas'], ['gargantilha', 'Gargantilha']];
+const BOLSAS = [['nenhuma', 'Sem'], ['bolsinha', 'Bolsinha'], ['coracao', 'Coração']];
+const CENARIOS = [['estudio', 'Estúdio'], ['quarto', 'Quarto'], ['passarela', 'Passarela'], ['praia', 'Praia'], ['jardim', 'Jardim'], ['baile', 'Baile']];
+
+const LOOK0 = {
+  pele: 1, olhos: 'grandes', corOlhos: 0, sobr: 'fina', boca: 'sorriso', sardas: false, cilios: 'naturais',
+  cabelo: 'longo', franja: 'lateral', corCabelo: 1, brilho: false,
+  sombra: -1, delineador: 'nenhum', blush: 0, batom: -1, glitter: false,
+  vestido: 'nenhum', corVestido: 0, estVestido: 'liso',
+  blusa: 'camiseta', corBlusa: 0, estBlusa: 'liso', baixo: 'saia', corBaixo: 2, estBaixo: 'liso',
+  sapato: 'tenis', corSapato: 11,
+  cabeca: 'nenhum', corAcess: 1, oculos: 'nenhum', brincos: 'nenhum', colar: 'nenhum', bolsa: 'nenhuma',
+  cenario: 'estudio',
+};
+const OPCOES = { olhos: OLHOS, sobr: SOBRANCELHAS, boca: BOCAS, cilios: CILIOS, cabelo: CABELOS, franja: FRANJAS, delineador: DELINEADOR,
+  vestido: VESTIDOS, blusa: BLUSAS, baixo: BAIXOS, sapato: SAPATOS, estVestido: ESTAMPAS, estBlusa: ESTAMPAS, estBaixo: ESTAMPAS,
+  cabeca: CABECA, oculos: OCULOS, brincos: BRINCOS, colar: COLARES, bolsa: BOLSAS, cenario: CENARIOS };
+const PALETAS = { pele: PELE, corOlhos: IRIS, corCabelo: CORES_CABELO, sombra: SOMBRAS, blush: BLUSHES, batom: BATONS,
+  corVestido: ROUPA, corBlusa: ROUPA, corBaixo: ROUPA, corSapato: ROUPA, corAcess: ROUPA };
+/** Look válido: campos que faltam (ou saves antigos) voltam ao padrão. */
+function normal(l){
+  const L = Object.assign({}, LOOK0);
+  if (!l || typeof l !== 'object') return L;
+  for (const k in LOOK0){
+    const v = l[k];
+    if (OPCOES[k]){ if (OPCOES[k].some(o => o[0] === v)) L[k] = v; }
+    else if (PALETAS[k]){ if (Number.isInteger(v) && v >= (k === 'sombra' || k === 'blush' || k === 'batom' ? -1 : 0) && v < PALETAS[k].length) L[k] = v; }
+    else if (typeof v === 'boolean') L[k] = v;
+  }
+  return L;
+}
+
+/* ---------- Definições SVG (estampas, brilhos, céus) ---------- */
+const star = (x, y, r, f, extra) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${f}" ${extra || ''}/>`;
+const star5 = (x, y, r, f, extra) => { let d = ''; for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${f}" ${extra || ''}/>`; };
+const heart = (x, y, s, f, extra) => `<path d="M${x} ${y + s * .9}C${x - s * 1.6} ${y - s * .1} ${x - s * .9} ${y - s * 1.3} ${x} ${y - s * .45}C${x + s * .9} ${y - s * 1.3} ${x + s * 1.6} ${y - s * .1} ${x} ${y + s * .9}Z" fill="${f}" ${extra || ''}/>`;
+
+const DEFS = (() => {
+  let d = '<filter id="eg-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>'
+    + '<radialGradient id="eg-iris" cx="50%" cy="25%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>'
+    + '<radialGradient id="eg-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+  const ceus = { estudio: ['#ffd3ec', '#dcc4ff'], quarto: ['#ffe4f1', '#ffcfe6'], passarela: ['#2b0f3d', '#7a2478'], praia: ['#86d3ff', '#ffdcef'], jardim: ['#a6e2ff', '#f2fbff'], baile: ['#170a35', '#62258a'] };
+  for (const k in ceus) d += `<linearGradient id="eg-ceu-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ceus[k][0]}"/><stop offset="1" stop-color="${ceus[k][1]}"/></linearGradient>`;
+  const formas = {
+    bolinhas: [16, 16, f => `<circle cx="4" cy="4" r="2.4" fill="${f}"/><circle cx="12" cy="12" r="2.4" fill="${f}"/>`],
+    listras: [12, 12, f => `<rect width="12" height="4.5" fill="${f}"/>`],
+    xadrez: [18, 18, f => `<rect width="18" height="7" fill="${f}"/><rect width="7" height="18" fill="${f}"/>`],
+    coracoes: [18, 18, f => heart(9, 9, 3.6, f)],
+    estrelas: [20, 20, f => star5(10, 10, 5, f)],
+  };
+  for (const k in formas){
+    const [w, h, fn] = formas[k];
+    d += `<pattern id="eg-${k}-c" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(255,255,255,.72)')}</pattern>`;
+    d += `<pattern id="eg-${k}-e" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${fn('rgba(150,40,110,.42)')}</pattern>`;
+  }
+  return d;
+})();
+$('defsG').innerHTML = DEFS;
+const estampa = (est, cor) => `url(#eg-${est}-${luz(cor) > .78 ? 'e' : 'c'})`;
+/** Desenha uma peça na cor e, por cima, a estampa. fn(pintura, corDosDetalhes|null). */
+const peca = (fn, cor, est) => fn(cor, shade(cor, -.2)) + (est && est !== 'liso' ? fn(estampa(est, cor), null) : '');
+
+/* ---------- Corpo ---------- */
+const ARM_L = 'M110 214 Q96 250 92 278 Q88 306 88 328', ARM_R = 'M190 214 Q204 250 208 278 Q212 306 212 328';
+const TORSO = 'M104 206 Q150 196 196 206 Q200 230 192 250 Q184 272 184 292 Q190 312 190 330 L110 330 Q110 312 116 292 Q116 272 108 250 Q100 230 104 206Z';
+
+const BLUSAS_D = {
+  camiseta: (p, d) => `<path d="M104 206 Q120 200 132 200 Q150 216 168 200 Q180 200 196 206 Q200 230 192 250 Q186 272 186 300 L114 300 Q114 272 108 250 Q100 230 104 206Z" fill="${p}"/>`
+    + (d ? `<path d="M132 200 Q150 216 168 200" stroke="${d}" stroke-width="3" fill="none"/>` : ''),
+  regata: (p, d) => `<path d="M116 203 L130 203 Q150 224 170 203 L184 203 Q196 228 192 250 Q186 272 186 300 L114 300 Q114 272 108 250 Q104 228 116 203Z" fill="${p}"/>`
+    + (d ? `<path d="M130 203 Q150 224 170 203" stroke="${d}" stroke-width="3" fill="none"/>` : ''),
+  cropped: (p, d) => `<path d="M104 206 Q120 200 132 200 Q150 214 168 200 Q180 200 196 206 Q200 230 193 250 Q189 260 189 268 L111 268 Q111 260 107 250 Q100 230 104 206Z" fill="${p}"/>`
+    + (d ? `<path d="M132 200 Q150 214 168 200 M111 266 L189 266" stroke="${d}" stroke-width="3" fill="none"/>` : ''),
+  moletom: (p, d) => `<path d="M104 206 Q120 200 132 200 Q150 216 168 200 Q180 200 196 206 Q200 230 192 250 Q187 274 188 306 L112 306 Q113 274 108 250 Q100 230 104 206Z" fill="${p}"/>`
+    + (d ? `<path d="M126 272 L174 272 L180 300 L120 300Z" fill="${d}" opacity=".45"/><path d="M112 303 L188 303" stroke="${d}" stroke-width="6"/><path d="M132 200 Q150 216 168 200" stroke="${d}" stroke-width="4" fill="none"/><path d="M144 212 L142 236 M156 212 L158 236" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>` : ''),
+  ombro: (p, d) => `<path d="M100 224 Q150 234 200 224 Q200 240 193 252 Q186 272 186 300 L114 300 Q114 272 107 252 Q100 240 100 224Z" fill="${p}"/>`
+    + (d ? `<path d="M100 226 Q108 236 116 228 Q124 238 132 230 Q140 240 150 232 Q160 240 168 230 Q176 238 184 228 Q192 236 200 226" stroke="${d}" stroke-width="3" fill="none"/>` : ''),
+};
+const MANGA_B = { camiseta: 'curta', cropped: 'curta', moletom: 'longa', ombro: 'bufante', regata: null };
+const BAIXOS_D = {
+  saia: (p, d) => `<path d="M116 288 L184 288 L206 368 Q150 380 94 368Z" fill="${p}"/>`
+    + (d ? `<path d="M116 292 L184 292" stroke="${d}" stroke-width="6"/><path d="M132 298 L122 370 M150 298 L150 376 M168 298 L178 370" stroke="${d}" stroke-width="1.5" opacity=".5"/>` : ''),
+  longa: (p, d) => `<path d="M116 288 L184 288 Q200 360 214 452 Q150 466 86 452 Q100 360 116 288Z" fill="${p}"/>`
+    + (d ? `<path d="M116 292 L184 292" stroke="${d}" stroke-width="6"/><path d="M134 300 Q126 380 118 456 M166 300 Q174 380 182 456" stroke="${d}" stroke-width="1.5" opacity=".5" fill="none"/>` : ''),
+  tutu: (p, d) => `<path d="M114 288 L186 288 L216 344 L204 338 L196 350 L184 340 L174 352 L162 342 L150 354 L138 342 L126 352 L116 340 L104 350 L96 338 L84 344Z" fill="${p}"/>`
+    + (d ? `<path d="M118 292 L182 292 L202 330 L150 340 L98 330Z" fill="#fff" opacity=".2"/><path d="M114 291 L186 291" stroke="${d}" stroke-width="6"/>` : ''),
+  calca: (p, d) => `<path d="M114 286 L186 286 L190 334 L110 334Z" fill="${p}"/><path d="M134 322 L132 462 M166 322 L168 462" stroke="${p}" stroke-width="32" fill="none"/>`
+    + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="6"/><path d="M150 292 L150 330" stroke="${d}" stroke-width="2"/><path d="M117 458 L148 458 M152 458 L184 458" stroke="${d}" stroke-width="4"/>` : ''),
+  shorts: (p, d) => `<path d="M114 286 L186 286 L194 350 L156 352 L150 334 L144 352 L106 350Z" fill="${p}"/>`
+    + (d ? `<path d="M114 290 L186 290" stroke="${d}" stroke-width="6"/><path d="M107 345 L144 347 M156 347 L193 345" stroke="${d}" stroke-width="3"/>` : ''),
+};
+const VESTIDOS_D = {
+  princesa: (p, d) => `<path d="M116 286 L184 286 Q226 380 250 476 Q150 500 50 476 Q74 380 116 286Z" fill="${p}"/>`
+    + `<path d="M108 208 Q150 218 192 208 Q196 232 190 252 Q184 272 184 292 L116 292 Q116 272 110 252 Q104 232 108 208Z" fill="${p}"/>`
+    + (d ? `<path d="M126 300 Q104 390 82 480 M150 300 L150 492 M174 300 Q196 390 218 480" stroke="${d}" stroke-width="2" opacity=".45" fill="none"/>`
+      + `<path d="M50 476 Q60 488 72 480 Q84 492 96 484 Q108 496 122 486 Q136 498 150 488 Q164 498 178 486 Q192 496 204 484 Q216 492 228 480 Q240 488 250 476" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`
+      + `<path d="M114 291 L186 291" stroke="#fff" stroke-width="7" opacity=".55"/>${heart(150, 291, 6, '#fff', 'opacity=".85"')}` : ''),
+  tubinho: (p, d) => `<path d="M104 206 Q120 201 132 202 Q150 222 168 202 Q180 201 196 206 Q200 230 192 250 Q184 272 186 292 Q194 330 192 390 L108 390 Q106 330 114 292 Q116 272 108 250 Q100 230 104 206Z" fill="${p}"/>`
+    + (d ? `<path d="M132 202 Q150 222 168 202" stroke="${d}" stroke-width="3" fill="none"/><path d="M115 292 L185 292" stroke="${d}" stroke-width="2.5"/>` : ''),
+  verao: (p, d) => `<path d="M120 204 L126 224 M180 204 L174 224" stroke="${p}" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M108 222 Q150 232 192 222 Q194 244 190 256 Q184 274 184 290 Q206 360 214 420 Q198 430 182 422 Q166 434 150 424 Q134 434 118 422 Q102 430 86 420 Q94 360 116 290 Q116 274 110 256 Q106 244 108 222Z" fill="${p}"/>`
+    + (d ? `<path d="M92 400 Q118 408 150 404 Q182 408 208 400" stroke="${d}" stroke-width="3" fill="none"/><path d="M116 290 L184 290" stroke="${d}" stroke-width="3"/>` : ''),
+  sereia: (p, d) => `<path d="M104 206 Q150 214 196 206 Q200 230 192 250 Q184 272 186 292 Q194 330 188 400 Q206 450 234 488 Q150 502 66 488 Q94 450 112 400 Q106 330 114 292 Q116 272 108 250 Q100 230 104 206Z" fill="${p}"/>`
+    + (d ? `<path d="M112 400 Q150 410 188 400" stroke="${d}" stroke-width="3" fill="none"/>${[[130, 240], [168, 262], [140, 320], [162, 366], [126, 430], [176, 450], [150, 470]].map(([x, y]) => star(x, y, 4, '#fff', 'opacity=".75"')).join('')}` : ''),
+};
+const MANGA_V = { princesa: 'bufante', tubinho: null, verao: null, sereia: 'longa' };
+
+function manga(tipo, cor, est){
+  if (!tipo) return '';
+  const fn = p => tipo === 'curta' ? `<path d="M110 214 Q104 230 100 246 M190 214 Q196 230 200 246" stroke="${p}" stroke-width="25" stroke-linecap="round" fill="none"/>`
+    : tipo === 'longa' ? `<path d="${ARM_L} ${ARM_R}" stroke="${p}" stroke-width="23" stroke-linecap="round" fill="none"/>`
+    : `<circle cx="103" cy="230" r="13" fill="${p}"/><circle cx="197" cy="230" r="13" fill="${p}"/>`;
+  return fn(cor) + (est && est !== 'liso' ? fn(estampa(est, cor)) : '');
+}
+
+function sapatos(L){
+  const c = ROUPA[L.corSapato][1], d = shade(c, -.25);
+  return [132, 168].map(x => {
+    switch (L.sapato){
+      case 'tenis': return `<path d="M${x - 14} 468 Q${x - 16} 488 ${x} 488 Q${x + 16} 488 ${x + 14} 468 Q${x} 460 ${x - 14} 468Z" fill="${c}"/>`
+        + `<path d="M${x - 15} 483 Q${x} 492 ${x + 15} 483" stroke="#fff" stroke-width="4" fill="none"/><path d="M${x - 6} 468 L${x + 6} 468 M${x - 6} 473 L${x + 6} 473" stroke="${luz(c) > .8 ? d : '#fff'}" stroke-width="1.8"/>`;
+      case 'sapatilha': return `<path d="M${x - 13} 472 Q${x - 14} 488 ${x} 488 Q${x + 14} 488 ${x + 13} 472 Q${x} 478 ${x - 13} 472Z" fill="${c}"/>`
+        + `<circle cx="${x - 3}" cy="475" r="2.6" fill="${d}"/><circle cx="${x + 3}" cy="475" r="2.6" fill="${d}"/>`;
+      case 'salto': return `<path d="M${x - 11} 470 Q${x - 12} 488 ${x} 492 Q${x + 12} 488 ${x + 11} 470 Q${x} 476 ${x - 11} 470Z" fill="${c}"/>`
+        + `<path d="M${x - 12} 462 Q${x} 467 ${x + 12} 462" stroke="${c}" stroke-width="3" fill="none"/>${star(x, 475, 3.5, '#fff')}`;
+      case 'bota': return `<path d="M${x - 15} 404 L${x + 15} 404 L${x + 15} 472 Q${x + 17} 490 ${x} 490 Q${x - 17} 490 ${x - 15} 472Z" fill="${c}"/>`
+        + `<rect x="${x - 16}" y="402" width="32" height="10" rx="4" fill="${d}"/><path d="M${x - 15} 486 Q${x} 493 ${x + 15} 486" stroke="${d}" stroke-width="3" fill="none"/>`;
+      default: return `<path d="M${x - 13} 486 Q${x} 492 ${x + 13} 486" stroke="${d}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+        + `<path d="M${x - 11} 472 L${x + 11} 477 M${x - 11} 478 L${x + 11} 472" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="474.5" r="3" fill="#ffe17a"/>`;
+    }
+  }).join('');
+}
+
+function colar(L){
+  const a = ROUPA[L.corAcess][1];
+  switch (L.colar){
+    case 'coracao': return `<path d="M136 202 Q150 232 164 202" stroke="#f0c860" stroke-width="1.6" fill="none"/>${heart(150, 225, 6, a, 'stroke="#f0c860" stroke-width="1.2"')}`;
+    case 'perolas': { let s = ''; for (let i = 0; i <= 10; i++){ const t = i / 10, x = (1 - t) * (1 - t) * 134 + 2 * (1 - t) * t * 150 + t * t * 166, y = (1 - t) * (1 - t) * 202 + 2 * (1 - t) * t * 236 + t * t * 202; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff8fb" stroke="#e6cbd9" stroke-width=".8"/>`; } return s; }
+    case 'gargantilha': return `<rect x="137" y="184" width="26" height="7" rx="3.5" fill="${a}"/>${star(150, 193, 4.5, '#fff')}`;
+    default: return '';
+  }
+}
+function bolsa(L){
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.25);
+  if (L.bolsa === 'bolsinha') return `<path d="M203 342 Q212 322 221 342" stroke="${d}" stroke-width="3" fill="none"/><rect x="198" y="340" width="28" height="24" rx="7" fill="${a}"/><path d="M198 347 Q212 358 226 347" stroke="${d}" stroke-width="2" fill="none"/><circle cx="212" cy="353" r="2.6" fill="#f0c860"/>`;
+  if (L.bolsa === 'coracao') return `<path d="M204 344 Q212 324 220 344" stroke="${d}" stroke-width="3" fill="none"/>${heart(212, 356, 12, a)}${star(207, 352, 3, '#fff', 'opacity=".8"')}`;
+  return '';
+}
+
+/* ---------- Cabelo ---------- */
+const CAP_CURTO = c => `<path d="M96 116 Q90 56 150 44 Q210 56 204 116 L204 150 Q150 160 96 150Z" fill="${c}"/>`;
+function cabeloTras(L, c){
+  const d = shade(c, -.22);
+  switch (L.cabelo){
+    case 'longo': return `<path d="M92 112 Q86 56 150 42 Q214 56 208 112 L214 298 Q196 308 182 302 Q166 310 150 304 Q134 310 118 302 Q104 308 86 298Z" fill="${c}"/>`
+      + `<path d="M98 150 L94 292 M202 150 L206 292" stroke="${d}" stroke-width="2" opacity=".4"/>`;
+    case 'ondulado': return `<path d="M92 110 Q84 58 150 44 Q216 58 208 110 Q224 150 210 190 Q228 230 212 270 Q222 302 196 312 L104 312 Q78 302 88 270 Q72 230 90 190 Q76 150 92 110Z" fill="${c}"/>`
+      + `<path d="M98 140 Q88 170 98 196 Q86 230 98 262 M202 140 Q212 170 202 196 Q214 230 202 262" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'cacheado': {
+      let s = `<circle cx="150" cy="100" r="64" fill="${c}"/>`;
+      for (let y = 96, i = 0; y <= 286; y += 21, i++){
+        const k = i % 2 ? 4 : -4;
+        s += `<circle cx="${92 + k}" cy="${y}" r="19" fill="${i % 2 ? c : shade(c, -.08)}"/><circle cx="${208 - k}" cy="${y}" r="19" fill="${i % 2 ? shade(c, -.08) : c}"/>`;
+        s += `<circle cx="106" cy="${y + 10}" r="15" fill="${c}"/><circle cx="194" cy="${y + 10}" r="15" fill="${c}"/>`;
+      }
+      return s;
+    }
+    case 'blackpower': {
+      let s = `<circle cx="150" cy="104" r="88" fill="${c}"/>`;
+      for (let i = 0; i < 22; i++){ const a = i / 22 * Math.PI * 2; s += `<circle cx="${(150 + 86 * Math.cos(a)).toFixed(1)}" cy="${(104 + 82 * Math.sin(a)).toFixed(1)}" r="17" fill="${i % 2 ? c : shade(c, -.07)}"/>`; }
+      return s;
+    }
+    case 'chanel': return `<path d="M94 112 Q88 56 150 44 Q212 56 206 112 L210 186 Q180 194 150 190 Q120 194 90 186Z" fill="${c}"/>`;
+    case 'rabo': return CAP_CURTO(c) + `<path d="M182 70 Q238 82 230 170 Q226 240 200 274 Q214 210 202 160 Q194 118 174 92Z" fill="${c}"/>`
+      + `<path d="M206 120 Q214 170 206 230" stroke="${d}" stroke-width="2" fill="none" opacity=".45"/>`;
+    case 'coque': return CAP_CURTO(c) + `<circle cx="150" cy="38" r="26" fill="${c}"/><path d="M136 34 Q150 22 164 36 Q152 46 140 40" stroke="${d}" stroke-width="2.4" fill="none"/>`;
+    case 'chiquinhas': {
+      const puff = x => `<circle cx="${x}" cy="108" r="27" fill="${c}"/><circle cx="${x - 14}" cy="94" r="13" fill="${c}"/><circle cx="${x + 14}" cy="94" r="13" fill="${c}"/><circle cx="${x - 16}" cy="122" r="13" fill="${c}"/><circle cx="${x + 16}" cy="122" r="13" fill="${c}"/>`;
+      return CAP_CURTO(c) + puff(76) + puff(224);
+    }
+    case 'trancas': return CAP_CURTO(c);
+    default: return `<path d="M98 120 Q92 56 150 46 Q208 56 202 120 L202 134 L98 134Z" fill="${c}"/>`;
+  }
+}
+const CACHINHOS = [[102, 112], [106, 96], [116, 84], [130, 76], [150, 73], [170, 76], [184, 84], [194, 96], [198, 112]];
+function cabeloFrente(L, c){
+  const d = shade(c, -.22), h = shade(c, .4), A = ROUPA[L.corAcess][1];
+  let s = '';
+  if (L.cabelo === 'blackpower'){
+    s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+    return s + CACHINHOS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="10" fill="${i % 2 ? c : shade(c, -.07)}"/>`).join('');
+  }
+  switch (L.franja){
+    case 'reta': s = `<path d="M99 118 C95 62 122 46 150 46 C178 46 205 62 201 118 C200 104 199 96 196 92 L188 96 L180 91 L172 96 L164 91 L156 96 L148 91 L140 96 L132 91 L124 96 L116 91 L108 96 L104 92 C101 98 100 106 99 118Z" fill="${c}"/>`; break;
+    case 'lateral': s = `<path d="M98 124 C94 64 122 46 150 46 C180 46 206 64 202 124 C198 100 190 86 178 80 C160 96 128 104 102 112 C100 116 99 120 98 124Z" fill="${c}"/>`; break;
+    case 'repartida': s = `<path d="M98 126 C94 64 122 46 150 46 C178 46 206 64 202 126 C198 98 180 80 151 70 L149 70 C120 80 102 98 98 126Z" fill="${c}"/><path d="M150 48 L150 70" stroke="${d}" stroke-width="2"/>`; break;
+    default: s = `<path d="M98 124 C94 64 122 46 150 46 C178 46 206 64 202 124 C196 94 178 80 150 80 C122 80 104 94 98 124Z" fill="${c}"/>`;
+  }
+  s += `<path d="M118 58 Q150 46 182 58" stroke="${h}" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  if (L.cabelo === 'cacheado') s += CACHINHOS.filter((_, i) => i % 2 === 0 || L.franja === 'nenhuma').map(([x, y]) => `<circle cx="${x}" cy="${y - 2}" r="8" fill="${c}"/>`).join('');
+  if (L.cabelo === 'longo' || L.cabelo === 'ondulado' || L.cabelo === 'chanel'){
+    const fim = L.cabelo === 'chanel' ? 186 : 214;
+    s += `<path d="M98 118 Q90 ${fim - 40} 98 ${fim} L108 ${fim - 4} Q100 ${fim - 50} 106 120Z" fill="${c}"/><path d="M202 118 Q210 ${fim - 40} 202 ${fim} L192 ${fim - 4} Q200 ${fim - 50} 194 120Z" fill="${c}"/>`;
+  }
+  if (L.cabelo === 'trancas'){
+    for (const lado of [-1, 1]){
+      const x0 = 150 + lado * 50;
+      for (let i = 0; i < 9; i++){
+        const y = 136 + i * 18, x = x0 + lado * i * 1.2 + (i % 2 ? lado * 3 : -lado * 3);
+        s += `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${13 - i * .4}" ry="11" fill="${i % 2 ? c : shade(c, -.08)}" stroke="${d}" stroke-width="1"/>`;
+      }
+      const xf = x0 + lado * 10;
+      s += `<rect x="${xf - 7}" y="292" width="14" height="7" rx="3" fill="${A}"/><path d="M${xf - 7} 298 L${xf} 316 L${xf + 7} 298Z" fill="${c}"/>`;
+    }
+  }
+  if (L.cabelo === 'rabo') s += `<circle cx="184" cy="74" r="7" fill="${A}"/>`;
+  if (L.cabelo === 'coque') s += `<ellipse cx="150" cy="60" rx="15" ry="5" fill="${A}"/>`;
+  if (L.cabelo === 'chiquinhas') s += `<circle cx="100" cy="102" r="7" fill="${A}"/><circle cx="200" cy="102" r="7" fill="${A}"/>`;
+  return s;
+}
+function brilhoCabelo(L){
+  if (!L.brilho) return '';
+  const pts = [[122, 60, 7], [180, 56, 5], [104, 96, 4.5], [196, 92, 6]];
+  if (['longo', 'ondulado', 'cacheado'].includes(L.cabelo)) pts.push([92, 200, 6], [208, 240, 5], [96, 270, 4]);
+  if (L.cabelo === 'blackpower') pts.push([80, 70, 7], [222, 80, 6], [72, 140, 5]);
+  if (L.cabelo === 'trancas') pts.push([98, 220, 5], [204, 250, 5]);
+  if (L.cabelo === 'rabo') pts.push([222, 150, 6]);
+  return pts.map(([x, y, r]) => star(x, y, r, '#fff', 'opacity=".95"')).join('');
+}
+
+/* ---------- Rosto ---------- */
+const EY = 122;
+function olho(tipo, iris, L){
+  const ex = 128, ey = EY, esc_ = '#2a1620';
+  let s = '';
+  if (tipo === 'felizes' || tipo === 'fechado'){
+    s = `<path d="M${ex - 11} ${ey + 2} Q${ex} ${ey - 10} ${ex + 11} ${ey + 2}" stroke="${esc_}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  } else if (tipo === 'amendoados'){
+    s = `<g class="pisca"><path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1} Q${ex} ${ey + 10} ${ex - 13} ${ey + 1}Z" fill="#fff"/>`
+      + `<ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="${iris}"/><ellipse cx="${ex}" cy="${ey}" rx="6.4" ry="5.6" fill="url(#eg-iris)"/><circle cx="${ex}" cy="${ey}" r="2.8" fill="#1a1020"/><circle cx="${ex + 2.2}" cy="${ey - 2}" r="1.8" fill="#fff"/>`
+      + `<path d="M${ex - 13} ${ey + 1} Q${ex} ${ey - 12} ${ex + 13} ${ey + 1}" stroke="${esc_}" stroke-width="2.4" fill="none"/></g>`;
+  } else {
+    const ry = tipo === 'brilhantes' ? 14 : 13;
+    s = `<g class="pisca"><ellipse cx="${ex}" cy="${ey}" rx="11" ry="${ry}" fill="#fff"/>`
+      + `<circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="${iris}"/><circle cx="${ex}" cy="${ey + 2}" r="8.6" fill="url(#eg-iris)"/><circle cx="${ex}" cy="${ey + 2}" r="4" fill="#1a1020"/>`
+      + (tipo === 'brilhantes' ? star(ex + 3, ey - 2, 5, '#fff') + `<circle cx="${ex - 3.5}" cy="${ey + 6}" r="1.8" fill="#fff"/>${star(ex - 4, ey - 4, 2, '#fff')}`
+        : `<circle cx="${ex + 3}" cy="${ey - 2}" r="3" fill="#fff"/><circle cx="${ex - 3}" cy="${ey + 6}" r="1.5" fill="#fff"/>`)
+      + `<path d="M${ex - 12} ${ey - 3} Q${ex} ${ey - ry - 4} ${ex + 12} ${ey - 3}" stroke="${esc_}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`;
+  }
+  // Delineado e cílios (lado de fora = esquerda; o olho direito é espelhado)
+  const fech = tipo === 'felizes' || tipo === 'fechado';
+  const ly = fech ? ey - 3 : ey - 5;
+  if (L.delineador !== 'nenhum') s += `<path d="M${ex - 12} ${ly + 1} Q${ex} ${ly - (fech ? 6 : 11)} ${ex + 11} ${ly + 1}" stroke="#1a0f18" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  if (L.delineador === 'gatinho') s += `<path d="M${ex - 11} ${ly} L${ex - 21} ${ly - 7} L${ex - 13} ${ly + 4}Z" fill="#1a0f18"/>`;
+  if (L.cilios !== 'nenhum'){
+    const w = L.cilios === 'volume' ? 2.6 : 1.8;
+    s += `<path d="M${ex - 11} ${ly + 1} l-6 -3 M${ex - 8} ${ly - 4} l-4 -5` + (L.cilios === 'volume' ? ` M${ex - 3} ${ly - 7} l-1 -6 M${ex - 12} ${ly + 5} l-6 0` : '') + `" stroke="#1a0f18" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+function sobrancelha(tipo, cor){
+  const ex = 128, ey = EY;
+  const d = { fina: [`M${ex - 12} ${ey - 21} Q${ex - 1} ${ey - 29} ${ex + 11} ${ey - 24}`, 2.6], grossa: [`M${ex - 12} ${ey - 21} Q${ex - 1} ${ey - 29} ${ex + 11} ${ey - 24}`, 4.8],
+    arqueada: [`M${ex - 13} ${ey - 20} Q${ex - 4} ${ey - 33} ${ex + 11} ${ey - 25}`, 3.2], reta: [`M${ex - 12} ${ey - 23} L${ex + 11} ${ey - 25}`, 3.6] }[tipo];
+  return `<path d="${d[0]}" stroke="${cor}" stroke-width="${d[1]}" fill="none" stroke-linecap="round"/>`;
+}
+function boca(L, pele){
+  const lc = L.batom >= 0 ? BATONS[L.batom][1] : mix(pele, '#e0607a', .55), ld = shade(lc, -.3);
+  switch (L.boca){
+    case 'risada': return `<path d="M136 153 Q150 177 164 153Z" fill="#7a2338"/><path d="M138 154 L162 154 L160 158 L140 158Z" fill="#fff"/><ellipse cx="150" cy="166" rx="6" ry="3.5" fill="#ff8fa3"/><path d="M136 153 Q150 177 164 153Z" stroke="${lc}" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`;
+    case 'carnuda': return `<path d="M139 156 Q144 150 150 153 Q156 150 161 156 Q150 158 139 156Z" fill="${lc}"/><path d="M139 156 Q150 158 161 156 Q156 166 150 166 Q144 166 139 156Z" fill="${shade(lc, .08)}"/><ellipse cx="153" cy="161" rx="3" ry="1.5" fill="#fff" opacity=".45"/>`;
+    case 'biquinho': return `<ellipse cx="150" cy="154" rx="5" ry="3.6" fill="${lc}"/><ellipse cx="150" cy="159.5" rx="5.6" ry="3.8" fill="${shade(lc, .06)}"/>${heart(176, 146, 5, '#ff5fa0')}`;
+    case 'surpresa': return `<ellipse cx="150" cy="158" rx="6" ry="7.5" fill="#7a2338" stroke="${lc}" stroke-width="3"/>`;
+    default: return `<path d="M137 155 Q150 169 163 155 Q150 160 137 155Z" fill="${lc}"/><path d="M136 155 Q150 166 164 155" stroke="${ld}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  }
+}
+const ESPELHAR = '<g transform="matrix(-1 0 0 1 300 0)">';
+function rosto(L){
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = `<ellipse cx="101" cy="124" rx="8" ry="12" fill="${pele}"/><ellipse cx="199" cy="124" rx="8" ry="12" fill="${pele}"/>`
+    + `<path d="M100 110 C100 68 124 58 150 58 C176 58 200 68 200 110 C200 150 178 176 150 176 C122 176 100 150 100 110Z" fill="${pele}"/>`;
+  if (L.sombra >= 0){ const c = SOMBRAS[L.sombra][1]; s += `<g filter="url(#eg-blur)" opacity=".85"><ellipse cx="127" cy="113" rx="15" ry="8.5" fill="${c}"/><ellipse cx="173" cy="113" rx="15" ry="8.5" fill="${c}"/></g>`; }
+  if (L.blush >= 0){ const c = BLUSHES[L.blush][1]; s += `<g filter="url(#eg-blur)" opacity=".6"><ellipse cx="116" cy="146" rx="12" ry="7" fill="${c}"/><ellipse cx="184" cy="146" rx="12" ry="7" fill="${c}"/></g>`; }
+  if (L.sardas) s += [[124, 143], [129, 147], [120, 148], [133, 142], [176, 143], [171, 147], [180, 148], [167, 142]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${shade(pele, -.35)}"/>`).join('');
+  const iris = IRIS[L.corOlhos][1];
+  const tE = L.olhos === 'piscadinha' ? 'grandes' : L.olhos, tD = L.olhos === 'piscadinha' ? 'fechado' : L.olhos;
+  s += olho(tE, iris, L) + ESPELHAR + olho(tD, iris, L) + '</g>';
+  const corS = luz(cab) > .75 ? shade(cab, -.35) : shade(cab, -.12);
+  s += sobrancelha(L.sobr, corS) + ESPELHAR + sobrancelha(L.sobr, corS) + '</g>';
+  s += `<path d="M149 139 Q146 146 152 147" stroke="${pd}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += boca(L, pele);
+  if (L.glitter) s += star(106, 108, 4.5, '#fff') + star(112, 134, 3, '#ffe17a') + star(194, 106, 4, '#ffe17a') + star(190, 134, 3.2, '#fff') + star(150, 100, 2.6, '#ffc6e2');
+  return s;
+}
+function brincos(L){
+  const a = ROUPA[L.corAcess][1];
+  return [101, 199].map(x => {
+    switch (L.brincos){
+      case 'argola': return `<circle cx="${x}" cy="143" r="7" stroke="#f0c860" stroke-width="2.2" fill="none"/>`;
+      case 'perola': return `<circle cx="${x}" cy="136" r="3.8" fill="#fff8fb" stroke="#e6cbd9"/>`;
+      case 'gota': return `<circle cx="${x}" cy="135" r="2.2" fill="#f0c860"/><path d="M${x} 138 Q${x - 6} 148 ${x} 152 Q${x + 6} 148 ${x} 138Z" fill="${a}"/>`;
+      case 'estrela': return star5(x, 139, 6, '#f0c860');
+      default: return '';
+    }
+  }).join('');
+}
+function oculos(L){
+  const a = ROUPA[L.corAcess][1], aro = luz(a) > .8 ? '#3a2430' : shade(a, -.15);
+  const lente = (fn, f) => fn(128) + ESPELHAR + fn(128) + '</g>' + `<path d="M140 120 Q150 114 160 120" stroke="${aro}" stroke-width="2.4" fill="none"/>`;
+  switch (L.oculos){
+    case 'redondos': return lente(x => `<circle cx="${x}" cy="${EY}" r="14" stroke="#3a2430" stroke-width="2.6" fill="#fff" fill-opacity=".14"/><path d="M114 119 L102 116" stroke="#3a2430" stroke-width="2.4"/>`);
+    case 'gatinho': return lente(x => `<path d="M${x - 17} 112 Q${x - 15} 132 ${x} 134 Q${x + 13} 132 ${x + 14} 120 Q${x + 2} 112 ${x - 17} 112Z" stroke="${aro}" stroke-width="2.8" fill="#fff" fill-opacity=".14"/><path d="M${x - 17} 113 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    case 'coracao': return lente(x => heart(x, EY - 2, 15, '#ff4f9a', `fill-opacity=".55" stroke="${aro}" stroke-width="2.6"`) + `<path d="M${x - 14} 116 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    case 'estrela': return lente(x => star5(x, EY, 17, a, `fill-opacity=".5" stroke="${aro}" stroke-width="2.4" stroke-linejoin="round"`) + `<path d="M${x - 15} 117 L102 116" stroke="${aro}" stroke-width="2.4"/>`);
+    default: return '';
+  }
+}
+function flor(x, y, r, c){
+  let s = ''; for (let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; s += `<circle cx="${(x + r * Math.cos(a)).toFixed(1)}" cy="${(y + r * Math.sin(a)).toFixed(1)}" r="${r * .75}" fill="${c}"/>`; }
+  return s + `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="#ffe17a"/>`;
+}
+function cabecaAcess(L){
+  const a = ROUPA[L.corAcess][1], d = shade(a, -.22);
+  switch (L.cabeca){
+    case 'tiara': return `<path d="M122 58 L128 36 L139 50 L150 30 L161 50 L172 36 L178 58 Q150 50 122 58Z" fill="#f2c94c" stroke="#d9a62e" stroke-width="1.5" stroke-linejoin="round"/><circle cx="150" cy="47" r="4" fill="${a}"/><circle cx="131" cy="50" r="2.6" fill="${a}"/><circle cx="169" cy="50" r="2.6" fill="${a}"/>`;
+    case 'laco': return `<g transform="rotate(18 180 58)"><path d="M180 58 Q156 36 156 58 Q156 80 180 58Z" fill="${a}"/><path d="M180 58 Q204 36 204 58 Q204 80 180 58Z" fill="${a}"/><path d="M180 58 Q160 46 162 58 M180 58 Q200 46 198 58" stroke="${d}" stroke-width="2" fill="none"/><circle cx="180" cy="58" r="6" fill="${d}"/></g>`;
+    case 'chapeu': return `<ellipse cx="150" cy="72" rx="86" ry="16" fill="${a}"/><path d="M108 72 Q106 28 150 26 Q194 28 192 72Z" fill="${a}"/><path d="M108 62 Q150 70 192 62 L192 72 Q150 80 108 72Z" fill="${luz(a) > .8 ? '#ff9ccf' : '#fff'}"/>${flor(184, 66, 5.5, '#ff7eb9')}<ellipse cx="150" cy="75" rx="86" ry="16" fill="none" stroke="${d}" stroke-width="2"/>`;
+    case 'flores': return flor(112, 66, 7, a) + flor(130, 52, 6, '#fff') + flor(100, 84, 5.5, mix(a, '#ffffff', .4));
+    case 'orelhas': return `<path d="M102 86 Q150 30 198 86" stroke="${a}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M106 62 L116 30 L134 52Z M194 62 L184 30 L166 52Z" fill="${a}"/><path d="M113 56 L118 40 L127 51Z M187 56 L182 40 L173 51Z" fill="#ffc6e2"/>`;
+    case 'faixa': return `<path d="M100 92 Q150 38 200 92" stroke="${a}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M110 82 Q150 48 190 82" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>`;
+    default: return '';
+  }
+}
+
+/* ---------- Personagem completa ---------- */
+function render(L, o = {}){
+  const corpo = o.corpo !== false, cabeca = o.cabeca !== false;
+  const pele = PELE[L.pele][1], pd = shade(pele, -.16), cab = CORES_CABELO[L.corCabelo][1];
+  let s = '';
+  if (corpo) s += '<ellipse cx="150" cy="490" rx="62" ry="10" fill="#3a0a26" opacity=".18"/>';
+  if (cabeca) s += cabeloTras(L, cab);
+  if (corpo){
+    s += `<path d="M134 322 L132 472 M166 322 L168 472" stroke="${pele}" stroke-width="26" stroke-linecap="round"/>`;
+    s += `<ellipse cx="132" cy="479" rx="12" ry="9" fill="${pele}"/><ellipse cx="168" cy="479" rx="12" ry="9" fill="${pele}"/>`;
+    s += sapatos(L);
+  }
+  s += `<path d="M139 160 L161 160 L163 212 L137 212Z" fill="${pele}"/><path d="M139 166 Q150 180 161 166 L161 176 Q150 186 139 176Z" fill="${pd}" opacity=".55"/>`;
+  if (corpo){
+    s += `<path d="${TORSO}" fill="${pele}"/>`;
+    let mangas;
+    if (L.vestido !== 'nenhum'){
+      const c = ROUPA[L.corVestido][1];
+      s += peca(VESTIDOS_D[L.vestido], c, L.estVestido); mangas = manga(MANGA_V[L.vestido], c, L.estVestido);
+    } else {
+      const cb = ROUPA[L.corBaixo][1], ct = ROUPA[L.corBlusa][1];
+      s += peca(BAIXOS_D[L.baixo], cb, L.estBaixo) + peca(BLUSAS_D[L.blusa], ct, L.estBlusa);
+      mangas = manga(MANGA_B[L.blusa], ct, L.estBlusa);
+    }
+    s += `<path d="${ARM_L} ${ARM_R}" stroke="${pele}" stroke-width="18" stroke-linecap="round" fill="none"/>` + mangas;
+    s += `<circle cx="88" cy="334" r="10.5" fill="${pele}"/><circle cx="212" cy="334" r="10.5" fill="${pele}"/>`;
+    s += colar(L) + bolsa(L);
+  }
+  if (cabeca){
+    s += rosto(L) + cabeloFrente(L, cab) + brincos(L) + brilhoCabelo(L) + oculos(L) + cabecaAcess(L);
+  }
+  return s;
+}
+
+/* ---------- Cenários ---------- */
+function cena(id){
+  const h = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  let s = `<rect width="300" height="520" fill="url(#eg-ceu-${id})"/>`;
+  switch (id){
+    case 'estudio':
+      s += `<circle cx="150" cy="180" r="170" fill="url(#eg-luz)" opacity=".7"/>`;
+      for (let i = 0; i < 14; i++) s += `<circle cx="${(h(i) * 300).toFixed(0)}" cy="${(h(i + 40) * 380).toFixed(0)}" r="${(6 + h(i + 80) * 18).toFixed(0)}" fill="#fff" opacity="${(.12 + h(i + 9) * .2).toFixed(2)}"/>`;
+      s += `<path d="M0 420 Q150 400 300 420 L300 520 L0 520Z" fill="#f7b6da"/><ellipse cx="150" cy="490" rx="120" ry="24" fill="#fff" opacity=".35"/>`;
+      s += star(40, 60, 9, '#fff') + star(262, 110, 7, '#fff') + star(250, 40, 4, '#fff') + star(30, 250, 5, '#fff');
+      return s;
+    case 'quarto':
+      for (let x = 0; x < 300; x += 30) s += `<rect x="${x}" width="14" height="410" fill="#ffc6df" opacity=".55"/>`;
+      s += `<path d="M18 180 L18 110 A46 46 0 0 1 110 110 L110 180Z" fill="#bfe6ff" stroke="#fff" stroke-width="6"/><path d="M64 66 L64 180 M18 130 L110 130" stroke="#fff" stroke-width="4"/>`
+        + `<path d="M8 60 Q28 120 14 196 L4 196 L4 60Z M120 60 Q100 120 114 196 L124 196 L124 60Z" fill="#ff9ccf"/>`
+        + `<rect x="200" y="84" width="72" height="84" rx="8" fill="#fff"/><rect x="208" y="92" width="56" height="68" rx="4" fill="#e4d4ff"/>${heart(236, 124, 14, '#ff7eb9')}`
+        + `<path d="M0 26 Q150 70 300 26" stroke="#fff" stroke-width="2" fill="none"/>`;
+      for (let i = 1; i < 8; i++){ const t = i / 8, x = 300 * t, y = 26 + 88 * t * (1 - t); s += heart(x, y + 8, 6, i % 2 ? '#ff7eb9' : '#c9a8ff'); }
+      s += `<rect y="410" width="300" height="110" fill="#f2a9cc"/><rect y="408" width="300" height="6" fill="#fff" opacity=".6"/><ellipse cx="150" cy="482" rx="128" ry="30" fill="#d9b8ff"/><ellipse cx="150" cy="482" rx="100" ry="20" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" opacity=".7"/>`;
+      return s;
+    case 'passarela':
+      s += `<path d="M30 0 L70 0 L150 430 L60 430Z M230 0 L270 0 L240 430 L150 430Z" fill="#fff" opacity=".08"/><path d="M130 0 L170 0 L200 430 L100 430Z" fill="#ffb8d9" opacity=".12"/>`;
+      for (let i = 0; i < 16; i++) s += `<circle cx="${(i * 20 + 6).toFixed(0)}" cy="${352 + (i % 2) * 6}" r="11" fill="#1a0828"/>`;
+      s += `<rect y="358" width="300" height="162" fill="#1a0828"/><path d="M112 330 L188 330 L300 520 L0 520Z" fill="#ff8cc6"/><path d="M150 330 L150 520" stroke="#fff" stroke-width="3" opacity=".5"/>`
+        + `<path d="M112 330 L0 520 M188 330 L300 520" stroke="#fff" stroke-width="3" opacity=".8" stroke-dasharray="2 8"/>`;
+      for (let i = 0; i < 10; i++) s += star(Math.round(h(i) * 300), Math.round(h(i + 20) * 320), 3 + h(i + 5) * 6, '#fff', `opacity="${(.4 + h(i + 3) * .6).toFixed(2)}"`);
+      return s;
+    case 'praia':
+      s += `<circle cx="236" cy="86" r="36" fill="#ffe27a"/><circle cx="236" cy="86" r="52" fill="#ffe27a" opacity=".25"/>`
+        + `<g fill="#fff" opacity=".9"><ellipse cx="60" cy="70" rx="34" ry="12"/><ellipse cx="82" cy="60" rx="20" ry="12"/><ellipse cx="160" cy="150" rx="26" ry="9"/></g>`
+        + `<rect y="300" width="300" height="90" fill="#4cc8e6"/><path d="M0 318 Q20 310 40 318 T80 318 T120 318 T160 318 T200 318 T240 318 T280 318 T320 318" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>`
+        + `<path d="M0 352 Q25 344 50 352 T100 352 T150 352 T200 352 T250 352 T300 352" stroke="#fff" stroke-width="2.5" fill="none" opacity=".5"/>`
+        + `<path d="M0 384 Q150 370 300 384 L300 520 L0 520Z" fill="#ffe2b4"/>`
+        + `<path d="M34 520 L54 300" stroke="#fff" stroke-width="4"/><path d="M-10 318 Q54 250 118 318Z" fill="#ff7eb9"/><path d="M33 318 Q54 252 54 300 M75 318 Q54 252 54 300" fill="#fff"/><path d="M-10 318 Q54 250 118 318" stroke="#fff" stroke-width="3" fill="none"/>`
+        + `<path d="M246 470 q8 -16 16 0 q-8 -4 -16 0Z" fill="#ff9ccf"/>${star5(272, 492, 9, '#ffb48c')}`;
+      return s;
+    case 'jardim':
+      s += `<circle cx="60" cy="70" r="30" fill="#fff3a0"/><g fill="#fff"><ellipse cx="210" cy="60" rx="34" ry="12"/><ellipse cx="232" cy="50" rx="20" ry="12"/></g>`
+        + `<ellipse cx="60" cy="400" rx="190" ry="90" fill="#a8e8b4"/><ellipse cx="260" cy="410" rx="180" ry="90" fill="#8fdca0"/>`
+        + `<rect x="236" y="210" width="16" height="180" rx="6" fill="#b07a52"/><circle cx="244" cy="200" r="46" fill="#7fd492"/><circle cx="214" cy="226" r="30" fill="#8fe0a0"/><circle cx="272" cy="226" r="30" fill="#6fcb84"/>`;
+      for (let i = 0; i < 6; i++) s += `<circle cx="${220 + h(i) * 50}" cy="${180 + h(i + 7) * 60}" r="4.5" fill="#ff7eb9"/>`;
+      s += `<rect y="420" width="300" height="100" fill="#86d696"/>`;
+      for (let x = 6; x < 300; x += 22) s += `<rect x="${x}" y="370" width="10" height="56" rx="5" fill="#fff"/>`;
+      s += `<rect y="384" width="300" height="7" fill="#fff"/><rect y="406" width="300" height="7" fill="#fff"/>`;
+      for (let i = 0; i < 16; i++) s += flor(Math.round(h(i + 30) * 300), Math.round(440 + h(i + 50) * 70), 4 + h(i) * 2, ['#ff7eb9', '#fff', '#c9a8ff', '#ffe17a'][i % 4]);
+      return s;
+    case 'baile':
+      s += `<path d="M150 50 L0 430 L60 430Z" fill="#ff7eb9" opacity=".18"/><path d="M150 50 L300 430 L240 430Z" fill="#c9a8ff" opacity=".2"/><path d="M150 50 L120 430 L180 430Z" fill="#fff" opacity=".1"/>`
+        + `<path d="M150 0 L150 22" stroke="#ccc" stroke-width="2"/><circle cx="150" cy="50" r="28" fill="#d8d8e8"/>`;
+      for (let i = -2; i <= 2; i++) s += `<path d="M${150 + i * 10} 23 Q${150 + i * 14} 50 ${150 + i * 10} 77" stroke="#9a9ab8" stroke-width="1" fill="none"/><path d="M123 ${50 + i * 10} L177 ${50 + i * 10}" stroke="#9a9ab8" stroke-width="1"/>`;
+      s += `<circle cx="140" cy="40" r="6" fill="#fff" opacity=".9"/>`
+        + `<path d="M0 0 Q30 120 0 300Z M300 0 Q270 120 300 300Z" fill="#c2185b"/><path d="M0 0 L300 0 L300 18 Q150 34 0 18Z" fill="#c2185b"/>`;
+      for (let i = 0; i < 26; i++) s += `<rect x="${(h(i) * 290).toFixed(0)}" y="${(h(i + 60) * 400).toFixed(0)}" width="5" height="9" rx="1.5" fill="${['#ff7eb9', '#ffe17a', '#9fe8ff', '#c9a8ff', '#fff'][i % 5]}" transform="rotate(${(h(i + 2) * 180).toFixed(0)} ${(h(i) * 290 + 2).toFixed(0)} ${(h(i + 60) * 400 + 4).toFixed(0)})"/>`;
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) s += `<rect x="${c * 40 - (r % 2) * 20}" y="${430 + r * 23}" width="40" height="23" fill="${(r + c) % 2 ? '#4a1a6a' : '#6e2a90'}"/>`;
+      s += `<rect y="428" width="300" height="3" fill="#ff7eb9" opacity=".6"/>`;
+      return s;
+  }
+  return s;
+}
+
+/* ---------- Estado ---------- */
+const fig = $('fig'), corpoG = $('corpoG'), nosG = $('nosG'), cenaEl = $('cena'), espelho = $('espelho');
+let look = normal(S.store.get(K + 'look', null));
+let looks = (S.store.get(K + 'looks', []) || []).filter(x => x && x.l).map(x => ({ l: normal(x.l), t: x.t || 0 })).slice(0, 12);
+let hist = [], nos = [], mexeu = false, abaAtual = 'rosto', modo = 'criar';
+let dia = null, cliente = null, lookLivre = null, relogio = 0;
+
+S.progresso([K + 'look', K + 'looks'], {
+  jogando: () => mexeu || modo === 'salao',
+  pausar(){},
+  salvar(){ if (modo === 'criar') S.store.set(K + 'look', look); S.store.set(K + 'looks', looks); },
+});
+
+function salvar(){ if (modo === 'criar') S.store.set(K + 'look', look); }
+
+function desenhar(anima){
+  cenaEl.innerHTML = cena(look.cenario);
+  corpoG.innerHTML = render(look);
+  desenharNos();
+  if (anima){ fig.classList.remove('troca'); void fig.getBoundingClientRect(); fig.classList.add('troca'); }
+}
+
+function mudar(k, v){
+  if (look[k] === v) return;
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look[k] = v; mexeu = true;
+  if (k === 'cabelo') reposicionarNos();
+  salvar(); desenhar(true); desenharEditor(); atualizarPedido();
+  $('bDesfazer').disabled = !hist.length;
+  S.sfx('chip');
+}
+$('bDesfazer').onclick = () => {
+  if (!hist.length) return;
+  look = normal(JSON.parse(hist.pop()));
+  reposicionarNos(); salvar(); desenhar(true); desenharEditor(); atualizarPedido();
+  $('bDesfazer').disabled = !hist.length; S.sfx('flip');
+};
+
+/* ---------- Nós no cabelo (pentear) ---------- */
+function pontosCabelo(estilo){
+  const p = [[118, 60], [150, 52], [182, 60], [106, 84], [194, 84], [134, 68], [166, 68]];
+  const extra = {
+    longo: [[94, 170], [206, 170], [96, 232], [204, 232], [100, 280], [200, 280]],
+    ondulado: [[92, 170], [208, 170], [94, 232], [206, 232], [100, 286], [200, 286]],
+    cacheado: [[90, 150], [210, 150], [92, 210], [208, 210], [96, 268], [204, 268]],
+    blackpower: [[78, 80], [222, 80], [70, 130], [230, 130], [96, 40], [204, 40]],
+    chanel: [[96, 150], [204, 150], [98, 176], [202, 176]],
+    rabo: [[214, 130], [218, 180], [208, 228]],
+    coque: [[150, 38], [134, 32], [166, 34]],
+    trancas: [[98, 190], [202, 190], [100, 250], [204, 250]],
+    chiquinhas: [[72, 100], [228, 100], [80, 126], [220, 126]],
+  }[estilo] || [];
+  return p.concat(extra);
+}
+function criarNos(n){
+  const pts = S.shuffle(pontosCabelo(look.cabelo).slice());
+  nos = pts.slice(0, Math.min(n, pts.length)).map(([x, y]) => ({ x: x + (Math.random() * 8 - 4), y: y + (Math.random() * 8 - 4), hp: 9 }));
+}
+function reposicionarNos(){
+  if (!nos.length) return;
+  const pts = S.shuffle(pontosCabelo(look.cabelo).slice());
+  nos = nos.slice(0, pts.length).map((n, i) => ({ x: pts[i][0], y: pts[i][1], hp: n.hp }));
+}
+function desenharNos(){
+  const c = CORES_CABELO[look.corCabelo][1], fio = shade(c, luz(c) > .5 ? -.45 : .35), fio2 = shade(c, luz(c) > .5 ? -.3 : .25);
+  nosG.innerHTML = nos.map(({ x, y, hp }) => `<g class="no" opacity="${(.35 + hp / 9 * .65).toFixed(2)}">`
+    + `<circle cx="${x}" cy="${y}" r="11" fill="${shade(c, .06)}"/>`
+    + `<path d="M${x - 9} ${y + 2} q4 -10 9 -2 q5 8 9 -2 M${x - 7} ${y - 4} q6 6 12 -2 M${x - 3} ${y + 7} q6 -9 9 3" stroke="${fio}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    + `<path d="M${x - 11} ${y - 6} l-5 -5 M${x + 10} ${y - 7} l6 -4 M${x + 11} ${y + 6} l6 3 M${x - 10} ${y + 7} l-5 4" stroke="${fio2}" stroke-width="1.8" stroke-linecap="round"/></g>`).join('');
+  espelho.classList.toggle('nos', nos.length > 0);
+  const dica = $('dica');
+  if (nos.length){ dica.hidden = false; dica.innerHTML = `Passe o dedo no cabelo para pentear · <b>${nos.length} ${nos.length === 1 ? 'nó' : 'nós'}</b>`; }
+  else dica.hidden = true;
+}
+function paraTela(x, y){
+  const m = fig.getScreenCTM(), r = espelho.getBoundingClientRect();
+  return [m.a * x + m.e - r.left, m.d * y + m.f - r.top];
+}
+function fx(x, y, txt, n){
+  for (let i = 0; i < (n || 1); i++){
+    const e = document.createElement('span'); e.className = 'fx'; e.textContent = txt || pick(['✦', '♥', '✧', '✿']);
+    e.style.left = (x + (Math.random() * 30 - 15)) + 'px'; e.style.top = (y + (Math.random() * 20 - 10)) + 'px';
+    e.style.fontSize = (14 + Math.random() * 14) + 'px';
+    e.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); e.style.setProperty('--rot', (Math.random() * 90 - 45) + 'deg');
+    espelho.appendChild(e); setTimeout(() => e.remove(), 1000);
+  }
+}
+function festa(n){
+  const r = espelho.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => fx(Math.random() * r.width, r.height * (.2 + Math.random() * .6)), i * 40);
+}
+let penteando = false, ultSom = 0;
+const pente = $('pente');
+function pentear(e){
+  const r = espelho.getBoundingClientRect();
+  pente.hidden = false; pente.style.left = (e.clientX - r.left) + 'px'; pente.style.top = (e.clientY - r.top) + 'px';
+  const pt = fig.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(fig.getScreenCTM().inverse());
+  let mudou = false;
+  for (const n of nos) if (Math.hypot(n.x - q.x, n.y - q.y) < 24){ n.hp--; mudou = true; }
+  if (!mudou) return;
+  const now = performance.now();
+  if (now - ultSom > 90){ S.sfx('tick'); ultSom = now; }
+  const soltos = nos.filter(n => n.hp <= 0);
+  if (soltos.length){
+    nos = nos.filter(n => n.hp > 0);
+    soltos.forEach(n => { const [x, y] = paraTela(n.x, n.y); fx(x, y, null, 4); });
+    if (nos.length) S.sfx('coin'); else { S.sfx('power'); festa(14); S.toast('Cabelo lisinho e penteado!'); }
+    mexeu = true; atualizarPedido();
+  }
+  desenharNos();
+}
+espelho.addEventListener('pointerdown', e => {
+  if (!nos.length || e.target.closest('button')) return;
+  penteando = true; espelho.classList.add('penteando');
+  try { espelho.setPointerCapture(e.pointerId); } catch(_){}
+  e.preventDefault(); pentear(e);
+});
+espelho.addEventListener('pointermove', e => { if (penteando) pentear(e); });
+const parar = () => { penteando = false; espelho.classList.remove('penteando'); pente.hidden = true; };
+espelho.addEventListener('pointerup', parar);
+espelho.addEventListener('pointercancel', parar);
+
+/* ---------- Editor ---------- */
+const ICON = {
+  rosto: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10.5h.01M15 10.5h.01M9 14.5c1.7 1.6 4.3 1.6 6 0"/>',
+  cabelo: '<path d="M5 20c-1.2-6.5 0-14.5 7-14.5s8.2 8 7 14.5"/><path d="M8.5 20c0-5 1-8.5 3.5-10.5 2.5 2 3.5 5.5 3.5 10.5"/>',
+  make: '<path d="M9 21h6v-8H9zM9.5 13V7.5L14.5 4v9"/>',
+  roupa: '<path d="M9 3h6l-1 4 4 4-2 1 3 9H5l3-9-2-1 4-4z"/>',
+  acess: '<path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/>',
+  cena: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8.5" r="1.3"/>',
+};
+const ABAS = [
+  { id: 'rosto', nome: 'Rosto', secoes: () => [
+    { t: 'Tom de pele', tipo: 'cor', k: 'pele' },
+    { t: 'Olhos', tipo: 'prev', k: 'olhos', vb: '100 92 100 56', corpo: false },
+    { t: 'Cor dos olhos', tipo: 'cor', k: 'corOlhos' },
+    { t: 'Sobrancelhas', tipo: 'prev', k: 'sobr', vb: '104 88 92 48', corpo: false },
+    { t: 'Boca', tipo: 'prev', k: 'boca', vb: '124 136 52 36', corpo: false },
+    { t: 'Detalhes', tipo: 'liga', itens: [['sardas', 'Sardinhas']] },
+  ] },
+  { id: 'cabelo', nome: 'Cabelo', secoes: () => [
+    { t: 'Penteado', tipo: 'prev', k: 'cabelo', vb: '36 8 228 300', corpo: false },
+    { t: 'Franja', tipo: 'prev', k: 'franja', vb: '84 34 132 104', corpo: false },
+    { t: 'Cor', tipo: 'cor', k: 'corCabelo' },
+    { t: 'Toques finais', tipo: 'liga', itens: [['brilho', 'Spray de brilho']], extra: modo === 'criar' ? '<button class="pilula" id="bBaguncar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8q4-5 8 0t8 0M4 14q4-5 8 0t8 0"/></svg>Bagunçar para pentear</button>' : '' },
+  ] },
+  { id: 'make', nome: 'Maquiagem', secoes: () => [
+    { t: 'Sombra', tipo: 'cor', k: 'sombra', nada: true },
+    { t: 'Delineador', tipo: 'prev', k: 'delineador', vb: '100 96 100 48', corpo: false },
+    { t: 'Cílios', tipo: 'prev', k: 'cilios', vb: '100 96 100 48', corpo: false },
+    { t: 'Blush', tipo: 'cor', k: 'blush', nada: true },
+    { t: 'Batom', tipo: 'cor', k: 'batom', nada: true },
+    { t: 'Brilhos', tipo: 'liga', itens: [['glitter', 'Glitter no rosto']] },
+  ] },
+  { id: 'roupa', nome: 'Roupas', secoes: L => {
+    const s = [{ t: 'Vestido', tipo: 'prev', k: 'vestido', vb: '36 190 228 316', cabeca: false }];
+    if (L.vestido !== 'nenhum') s.push({ t: 'Cor do vestido', tipo: 'cor', k: 'corVestido' }, { t: 'Estampa do vestido', tipo: 'est', k: 'estVestido', cor: 'corVestido' });
+    else s.push({ t: 'Blusa', tipo: 'prev', k: 'blusa', vb: '76 188 148 130', cabeca: false }, { t: 'Cor da blusa', tipo: 'cor', k: 'corBlusa' }, { t: 'Estampa da blusa', tipo: 'est', k: 'estBlusa', cor: 'corBlusa' },
+      { t: 'Saia ou calça', tipo: 'prev', k: 'baixo', vb: '70 278 160 196', cabeca: false }, { t: 'Cor da saia ou calça', tipo: 'cor', k: 'corBaixo' }, { t: 'Estampa da saia ou calça', tipo: 'est', k: 'estBaixo', cor: 'corBaixo' });
+    s.push({ t: 'Sapatos', tipo: 'prev', k: 'sapato', vb: '100 398 100 98', cabeca: false }, { t: 'Cor dos sapatos', tipo: 'cor', k: 'corSapato' });
+    return s;
+  } },
+  { id: 'acess', nome: 'Acessórios', secoes: () => [
+    { t: 'Na cabeça', tipo: 'prev', k: 'cabeca', vb: '44 14 212 176', corpo: false },
+    { t: 'Cor dos acessórios', tipo: 'cor', k: 'corAcess' },
+    { t: 'Óculos', tipo: 'prev', k: 'oculos', vb: '92 94 116 58', corpo: false },
+    { t: 'Brincos', tipo: 'prev', k: 'brincos', vb: '86 100 48 60', corpo: false },
+    { t: 'Colar', tipo: 'prev', k: 'colar', vb: '116 168 68 72', cabeca: false },
+    { t: 'Bolsa', tipo: 'prev', k: 'bolsa', vb: '176 308 76 70', cabeca: false },
+  ] },
+  { id: 'cena', nome: 'Cenário', secoes: () => [{ t: 'Onde ela vai', tipo: 'cena', k: 'cenario' }] },
+];
+const abasEl = $('abas'), opcoesEl = $('opcoes');
+abasEl.innerHTML = ABAS.map(a => `<button class="aba" role="tab" data-aba="${a.id}" aria-selected="${a.id === abaAtual}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[a.id]}</svg>${a.nome}</button>`).join('');
+abasEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (!b || b.dataset.aba === abaAtual) return;
+  abaAtual = b.dataset.aba;
+  abasEl.querySelectorAll('.aba').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  opcoesEl.scrollTop = 0; desenharEditor(); S.sfx('flip');
+});
+
+function secaoHTML(s){
+  let h = `<section class="secao"><h3>${s.t}</h3>`;
+  if (s.tipo === 'prev'){
+    h += '<div class="grade">' + OPCOES[s.k].map(([id, n]) => `<button class="op" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}">`
+      + `<svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${render(Object.assign({}, look, { [s.k]: id }), { corpo: s.corpo, cabeca: s.cabeca })}</svg><span>${n}</span></button>`).join('') + '</div>';
+  } else if (s.tipo === 'cor'){
+    h += '<div class="cores">' + (s.nada ? `<button class="cor nada" data-k="${s.k}" data-n="-1" aria-pressed="${look[s.k] === -1}" title="Sem" aria-label="Sem"></button>` : '')
+      + PALETAS[s.k].map(([n, c], i) => `<button class="cor" style="background-color:${c}" data-k="${s.k}" data-n="${i}" aria-pressed="${look[s.k] === i}" title="${n}" aria-label="${n}"></button>`).join('') + '</div>';
+  } else if (s.tipo === 'est'){
+    const c = ROUPA[look[s.cor]][1];
+    h += '<div class="cores">' + ESTAMPAS.map(([id, n]) => `<button class="est" data-k="${s.k}" data-v="${id}" aria-pressed="${look[s.k] === id}" title="${n}" aria-label="${n}">`
+      + `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${c}"/>${id !== 'liso' ? `<rect width="40" height="40" fill="${estampa(id, c)}"/>` : ''}</svg></button>`).join('') + '</div>';
+  } else if (s.tipo === 'liga'){
+    h += '<div class="pilulas">' + s.itens.map(([k, n]) => `<button class="pilula" data-t="${k}" aria-pressed="${!!look[k]}">${look[k] ? '✓ ' : ''}${n}</button>`).join('') + (s.extra || '') + '</div>';
+  } else if (s.tipo === 'cena'){
+    h += '<div class="grade cenas">' + CENARIOS.map(([id, n]) => `<button class="op" data-k="cenario" data-v="${id}" aria-pressed="${look.cenario === id}">`
+      + `<svg viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${cena(id)}</svg><span>${n}</span></button>`).join('') + '</div>';
+  }
+  return h + '</section>';
+}
+function desenharEditor(){
+  const top = opcoesEl.scrollTop;
+  const aba = ABAS.find(a => a.id === abaAtual);
+  opcoesEl.innerHTML = aba.secoes(look).map(secaoHTML).join('');
+  opcoesEl.scrollTop = top;
+}
+opcoesEl.addEventListener('click', e => {
+  if (e.target.closest('#bBaguncar')){ criarNos(6 + ri(4)); desenharNos(); S.sfx('whoosh'); return; }
+  const t = e.target.closest('[data-t]');
+  if (t){ mudar(t.dataset.t, !look[t.dataset.t]); if (look[t.dataset.t]){ const er = espelho.getBoundingClientRect(); fx(er.width / 2, er.height * .3, null, 5); } return; }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  mudar(b.dataset.k, b.dataset.n != null ? +b.dataset.n : b.dataset.v);
+  const er = espelho.getBoundingClientRect(); fx(er.width * (.3 + Math.random() * .4), er.height * (.2 + Math.random() * .5), null, 2);
+});
+
+/* ---------- Surpresa, guardar, foto ---------- */
+function aleatorio(base){
+  const L = Object.assign({}, base);
+  const o = k => pick(OPCOES[k])[0], c = (k, nada) => (nada && Math.random() < .3) ? -1 : ri(PALETAS[k].length);
+  Object.assign(L, {
+    olhos: o('olhos'), corOlhos: c('corOlhos'), sobr: o('sobr'), boca: o('boca'), cilios: o('cilios'), sardas: Math.random() < .25,
+    cabelo: o('cabelo'), franja: o('franja'), corCabelo: c('corCabelo'), brilho: Math.random() < .4,
+    sombra: c('sombra', true), delineador: o('delineador'), blush: c('blush', true), batom: c('batom', true), glitter: Math.random() < .3,
+    vestido: Math.random() < .4 ? pick(VESTIDOS.slice(1))[0] : 'nenhum', corVestido: c('corVestido'), estVestido: Math.random() < .6 ? 'liso' : o('estVestido'),
+    blusa: o('blusa'), corBlusa: c('corBlusa'), estBlusa: Math.random() < .6 ? 'liso' : o('estBlusa'), baixo: o('baixo'), corBaixo: c('corBaixo'), estBaixo: Math.random() < .7 ? 'liso' : o('estBaixo'),
+    sapato: o('sapato'), corSapato: c('corSapato'), cabeca: Math.random() < .5 ? 'nenhum' : o('cabeca'), corAcess: c('corAcess'),
+    oculos: Math.random() < .7 ? 'nenhum' : o('oculos'), brincos: o('brincos'), colar: o('colar'), bolsa: o('bolsa'),
+  });
+  return L;
+}
+$('bSurpresa').onclick = () => {
+  hist.push(JSON.stringify(look)); if (hist.length > 40) hist.shift();
+  look = aleatorio(look); mexeu = true; reposicionarNos();
+  salvar(); desenhar(true); desenharEditor(); atualizarPedido(); $('bDesfazer').disabled = false;
+  S.sfx('power'); festa(10);
+};
+function miniSVG(L){ return `<svg viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${cena(L.cenario)}${render(L)}</svg>`; }
+function desenharGaleria(){
+  $('galeria').innerHTML = looks.map((x, i) => `<button class="mini" data-i="${i}" title="Vestir este look">${miniSVG(x.l)}<span class="x" data-del="${i}" role="button" aria-label="Apagar look">×</span></button>`).join('');
+  $('galVazio').hidden = looks.length > 0;
+}
+$('galeria').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del){ looks.splice(+del.dataset.del, 1); S.store.set(K + 'looks', looks); desenharGaleria(); S.sfx('flip'); return; }
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  hist.push(JSON.stringify(look));
+  look = normal(looks[+b.dataset.i].l); mexeu = true; reposicionarNos();
+  salvar(); desenhar(true); desenharEditor(); atualizarPedido(); $('bDesfazer').disabled = false; S.sfx('chip');
+});
+$('bGuardar').onclick = () => {
+  looks.unshift({ l: Object.assign({}, look), t: Date.now() }); looks = looks.slice(0, 12);
+  S.store.set(K + 'looks', looks); desenharGaleria(); mexeu = true;
+  S.sfx('coin'); S.toast(looks.length >= 12 ? 'Look guardado! (os 12 mais novos ficam)' : 'Look guardado em Meus looks!');
+  const r = espelho.getBoundingClientRect(); fx(r.width - 70, 40, '♥', 5);
+};
+$('bFoto').onclick = () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1040" viewBox="0 0 300 520"><defs>${DEFS}</defs>${cena(look.cenario)}${render(look)}`
+    + `<text x="150" y="512" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="800" font-size="11" fill="#ffffff" opacity=".9">Estúdio Glamour · Duotri</text></svg>`;
+  const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 1040;
+    cv.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    cv.toBlob(b => {
+      if (!b){ S.toast('Não deu para salvar a foto.'); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'estudio-glamour.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      S.sfx('flash'); S.toast('Foto salva!');
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); S.toast('Não deu para salvar a foto.'); };
+  img.src = url;
+};
+
+/* ---------- Salão (desafio) ---------- */
+const NOMES = ['Ana', 'Bia', 'Carol', 'Duda', 'Lara', 'Lívia', 'Malu', 'Nina', 'Sofia', 'Valentina', 'Helena', 'Júlia', 'Manu', 'Clara', 'Isa', 'Luna', 'Mel', 'Alice'];
+const EVENTOS = [['baile', 'Hoje é o baile de gala!'], ['praia', 'Vou passar o dia na praia.'], ['passarela', 'Tenho desfile na passarela!'], ['jardim', 'Vou a um piquenique no jardim.'], ['quarto', 'Festa do pijama com as amigas!']];
+const nomeDe = (lista, id) => lista.find(x => x[0] === id)[1];
+const GERADORES = [
+  () => { const [id, n] = pick(CABELOS); return { cat: 'cabelo', v: id, txt: `Cabelo ${n.toLowerCase()}`, ok: L => L.cabelo === id }; },
+  () => { const i = ri(CORES_CABELO.length); return { cat: 'corCabelo', txt: `Cabelo ${CORES_CABELO[i][0]}`, ok: L => L.corCabelo === i }; },
+  () => { const f = pick(FRANJAS.slice(1)); return { cat: 'franja', txt: `Franja ${f[1].toLowerCase()}`, ok: L => L.franja === f[0] && L.cabelo !== 'blackpower' }; },
+  () => { const i = ri(BATONS.length); return { cat: 'batom', txt: `Batom ${BATONS[i][0]}`, ok: L => L.batom === i }; },
+  () => { const i = ri(SOMBRAS.length); return { cat: 'sombra', txt: `Sombra ${SOMBRAS[i][0]}`, ok: L => L.sombra === i }; },
+  () => { const d = pick(DELINEADOR.slice(1)); return { cat: 'delin', txt: `Delineado ${d[1].toLowerCase()}`, ok: L => L.delineador === d[0] }; },
+  () => ({ cat: 'glitter', txt: 'Glitter no rosto', ok: L => L.glitter }),
+  () => { const v = pick(VESTIDOS.slice(1)); return { cat: 'roupa', txt: `Vestido ${v[1].toLowerCase()}`, ok: L => L.vestido === v[0] }; },
+  () => { const i = ri(ROUPA.length); return { cat: 'corRoupa', txt: `Roupa na cor ${ROUPA[i][0]}`, ok: L => L.vestido !== 'nenhum' ? L.corVestido === i : (L.corBlusa === i || L.corBaixo === i) }; },
+  () => { const e = pick(ESTAMPAS.slice(1)); return { cat: 'estampa', txt: `Estampa de ${e[1].toLowerCase()}`, ok: L => L.vestido !== 'nenhum' ? L.estVestido === e[0] : (L.estBlusa === e[0] || L.estBaixo === e[0]) }; },
+  () => { const a = pick(CABECA.slice(1)); return { cat: 'cabeca', txt: `${a[1]} na cabeça`, ok: L => L.cabeca === a[0] }; },
+  () => ({ cat: 'oculos', txt: 'Usar óculos', ok: L => L.oculos !== 'nenhum' }),
+  () => { const b = pick(BRINCOS.slice(1)); return { cat: 'brincos', txt: `Brincos de ${b[1].toLowerCase()}`, ok: L => L.brincos === b[0] }; },
+  () => { const s = pick(SAPATOS); return { cat: 'sapato', txt: `Calçar ${s[1].toLowerCase()}`, ok: L => L.sapato === s[0] }; },
+  () => { const c = pick(COLARES.slice(1)); return { cat: 'colar', txt: `Colar de ${c[1].toLowerCase()}`, ok: L => L.colar === c[0] }; },
+];
+function novoCliente(n){
+  const nome = pick(NOMES.filter(x => !dia.nomes.includes(x))); dia.nomes.push(nome);
+  const ev = pick(EVENTOS);
+  const base = aleatorio(LOOK0);
+  const L = Object.assign({}, LOOK0, {
+    pele: ri(PELE.length), olhos: base.olhos, corOlhos: base.corOlhos, sobr: base.sobr, boca: pick(['sorriso', 'surpresa', 'biquinho']), sardas: base.sardas,
+    cabelo: base.cabelo, franja: base.franja, corCabelo: ri(6), cilios: 'naturais', blush: -1,
+    blusa: base.blusa, corBlusa: base.corBlusa, baixo: base.baixo, corBaixo: base.corBaixo, sapato: base.sapato, corSapato: base.corSapato,
+  });
+  const qtd = 2 + Math.min(2, Math.floor(n / 2)), reqs = [], cats = new Set();
+  let guarda = 0;
+  while (reqs.length < qtd && guarda++ < 200){
+    const r = pick(GERADORES)();
+    if (cats.has(r.cat)) continue;
+    if ((r.cat === 'franja' && cats.has('cabelo') && reqs.some(x => x.v === 'blackpower')) || (r.cat === 'cabelo' && r.v === 'blackpower' && cats.has('franja'))) continue;
+    if (r.ok(L)) continue; // pedido que ela já cumpre não vale
+    cats.add(r.cat); reqs.push(r);
+  }
+  reqs.unshift({ txt: `Cenário: ${nomeDe(CENARIOS, ev[0]).toLowerCase()}`, ok: L => L.cenario === ev[0] });
+  reqs.unshift({ txt: 'Cabelo penteado, sem nós', ok: () => nos.length === 0 });
+  return { nome, fala: ev[1], reqs, look: L, inicio: Date.now() };
+}
+function comecarDia(){
+  dia = { n: 0, pontos: 0, perfeitos: 0, nomes: [], total: 5 };
+  proximaCliente();
+}
+function proximaCliente(){
+  cliente = novoCliente(dia.n);
+  look = normal(cliente.look); hist = []; $('bDesfazer').disabled = true;
+  criarNos(5 + dia.n);
+  desenhar(true); desenharEditor();
+  $('cliNome').textContent = cliente.nome;
+  $('cliFala').textContent = '“' + cliente.fala + '”';
+  $('cliFoto').innerHTML = render(look, { corpo: false });
+  $('sCli').textContent = (dia.n + 1) + '/' + dia.total;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  atualizarPedido();
+  balao(`Oi, eu sou a ${cliente.nome}! ${cliente.fala}`);
+  S.sfx('oneup');
+  clearInterval(relogio); relogio = setInterval(tique, 500); tique();
+}
+function tique(){
+  if (!cliente) return;
+  const s = Math.floor((Date.now() - cliente.inicio) / 1000);
+  $('sTempo').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+let balaoT = 0;
+function balao(txt){ const b = $('balao'); b.textContent = txt; b.hidden = false; clearTimeout(balaoT); balaoT = setTimeout(() => { b.hidden = true; }, 4200); }
+function atualizarPedido(){
+  if (modo !== 'salao' || !cliente) return;
+  $('pedido').innerHTML = cliente.reqs.map(r => `<li class="${r.ok(look) ? 'ok' : ''}"><i>✓</i>${esc(r.txt)}</li>`).join('');
+}
+function estrelasHTML(n){ return '<div class="estrelas">' + [0, 1, 2].map(i => i < n ? '★' : '<span class="apagada">★</span>').join('') + '</div>'; }
+$('bEntregar').onclick = () => {
+  if (!cliente) return;
+  clearInterval(relogio);
+  const res = cliente.reqs.map(r => ({ txt: r.txt, ok: r.ok(look) }));
+  const feitos = res.filter(r => r.ok).length, frac = feitos / res.length;
+  const seg = (Date.now() - cliente.inicio) / 1000;
+  const bonus = frac >= .5 ? Math.max(0, Math.round(150 - seg * 1.5)) : 0;
+  const pts = feitos * 100 + bonus;
+  const est = frac >= 1 ? 3 : frac >= .6 ? 2 : frac >= .3 ? 1 : 0;
+  dia.pontos += pts; if (est === 3) dia.perfeitos++;
+  dia.n++;
+  $('sPts').textContent = dia.pontos.toLocaleString('pt-BR');
+  const falas = ['Hmm… não era bem isso.', 'Até que ficou legal!', 'Ficou lindo, obrigada!', 'Amei! Ficou perfeito!'];
+  balao(falas[est]);
+  if (est === 3){ S.sfx('win'); festa(24); } else if (est >= 1) S.sfx('coin'); else S.sfx('lose');
+  const fim = dia.n >= dia.total;
+  mostrar(cliente.nome + (est === 3 ? ' amou!' : est === 2 ? ' gostou!' : ' foi embora'), falas[est],
+    estrelasHTML(est) + '<ul>' + res.map(r => `<li class="${r.ok ? 'ok' : ''}">${esc(r.txt)}</li>`).join('') + '</ul>'
+    + `<p>+${pts.toLocaleString('pt-BR')} pontos${bonus ? ` (bônus de rapidez: ${bonus})` : ''}</p>`,
+    [[fim ? 'Fechar o salão' : 'Próxima cliente', () => { esconder(); fim ? fimDia() : proximaCliente(); }, true]]);
+  cliente = null;
+};
+function fimDia(){
+  const rec = S.store.get(K + 'recorde', 0) || 0, novo = dia.pontos > rec;
+  if (novo) S.store.set(K + 'recorde', dia.pontos);
+  S.store.set(K + 'partidas', (S.store.get(K + 'partidas', 0) || 0) + 1);
+  if (dia.perfeitos) S.store.set(K + 'vitorias', (S.store.get(K + 'vitorias', 0) || 0) + dia.perfeitos);
+  placar();
+  if (novo) festa(30);
+  S.sfx(novo ? 'oneup' : 'win');
+  mostrar(novo ? 'Novo recorde!' : 'Fim do dia', `${dia.pontos.toLocaleString('pt-BR')} pontos`,
+    `<p>${dia.perfeitos} de ${dia.total} clientes saíram com 3 estrelas.${!novo && rec ? ` Seu recorde é ${rec.toLocaleString('pt-BR')}.` : ''}</p>`,
+    [['Novo dia', async () => { esconder(); try { if (S.anuncios) await S.anuncios.intervalo('estudio-glamour-dia'); } catch(_){} comecarDia(); }, true],
+     ['Criar livre', () => { esconder(); trocarModo('criar'); }]]);
+}
+const over = $('over');
+function mostrar(eye, title, html, btns){
+  $('oEye').textContent = eye; $('oTitle').textContent = title; $('oBody').innerHTML = html;
+  const row = $('oRow'); row.innerHTML = '';
+  btns.forEach(([t, fn, prim]) => { const b = document.createElement('button'); b.className = 'btn' + (prim ? ' primary' : ''); b.textContent = t; b.onclick = fn; row.appendChild(b); });
+  over.hidden = false; setTimeout(() => { const p = row.querySelector('.primary'); p && p.focus(); }, 50);
+}
+function esconder(){ over.hidden = true; }
+
+function trocarModo(m){
+  if (m === modo) return;
+  modo = m;
+  $('mCriar').setAttribute('aria-pressed', String(m === 'criar'));
+  $('mSalao').setAttribute('aria-pressed', String(m === 'salao'));
+  $('cardCliente').hidden = m !== 'salao';
+  clearInterval(relogio); esconder();
+  if (m === 'salao'){
+    lookLivre = Object.assign({}, look); S.store.set(K + 'look', look);
+    $('stBig').textContent = 'Salão aberto!';
+    $('stSmall').textContent = 'Atenda 5 clientes: penteie, cumpra os pedidos e entregue o visual.';
+    comecarDia();
+  } else {
+    dia = null; cliente = null; nos = [];
+    look = normal(lookLivre || S.store.get(K + 'look', null)); hist = []; $('bDesfazer').disabled = true;
+    $('stBig').textContent = 'Crie sua personagem';
+    $('stSmall').textContent = 'Escolha rosto, cabelo, maquiagem, roupas e acessórios.';
+    $('balao').hidden = true;
+    desenhar(true); desenharEditor();
+  }
+  S.sfx('flip');
+}
+$('mCriar').onclick = () => trocarModo('criar');
+$('mSalao').onclick = () => trocarModo('salao');
+
+function placar(){
+  const r = S.store.get(K + 'recorde', 0) || 0;
+  $('iRec').textContent = r ? r.toLocaleString('pt-BR') : '—';
+  $('iDias').textContent = (S.store.get(K + 'partidas', 0) || 0).toLocaleString('pt-BR');
+  $('iPerf').textContent = (S.store.get(K + 'vitorias', 0) || 0).toLocaleString('pt-BR');
+}
+
+desenhar(); desenharEditor(); desenharGaleria(); placar();
+})();
+</script>
+</body>
+</html>
