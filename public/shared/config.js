@@ -15,7 +15,7 @@ window.DUOTRI_CONFIG = {
      teste: true = anúncios de teste do Google (sem contar impressões); em localhost já é sempre teste.
      Lembre de pôr o mesmo pub-... no public/ads.txt. Dentro do app nativo (Capacitor) não aparece: lá é AdMob. */
   anuncios: {
-    adsense: '',
+    adsense: 'ca-pub-1092300916230128',
     banner: '',
     teste: false,
   },

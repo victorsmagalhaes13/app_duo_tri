@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: 'Tabuleiro, cartas e ação num só lugar. Jogue contra a IA ou divida a tela com alguém, sem instalar nada.',
   icons: { icon: '/icon.svg' },
   manifest: '/manifest.webmanifest',
+  // Verificação do site no AdSense (o script de anúncios só carrega pelo shared/anuncios.js, com anúncios ligados)
+  other: { 'google-adsense-account': 'ca-pub-1092300916230128' },
 };
 
 export const viewport: Viewport = {
