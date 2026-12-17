@@ -85,6 +85,8 @@ export const GAMES: Game[] = [
     desc: 'Leia as dicas e preencha a grade. Cada cruzada é montada na hora, em português, inglês ou espanhol, com palavras mais difíceis a cada nível.', players: 'Solo', rec: () => recWins('palavra-cruzada') },
   { id: 'quem-sou-eu', name: 'Quem Sou Eu?', cat: 'palavras', tag: 'Adivinhação', href: 'quem-sou-eu/quem-sou-eu.html', accent: '#ffd166', bg: '#3a1f33', art: 'quemsoueu', added: '2026-12-01',
     desc: 'Descubra o bicho, o lugar ou o personagem do folclore com o mínimo de pistas, em português, inglês ou espanhol, ou ponha o celular na testa e jogue com a turma contra o relógio.', players: 'Solo ou em grupo', rec: () => recScore('quem-sou-eu') },
+  { id: 'cuca-maluca', name: 'Cuca Maluca', cat: 'palavras', tag: 'Quiz criativo', href: 'cuca-maluca/cuca-maluca.html', accent: '#ff6bcb', bg: '#2a1648', art: 'cucamaluca', added: '2026-12-17T18:00',
+    desc: 'Adivinhe filmes, músicas e ditados pelos emojis, rime contra o relógio e desembaralhe ditados. A cada 5 acertos a fase sobe e fica mais difícil. Em português, inglês ou espanhol.', players: '1 jogador', rec: () => recScore('cuca-maluca') },
   { id: 'memoria', name: 'Jogo da Memória', cat: 'quebra-cabeca', tag: 'Memória', href: 'memoria/memoria.html', accent: '#b99cff', bg: '#241a3f', added: '2026-12-02',
     desc: 'Vire as cartas e encontre os pares em quatro tamanhos e quatro temas. Bata seu recorde de tempo, desafie a CPU que nunca esquece ou jogue com um amigo.', players: '1–2 jogadores', rec: () => recWins('memoria') },
   { id: 'docinhos', name: 'Docinhos', cat: 'quebra-cabeca', tag: 'Combinar 3', href: 'docinhos/docinhos.html', accent: '#ff9fb0', bg: '#3a1530', added: '2026-12-02',
@@ -221,7 +223,7 @@ export const GAMES: Game[] = [
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
