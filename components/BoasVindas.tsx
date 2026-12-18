@@ -8,6 +8,8 @@ import { ArrowIcon, CloseIcon, SparkIcon } from './Icons';
 
 /** Dia em que o aviso foi mostrado. Fora do prefixo "salao:", então não sobe para a nuvem. */
 const CHAVE = 'duotri-boasvindas';
+/** Segundos até o aviso fechar sozinho. */
+const FECHA_EM = 10;
 
 function hoje(): string {
   const d = new Date();
@@ -41,6 +43,24 @@ export function BoasVindas({ novidades, total, pronto }: { novidades: Game[]; to
   }, [pronto]);
 
   const fechar = () => dlg.current?.close();
+
+  // Fecha sozinho depois de FECHA_EM segundos, se o jogador não apertar "Começar a jogar".
+  const [resta, setResta] = useState(FECHA_EM);
+  useEffect(() => {
+    if (!aberto) return;
+    setResta(FECHA_EM);
+    const t = window.setInterval(() => {
+      setResta(s => {
+        if (s <= 1) {
+          window.clearInterval(t);
+          dlg.current?.close();
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [aberto]);
 
   const verNovidade = (g: Game) => {
     sfx('tick');
@@ -97,9 +117,8 @@ export function BoasVindas({ novidades, total, pronto }: { novidades: Game[]; to
           )}
 
           <button className="btn primary wide" onClick={fechar} autoFocus>
-            Começar a jogar
-          </button>
-        </div>
+            Começar a jogar <span aria-hidden="true">({resta}s)</span>
+          </button>        </div>
       )}
     </dialog>
   );
