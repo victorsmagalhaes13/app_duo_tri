@@ -5,6 +5,7 @@ import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, pla
 import { montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
+import { BoasVindas } from './BoasVindas';
 import { ContaButton } from './Conta';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
@@ -548,6 +549,10 @@ export default function Dashboard() {
         <Logo />
         <span>Tudo roda no navegador, sem instalação. Recordes ficam salvos neste dispositivo.</span>
       </footer>
+
+      {/* Aviso de entrada: jogos gratuitos + novidades (uma vez por dia) */}
+      <BoasVindas novidades={novidades} total={ativos.length} pronto={mounted && agora !== null} />
+
     </div>
   );
 }

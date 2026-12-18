@@ -585,6 +585,22 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 .conta-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .conta-head h2 { font-size: 1.35rem; }
 .conta h3 { font-size: 1rem; }
+/* Boas-vindas (components/BoasVindas.tsx) */
+.boas-vindas { animation: rise 0.35s ease-out; }
+.bv-selo { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bg); background: var(--brand); }
+.bv-copy { display: grid; gap: 10px; }
+.bv-copy h2 { font-size: 1.5rem; }
+.bv-copy p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.bv-copy b { color: var(--ink); }
+.bv-copy .bv-novo { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; color: var(--ink); background: color-mix(in srgb, var(--brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent); }
+.bv-novo svg { flex: none; margin-top: 3px; color: var(--brand); }
+.bv-lista { display: grid; gap: 8px; }
+.bv-jogo { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); text-align: left; cursor: pointer; }
+.bv-jogo:hover { border-color: var(--accent, var(--faint)); color: var(--ink); }
+.bv-jogo span { flex: 1; min-width: 0; display: grid; }
+.bv-jogo strong { color: var(--ink); font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bv-jogo small { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bv-art { flex: none; width: 64px; height: 40px; border-radius: 8px; overflow: hidden; }
 .icon-x { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); }
 .icon-x:hover { color: var(--ink); border-color: var(--faint); }
 .conta-sec { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
