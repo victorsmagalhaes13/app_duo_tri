@@ -23,6 +23,25 @@
   S.demo = DEMO;
   if (DEMO) document.documentElement.classList.add('salao-demo');
   const memDemo = {};
+  /* Pausa da demonstração: o dashboard manda postMessage({ salaoDemo: 'pausar' | 'continuar' }) (mouse sobre o bloco).
+     Pausado, os quadros pedidos pelo jogo (requestAnimationFrame) ficam na fila e a tela congela no último quadro;
+     ao continuar, eles voltam a rodar (os jogos já limitam o dt, então nada "pula"). Vale para qualquer jogo com demo. */
+  if (DEMO){
+    const rafOrig = window.requestAnimationFrame.bind(window), cafOrig = window.cancelAnimationFrame.bind(window);
+    let parado = false, fila = new Map(), seq = 0;
+    window.requestAnimationFrame = cb => {
+      if (!parado) return rafOrig(cb);
+      const id = -(++seq); fila.set(id, cb); return id;
+    };
+    window.cancelAnimationFrame = id => { if (id < 0) fila.delete(id); else cafOrig(id); };
+    window.addEventListener('message', e => {
+      if (e.origin !== location.origin || !e.data || typeof e.data.salaoDemo !== 'string') return;
+      const p = e.data.salaoDemo === 'pausar';
+      if (p === parado) return;
+      parado = p;
+      if (!parado){ const f = [...fila.values()]; fila = new Map(); f.forEach(cb => rafOrig(cb)); }
+    });
+  }
 
   S.store = {
     get(k, d){
