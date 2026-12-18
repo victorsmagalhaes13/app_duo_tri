@@ -19,7 +19,8 @@
      nada é gravado (o Salao.store guarda só na memória), sem estatística, nuvem, anúncio nem aviso de idade.
      O jogo que oferece demo lê Salao.demo, começa sozinho e deixa a IA jogar (e marca `demo: true` em GAMES). */
   let DEMO = false;
-  try { DEMO = /(?:^|[?&])demo=1(?:&|$)/.test(location.search.slice(1)); } catch(e){}
+  /* #demo=1 (o que o dashboard usa: o fragmento sobrevive ao redirecionamento /x.html → /x da Vercel) ou ?demo=1 */
+  try { DEMO = /(?:^|[?&#])demo=1(?:&|$)/.test(location.search.slice(1) + '#' + location.hash.slice(1)); } catch(e){}
   S.demo = DEMO;
   if (DEMO) document.documentElement.classList.add('salao-demo');
   const memDemo = {};

@@ -44,7 +44,23 @@ export function DemoJogo({ game }: { game: Game }) {
     frame.current?.contentWindow?.postMessage({ salaoDemo: parado ? 'pausar' : 'continuar' }, window.location.origin);
   }, [parado, pronto]);
 
-  const src = game.href + (game.href.includes('?') ? '&' : '?') + 'demo=1';
+  // No fragmento (#), não na query: o redirecionamento /x.html → /x do site publicado (vercel.json) pode perder a query,
+  // e a página abriria como jogo normal, com o aviso 18+.
+  const src = game.href.split('#')[0] + '#demo=1';
+
+  // Só mostra a telinha se a página entrou mesmo no modo demo (Salao.demo); senão fica a capa (nunca o aviso 18+
+  // ou o menu de um jogo comum, por exemplo com um salao.js antigo em cache).
+  const carregou = () => {
+    setTimeout(() => {
+      let ok = false;
+      try {
+        const w = frame.current?.contentWindow as (Window & { Salao?: { demo?: boolean } }) | null | undefined;
+        ok = !!w?.Salao?.demo && !w.document.getElementById('duotri-adulto');
+      } catch { ok = false; }
+      if (ok) setPronto(true);
+      else setCarregar(false);
+    }, 600);
+  };
 
   return (
     <div ref={ref} className={'misterio-demo' + (game.demo ? ' com-demo' : '') + (pronto ? ' pronto' : '') + (parado ? ' parado' : '')}>
@@ -56,7 +72,7 @@ export function DemoJogo({ game }: { game: Game }) {
           title={`Demonstração de ${game.name}`}
           tabIndex={-1}
           aria-hidden="true"
-          onLoad={() => setTimeout(() => setPronto(true), 600)}
+          onLoad={carregou}
         />
       )}
       {pronto && (
