@@ -36,6 +36,15 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
 .arsenal .bars{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-size:.62rem;font-weight:600;color:var(--muted)}
 .arsenal .bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .arsenal .bar i{display:block;height:100%;background:var(--brand)}
+.arsenal button.travada{opacity:.62}
+.arsenal button.travada canvas{filter:grayscale(1) brightness(.6)}
+.arsenal .preco{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.68rem;font-weight:700;color:var(--muted)}
+.arsenal .preco b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.arsenal button.pode .preco b{color:var(--brand-hi)}
+.arsenal button.pode{border-style:dashed;border-color:var(--brand)}
+.loja-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.loja-topo .label{margin:0}
+.grana{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.9rem;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .armadesc{font-size:.8rem;color:var(--muted);margin:8px 0 0}
 .keys{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:.84rem;color:var(--muted)}
 .keys li{display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -79,14 +88,15 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
           <div class="stat"><span>Recorde</span><b id="stRec">0</b></div>
           <div class="stat"><span>Abates</span><b id="stKills">0</b></div>
           <div class="stat"><span>Fases</span><b id="stFases">0/3</b></div>
+          <div class="stat"><span>Grana</span><b id="stGrana">$0</b></div>
         </div>
         <div class="actions">
           <button class="btn" id="pauseBtn" disabled>Pausar</button>
           <button class="btn primary" id="newBtn">Nova partida</button>
         </div>
       </section>
-      <section class="card">
-        <p class="label">Arsenal</p>
+      <section class="card" id="lojaCard">
+        <div class="loja-topo"><p class="label">Arsenal e loja</p><span class="grana" id="lojaGrana">$0</span></div>
         <div class="arsenal" id="arsenal"></div>
         <p class="armadesc" id="armaDesc"></p>
       </section>
@@ -132,7 +142,7 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
           <li><b>Arremessar faca</b><span>Botão direito ou <span data-k="arremessar" class="kbd">K</span></span></li>
           <li><b>Esquiva</b><span data-k="esquiva" class="kbd">Espaço</span></li>
           <li><b>Fúria</b><span data-k="furia" class="kbd">F</span></li>
-          <li><b>Trocar arma</b><span><span data-k="trocar" class="kbd">Q</span>, roda do mouse ou 1–6</span></li>
+          <li><b>Trocar arma</b><span><span data-k="trocar" class="kbd">Q</span>, roda do mouse ou 1–9</span></li>
           <li><b>Pausar</b><span><span data-k="pausa" class="kbd">P</span> ou <span class="kbd">Esc</span></span></li>
         </ul>
       </section>
@@ -144,6 +154,8 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
           <li>Abates seguidos aumentam o <b>combo</b> e multiplicam os pontos. Tomar dano zera o combo.</li>
           <li>Cada abate enche a <b>Fúria</b>: cheia, deixa os inimigos lentos e suas lâminas mais rápidas e fortes por 7 segundos.</li>
           <li>O <b>escudeiro</b> bloqueia golpes de frente: ataque pelas costas (a esquiva atravessa os inimigos) ou use machado e montante, que quebram a defesa.</li>
+          <li>Você começa só com a <b>navalha</b>: curta e rápida, cada corte faz o inimigo <b>sangrar</b>. Cada abate rende <b>grana</b> (vencer um mapa dá bônus); use-a na loja do arsenal para comprar outras lâminas. As melhores só liberam conforme você avança na campanha.</li>
+          <li>O <b>facão</b> atordoa por mais tempo. A <b>nodachi</b>, liberada ao concluir a campanha, tem alcance enorme e quebra escudos.</li>
           <li>As <b>adagas</b> causam dano dobrado pelas costas. A <b>lança</b> atravessa a fila inteira e a <b>foice</b> gira em 360°.</li>
           <li>Golpear uma faca inimiga no ar a <b>rebate</b> de volta.</li>
           <li>Caixas quebram e podem esconder vida e facas.</li>
@@ -181,14 +193,29 @@ const vibrar = p => { try { FX.vibrar && FX.vibrar(p); } catch(e){} };
 
 /* ===== Armas ===== */
 const ARMAS = {
-  katana:   {nome:'Katana',   desc:'Rápida e equilibrada. O 3º golpe do combo corta com força extra.', dmg:34, reach:86, arc:2.3, dur:.17, cd:.06, kb:170, combo:3, tipo:'arco', cor:'#00e5ff', glow:'0,229,255', vel:.85, len:62},
+  navalha:  {nome:'Navalha',  desc:'Navalha de barbeiro: curta e rapidíssima. Cada corte faz o inimigo sangrar por 2 segundos.', dmg:19, reach:60, arc:1.9, dur:.095, cd:.03, kb:80, combo:3, tipo:'arco', cor:'#ff3b6b', glow:'255,59,107', vel:.92, len:34, sangra:15},
+  facao:    {nome:'Facão',    desc:'Lâmina larga de mato. Corte forte que deixa os inimigos atordoados por mais tempo.', dmg:42, reach:78, arc:2.1, dur:.18, cd:.07, kb:220, combo:2, tipo:'arco', cor:'#ff9f1c', glow:'255,159,28', vel:.75, len:58, atordoa:.4},
+  katana:  {nome:'Katana',   desc:'Rápida e equilibrada. O 3º golpe do combo corta com força extra.', dmg:34, reach:86, arc:2.3, dur:.17, cd:.06, kb:170, combo:3, tipo:'arco', cor:'#00e5ff', glow:'0,229,255', vel:.85, len:62},
   adagas:   {nome:'Adagas',   desc:'Duas lâminas curtas e velocíssimas. Dano dobrado pelas costas.', dmg:17, reach:60, arc:1.8, dur:.085, cd:.025, kb:70, combo:4, tipo:'arco', cor:'#ff2bd6', glow:'255,43,214', vel:.95, len:30, costas:2.2},
   machado:  {nome:'Machado',  desc:'Lento e brutal. Quebra a defesa dos escudeiros e arremessa longe.', dmg:80, reach:88, arc:2.2, dur:.33, cd:.16, kb:440, combo:2, tipo:'arco', cor:'#ff5a3c', glow:'255,90,60', vel:.5, len:66, pesada:true},
   lanca:    {nome:'Lança',    desc:'Estocada de longo alcance que atravessa a fila inteira.', dmg:44, reach:148, arc:.5, dur:.22, cd:.07, kb:260, combo:2, tipo:'estocada', cor:'#9dff3a', glow:'157,255,58', vel:.7, len:112},
   foice:    {nome:'Foice',    desc:'Giro de 360° que limpa tudo ao redor. Ótima quando te cercam.', dmg:34, reach:106, arc:TAU, dur:.36, cd:.14, kb:240, combo:1, tipo:'giro', cor:'#c58bff', glow:'197,139,255', vel:.6, len:90},
-  montante: {nome:'Montante', desc:'Espadão de duas mãos: arco enorme e golpe pesado que quebra escudos.', dmg:60, reach:116, arc:2.8, dur:.29, cd:.13, kb:360, combo:2, tipo:'arco', cor:'#ffd60a', glow:'255,214,10', vel:.55, len:94, pesada:true}
+  montante: {nome:'Montante', desc:'Espadão de duas mãos: arco enorme e golpe pesado que quebra escudos.', dmg:60, reach:116, arc:2.8, dur:.29, cd:.13, kb:360, combo:2, tipo:'arco', cor:'#ffd60a', glow:'255,214,10', vel:.55, len:94, pesada:true},
+  nodachi:  {nome:'Nodachi',  desc:'Espada longa lendária: alcance enorme, combo de 3 golpes e quebra escudos.', dmg:66, reach:134, arc:3, dur:.23, cd:.08, kb:330, combo:3, tipo:'arco', cor:'#ff2d4a', glow:'255,45,74', vel:.72, len:122, pesada:true}
 };
-const ORDEM = Object.keys(ARMAS);
+/* Loja: preço em grana e requisito de evolução (abates no total ou mapas vencidos na campanha) */
+const LOJA = {
+  navalha:  {preco:0},
+  facao:    {preco:150},
+  katana:   {preco:350},
+  adagas:   {preco:550, abates:40},
+  lanca:    {preco:850, fases:1},
+  machado:  {preco:1100, fases:1},
+  foice:    {preco:1600, fases:2},
+  montante: {preco:2100, fases:2},
+  nodachi:  {preco:3500, fases:3}
+};
+const ORDEM = Object.keys(LOJA); // ordem da loja e dos slots: da mais barata à mais cara
 
 /* ===== Inimigos ===== */
 const TIPOS = {
@@ -230,11 +257,36 @@ let modo = S.store.get(K + 'modo', 'campanha');
 let fase = +S.store.get(K + 'fase', 0) || 0;
 let dif = S.store.get(K + 'dif', 'normal');
 let sangue = S.store.get(K + 'sangue', 'vermelho');
-let arma = S.store.get(K + 'arma', 'katana');
+let arma = S.store.get(K + 'arma', 'navalha');
 if (!['campanha', 'horda'].includes(modo)) modo = 'campanha';
 if (!DIF[dif]) dif = 'normal';
 if (!SANGUE[sangue]) sangue = 'vermelho';
-if (!ARMAS[arma]) arma = 'katana';
+
+/* Arsenal comprado e grana */
+const grana = () => Math.max(0, Math.floor(+S.store.get(K + 'grana', 0) || 0));
+const vencidos = () => Math.min(3, +S.store.get(K + 'torre', 0) || 0);
+const abatesTotal = () => +S.store.get(K + 'acertos', 0) || 0;
+function lerCompradas(){
+  let l = S.store.get(K + 'armas', null);
+  if (!Array.isArray(l)){
+    // quem já jogava antes da loja mantém as 6 armas que tinha
+    l = abatesTotal() > 0 || vencidos() > 0 ? ['navalha', 'katana', 'adagas', 'machado', 'lanca', 'foice', 'montante'] : ['navalha'];
+    S.store.set(K + 'armas', l);
+  }
+  l = l.filter(k => ARMAS[k]);
+  if (!l.includes('navalha')) l.unshift('navalha');
+  return l;
+}
+let compradas = lerCompradas();
+const temArma = k => compradas.includes(k);
+const minhas = () => ORDEM.filter(temArma);
+function requisito(k){
+  const L = LOJA[k] || {};
+  if (L.fases && vencidos() < L.fases) return L.fases >= 3 ? 'Conclua a campanha' : `Vença ${L.fases} mapa${L.fases > 1 ? 's' : ''} da campanha`;
+  if (L.abates && abatesTotal() < L.abates) return `${L.abates} abates no total (${fmt(abatesTotal())})`;
+  return '';
+}
+if (!ARMAS[arma] || !temArma(arma)) arma = 'navalha';
 const liberadas = () => Math.min(2, +S.store.get(K + 'torre', 0) || 0);
 if (modo === 'campanha') fase = Math.min(clamp(fase, 0, 2), liberadas());
 fase = clamp(fase, 0, 2);
@@ -263,7 +315,7 @@ const keys = new Set(), toque = {};
 const mouse = {x:0, y:0, t:-1e9, dentro:false, atk:false};
 let joy = null, toqueAtk = new Set();
 const segura = a => MAPA[a].some(k => keys.has(k));
-const TECLAS_JOGO = new Set([].concat(...Object.values(MAPA), ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6']));
+const TECLAS_JOGO = new Set([].concat(...Object.values(MAPA), ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9']));
 
 function apertar(a){
   if (state !== 'play' || paused || !jog || jog.morto) return;
@@ -278,8 +330,8 @@ document.addEventListener('keydown', e => {
   if (state === 'play' && TECLAS_JOGO.has(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
-  const n = /^Digit([1-6])$/.exec(e.code);
-  if (n && state === 'play'){ escolherArma(ORDEM[+n[1] - 1]); return; }
+  const n = /^Digit([1-9])$/.exec(e.code);
+  if (n && state === 'play'){ const k = minhas()[+n[1] - 1]; if (k) escolherArma(k); return; }
   for (const a of ['arremessar', 'esquiva', 'furia', 'trocar']) if (MAPA[a].includes(e.code)) apertar(a);
 });
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -304,8 +356,8 @@ cv.addEventListener('wheel', e => { if (state !== 'play' || paused) return; e.pr
 
 function slotEm(x, y){
   if (state !== 'play') return false;
-  const sl = slotsHud();
-  for (let i = 0; i < sl.length; i++){ const s = sl[i]; if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.w){ escolherArma(ORDEM[i]); return true; } }
+  const sl = slotsHud(), m = minhas();
+  for (let i = 0; i < sl.length; i++){ const s = sl[i]; if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.w){ escolherArma(m[i]); return true; } }
   return false;
 }
 cv.addEventListener('pointerdown', e => {
@@ -577,6 +629,31 @@ function desenharArma(g, key, s){
   g.save(); g.scale(s, s);
   g.lineJoin = 'round';
   switch (key){
+    case 'navalha':
+      // cabo de madrepérola, pino e lâmina reta de ponta quadrada
+      g.fillStyle = '#efe6d8'; rr(g, 0, -2.6, 14, 5.2, 2.4); g.fill();
+      g.strokeStyle = 'rgba(120,90,70,.6)'; g.lineWidth = .8; g.beginPath(); g.moveTo(2, 0); g.lineTo(12, 0); g.stroke();
+      g.fillStyle = '#30323c'; g.beginPath(); g.arc(13.5, 0, 2.2, 0, TAU); g.fill();
+      g.fillStyle = '#eef3ff'; g.beginPath(); g.moveTo(14, -2.2); g.lineTo(33, -3.4); g.lineTo(34, 2.6); g.quadraticCurveTo(24, 3.4, 14, 2.4); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(150,160,190,.6)'; g.fillRect(15, -2.4, 18, 1.2);
+      g.strokeStyle = A.cor; g.lineWidth = 1.3; g.beginPath(); g.moveTo(15, 2.3); g.quadraticCurveTo(24, 3.2, 33.6, 2.5); g.stroke();
+      break;
+    case 'facao':
+      g.fillStyle = '#3b2414'; rr(g, 0, -3, 15, 6, 2.4); g.fill();
+      g.fillStyle = '#c9a44a'; for (const x of [4, 10]){ g.beginPath(); g.arc(x, 0, 1.2, 0, TAU); g.fill(); }
+      g.fillStyle = '#6a6f7e'; g.fillRect(15, -4, 2.4, 8);
+      g.fillStyle = '#dfe5f0'; g.beginPath(); g.moveTo(17.4, -3); g.lineTo(50, -3.6); g.quadraticCurveTo(58, -2, 58, 3); g.quadraticCurveTo(50, 8.5, 38, 8); g.lineTo(17.4, 4); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(110,100,90,.35)'; g.beginPath(); g.ellipse(30, 2, 6, 2.2, 0, 0, TAU); g.fill();
+      g.strokeStyle = A.cor; g.lineWidth = 1.6; g.beginPath(); g.moveTo(18, 4.2); g.lineTo(38, 7.8); g.quadraticCurveTo(50, 8.3, 57.6, 3); g.stroke();
+      break;
+    case 'nodachi':
+      g.fillStyle = '#14101a'; rr(g, 0, -2.8, 26, 5.6, 2); g.fill();
+      g.fillStyle = '#ff2d4a'; for (let x = 2; x < 25; x += 4){ g.beginPath(); g.moveTo(x, -2.8); g.lineTo(x + 2, 0); g.lineTo(x, 2.8); g.lineTo(x - 2, 0); g.fill(); }
+      g.fillStyle = '#1b1b22'; g.beginPath(); g.ellipse(27, 0, 2.4, 6.4, 0, 0, TAU); g.fill();
+      g.strokeStyle = '#ffd60a'; g.lineWidth = .9; g.beginPath(); g.ellipse(27, 0, 2.4, 6.4, 0, 0, TAU); g.stroke();
+      g.fillStyle = '#eef2ff'; g.beginPath(); g.moveTo(29, -2.3); g.quadraticCurveTo(75, -7.5, 122, -3.4); g.lineTo(119, -.6); g.quadraticCurveTo(75, -3.4, 29, 2.3); g.closePath(); g.fill();
+      g.strokeStyle = A.cor; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30, -2.1); g.quadraticCurveTo(75, -7.3, 121, -3.4); g.stroke();
+      break;
     case 'adagas':
       g.fillStyle = '#2a1a12'; rr(g, 0, -2.6, 10, 5.2, 2); g.fill();
       g.fillStyle = '#ffd60a'; g.fillRect(9, -5, 2.6, 10);
@@ -673,7 +750,8 @@ function novaPartida(manterRun){
   inimigos = []; spawnQ = []; projs = []; gotas = []; faiscas = []; metades = []; itens = []; textos = [];
   arenaAtual = -1; limpaT = 0; morteT = 0; vitoriaT = 0; lentoT = 0; paradaT = 0; tremor = 0;
   const pts = manterRun && run ? run.pts : 0, abates = manterRun && run ? run.abates : 0;
-  run = {pts, abates, inicioPts:pts, inicioAbates:abates, combo:0, comboT:0, maxCombo:0, furia:manterRun && run ? run.furia : 0, furiaT:0, tempo:0, abatesFase:0};
+  const gr = manterRun && run ? run.grana || 0 : 0, grS = manterRun && run ? run.granaSalva || 0 : 0;
+  run = {pts, abates, inicioPts:pts, inicioAbates:abates, combo:0, comboT:0, maxCombo:0, furia:manterRun && run ? run.furia : 0, furiaT:0, tempo:0, abatesFase:0, grana:gr, granaSalva:grS, granaInicioFase:gr};
   if (modo === 'horda'){
     jog = novoJogador(WW / 2, WH / 2);
     bL = 0; bR = WW; arenaAtual = 0;
@@ -809,13 +887,13 @@ function atualizarArenas(dt){
 
 /* ===== Ações do jogador ===== */
 function escolherArma(k){
-  if (!ARMAS[k]) return;
+  if (!ARMAS[k] || !temArma(k)) return;
   if (jog && jog.golpe) jog.golpe = null;
   arma = k; S.store.set(K + 'arma', arma); S.sfx('reload');
   if (jog && state === 'play') texto(jog.x, jog.y - 34, ARMAS[k].nome, ARMAS[k].cor, 16);
   sincArsenal();
 }
-function trocarArma(d){ const i = ORDEM.indexOf(arma); escolherArma(ORDEM[(i + d + ORDEM.length) % ORDEM.length]); }
+function trocarArma(d){ const m = minhas(), i = m.indexOf(arma); escolherArma(m[(i + d + m.length) % m.length]); }
 function relGolpe(g){
   const A = ARMAS[g.arma], k = ease(g.t / g.dur);
   if (A.tipo === 'giro') return g.dir * (-.4 + TAU * k);
@@ -912,7 +990,7 @@ function checarGolpe(){
     g.hit.add(e.id);
     let dano = A.dmg * (g.ult ? 1.4 : 1);
     const corte = A.tipo === 'estocada' ? g.base : bAbs + Math.PI / 2;
-    ferirInimigo(e, dano, a, corte, {pesada:!!A.pesada, costas:A.costas, kb:A.kb * (g.ult ? 1.3 : 1), arma:g.arma});
+    ferirInimigo(e, dano, a, corte, {pesada:!!A.pesada, costas:A.costas, kb:A.kb * (g.ult ? 1.3 : 1), arma:g.arma, sangra:A.sangra, atordoa:A.atordoa});
   }
   for (const b of obst){
     if (b.tipo !== 'caixa' || b.quebrada || g.hit.has('c' + b.x + b.y)) continue;
@@ -955,9 +1033,10 @@ function ferirInimigo(e, dano, a, corte, o){
   if (o.costas && Math.abs(angDiff(e.ang, a)) < 1.25){ dano *= o.costas; texto(e.x, e.y - e.r - 14, 'Pelas costas!', '#ff2bd6', 14); }
   if (run.furiaT > 0) dano *= 1.6;
   e.hp -= dano; e.flash = .1;
+  if (o.sangra){ e.sangraT = 2; e.sangraDps = o.sangra * (run.furiaT > 0 ? 1.6 : 1); }
   const kb = (o.kb || 150) / (d.massa || 1);
   e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb;
-  if (!e.chefe && (!d.armadura || o.pesada)){ e.stun = Math.max(e.stun, o.pesada ? .45 : .2); if (e.st === 'wind'){ e.st = 'anda'; e.t = 0; } }
+  if (!e.chefe && (!d.armadura || o.pesada || o.atordoa)){ e.stun = Math.max(e.stun, o.pesada ? .45 : o.atordoa || .2); if (e.st === 'wind'){ e.st = 'anda'; e.t = 0; } }
   jorrar(e.x, e.y, a, e.chefe ? 8 : 6, 260);
   S.sfx('hit');
   paradaT = Math.max(paradaT, o.pesada ? .05 : .025);
@@ -984,6 +1063,9 @@ function matar(e, a, corte, o){
   const mult = 1 + Math.min(run.combo, 30) * .1;
   const ganho = d.pts * mult * (run.furiaT > 0 ? 1.5 : 1);
   run.pts += ganho; run.abates++; run.abatesFase++;
+  const din = Math.round(d.pts / 10 * (1 + Math.min(run.combo, 20) * .025));
+  run.grana += din;
+  texto(e.x + 18, e.y - e.r - 24, '$' + din, '#ffd60a', 13);
   if (run.furiaT <= 0) run.furia = Math.min(100, run.furia + (e.chefe ? 100 : 9));
   texto(e.x, e.y - e.r - 6, '+' + fmt(ganho), '#ffffff', 15);
   const fr = FRASES.filter(f => f[0] === run.combo).pop();
@@ -1034,6 +1116,11 @@ function atualizarInimigo(e, dt){
   const d = e.d;
   e.flash = Math.max(0, e.flash - dt); e.t += dt;
   if (e.nasce > 0) e.nasce -= dt;
+  if (e.sangraT > 0){
+    e.sangraT -= dt; e.hp -= e.sangraDps * dt;
+    if (Math.random() < dt * 14) jorrar(e.x, e.y, rand(0, TAU), 1, 90, 1);
+    if (e.hp <= 0){ matar(e, rand(0, TAU), rand(0, TAU), {}); return; }
+  }
   const dx = jog.x - e.x, dy = jog.y - e.y, dist = Math.hypot(dx, dy), aP = Math.atan2(dy, dx);
   let mx = 0, my = 0, vel = e.spd;
   if (e.stun > 0){ e.stun -= dt; vel = 0; }
@@ -1235,7 +1322,7 @@ function sim(dt){
     if (s.t <= 0){ const e = criarInimigo(s.tipo, s.x, s.y, s.chefe, s.mult); if (s.chefe) S.sfx('boom', .6); faiscar(e.x, e.y, 14, [tema.linha, tema.linha2, '#ffffff']); return false; }
     return true;
   });
-  for (const e of inimigos.slice()) atualizarInimigo(e, dt * eScale);
+  for (const e of inimigos.slice()) if (inimigos.includes(e)) atualizarInimigo(e, dt * eScale);
 
   // projéteis
   projs = projs.filter(pr => {
@@ -1301,7 +1388,17 @@ function gravarRecordes(){
   const ab = run.abates - run.inicioAbates;
   if (ab > 0) S.store.set(K + 'acertos', (+S.store.get(K + 'acertos', 0) || 0) + ab);
   run.inicioAbates = run.abates;
+  guardarGrana();
   return novo;
+}
+function guardarGrana(){
+  if (!run) return;
+  const novo = Math.round((run.grana || 0) - (run.granaSalva || 0));
+  if (novo > 0){ S.store.set(K + 'grana', grana() + novo); run.granaSalva = run.grana; }
+}
+function avisoLoja(){
+  const k = ORDEM.find(k => !temArma(k) && !requisito(k) && grana() >= LOJA[k].preco);
+  return k ? ` Dá para comprar ${ARMAS[k].nome} na loja!` : '';
 }
 function fimDeJogo(venceu){
   state = 'over'; musica('parar');
@@ -1312,29 +1409,34 @@ function fimDeJogo(venceu){
     const novo = gravarRecordes();
     eb = novo ? 'Novo recorde!' : 'Horda encerrada';
     ti = 'Caiu na onda ' + horda.onda;
-    tx = `${fmt(run.pts)} pontos · ${run.abates} abates · maior combo x${run.maxCombo}.`;
+    tx = `${fmt(run.pts)} pontos · ${run.abates} abates · maior combo x${run.maxCombo} · +$${fmt(run.grana)} de grana.`;
     btns = `<button class="btn primary" id="againBtn">Encarar a horda de novo</button>`;
   } else if (venceu){
     const conc = fase + 1;
     if (conc > (+S.store.get(K + 'torre', 0) || 0)) S.store.set(K + 'torre', conc);
     const bonus = Math.round(jog.hp * 15 + Math.max(0, 300 - run.tempo) * 10);
     run.pts += bonus;
+    const bonusGrana = 150 * (fase + 1) * (dif === 'brutal' ? 1.5 : dif === 'facil' ? .7 : 1);
+    run.grana += Math.round(bonusGrana);
     if (fase === 2) S.store.set(K + 'vitorias', (+S.store.get(K + 'vitorias', 0) || 0) + 1);
     const novo = gravarRecordes();
     S.sfx('win');
     eb = fase === 2 ? 'Campanha concluída' : `Fase ${conc} de 3 concluída`;
     ti = fase === 2 ? 'Lenda das lâminas' : FASES[fase].nome + ' limpo';
-    tx = `${run.abatesFase} abates nesta fase, bônus de vida e tempo +${fmt(bonus)}. Total: ${fmt(run.pts)} pontos${novo ? ' (novo recorde!)' : ''}.`;
+    tx = `${run.abatesFase} abates nesta fase, bônus de vida e tempo +${fmt(bonus)}. Total: ${fmt(run.pts)} pontos${novo ? ' (novo recorde!)' : ''}. +$${fmt(run.grana - run.granaInicioFase)} de grana (bônus de mapa $${fmt(Math.round(bonusGrana))}).`;
     btns = fase < 2 ? `<button class="btn primary" id="nextBtn">Próxima fase: ${FASES[fase + 1].nome}</button>` : `<button class="btn primary" id="againBtn">Jogar de novo</button>`;
   } else {
     const novo = gravarRecordes();
     eb = novo ? 'Novo recorde!' : 'Você caiu';
     ti = 'Cortado ao meio';
-    tx = `${fmt(run.pts)} pontos e ${run.abates} abates. Troque de arma, use a esquiva e tente de novo.`;
+    tx = `${fmt(run.pts)} pontos, ${run.abates} abates e +$${fmt(run.grana - run.granaInicioFase)} de grana. Troque de arma, use a esquiva e tente de novo.`;
     btns = `<button class="btn primary" id="againBtn">Tentar de novo</button>`;
   }
+  tx += avisoLoja();
   $('#resEyebrow').textContent = eb; $('#resTitle').textContent = ti; $('#resText').textContent = tx;
-  $('#resRow').innerHTML = btns + `<button class="btn" id="menuBtn">Menu</button>`;
+  $('#resRow').innerHTML = btns + `<button class="btn" id="lojaBtn">Loja de armas</button><button class="btn" id="menuBtn">Menu</button>`;
+  $('#lojaBtn').onclick = abrirLoja;
+  montarArsenal();
   const anuncio = async fn => { try { if (S.anuncios) await S.anuncios.intervalo('furia-das-laminas-fim'); } catch(_){} fn(); };
   const nb = $('#nextBtn'); if (nb) nb.onclick = () => { S.sfx('move'); anuncio(() => { fase++; S.store.set(K + 'fase', fase); sincPainel(); novaPartida(true); }); };
   const ab = $('#againBtn'); if (ab) ab.onclick = () => { S.sfx('move'); anuncio(() => novaPartida(false)); };
@@ -1349,15 +1451,17 @@ function mostrarMenu(){
   montarMundo();
   jog = novoJogador(modo === 'horda' ? WW / 2 : 170, WH / 2);
   bL = 0; bR = WW;
-  run = {pts:0, abates:0, inicioAbates:0, combo:0, comboT:0, furia:0, furiaT:0, tempo:0, maxCombo:0, abatesFase:0};
+  run = {pts:0, abates:0, inicioAbates:0, combo:0, comboT:0, furia:0, furiaT:0, tempo:0, maxCombo:0, abatesFase:0, grana:0, granaSalva:0, granaInicioFase:0};
   const F = FASES[fase];
   $('#resEyebrow').textContent = modo === 'horda' ? 'Horda sem fim · ' + DIF[dif].nome : `Campanha · fase ${fase + 1} de 3 · ${DIF[dif].nome}`;
   $('#resTitle').textContent = F.nome;
   $('#resText').textContent = (modo === 'horda'
     ? 'Ondas sem fim e um chefe a cada 5. Quanto tempo você aguenta?'
     : F.sub + ' 4 áreas e o chefe ' + CHEFES[F.chefe].nome + ' no fim.') + ' Arma: ' + ARMAS[arma].nome + '.';
-  $('#resRow').innerHTML = `<button class="btn primary" id="playBtn">Cortar caminho</button>`;
+  $('#resText').textContent += avisoLoja();
+  $('#resRow').innerHTML = `<button class="btn primary" id="playBtn">Cortar caminho</button><button class="btn" id="lojaBtn">Loja de armas · $${fmt(grana())}</button>`;
   $('#playBtn').onclick = () => { if (aguardaIdade()) return; S.sfx('move'); novaPartida(false); };
+  $('#lojaBtn').onclick = abrirLoja;
   $('#overlay').hidden = false;
   atualizarStatus();
 }
@@ -1638,8 +1742,8 @@ function atualizarAmbiente(dt){
 
 /* ===== HUD ===== */
 function slotsHud(){
-  const n = ORDEM.length, s = 40, gap = 6, tot = n * s + (n - 1) * gap, x0 = (W - tot) / 2, y = H - s - 12;
-  return ORDEM.map((_, i) => ({x:x0 + i * (s + gap), y, w:s}));
+  const m = minhas(), n = m.length, s = 40, gap = 6, tot = n * s + (n - 1) * gap, x0 = (W - tot) / 2, y = H - s - 12;
+  return m.map((_, i) => ({x:x0 + i * (s + gap), y, w:s}));
 }
 function barra(x, y, w, h, k, c0, c1){
   ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); ctx.fill();
@@ -1665,6 +1769,7 @@ function desenharHud(){
   // facas
   ctx.save(); ctx.translate(22, 64); ctx.rotate(-.5); desenharArma(ctx, 'adagas', .7); ctx.restore();
   ctx.font = `800 15px ${DISP}`; ctx.fillStyle = p.facas ? '#00e5ff' : '#ff4d5e'; ctx.fillText('× ' + p.facas, 46, 66);
+  ctx.fillStyle = '#ffd60a'; ctx.fillText('$' + fmt(grana() + run.grana - run.granaSalva), 100, 66);
   // pontos e combo
   ctx.textAlign = 'right';
   ctx.font = `800 26px ${DISP}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
@@ -1700,8 +1805,9 @@ function desenharHud(){
     ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 5; ctx.strokeText('SIGA ▶', W - 24, H / 2); ctx.fillText('SIGA ▶', W - 24, H / 2);
   }
   // armas
+  const mArmas = minhas();
   slotsHud().forEach((s, i) => {
-    const k = ORDEM[i], A = ARMAS[k], on = k === arma;
+    const k = mArmas[i], A = ARMAS[k], on = k === arma;
     ctx.fillStyle = on ? `rgba(${A.glow},.28)` : 'rgba(0,0,0,.5)'; rr(ctx, s.x, s.y, s.w, s.w, 8); ctx.fill();
     ctx.strokeStyle = on ? A.cor : 'rgba(255,255,255,.2)'; ctx.lineWidth = on ? 2.5 : 1; rr(ctx, s.x, s.y, s.w, s.w, 8); ctx.stroke();
     ctx.save(); ctx.translate(s.x + 5, s.y + s.w - 6); ctx.rotate(-Math.PI / 4); const L = A.len + 4; desenharArma(ctx, k, (s.w * 1.25) / L); ctx.restore();
@@ -1773,23 +1879,57 @@ if (S.telaCheia && S.telaCheia.on) S.telaCheia.on(() => setTimeout(resize, 60));
 /* ===== Painel ===== */
 function montarArsenal(){
   const el = $('#arsenal');
-  const mx = {dmg:80, reach:148, vel:1};
-  el.innerHTML = ORDEM.map((k, i) => {
-    const A = ARMAS[k];
-    return `<button data-v="${k}" aria-pressed="${k === arma}"><span class="nm">${A.nome}<small>${i + 1}</small></span><canvas width="200" height="56" data-arma="${k}" aria-hidden="true"></canvas>
-      <span class="bars"><span>Dano</span><span class="bar"><i style="width:${Math.round(A.dmg / mx.dmg * 100)}%"></i></span>
+  const mx = {dmg:80, reach:148, vel:1}, m = minhas(), din = grana();
+  el.innerHTML = ORDEM.map(k => {
+    const A = ARMAS[k], tem = temArma(k), req = tem ? '' : requisito(k), preco = LOJA[k].preco;
+    const pode = !tem && !req && din >= preco;
+    const cls = tem ? '' : req ? 'travada' : pode ? 'pode' : '';
+    const canto = tem ? m.indexOf(k) + 1 : req ? '🔒' : '';
+    const rodape = tem ? '' : `<span class="preco">${req ? req : pode ? 'Comprar' : `Faltam $${fmt(preco - din)}`}<b>$${fmt(preco)}</b></span>`;
+    const rot = tem ? `${A.nome}${k === arma ? ', equipada' : ''}` : req ? `${A.nome}, bloqueada: ${req}` : `Comprar ${A.nome} por ${preco} de grana`;
+    return `<button data-v="${k}" class="${cls}" aria-pressed="${k === arma}" aria-label="${rot}"><span class="nm">${A.nome}<small>${canto}</small></span><canvas width="200" height="56" data-arma="${k}" aria-hidden="true"></canvas>
+      <span class="bars"><span>Dano</span><span class="bar"><i style="width:${Math.round(Math.min(1, A.dmg / mx.dmg) * 100)}%"></i></span>
       <span>Alcance</span><span class="bar"><i style="width:${Math.round(A.reach / mx.reach * 100)}%"></i></span>
-      <span>Rapidez</span><span class="bar"><i style="width:${Math.round(A.vel / mx.vel * 100)}%"></i></span></span></button>`;
+      <span>Rapidez</span><span class="bar"><i style="width:${Math.round(A.vel / mx.vel * 100)}%"></i></span></span>${rodape}</button>`;
   }).join('');
   el.querySelectorAll('canvas').forEach(c => {
     const g = c.getContext('2d'), k = c.dataset.arma, A = ARMAS[k];
-    const caixa = {adagas:[-5, 5], katana:[-6, 6], machado:[-10, 22], lanca:[-6, 6], foice:[-2, 34], montante:[-11, 11]}[k];
+    const caixa = {navalha:[-4, 4], facao:[-5, 9], nodachi:[-7, 7], adagas:[-5, 5], katana:[-6, 6], machado:[-10, 22], lanca:[-6, 6], foice:[-2, 34], montante:[-11, 11]}[k];
     const L = A.len + 6, s = Math.min(180 / L, 48 / (caixa[1] - caixa[0]), 2.6);
     g.translate((200 - L * s) / 2, 28 - (caixa[0] + caixa[1]) / 2 * s);
     desenharArma(g, k, s);
   });
-  el.querySelectorAll('button').forEach(b => b.onclick = () => { escolherArma(b.dataset.v); if (state === 'menu') mostrarMenu(); });
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const k = b.dataset.v;
+    if (temArma(k)){ escolherArma(k); if (state === 'menu') mostrarMenu(); return; }
+    comprar(k);
+  });
+  $('#lojaGrana').textContent = '$' + fmt(din);
   sincArsenal();
+}
+function comprar(k){
+  guardarGrana();
+  compradas = lerCompradas();
+  if (temArma(k)){ escolherArma(k); montarArsenal(); return; }
+  const req = requisito(k), preco = LOJA[k].preco, din = grana();
+  $('#armaDesc').textContent = ARMAS[k].desc;
+  if (req){ S.sfx('error'); S.toast(`${ARMAS[k].nome}: ${req}`); return; }
+  if (din < preco){ S.sfx('error'); S.toast(`Faltam $${fmt(preco - din)} para a ${ARMAS[k].nome}`); return; }
+  S.store.set(K + 'grana', din - preco);
+  compradas = minhas().concat(k).filter((x, i, l) => l.indexOf(x) === i);
+  S.store.set(K + 'armas', compradas);
+  S.sfx('coin'); S.toast(`${ARMAS[k].nome} comprada!`);
+  escolherArma(k);
+  montarArsenal();
+  if (state === 'menu') mostrarMenu();
+  atualizarStatus();
+}
+function abrirLoja(){
+  S.sfx('tick');
+  montarArsenal();
+  const c = $('#lojaCard');
+  c.scrollIntoView({behavior:menosMov() ? 'auto' : 'smooth', block:'center'});
+  c.animate && !menosMov() && c.animate([{boxShadow:'0 0 0 0 transparent'}, {boxShadow:'0 0 0 4px var(--brand)'}, {boxShadow:'0 0 0 0 transparent'}], {duration:900});
 }
 function sincArsenal(){
   document.querySelectorAll('#arsenal button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === arma)));
@@ -1809,6 +1949,8 @@ function atualizarStatus(){
   $('#stRec').textContent = fmt(+S.store.get(K + 'recorde', 0) || 0);
   $('#stKills').textContent = fmt(+S.store.get(K + 'acertos', 0) || 0);
   $('#stFases').textContent = Math.min(3, +S.store.get(K + 'torre', 0) || 0) + '/3';
+  $('#stGrana').textContent = '$' + fmt(grana());
+  $('#lojaGrana').textContent = '$' + fmt(grana());
   const big = $('#stBig'), small = $('#stSmall');
   if (state === 'play'){
     big.textContent = paused ? 'Pausado' : (modo === 'horda' ? 'Horda · ' : 'Campanha · ') + FASES[fase].nome;
@@ -1838,6 +1980,10 @@ $('#newBtn').onclick = () => { if (aguardaIdade()) return; S.sfx('move'); novaPa
 
 /* Confirmação de idade: aviso 18+ compartilhado do salao.js (toda vez que a página abre; jogo marcado em plataforma.adultos) */
 function aguardaIdade(){ return !!(S.adulto && S.adulto.ativo()); }
+
+/* Grana ganha no meio da partida não se perde ao fechar a página */
+window.addEventListener('pagehide', () => { if (state === 'play') guardarGrana(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') guardarGrana(); });
 
 /* ===== Início ===== */
 montarArsenal();
