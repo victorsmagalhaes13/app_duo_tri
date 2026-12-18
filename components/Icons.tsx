@@ -46,8 +46,8 @@ export const MegaphoneIcon = ({ size }: P) => (
 export const ChartIcon = ({ size }: P) => (
   <svg {...base(size)}><path d="M4 4v16h16" /><path d="M8 16v-4M12 16V8M16 16v-6M20 16V6" /></svg>
 );
-export const ChevronIcon =({ size, dir = 'up' }: P & { dir?: 'up' | 'down' }) => (
-  <svg {...base(size)} strokeWidth={2.4}><path d={dir === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
+export const ChevronIcon =({ size, dir = 'up' }: P & { dir?: 'up' | 'down' | 'left' }) => (
+  <svg {...base(size)} strokeWidth={2.4}><path d={dir === 'up' ? 'm6 15 6-6 6 6' : dir === 'left' ? 'm15 6-6 6 6 6' : 'm6 9 6 6 6-6'} /></svg>
 );
 export const UsersIcon =({ size }: P) => (
   <svg {...base(size)}><circle cx="9" cy="8.5" r="3.5" /><path d="M3 19.5a6 6 0 0 1 12 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a6 6 0 0 1 3 5.5" /></svg>

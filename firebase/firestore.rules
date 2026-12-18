@@ -11,12 +11,14 @@ service cloud.firestore {
     function so(campos) { return request.resource.data.keys().hasOnly(campos); }
 
     // Painel admin: jogos desativados, até 6 destaques e o registro de lançamento de cada jogo
-    // (lancamentos: { id: { data, novo } }) e os anúncios (anuncios: { ativo, banners, intervalos, frequencia }).
-    // Todos leem; só admins gravam.
+    // (lancamentos: { id: { data, novo } }), a fila de lançamento (fases: { id: { fase, destacar } }) e os anúncios
+    // (anuncios: { ativo, banners, intervalos, frequencia }). Todos leem; só admins gravam.
     match /plataforma/config {
       allow read: if true;
       allow write: if admin()
-        && so(['desativados', 'destaques', 'adultos', 'lancamentos', 'anuncios', 'atualizado'])
+        && so(['desativados', 'destaques', 'adultos', 'lancamentos', 'fases', 'anuncios', 'atualizado'])
+        && request.resource.data.get('fases', {}) is map
+        && request.resource.data.get('fases', {}).size() <= 500
         && request.resource.data.get('adultos', []) is list
         && request.resource.data.get('adultos', []).size() <= 500
         && request.resource.data.get('anuncios', {}) is map

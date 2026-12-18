@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import {
   CATEGORIES,
   GAMES,
@@ -32,11 +32,18 @@ import {
   adminRetomar,
   adminSair,
   adminSalvar,
+  faseDe,
+  faseGravada,
+  feriadoEm,
+  jogosNoSite,
+  proximoLancamento,
   montarDestaques,
+  type Fase,
+  type Fases,
   type Plataforma,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, CloseIcon, GridIcon, LockIcon, MegaphoneIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 import { GoogleIcon } from './Conta';
 import AdminEstatisticas from './AdminEstatisticas';
@@ -45,7 +52,7 @@ import AdminEstatisticas from './AdminEstatisticas';
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
    é só conveniência, não a proteção. */
 
-type Visao = 'todos' | 'ativos' | 'desativados' | 'destaques' | 'novos' | 'adultos';
+type Visao = 'todos' | 'ativos' | 'desativados' | 'fila' | 'destaques' | 'novos' | 'adultos';
 
 const DIA = 86_400_000;
 const catOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!;
@@ -55,12 +62,28 @@ const lancTxt = (l: Lancamentos) =>
     .sort()
     .map(k => `${k}=${l[k].data}/${l[k].novo}`)
     .join();
+const fasesTxt = (f: Fases) =>
+  Object.keys(f)
+    .sort()
+    .map(k => `${k}=${f[k].fase}/${!!f[k].destacar}`)
+    .join();
 const igual = (a: Plataforma, b: Plataforma) =>
   a.destaques.join() === b.destaques.join() &&
   [...a.desativados].sort().join() === [...b.desativados].sort().join() &&
   [...a.adultos].sort().join() === [...b.adultos].sort().join() &&
   lancTxt(a.lancamentos) === lancTxt(b.lancamentos) &&
+  fasesTxt(a.fases) === fasesTxt(b.fases) &&
   JSON.stringify(a.anuncios) === JSON.stringify(b.anuncios);
+/** Nome e cor de cada etapa da fila de lançamento. */
+const FASE_INFO: Record<Fase, { nome: string; cor: string }> = {
+  desenvolvimento: { nome: 'Em desenvolvimento', cor: '#b99cff' },
+  implantacao: { nome: 'Implantação', cor: '#8fb8ff' },
+  agendado: { nome: 'Agendado', cor: '#e9b75f' },
+  lancado: { nome: 'Lançado', cor: '#9fe58a' },
+};
+const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+/** "quinta, 24/12/2026 10:00" */
+const fmtDia = (s: string) => `${SEMANA[new Date(dataTime(s)).getDay()]}, ${fmtData(s)}`;
 /** 14/12/2026 10:30 (ou só a data, se não houver hora). */
 const fmtData = (s: string) => {
   const [d, h] = s.split('T');
@@ -80,7 +103,9 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
-  const [aba, setAba] = useState<'gerenciar' | 'estatisticas'>('gerenciar');
+  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'estatisticas'>('gerenciar');
+  // Data escolhida para agendar cada jogo em implantação (antes de clicar em "Agendar").
+  const [agenda, setAgenda] = useState<Record<string, { data: string; destacar: boolean }>>({});
   const [agora, setAgora] = useState(() => Date.now());
   // IDs do AdSense em public/shared/config.js (já carregado quando o painel abre: vem antes do nuvem.js)
   const [adsense, setAdsense] = useState<AnunciosConfig | null>(null);
@@ -102,17 +127,31 @@ export default function PainelAdmin() {
       destaques: p.destaques.filter(porId),
       adultos: p.adultos.filter(porId),
       lancamentos: Object.fromEntries(Object.entries(p.lancamentos).filter(([id]) => porId(id))),
+      fases: Object.fromEntries(Object.entries(p.fases).filter(([id]) => porId(id))),
     };
+    const agoraMs = Date.now();
+    // Fila de lançamento: todo jogo fica com a fase gravada. Jogo novo (ainda sem registro) entra em desenvolvimento;
+    // os que já estavam no ar antes da fila, como lançados (regra de faseGravada).
+    const fases: Fases = Object.fromEntries(GAMES.map(g => [g.id, limpo.fases[g.id] || { fase: faseGravada(g.id, limpo) }]));
+    // Agendado cuja data chegou já está no ar para todos: vira "lançado" de vez; com "destacar", entra nos destaques.
+    let destaques = limpo.destaques;
+    const chegaram = GAMES.filter(g => fases[g.id].fase === 'agendado' && faseDe(g.id, { ...limpo, fases }, agoraMs) === 'lancado');
+    for (const g of chegaram) {
+      if (fases[g.id].destacar && !destaques.includes(g.id)) destaques = [g.id, ...destaques];
+      fases[g.id] = { fase: 'lancado' };
+    }
     // Todo jogo do catálogo fica registrado no banco com a data de criação (o `added` de lib/games.ts).
     const faltando = GAMES.filter(g => !limpo.lancamentos[g.id]);
     const completo: Plataforma = {
       ...limpo,
+      destaques,
+      fases,
       lancamentos: { ...limpo.lancamentos, ...Object.fromEntries(faltando.map(g => [g.id, { data: g.added, novo: true }])) },
     };
-    setAgora(Date.now());
+    setAgora(agoraMs);
     setAdsense(anunciosConfig());
     setFase('pronto');
-    if (!faltando.length) {
+    if (igual(limpo, completo)) {
       setSalvo(limpo);
       setRascunho(limpo);
       return;
@@ -121,7 +160,15 @@ export default function PainelAdmin() {
       const salvoAgora = await adminSalvar(completo);
       setSalvo(salvoAgora);
       setRascunho(salvoAgora);
-      setAviso(faltando.length === 1 ? `${faltando[0].name} registrado no banco com a data de criação.` : `${faltando.length} jogos registrados no banco com a data de criação.`);
+      const msgs = [
+        faltando.length === 1
+          ? `${faltando[0].name} registrado em desenvolvimento.`
+          : faltando.length > 1
+            ? `${faltando.length} jogos registrados no banco.`
+            : '',
+        chegaram.length ? `Lançamento agendado concluído: ${chegaram.map(g => g.name).join(', ')}.` : '',
+      ].filter(Boolean);
+      setAviso(msgs.join(' ') || 'Fila de lançamento registrada no banco.');
     } catch (err) {
       // sem gravar agora: o registro fica como alteração pendente
       setSalvo(limpo);
@@ -218,8 +265,67 @@ export default function PainelAdmin() {
 
   /* ---------- Edição do rascunho ---------- */
 
-  const ativo = (id: string) => !rascunho.desativados.includes(id);
+  /** Fase valendo agora (agendado com a data passada = lançado). */
+  const faseAgora = (id: string) => faseDe(id, rascunho, agora);
+  const lancado = (id: string) => faseAgora(id) === 'lancado';
+  /** No dashboard: lançado e não desativado. */
+  const ativo = (id: string) => lancado(id) && !rascunho.desativados.includes(id);
   const emDestaque = (id: string) => rascunho.destaques.includes(id);
+
+  /* ---------- Fila de lançamento (aba "Lançamentos") ---------- */
+
+  /** Muda a fase; fora do ar o jogo sai dos destaques e da lista de desativados (o liga/desliga é só dos lançados). */
+  const mudarFase = (id: string, f: Plataforma['fases'][string], lanc?: { data: string; novo: boolean }) =>
+    setRascunho(r => {
+      const sai = f.fase !== 'lancado';
+      return {
+        ...r,
+        fases: { ...r.fases, [id]: f },
+        lancamentos: lanc ? { ...r.lancamentos, [id]: lanc } : r.lancamentos,
+        desativados: r.desativados.filter(x => x !== id),
+        destaques: sai ? r.destaques.filter(x => x !== id) : r.destaques,
+      };
+    });
+
+  const implantar = (g: Game) => {
+    mudarFase(g.id, { fase: 'implantacao' });
+    setAviso(`${g.name} em implantação: fora do dashboard, mas quem tiver o link já joga.`);
+  };
+  const voltarDesenvolvimento = (g: Game) => mudarFase(g.id, { fase: 'desenvolvimento' });
+  const lancarAgora = (g: Game) => {
+    mudarFase(g.id, { fase: 'lancado' }, { data: dataAgora(agora), novo: true });
+    setAviso(`${g.name} lançado agora: entra no dashboard como novo por ${NOVIDADE_DIAS} dias.`);
+  };
+  // Padrão: próxima quinta-feira às HORA_LANCAMENTO (quinta feriado → quarta), em destaque.
+  const proximo = proximoLancamento(agora);
+  const agendaDe = (g: Game) => agenda[g.id] || { data: proximo.data, destacar: true };
+  const agendar = (g: Game) => {
+    const a = agendaDe(g);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(a.data) || dataTime(a.data) <= agora) {
+      setAviso('Escolha uma data e hora no futuro (ou use “Lançar agora”).');
+      return;
+    }
+    mudarFase(g.id, a.destacar ? { fase: 'agendado', destacar: true } : { fase: 'agendado' }, { data: a.data, novo: true });
+    const feriado = feriadoEm(new Date(dataTime(a.data)));
+    setAviso(`${g.name} agendado para ${fmtDia(a.data)}.${feriado ? ` Atenção: é feriado (${feriado}).` : ''}`);
+  };
+  const cancelarAgendamento = (g: Game) => mudarFase(g.id, { fase: 'implantacao' });
+  const mudarAgendado = (g: Game, m: { data?: string; destacar?: boolean }) =>
+    setRascunho(r => {
+      const atual = r.fases[g.id];
+      const destacar = m.destacar ?? !!atual?.destacar;
+      const data = m.data && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(m.data) ? m.data : r.lancamentos[g.id]?.data || g.added;
+      return {
+        ...r,
+        fases: { ...r.fases, [g.id]: destacar ? { fase: 'agendado', destacar: true } : { fase: 'agendado' } },
+        lancamentos: { ...r.lancamentos, [g.id]: { data, novo: true } },
+      };
+    });
+  /** Lançado volta para implantação (sai do dashboard; o link continua funcionando). */
+  const recolher = (g: Game) => {
+    mudarFase(g.id, { fase: 'implantacao' });
+    setAviso(`${g.name} voltou para implantação: saiu do dashboard.`);
+  };
   const adulto = (id: string) => rascunho.adultos.includes(id);
 
   /* 18+: selo no card e aviso de idade toda vez que o jogo abre (public/shared/salao.js). */
@@ -237,7 +343,7 @@ export default function PainelAdmin() {
     if (emDestaque(id)) {
       setRascunho(r => ({ ...r, destaques: r.destaques.filter(x => x !== id) }));
     } else if (!ativo(id)) {
-      setAviso('Ative o jogo antes de colocá-lo em destaque.');
+      setAviso(lancado(id) ? 'Ative o jogo antes de colocá-lo em destaque.' : 'Lance o jogo (aba Lançamentos) antes de colocá-lo em destaque.');
     } else if (rascunho.destaques.length >= MAX_DESTAQUES) {
       setAviso(`Máximo de ${MAX_DESTAQUES} destaques. Remova um para incluir outro.`);
     } else {
@@ -260,7 +366,7 @@ export default function PainelAdmin() {
   const an = rascunho.anuncios;
 
   /* Novidade: jogo marcado como novo e criado há no máximo NOVIDADE_DIAS dias. */
-  const ehNovo = (g: Game) => isNovidade(g, agora, rascunho.lancamentos);
+  const ehNovo = (g: Game) => lancado(g.id) && isNovidade(g, agora, rascunho.lancamentos);
   const dataDe = (g: Game) => dataLancamento(g, rascunho.lancamentos);
 
   const alternarNovo = (g: Game) => {
@@ -297,7 +403,9 @@ export default function PainelAdmin() {
       visao === 'ativos'
         ? ativo(g.id)
         : visao === 'desativados'
-          ? !ativo(g.id)
+          ? lancado(g.id) && !ativo(g.id)
+          : visao === 'fila'
+            ? !lancado(g.id)
           : visao === 'destaques'
             ? emDestaque(g.id)
             : visao === 'novos'
@@ -312,9 +420,19 @@ export default function PainelAdmin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca, visao, rascunho, agora]);
 
-  const nAtivos = GAMES.length - rascunho.desativados.length;
+  const ativosJogos = jogosNoSite(rascunho, agora);
+  const nAtivos = ativosJogos.length;
+  const nDesativados = GAMES.filter(g => lancado(g.id) && rascunho.desativados.includes(g.id)).length;
+  const porFase = (f: Fase) => GAMES.filter(g => faseAgora(g.id) === f);
+  const emDev = porFase('desenvolvimento');
+  const emImplantacao = porFase('implantacao');
+  const agendados = porFase('agendado').sort((a, b) => addedTime(a, rascunho.lancamentos) - addedTime(b, rascunho.lancamentos));
+  const nFila = emDev.length + emImplantacao.length + agendados.length;
+  // Lançados nos últimos NOVIDADE_DIAS dias (para recolher se algo der errado).
+  const recentes = GAMES.filter(g => lancado(g.id) && dentroDaNovidade(addedTime(g, rascunho.lancamentos), agora)).sort(
+    (a, b) => addedTime(b, rascunho.lancamentos) - addedTime(a, rascunho.lancamentos),
+  );
   const destaqueJogos = rascunho.destaques.map(porId).filter((g): g is Game => !!g);
-  const ativosJogos = GAMES.filter(g => ativo(g.id));
   const novosJogos = novidades(ativosJogos, agora, rascunho.lancamentos);
   // Como a faixa "Em destaque" vai ficar no site com o rascunho atual.
   const noSite = montarDestaques(ativosJogos, rascunho, agora);
@@ -419,9 +537,9 @@ export default function PainelAdmin() {
               {nAtivos}/{GAMES.length}
             </dd>
           </div>
-          <div style={{ '--c': '#ff7f8e' } as CSSProperties}>
-            <dt>Desativados</dt>
-            <dd>{rascunho.desativados.length}</dd>
+          <div style={{ '--c': '#b99cff' } as CSSProperties}>
+            <dt>Na fila</dt>
+            <dd>{nFila}</dd>
           </div>
           <div style={{ '--c': '#e9b75f' } as CSSProperties}>
             <dt>Destaques</dt>
@@ -436,6 +554,9 @@ export default function PainelAdmin() {
         <button className="tab" aria-pressed={aba === 'gerenciar'} onClick={() => setAba('gerenciar')} style={{ '--c': 'var(--brand)' } as CSSProperties}>
           <GridIcon size={16} /> Gerenciar
         </button>
+        <button className="tab" aria-pressed={aba === 'lancamentos'} onClick={() => setAba('lancamentos')} style={{ '--c': '#b99cff' } as CSSProperties}>
+          <FlagIcon size={16} /> Lançamentos {nFila > 0 && <span className="n">{nFila}</span>}
+        </button>
         <button className="tab" aria-pressed={aba === 'estatisticas'} onClick={() => setAba('estatisticas')} style={{ '--c': '#8fb8ff' } as CSSProperties}>
           <ChartIcon size={16} /> Estatísticas
         </button>
@@ -443,6 +564,171 @@ export default function PainelAdmin() {
 
       {aba === 'estatisticas' ? (
         <AdminEstatisticas />
+      ) : aba === 'lancamentos' ? (
+        <>
+          {/* ---------- Fila de lançamento: desenvolvimento → implantação → agendado → lançado ---------- */}
+          <section className="section">
+            <div className="section-head">
+              <div className="section-title">
+                <span className="section-icon" style={{ '--c': '#b99cff' } as CSSProperties}>
+                  <FlagIcon size={18} />
+                </span>
+                <div>
+                  <h2>Fila de lançamento</h2>
+                  <p>Todo jogo novo entra em desenvolvimento e avança por aqui. Nada muda para os jogadores até você salvar.</p>
+                </div>
+              </div>
+            </div>
+            <p className="admin-alerta fila-proximo">
+              <ClockIcon size={15} /> Lançamentos saem toda quinta-feira (quinta feriado → quarta). Próximo:{' '}
+              <strong>{fmtDia(proximo.data)}</strong>
+              {proximo.feriado && ` (a quinta é feriado: ${proximo.feriado})`}.
+            </p>
+            <ol className="fila-etapas">
+              {(['desenvolvimento', 'implantacao', 'agendado', 'lancado'] as Fase[]).map((f, i) => (
+                <li key={f} style={{ '--c': FASE_INFO[f].cor } as CSSProperties}>
+                  <span className="fila-num">{i + 1}</span>
+                  <span>
+                    <strong>
+                      {FASE_INFO[f].nome}{' '}
+                      <em>{f === 'lancado' ? nAtivos : f === 'desenvolvimento' ? emDev.length : f === 'implantacao' ? emImplantacao.length : agendados.length}</em>
+                    </strong>
+                    <small>
+                      {f === 'desenvolvimento'
+                        ? 'Sendo feito e testado. Só o admin vê e joga (com o painel logado neste navegador).'
+                        : f === 'implantacao'
+                          ? 'Publicado, mas desativado no dashboard. Quem tiver o link já joga.'
+                          : f === 'agendado'
+                            ? 'Entra no ar sozinho na data marcada (padrão: a próxima quinta), como novo e em destaque.'
+                            : 'No dashboard para todos.'}
+                    </small>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <FilaSecao
+            titulo="Em desenvolvimento"
+            cor={FASE_INFO.desenvolvimento.cor}
+            vazio="Nenhum jogo em desenvolvimento. Jogo novo criado no catálogo aparece aqui."
+            jogos={emDev}
+            info={g => `criado em ${fmtData(dataDe(g))} · só o admin vê`}
+            render={g => (
+              <span className="admin-acoes">
+                <JogarLink g={g} />
+                <button className="btn primary admin-small" onClick={() => implantar(g)}>
+                  Implantar <ArrowIcon size={14} />
+                </button>
+              </span>
+            )}
+          />
+
+          <FilaSecao
+            titulo="Implantação"
+            cor={FASE_INFO.implantacao.cor}
+            vazio="Nenhum jogo em implantação."
+            jogos={emImplantacao}
+            info={() => 'fora do dashboard · o link já funciona para todos'}
+            render={g => {
+              const a = agendaDe(g);
+              return (
+                <>
+                  <span className="admin-acoes fila-agendar">
+                    <JogarLink g={g} />
+                    <button className="icon-x" onClick={() => voltarDesenvolvimento(g)} title="Voltar para desenvolvimento" aria-label={`Voltar ${g.name} para desenvolvimento`}>
+                      <ChevronIcon size={16} dir="left" />
+                    </button>
+                    <input
+                      className="admin-data"
+                      type="datetime-local"
+                      value={a.data}
+                      min={dataAgora(agora)}
+                      onChange={e => setAgenda(s => ({ ...s, [g.id]: { ...a, data: e.target.value } }))}
+                      aria-label={`Data de lançamento de ${g.name}`}
+                    />
+                    <button
+                      className={`admin-star${a.destacar ? ' on' : ''}`}
+                      onClick={() => setAgenda(s => ({ ...s, [g.id]: { ...a, destacar: !a.destacar } }))}
+                      aria-pressed={a.destacar}
+                      title="Colocar em “Em destaque” quando lançar"
+                    >
+                      <StarIcon size={15} filled={a.destacar} />
+                      <span>Destacar</span>
+                    </button>
+                    <button className="btn primary admin-small" onClick={() => agendar(g)}>
+                      <ClockIcon size={14} /> Agendar
+                    </button>
+                    <button className="btn ghost admin-small" onClick={() => lancarAgora(g)}>
+                      Lançar agora
+                    </button>
+                  </span>
+                </>
+              );
+            }}
+          />
+
+          <FilaSecao
+            titulo="Agendados"
+            cor={FASE_INFO.agendado.cor}
+            vazio="Nenhum lançamento agendado."
+            jogos={agendados}
+            info={g => {
+              const falta = addedTime(g, rascunho.lancamentos) - agora;
+              const quando =
+                falta >= DIA ? `${Math.ceil(falta / DIA)} dia(s)` : falta >= 3_600_000 ? `${Math.ceil(falta / 3_600_000)} h` : `${Math.max(1, Math.ceil(falta / 60_000))} min`;
+              return `${fmtDia(dataDe(g))} · em ${quando}${rascunho.fases[g.id]?.destacar ? ' · em destaque' : ''} · o link já funciona`;
+            }}
+            render={g => {
+              const destacar = !!rascunho.fases[g.id]?.destacar;
+              return (
+                <>
+                  <span className="admin-acoes fila-agendar">
+                    <JogarLink g={g} />
+                    <input
+                      className="admin-data"
+                      type="datetime-local"
+                      value={dataDe(g).length === 10 ? dataDe(g) + 'T00:00' : dataDe(g)}
+                      onChange={e => mudarAgendado(g, { data: e.target.value })}
+                      aria-label={`Data de lançamento de ${g.name}`}
+                    />
+                    <button
+                      className={`admin-star${destacar ? ' on' : ''}`}
+                      onClick={() => mudarAgendado(g, { destacar: !destacar })}
+                      aria-pressed={destacar}
+                      title="Colocar em “Em destaque” quando lançar"
+                    >
+                      <StarIcon size={15} filled={destacar} />
+                      <span>Destacar</span>
+                    </button>
+                    <button className="btn ghost admin-small" onClick={() => lancarAgora(g)}>
+                      Lançar agora
+                    </button>
+                    <button className="icon-x" onClick={() => cancelarAgendamento(g)} title="Cancelar agendamento" aria-label={`Cancelar agendamento de ${g.name}`}>
+                      <CloseIcon size={16} />
+                    </button>
+                  </span>
+                </>
+              );
+            }}
+          />
+
+          <FilaSecao
+            titulo={`Lançados nos últimos ${NOVIDADE_DIAS} dias`}
+            cor={FASE_INFO.lancado.cor}
+            vazio="Nenhum lançamento recente."
+            jogos={recentes}
+            info={g => `lançado em ${fmtData(dataDe(g))}${rascunho.desativados.includes(g.id) ? ' · desativado' : ''}`}
+            render={g => (
+              <span className="admin-acoes">
+                <JogarLink g={g} />
+                <button className="btn ghost admin-small" onClick={() => recolher(g)} title="Tirar do dashboard (o link continua funcionando)">
+                  Voltar para implantação
+                </button>
+              </span>
+            )}
+          />
+        </>
       ) : (
       <>
       {/* ---------- Anúncios (public/shared/anuncios.js + components/Anuncio.tsx) ---------- */}
@@ -642,8 +928,9 @@ export default function PainelAdmin() {
           <div>
             <h2>Jogos</h2>
             <p>
-              Jogo desativado some do dashboard e, se alguém abrir o link direto, vê “Jogo indisponível”. Jogo marcado como 18+ ganha o selo no card e
-              mostra o aviso de idade toda vez que é aberto, antes de jogar.
+              Jogo desativado some do dashboard e, se alguém abrir o link direto, vê “Jogo indisponível”. Jogos ainda não lançados mostram a etapa
+              da fila (avance na aba Lançamentos). Jogo marcado como 18+ ganha o selo no card e mostra o aviso de idade toda vez que é aberto, antes
+              de jogar.
             </p>
           </div>
           {rascunho.desativados.length > 0 && (
@@ -663,7 +950,8 @@ export default function PainelAdmin() {
               [
                 ['todos', 'Todos', GAMES.length],
                 ['ativos', 'Ativos', nAtivos],
-                ['desativados', 'Desativados', rascunho.desativados.length],
+                ['desativados', 'Desativados', nDesativados],
+                ['fila', 'Na fila', nFila],
                 ['destaques', 'Destaques', rascunho.destaques.length],
                 ['novos', 'Novos', nNovos],
                 ['adultos', '18+', rascunho.adultos.length],
@@ -684,6 +972,7 @@ export default function PainelAdmin() {
               const novo = ehNovo(g);
               const maior = adulto(g.id);
               const cat = catOf(g.cat);
+              const fase = faseAgora(g.id);
               return (
                 <li key={g.id} className={on ? '' : 'off'} style={{ '--accent': g.accent, '--c': cat.color } as CSSProperties}>
                   <GameArt game={g} className="admin-art" />
@@ -708,7 +997,7 @@ export default function PainelAdmin() {
                       onClick={() => alternarNovo(g)}
                       aria-pressed={novo}
                       disabled={!on}
-                      title={!on ? 'Jogo desativado' : novo ? 'Tirar a marca de novo' : `Marcar como novo por ${NOVIDADE_DIAS} dias`}
+                      title={!on ? (fase === 'lancado' ? 'Jogo desativado' : 'Ainda não lançado') : novo ? 'Tirar a marca de novo' : `Marcar como novo por ${NOVIDADE_DIAS} dias`}
                     >
                       <SparkIcon size={15} />
                       <span>Novo</span>
@@ -718,16 +1007,27 @@ export default function PainelAdmin() {
                       onClick={() => alternarDestaque(g.id)}
                       aria-pressed={star}
                       disabled={!on}
-                      title={!on ? 'Jogo desativado' : star ? 'Tirar dos destaques' : 'Colocar em destaque'}
+                      title={!on ? (fase === 'lancado' ? 'Jogo desativado' : 'Ainda não lançado') : star ? 'Tirar dos destaques' : 'Colocar em destaque'}
                     >
                       <StarIcon size={17} filled={star} />
                       <span>{star ? `Destaque ${rascunho.destaques.indexOf(g.id) + 1}` : 'Destacar'}</span>
                     </button>
-                    <label className="admin-switch" title={on ? 'Desativar jogo' : 'Ativar jogo'}>
-                      <input type="checkbox" role="switch" checked={on} onChange={() => alternarAtivo(g.id)} aria-label={`${g.name} ativo`} />
-                      <span className="admin-switch-ui" aria-hidden />
-                      <span className="admin-switch-txt">{on ? 'Ativo' : 'Desativado'}</span>
-                    </label>
+                    {fase === 'lancado' ? (
+                      <label className="admin-switch" title={on ? 'Desativar jogo' : 'Ativar jogo'}>
+                        <input type="checkbox" role="switch" checked={on} onChange={() => alternarAtivo(g.id)} aria-label={`${g.name} ativo`} />
+                        <span className="admin-switch-ui" aria-hidden />
+                        <span className="admin-switch-txt">{on ? 'Ativo' : 'Desativado'}</span>
+                      </label>
+                    ) : (
+                      <button
+                        className="fila-chip"
+                        style={{ '--c': FASE_INFO[fase].cor } as CSSProperties}
+                        onClick={() => setAba('lancamentos')}
+                        title="Fora do dashboard: avance a etapa na aba Lançamentos"
+                      >
+                        {FASE_INFO[fase].nome}
+                      </button>
+                    )}
                   </span>
                 </li>
               );
@@ -766,5 +1066,59 @@ export default function PainelAdmin() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Abre o jogo numa aba nova (em desenvolvimento, só abre para o admin: o painel logado marca a prévia). */
+function JogarLink({ g }: { g: Game }) {
+  return (
+    <a className="icon-x" href={`./${g.href}`} target="_blank" rel="noopener" title={`Jogar ${g.name}`} aria-label={`Jogar ${g.name}`}>
+      <PlayIcon size={15} />
+    </a>
+  );
+}
+
+/** Uma etapa da fila na aba "Lançamentos". */
+function FilaSecao({
+  titulo,
+  cor,
+  vazio,
+  jogos,
+  info,
+  render,
+}: {
+  titulo: string;
+  cor: string;
+  vazio: string;
+  jogos: Game[];
+  info: (g: Game) => string;
+  render: (g: Game) => ReactNode;
+}) {
+  return (
+    <section className="section">
+      <div className="section-head">
+        <div className="section-title">
+          <span className="section-icon fila-dot" style={{ '--c': cor } as CSSProperties} />
+          <h2>{titulo}</h2>
+        </div>
+        <span className="section-count">{jogos.length}</span>
+      </div>
+      {jogos.length ? (
+        <ul className="admin-destaques fila-lista">
+          {jogos.map(g => (
+            <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+              <GameArt game={g} className="admin-art" />
+              <span className="admin-nome">
+                <strong>{g.name}</strong>
+                <small>{info(g)}</small>
+              </span>
+              {render(g)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="admin-muted">{vazio}</p>
+      )}
+    </section>
   );
 }

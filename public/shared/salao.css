@@ -263,6 +263,8 @@ details li b{color:var(--ink);font-weight:600}
 .indisponivel > div{margin:auto;max-width:360px;text-align:center;display:grid;gap:10px;justify-items:center;padding:24px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .indisponivel strong{font-size:1.25rem}
 .indisponivel p{margin:0;color:var(--muted)}
+/* Selo da prévia do admin (salao.js): jogo em desenvolvimento aberto com o painel logado */
+.previa-admin{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:1800;pointer-events:none;padding:5px 12px;border-radius:999px;background:var(--brand);color:var(--on-brand);font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;opacity:.92}
 /* Aviso 18+ (salao.js, jogos marcados em plataforma.adultos): toda vez que o jogo abre */
 .adulto{position:fixed;inset:0;z-index:1900;display:flex;overflow:auto;padding:16px;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .adulto-box{margin:auto;width:100%;max-width:430px;display:grid;justify-items:center;gap:4px;text-align:center;padding:26px 22px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.6)}

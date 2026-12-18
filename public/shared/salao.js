@@ -416,17 +416,48 @@
   }
 
   /* Configuração geral editada em /painel_admin (documento plataforma/config no Firestore):
-     { desativados: [ids], destaques: [ids], adultos: [ids], lancamentos: { id: { data, novo } }, anuncios: { ativo, banners, intervalos, frequencia } }. Fica em S.plataforma, sai no evento "duotri:plataforma"
+     { desativados: [ids], destaques: [ids], adultos: [ids], lancamentos: { id: { data, novo } }, fases: { id: { fase, destacar } }, anuncios: { ativo, banners, intervalos, frequencia } }. Fica em S.plataforma, sai no evento "duotri:plataforma"
      e é guardada no aparelho (fora do Salao.store, para não ir para a conta) para valer offline. */
   const PLAT_KEY = 'duotri-plataforma';
   S.plataforma = null;
   try { const c = JSON.parse(localStorage.getItem(PLAT_KEY) || 'null'); if (c && Array.isArray(c.desativados)) S.plataforma = c; } catch(e){}
+  /* Fila de lançamento (aba "Lançamentos" do painel; mesma regra de faseGravada/faseDe em lib/plataforma.ts):
+     fases[id].fase = desenvolvimento | implantacao | agendado | lancado. Sem fase gravada: registrado em
+     lancamentos = lançado; não registrado (jogo novo) = desenvolvimento; sem registro nenhum = lançado.
+     Agendado com a data já passada = lançado. Só "desenvolvimento" bloqueia o link, menos na prévia do admin. */
+  function faseDe(p, id){
+    const l = (p && p.lancamentos) || {};
+    const f = p && p.fases && p.fases[id] && p.fases[id].fase;
+    if (f === 'agendado'){
+      const d = l[id] && l[id].data;
+      const t = d ? new Date(d.length === 10 ? d + 'T00:00' : d).getTime() : NaN;
+      return t <= Date.now() ? 'lancado' : 'agendado';
+    }
+    if (f) return f;
+    return !Object.keys(l).length || l[id] ? 'lancado' : 'desenvolvimento';
+  }
+  S.fase = id => faseDe(S.plataforma, id || (document.body && document.body.dataset.game));
+  /* Painel admin logado neste navegador (marca gravada por lib/plataforma.ts, vale 12 h). */
+  function previaAdmin(){
+    try { return Number(localStorage.getItem('duotri-admin-previa')) > Date.now(); } catch(e){ return false; }
+  }
   function aplicarPlataforma(p){
     S.plataforma = p;
     window.dispatchEvent(new CustomEvent('duotri:plataforma', { detail: p }));
     avisoAdulto();
     const id = document.body && document.body.dataset.game;
-    const fora = !!(id && p && p.desativados.indexOf(id) >= 0);
+    const fase = id && p ? faseDe(p, id) : 'lancado';
+    const desativado = !!(id && p && p.desativados.indexOf(id) >= 0);
+    const emDev = fase === 'desenvolvimento';
+    const fora = desativado || (emDev && !previaAdmin());
+    let selo = document.getElementById('duotri-previa');
+    if (emDev && !fora && !selo){
+      selo = document.createElement('div');
+      selo.id = 'duotri-previa';
+      selo.className = 'previa-admin';
+      selo.textContent = 'Em desenvolvimento · prévia do admin';
+      document.body.appendChild(selo);
+    } else if (!(emDev && !fora) && selo) selo.remove();
     let aviso = document.getElementById('duotri-indisponivel');
     if (!fora){ if (aviso) aviso.remove(); return; }
     if (aviso) return;
@@ -434,7 +465,9 @@
     aviso.id = 'duotri-indisponivel';
     aviso.className = 'indisponivel';
     aviso.setAttribute('role', 'alertdialog');
-    aviso.innerHTML = '<div><strong>Jogo indisponível</strong><p>Este jogo foi desativado temporariamente na plataforma.</p><a class="btn" href="../">Ver todos os jogos</a></div>';
+    aviso.innerHTML = desativado
+      ? '<div><strong>Jogo indisponível</strong><p>Este jogo foi desativado temporariamente na plataforma.</p><a class="btn" href="../">Ver todos os jogos</a></div>'
+      : '<div><strong>Jogo em desenvolvimento</strong><p>Este jogo ainda está sendo preparado e logo chega ao Miolim.</p><a class="btn" href="../">Ver todos os jogos</a></div>';
     document.body.appendChild(aviso);
   }
   /* Jogo para maiores de 18 anos: marcado no painel admin (plataforma.adultos). Sem essa lista (primeira visita
@@ -505,10 +538,12 @@
       .then(p => {
         if (!p || !Array.isArray(p.desativados) || !Array.isArray(p.destaques)) return;
         const l = p.lancamentos;
+        const fs = p.fases;
         const an = p.anuncios;
         const novo = {
           desativados: p.desativados, destaques: p.destaques,
           lancamentos: l && typeof l === 'object' && !Array.isArray(l) ? l : {},
+          fases: fs && typeof fs === 'object' && !Array.isArray(fs) ? fs : {},
           anuncios: an && typeof an === 'object' && !Array.isArray(an) ? an : { ativo: false },
         };
         if (Array.isArray(p.adultos)) novo.adultos = p.adultos.map(String);

@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord, type Lancamentos } from '@/lib/games';
-import { montarDestaques, usePlataforma } from '@/lib/plataforma';
+import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
 import { ContaButton } from './Conta';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
+import { JogoMisterioso } from './JogoMisterioso';
 import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 import { Pager } from './Pager';
@@ -51,17 +52,19 @@ export default function Dashboard() {
   const scrollOnPage = useRef(false);
   const tabsRef = useRef<HTMLElement>(null);
 
-  // Jogos desativados e destaques escolhidos em /painel_admin (lib/plataforma.ts).
+  // Jogos desativados, fila de lançamento e destaques escolhidos em /painel_admin (lib/plataforma.ts).
   const plataforma = usePlataforma();
-  const ativos = useMemo(() => GAMES.filter(g => !plataforma.desativados.includes(g.id)), [plataforma]);
   // Novidades: jogos lançados há menos de NOVIDADE_DIAS dias (lib/games.ts), a mais nova primeiro.
-  // Dependem do relógio do visitante, então só depois de montar (o site é estático).
+  // Dependem do relógio do visitante, então só depois de montar (o site é estático). A cada minuto, para o
+  // lançamento agendado entrar na hora.
   const [agora, setAgora] = useState<number | null>(null);
   useEffect(() => {
     setAgora(Date.now());
-    const id = setInterval(() => setAgora(Date.now()), 60 * 60_000);
+    const id = setInterval(() => setAgora(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
+  // Só jogos lançados (em desenvolvimento, implantação ou agendados ficam fora) e não desativados.
+  const ativos = useMemo(() => jogosNoSite(plataforma, agora ?? Date.now()), [plataforma, agora]);
   // Data e marca de "Novo" vêm do registro no banco (plataforma.lancamentos), com o `added` do catálogo como reserva.
   const novidades = useMemo(() => (agora === null ? [] : novidadesDe(ativos, agora, plataforma.lancamentos)), [ativos, agora, plataforma]);
   // "Em destaque": novidades primeiro (a mais recente é a 1ª), depois os do painel admin; até 6, sai o mais antigo.
@@ -297,6 +300,9 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {/* ---------- Jogo misterioso: contagem até o próximo lançamento, sem revelar o jogo ---------- */}
+      <JogoMisterioso />
 
       {/* ---------- Destaque ---------- */}
       <section className="hero">

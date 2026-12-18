@@ -3,22 +3,132 @@
    qualquer página, guarda em localStorage "duotri-plataforma" e avisa com o evento "duotri:plataforma". */
 
 import { useEffect, useState } from 'react';
-import { GAMES, addedTime, novidades, type Game, type Lancamentos } from './games';
+import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
  *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
 export type Anuncios = { ativo: boolean; banners: boolean; intervalos: boolean; frequencia: number };
 
+/** Fila de lançamento de cada jogo (aba "Lançamentos" do painel admin):
+ *  - desenvolvimento: padrão de todo jogo novo; sendo feito e testado. Fora do dashboard e, ao abrir o link, "Jogo em
+ *    desenvolvimento" para todos, menos para o admin logado no painel neste navegador (prévia).
+ *  - implantacao: publicado mas desativado na vitrine: fora do dashboard, porém quem tiver o link já joga.
+ *  - agendado: como implantação até a data de lançamento (lancamentos[id].data); chegou a hora, vira lançado sozinho
+ *    (no navegador de cada um, sem servidor), entra como "Novo" e, com `destacar`, fica também em "Em destaque".
+ *  - lancado: no dashboard (o liga/desliga de `desativados` só vale para estes). */
+export type Fase = 'desenvolvimento' | 'implantacao' | 'agendado' | 'lancado';
+export type FaseJogo = { fase: Fase; destacar?: boolean };
+export type Fases = Record<string, FaseJogo>;
+export const FASES: Fase[] = ['desenvolvimento', 'implantacao', 'agendado', 'lancado'];
+
 /** lancamentos: registro de cada jogo no banco com a data de criação e a marca de "Novo" (ver Lancamento em lib/games.ts).
- *  adultos: jogos para maiores de 18 anos (selo no card; o salao.js mostra o aviso toda vez que o jogo abre). */
-export type Plataforma = { desativados: string[]; destaques: string[]; adultos: string[]; lancamentos: Lancamentos; anuncios: Anuncios };
+ *  adultos: jogos para maiores de 18 anos (selo no card; o salao.js mostra o aviso toda vez que o jogo abre).
+ *  fases: etapa de cada jogo na fila de lançamento (ver Fase). */
+export type Plataforma = { desativados: string[]; destaques: string[]; adultos: string[]; lancamentos: Lancamentos; fases: Fases; anuncios: Anuncios };
 
 export const MAX_DESTAQUES = 6;
 export const FREQUENCIAS = [1, 2, 3, 4, 5, 6, 8, 10];
 export const ANUNCIOS_PADRAO: Anuncios = { ativo: false, banners: true, intervalos: true, frequencia: 3 };
 /** Antes de o painel salvar a lista, valem os jogos com `adulto: true` no catálogo. */
 export const ADULTOS_PADRAO: string[] = GAMES.filter(g => g.adulto).map(g => g.id);
-export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [], adultos: ADULTOS_PADRAO, lancamentos: {}, anuncios: ANUNCIOS_PADRAO };
+export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [], adultos: ADULTOS_PADRAO, lancamentos: {}, fases: {}, anuncios: ANUNCIOS_PADRAO };
+
+/* ---------- Dia de lançamento: toda quinta-feira; quinta feriado → quarta ---------- */
+
+export const HORA_LANCAMENTO = 10;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const chaveDia = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+/** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher). */
+function pascoa(ano: number): Date {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+
+/** Feriados nacionais do Brasil no ano: "AAAA-MM-DD" → nome. Inclui Carnaval e Corpus Christi (sempre numa quinta). */
+export function feriados(ano: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  const fixos: [string, string][] = [
+    ['01-01', 'Confraternização Universal'], ['04-21', 'Tiradentes'], ['05-01', 'Dia do Trabalho'],
+    ['09-07', 'Independência'], ['10-12', 'Nossa Senhora Aparecida'], ['11-02', 'Finados'],
+    ['11-15', 'Proclamação da República'], ['11-20', 'Consciência Negra'], ['12-25', 'Natal'],
+  ];
+  for (const [md, nome] of fixos) out[`${ano}-${md}`] = nome;
+  const p = pascoa(ano);
+  const rel = (dias: number, nome: string) => {
+    const d = new Date(p.getFullYear(), p.getMonth(), p.getDate() + dias);
+    out[chaveDia(d)] = nome;
+  };
+  rel(-48, 'Carnaval');
+  rel(-47, 'Carnaval');
+  rel(-2, 'Sexta-feira Santa');
+  rel(60, 'Corpus Christi');
+  return out;
+}
+
+/** Nome do feriado nacional nesse dia, ou null. */
+export function feriadoEm(d: Date): string | null {
+  return feriados(d.getFullYear())[chaveDia(d)] || null;
+}
+
+/** Próximo dia de lançamento depois de `now`, às HORA_LANCAMENTO: a quinta-feira da semana; se a quinta for feriado,
+ *  a quarta (e, se a quarta também for, o dia útil anterior). Já passou da hora → a semana seguinte.
+ *  `feriado` = nome do feriado que fez o lançamento sair da quinta. */
+export function proximoLancamento(now = Date.now()): { data: string; feriado: string | null } {
+  const base = new Date(now);
+  base.setHours(HORA_LANCAMENTO, 0, 0, 0);
+  // quinta-feira desta semana (getDay: 4 = quinta)
+  const quinta = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (4 - base.getDay()), HORA_LANCAMENTO);
+  for (let semana = 0; semana < 60; semana++) {
+    const q = new Date(quinta.getFullYear(), quinta.getMonth(), quinta.getDate() + semana * 7, HORA_LANCAMENTO);
+    const feriado = feriadoEm(q);
+    const d = new Date(q);
+    while (feriadoEm(d) || d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    if (d.getTime() > now) return { data: `${chaveDia(d)}T${pad2(HORA_LANCAMENTO)}:00`, feriado };
+  }
+  return { data: `${chaveDia(quinta)}T${pad2(HORA_LANCAMENTO)}:00`, feriado: null };
+}
+
+/** Jogos criados antes da fila de lançamento existir já estavam no ar: sem fase gravada, contam como lançados. */
+export const FILA_DESDE = '2026-12-18';
+
+/** Fase gravada no banco, sem olhar o relógio. Sem fase gravada: jogo já registrado em `lancamentos` (de antes da
+ *  fila) ou criado antes de FILA_DESDE conta como lançado; jogo que o painel ainda não registrou é novo, então está
+ *  em desenvolvimento. Sem registro nenhum (configuração não carregada, modo só-local), tudo conta como lançado.
+ *  Mesma regra no salao.js (que não conhece o `added`: lá só vale o registro; o painel grava a fase de todos ao abrir). */
+export function faseGravada(id: string, p: Plataforma): Fase {
+  const f = p.fases[id]?.fase;
+  if (f) return f;
+  if (!Object.keys(p.lancamentos).length || p.lancamentos[id]) return 'lancado';
+  const g = GAMES.find(x => x.id === id);
+  return g && dataTime(g.added) < dataTime(FILA_DESDE) ? 'lancado' : 'desenvolvimento';
+}
+
+/** Fase valendo agora: agendado cuja data já chegou = lançado. */
+export function faseDe(id: string, p: Plataforma, now = Date.now()): Fase {
+  const f = faseGravada(id, p);
+  if (f !== 'agendado') return f;
+  const d = p.lancamentos[id]?.data;
+  return d && dataTime(d) <= now ? 'lancado' : 'agendado';
+}
+
+/** Jogos que aparecem no dashboard agora: lançados (inclui agendados que já chegaram) e não desativados. */
+export function jogosNoSite(p: Plataforma, now = Date.now()): Game[] {
+  return GAMES.filter(g => faseDe(g.id, p, now) === 'lancado' && !p.desativados.includes(g.id));
+}
+
+function validaFases(v: unknown): Fases {
+  const out: Fases = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [id, x] of Object.entries(v as Record<string, unknown>)) {
+    const o = x as { fase?: unknown; destacar?: unknown } | null;
+    if (o && FASES.includes(o.fase as Fase)) out[id] = o.destacar === true ? { fase: o.fase as Fase, destacar: true } : { fase: o.fase as Fase };
+  }
+  return out;
+}
 const CACHE_KEY = 'duotri-plataforma';
 
 /** IDs do AdSense em public/shared/config.js (anuncios: { adsense, banner }). Sem `adsense`, nada de anúncio. */
@@ -59,16 +169,19 @@ function valida(p: unknown): Plataforma | null {
     destaques: o.destaques.map(String),
     adultos: Array.isArray(o.adultos) ? o.adultos.map(String) : ADULTOS_PADRAO,
     lancamentos: validaLancamentos(o.lancamentos),
+    fases: validaFases(o.fases),
     anuncios: validaAnuncios(o.anuncios),
   };
 }
 
 /** Faixa "Em destaque" do dashboard: novidades (marcadas e lançadas há até NOVIDADE_DIAS dias) primeiro, da mais
- *  recente para a mais antiga, depois os escolhidos no painel, na ordem do painel. Passou de MAX_DESTAQUES, sai
- *  o de lançamento mais antigo (empate: o que está mais no fim). `ativos` = jogos não desativados. */
+ *  recente para a mais antiga, depois os agendados com "destacar" que já foram lançados e os escolhidos no painel,
+ *  na ordem do painel. Passou de MAX_DESTAQUES, sai o de lançamento mais antigo (empate: o que está mais no fim).
+ *  `ativos` = jogos no site (jogosNoSite). */
 export function montarDestaques(ativos: Game[], p: Plataforma, now = Date.now()): Game[] {
   const novos = novidades(ativos, now, p.lancamentos);
-  const doAdmin = p.destaques.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g);
+  const agendados = ativos.filter(g => p.fases[g.id]?.fase === 'agendado' && p.fases[g.id]?.destacar);
+  const doAdmin = [...agendados, ...p.destaques.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g)];
   const lista = [...new Set([...novos, ...doAdmin])];
   while (lista.length > MAX_DESTAQUES) {
     let i = lista.length - 1;
@@ -177,6 +290,19 @@ async function authPost(url: string, body: string, tipo: string): Promise<Record
   return j;
 }
 
+/* Prévia do admin: com o painel logado neste navegador, os jogos em desenvolvimento abrem normalmente (o salao.js
+   confere esta marca). É só conveniência: os arquivos do site são públicos de qualquer forma. */
+const PREVIA = 'duotri-admin-previa';
+const PREVIA_MS = 12 * 3_600_000;
+function marcarPrevia(on: boolean) {
+  try {
+    if (on) localStorage.setItem(PREVIA, String(Date.now() + PREVIA_MS));
+    else localStorage.removeItem(PREVIA);
+  } catch {
+    /* sem localStorage */
+  }
+}
+
 function lerSessao(): Sessao | null {
   try {
     return JSON.parse(sessionStorage.getItem(SESSAO) || 'null');
@@ -221,6 +347,7 @@ async function conferirAdmin(n: Nuvem, s: Sessao) {
     throw erroNuvem(e);
   }
   if (!doc) throw new Error(`A conta ${s.email} não é admin. No Firestore, crie o documento admins/${s.uid}.`);
+  marcarPrevia(true);
 }
 
 /** Entra com e-mail e senha de um usuário admin do Firebase. */
@@ -316,6 +443,7 @@ export async function adminRetomar(): Promise<string | null> {
 
 export function adminSair() {
   guardaSessao(null);
+  marcarPrevia(false);
 }
 
 export async function adminCarregar(): Promise<Plataforma> {
@@ -390,18 +518,20 @@ export async function adminEstatisticas(): Promise<Estatisticas> {
 export async function adminSalvar(p: Plataforma): Promise<Plataforma> {
   const n = await nuvem();
   const s = await token(n);
-  // desativados sem repetidos; destaques sem repetidos, sem jogos desativados, na ordem, no máximo 6
-  const desativados = [...new Set(p.desativados.filter(Boolean))];
-  const destaques = [...new Set(p.destaques.filter(x => x && !desativados.includes(x)))].slice(0, MAX_DESTAQUES);
-  const adultos = [...new Set(p.adultos.filter(Boolean))];
+  // desativados sem repetidos; destaques sem repetidos, sem jogos desativados ou ainda não lançados, na ordem, no máximo 6
+  const fases = validaFases(p.fases);
   const lancamentos = validaLancamentos(p.lancamentos);
+  const lancado = (id: string) => faseDe(id, { ...p, fases, lancamentos }) === 'lancado';
+  const desativados = [...new Set(p.desativados.filter(Boolean))];
+  const destaques = [...new Set(p.destaques.filter(x => x && !desativados.includes(x) && lancado(x)))].slice(0, MAX_DESTAQUES);
+  const adultos = [...new Set(p.adultos.filter(Boolean))];
   const anuncios = validaAnuncios(p.anuncios);
   try {
-    await n.gravar([n.escrita('plataforma/config', { desativados, destaques, adultos, lancamentos, anuncios }, { agora: ['atualizado'] })], s.idToken);
+    await n.gravar([n.escrita('plataforma/config', { desativados, destaques, adultos, lancamentos, fases, anuncios }, { agora: ['atualizado'] })], s.idToken);
   } catch (e) {
     throw erroNuvem(e);
   }
-  const salvo = { desativados, destaques, adultos, lancamentos, anuncios };
+  const salvo = { desativados, destaques, adultos, lancamentos, fases, anuncios };
   guardaLocal(salvo);
   return salvo;
 }
