@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Batalha Naval · Miolim</title>
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../shared/salao.css">
+<style>
+/* Batalha Naval: dois mares coloridos lado a lado (o seu e o inimigo).
+   Em telas estreitas vira um mar por vez, com abas, e o jogo troca sozinho para o mar onde caem os tiros.
+   O tamanho do mar (--N), as cores (--m1..3 / --i1..3) e o clima (.amb) mudam com a fase da campanha. */
+
+.mar{--N:10;position:relative;container-type:inline-size;container-name:mar;border-radius:22px;padding:12px;
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--tg1, rgba(62,230,193,.13)), transparent 60%),
+    radial-gradient(120% 70% at 100% 100%, var(--tg2, rgba(255,95,162,.12)), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  border:1px solid var(--line);box-shadow:0 24px 50px -30px rgba(0,0,0,.9);transition:background .6s}
+.abas{display:none;margin:0 auto 10px;max-width:420px}
+.mares{display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.lado{flex:1 1 0;min-width:0;max-width:min(540px, max(min(300px, calc(var(--palco-h) - 40px)), calc(var(--palco-h) - 74px)));display:flex;flex-direction:column;gap:8px}
+.mar.montagem .lado.inimigo{display:none}
+.mar.montagem .lado.meu{max-width:min(600px, max(min(300px, calc(var(--palco-h) - 40px)), calc(var(--palco-h) - 74px)))}
+@container mar (max-width:560px){
+  .mar:not(.montagem) .abas{display:block}
+  .mar:not(.montagem) .lado:not(.foco){display:none}
+  .mar:not(.montagem) .lado{max-width:min(540px, max(200px, calc(var(--palco-h) - 124px)))}
+}
+
+.lado-topo{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:999px;background:rgba(0,0,0,.25);min-width:0}
+.lado-topo .bola{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--g);box-shadow:0 0 14px -2px var(--brilho)}
+.lado-topo .bola svg{width:15px;height:15px}
+.lado-nome{font-family:var(--display);font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lado-info{margin-left:auto;font-size:.76rem;color:var(--muted);font-weight:700;white-space:nowrap}
+.lado-info b{color:var(--ink);font-family:var(--mono)}
+
+.lado.meu{--g:linear-gradient(135deg,#3ee6c1,#2b9bff);--brilho:rgba(62,230,193,.7);--oc1:var(--m1,#25d6c8);--oc2:var(--m2,#0b72cf);--oc3:var(--m3,#0a4fa0)}
+.lado.inimigo{--g:linear-gradient(135deg,#ff5fa2,#ff9e3d);--brilho:rgba(255,95,162,.7);--oc1:var(--i1,#6a4ae0);--oc2:var(--i2,#2d238f);--oc3:var(--i3,#171a5c)}
+
+.moldura{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:18px auto;padding:7px 9px 9px 5px;border-radius:18px;
+  background:linear-gradient(var(--surface-2),var(--surface-2)) padding-box, var(--g) border-box;border:3px solid transparent;
+  box-shadow:0 18px 40px -22px var(--brilho), 0 0 0 1px rgba(255,255,255,.04) inset;transition:box-shadow .3s}
+.lado.alvo .moldura{animation:pulsa 1.6s ease-in-out infinite}
+@keyframes pulsa{0%,100%{box-shadow:0 18px 40px -22px var(--brilho)}50%{box-shadow:0 0 0 4px rgba(255,255,255,.06), 0 0 34px -4px var(--brilho)}}
+.coord{display:grid;font-family:var(--mono);font-size:.66rem;font-weight:600;color:var(--muted);align-items:center;justify-items:center}
+.coord.num{grid-column:2;grid-row:1;grid-template-columns:repeat(var(--N),1fr)}
+.coord.let{grid-column:1;grid-row:2;grid-template-rows:repeat(var(--N),minmax(0,1fr));height:0;min-height:100%;line-height:1}
+.mar[data-n="12"] .coord{font-size:.58rem;letter-spacing:-.04em}
+
+.grade{grid-column:2;grid-row:2;position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;container-type:inline-size;touch-action:manipulation;
+  background:
+    radial-gradient(70% 55% at 25% 15%, rgba(255,255,255,.22), transparent 60%),
+    radial-gradient(80% 60% at 85% 90%, var(--oc3), transparent 70%),
+    linear-gradient(160deg, var(--oc1), var(--oc2));}
+.grade > *{position:absolute;inset:0}
+.ondas{pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cpath d='M0 20 Q10 12 20 20 T40 20 T60 20 T80 20' fill='none' stroke='white' stroke-opacity='.35' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='70'%3E%3Cpath d='M0 35 Q15 26 30 35 T60 35 T90 35 T120 35' fill='none' stroke='white' stroke-opacity='.18' stroke-width='3'/%3E%3C/svg%3E");
+  background-size:20cqw 10cqw, 34cqw 19cqw;animation:mar 9s linear infinite}
+@keyframes mar{to{background-position:20cqw 0, -34cqw 0}}
+.celulas,.marcas{display:grid;grid-template-columns:repeat(var(--N),1fr);grid-template-rows:repeat(var(--N),1fr)}
+.cel{position:relative;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.17)}
+.lado.inimigo .cel.nada{background:rgba(10,8,40,.18)}
+.lado.inimigo .cel.vista{background:rgba(255,255,255,.08)}
+.cel.terreno{background:rgba(0,0,0,.06)!important}
+.mar.mira-on .lado.alvo .cel.nada{cursor:crosshair}
+.mar.mira-on .lado.alvo .cel.nada:hover{background:rgba(255,255,255,.16)}
+.mar.mira-on[data-arma="tiro"] .lado.alvo .cel.nada:hover::after{content:"";position:absolute;inset:16%;border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px rgba(255,255,255,.6);
+  background:linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat;opacity:.85}
+.mar.mira-on .lado.alvo .cel.area{cursor:crosshair;background:rgba(255,190,90,.32)!important;box-shadow:inset 0 0 0 1.5px rgba(255,220,150,.9)}
+.mar.mira-on[data-arma="sonar"] .lado.alvo .cel.area{background:rgba(120,255,230,.26)!important;box-shadow:inset 0 0 0 1.5px rgba(160,255,240,.9)}
+.mar.montagem .lado.meu .cel{cursor:pointer}
+.navios,.marcas,.terreno,.amb{pointer-events:none}
+.fx{pointer-events:none;width:100%;height:100%}
+
+/* Navios: o SVG é desenhado na horizontal (proa à direita) e girado 90° para os verticais */
+.navio{position:absolute;left:calc(var(--c) * 100% / var(--N));top:calc(var(--r) * 100% / var(--N));width:calc(var(--w) * 100% / var(--N));height:calc(var(--h) * 100% / var(--N));transition:filter .4s, opacity .3s}
+.navio svg{position:absolute;left:0;top:0;width:calc(var(--n) * 100cqw / var(--N));height:calc(100cqw / var(--N));transform-origin:0 0;filter:drop-shadow(0 .6cqw .5cqw rgba(0,0,10,.45))}
+.navio.v svg{transform:translateX(calc(100cqw / var(--N))) rotate(90deg)}
+.navio .balanco{animation:balanca 3.2s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes balanca{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+.navio.afundado{filter:saturate(.25) brightness(.55)}
+.navio.afundado .balanco{animation:none;transform:rotate(-2deg)}
+.navio.revelado{opacity:.62}
+.navio.fantasma{opacity:.7;z-index:2}
+.navio.fantasma.invalido{filter:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(5) brightness(.9);opacity:.6}
+.navio.novo-afundado{animation:afunda .9s ease-out}
+@keyframes afunda{0%{filter:none;transform:scale(1.08)}100%{filter:saturate(.25) brightness(.55);transform:none}}
+
+/* Terreno (ilhas, corais, icebergs, rochas, vulcões), minas e marcas do sonar */
+.ob{position:absolute;left:calc(var(--c) * 100% / var(--N));top:calc(var(--r) * 100% / var(--N));width:calc(100% / var(--N));height:calc(100% / var(--N))}
+.ob svg{display:block;width:100%;height:100%;filter:drop-shadow(0 .5cqw .4cqw rgba(0,0,20,.45))}
+.ob.mina svg{animation:boia 2.6s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes boia{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(1.5px) rotate(4deg)}}
+.lado.meu .ob.mina:not(.boom){opacity:.8}
+.ob.mina.boom svg{animation:none;filter:grayscale(.7) brightness(.55)}
+.sn{position:absolute;left:calc((var(--c) - 1) * 100% / var(--N));top:calc((var(--r) - 1) * 100% / var(--N));width:calc(300% / var(--N));height:calc(300% / var(--N));
+  border:2px dashed rgba(150,255,236,.85);border-radius:14%;box-shadow:inset 0 0 14px rgba(150,255,236,.22);display:grid;place-items:center}
+.sn b{font-family:var(--mono);font-size:max(.62rem, 3.4cqw);line-height:1;padding:.25em .5em;border-radius:999px;background:rgba(4,36,44,.85);color:#a6fff0;box-shadow:0 0 10px rgba(150,255,236,.5)}
+.sn.zero{border-color:rgba(255,255,255,.35);box-shadow:none}
+.sn.zero b{color:#fff;background:rgba(0,0,0,.45);box-shadow:none}
+
+/* Clima de cada fase */
+.amb.sol{background:
+    radial-gradient(circle at 22% 28%, rgba(255,255,220,.75) 0 .5cqw, transparent .9cqw),
+    radial-gradient(circle at 68% 64%, rgba(255,255,220,.6) 0 .4cqw, transparent .8cqw);
+  background-size:23cqw 21cqw, 31cqw 27cqw;animation:cintila 2.4s ease-in-out infinite alternate}
+@keyframes cintila{from{opacity:.15}to{opacity:.9}}
+.amb.bolhas,.amb.abismo{background-image:
+    radial-gradient(circle, transparent 0 .5cqw, rgba(255,255,255,.55) .6cqw .85cqw, transparent .95cqw),
+    radial-gradient(circle, transparent 0 .3cqw, rgba(255,255,255,.45) .4cqw .6cqw, transparent .7cqw);
+  background-size:23cqw 31cqw, 37cqw 29cqw;background-position:3cqw 0, 15cqw 9cqw;animation:sobe 7s linear infinite}
+@keyframes sobe{to{background-position:3cqw -31cqw, 15cqw -20cqw}}
+.amb.abismo{background-image:
+    radial-gradient(circle, rgba(120,255,240,.9) 0 .35cqw, transparent .7cqw),
+    radial-gradient(circle, rgba(170,140,255,.8) 0 .3cqw, transparent .6cqw),
+    radial-gradient(90% 90% at 50% 50%, transparent 45%, rgba(0,0,10,.55));
+  background-size:23cqw 31cqw, 37cqw 29cqw, 100% 100%;background-position:3cqw 0, 15cqw 9cqw, 0 0;animation:sobe2 9s linear infinite}
+@keyframes sobe2{to{background-position:3cqw -31cqw, 15cqw -20cqw, 0 0}}
+.amb.neve{background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 .45cqw, transparent .6cqw),
+    radial-gradient(circle, rgba(255,255,255,.7) 0 .3cqw, transparent .45cqw);
+  background-size:17cqw 23cqw, 29cqw 31cqw;animation:cai 8s linear infinite}
+@keyframes cai{to{background-position:17cqw 23cqw, -29cqw 31cqw}}
+.amb.chuva{background-image:linear-gradient(104deg, transparent 46%, rgba(220,235,255,.4) 48%, transparent 50%);background-size:6cqw 14cqw;animation:chove .45s linear infinite}
+@keyframes chove{to{background-position:-3cqw 14cqw}}
+.amb.chuva::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:raio 7s linear infinite}
+@keyframes raio{0%,90%,92.5%,95.5%,100%{opacity:0}91%{opacity:.5}94%{opacity:.3}}
+.amb.brasas{background-image:
+    radial-gradient(circle, rgba(255,200,90,.95) 0 .35cqw, transparent .7cqw),
+    radial-gradient(circle, rgba(255,110,50,.85) 0 .25cqw, transparent .55cqw);
+  background-size:19cqw 27cqw, 31cqw 23cqw;animation:sobe3 6s linear infinite}
+@keyframes sobe3{to{background-position:19cqw -27cqw, -31cqw -23cqw}}
+.amb.nevoa{background-image:
+    radial-gradient(40% 30% at 30% 40%, rgba(255,255,255,.22), transparent 70%),
+    radial-gradient(35% 25% at 75% 70%, rgba(255,255,255,.18), transparent 70%);
+  background-size:100% 100%, 100% 100%;animation:deriva 14s ease-in-out infinite alternate}
+@keyframes deriva{to{background-position:30cqw 6cqw, -26cqw -8cqw}}
+.amb.aurora{background:
+    linear-gradient(172deg, rgba(95,240,192,.42), transparent 38%),
+    linear-gradient(188deg, rgba(185,139,255,.38), transparent 46%);animation:aurora 6s ease-in-out infinite alternate}
+@keyframes aurora{from{opacity:.45;filter:hue-rotate(0)}to{opacity:1;filter:hue-rotate(35deg)}}
+.amb.nuvens{background-image:
+    radial-gradient(30% 18% at 25% 30%, rgba(255,255,255,.55), transparent 70%),
+    radial-gradient(26% 16% at 70% 65%, rgba(255,255,255,.45), transparent 70%),
+    radial-gradient(22% 14% at 45% 90%, rgba(255,255,255,.35), transparent 70%);
+  background-size:100% 100%;animation:deriva 18s ease-in-out infinite alternate}
+.amb.esporos{background-image:
+    radial-gradient(circle, rgba(90,255,220,.95) 0 .3cqw, rgba(90,255,220,.25) .5cqw, transparent .9cqw),
+    radial-gradient(circle, rgba(220,120,255,.9) 0 .25cqw, rgba(220,120,255,.2) .45cqw, transparent .8cqw),
+    radial-gradient(circle, rgba(120,170,255,.85) 0 .2cqw, transparent .6cqw);
+  background-size:21cqw 27cqw, 33cqw 23cqw, 17cqw 19cqw;animation:flutua 11s linear infinite}
+@keyframes flutua{to{background-position:6cqw -27cqw, -10cqw -23cqw, 4cqw -19cqw}}
+.amb.holo{background-image:
+    repeating-linear-gradient(0deg, rgba(120,240,255,.10) 0 1px, transparent 1px 4px),
+    linear-gradient(rgba(120,240,255,.22), rgba(120,240,255,.22));
+  background-size:100% 100%, 100% 1.2cqw;background-repeat:repeat, no-repeat;animation:varre 4s linear infinite}
+@keyframes varre{from{background-position:0 0, 0 -2cqw}to{background-position:0 0, 0 102cqw}}
+
+/* Marcas dos tiros */
+.mk{position:relative}
+.mk.agua::before{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#bfefff);box-shadow:0 0 0 2px rgba(255,255,255,.28),0 0 8px rgba(190,240,255,.6)}
+.mk.agua.novo::after{content:"";position:absolute;inset:10%;border-radius:50%;border:2px solid #fff;animation:onda .8s ease-out forwards}
+@keyframes onda{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+.mk.redor::before{content:"";position:absolute;inset:44%;border-radius:50%;background:rgba(255,255,255,.45)}
+.mk.boom::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,transparent 0 30%,rgba(255,90,60,.55) 45%,transparent 70%)}
+.mk.fogo::before{content:"";position:absolute;inset:12%;border-radius:50%;
+  background:radial-gradient(circle,#fffbe0 0 14%,#ffd23f 28%,#ff7a1a 52%,rgba(255,50,60,.55) 66%,transparent 72%);
+  animation:chama .5s ease-in-out infinite alternate;mix-blend-mode:screen}
+.mk.fogo::after{content:"";position:absolute;inset:26%;
+  background:linear-gradient(45deg,transparent 42%,#ff2d55 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#ff2d55 42% 58%,transparent 58%);
+  filter:drop-shadow(0 0 3px rgba(255,45,85,.8))}
+.mk.fogo.afund::before{animation:none;background:radial-gradient(circle,rgba(80,70,90,.9) 0 30%,rgba(40,30,50,.6) 55%,transparent 70%);mix-blend-mode:normal}
+.mk.fogo.afund::after{background:linear-gradient(45deg,transparent 42%,#ff9db3 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#ff9db3 42% 58%,transparent 58%);filter:none;opacity:.8}
+@keyframes chama{from{transform:scale(.88) rotate(-6deg);opacity:.85}to{transform:scale(1.08) rotate(6deg);opacity:1}}
+.mk.novo.fogo::before{animation:estoura .45s ease-out, chama .5s .45s ease-in-out infinite alternate}
+@keyframes estoura{from{transform:scale(2.2);opacity:1}to{transform:scale(1)}}
+
+/* Mira do teclado */
+.mira{display:none;inset:auto;width:calc(100% / var(--N));height:calc(100% / var(--N));left:calc(var(--c) * 100% / var(--N));top:calc(var(--r) * 100% / var(--N));border-radius:6px;
+  box-shadow:0 0 0 2px #fff, 0 0 14px 2px rgba(255,255,255,.7);pointer-events:none;transition:left .08s, top .08s;z-index:5}
+.usa-teclado .mar.mira-on .lado.inimigo.alvo .mira{display:block}
+.usa-teclado .mar.montagem .lado.meu .mira{display:block}
+
+.tremer{animation:tremor .35s linear}
+@keyframes tremor{0%,100%{transform:none}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,2px)}}
+
+/* Painel */
+.status{position:relative;overflow:hidden}
+.status::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tom,linear-gradient(#3ee6c1,#2b9bff))}
+.status .big .ponto{width:12px;height:12px;border-radius:50%;background:var(--tom,linear-gradient(#3ee6c1,#2b9bff));flex:none;box-shadow:0 0 12px rgba(255,255,255,.3)}
+.estaleiro{display:flex;flex-direction:column;gap:6px}
+.peca{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);cursor:pointer;color:var(--ink);font:inherit;text-align:left;transition:border-color .2s, background .2s, opacity .2s}
+.peca:hover{border-color:var(--line-2)}
+.peca[aria-pressed="true"]{border-color:var(--brand);background:rgba(233,183,95,.1)}
+.peca.posto{opacity:.55}
+.peca .mini{width:86px;height:20px;flex:none;display:flex;align-items:center}
+.peca .mini svg{height:100%;width:auto;max-width:100%}
+.peca .nm{font-weight:700;font-size:.86rem;flex:1;min-width:0}
+.peca .tam{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.peca .ok{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink);font-size:.7rem;flex:none}
+.peca.posto .ok{background:#2ec4b6;color:#062b27}
+.dica{margin:10px 0 0;color:var(--muted);font-size:.8rem;line-height:1.4}
+.frotas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frota h4{margin:0 0 8px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.frota ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.frota li{display:flex;flex-direction:column;gap:3px}
+.frota .mini{height:14px;display:flex}
+.frota .mini svg{height:100%;width:auto}
+.frota .pips{display:flex;gap:3px}
+.frota .pips i{width:9px;height:5px;border-radius:2px;background:rgba(255,255,255,.18)}
+.frota .pips i.on{background:#ff4f79;box-shadow:0 0 6px rgba(255,79,121,.7)}
+.frota li.foi .mini{filter:grayscale(1) brightness(.6)}
+.frota li.foi .nmf{text-decoration:line-through;color:var(--faint)}
+.frota .nmf{font-size:.74rem;font-weight:600}
+.arsenal button{flex-direction:column;gap:2px;min-height:52px}
+.arsenal button svg{width:18px;height:18px}
+.arsenal button .qt{font-family:var(--mono);font-size:.7rem;opacity:.85}
+.arsenal button:disabled{opacity:.4;cursor:not-allowed}
+
+/* Campanha */
+.fase-atual{--fa1:#25d6c8;--fa2:#0b72cf;--fa3:#0a4fa0;display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;margin-bottom:12px;color:#fff;
+  background:linear-gradient(135deg,var(--fa2),var(--fa3));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.emblema{--fa1:#25d6c8;--fa2:#0b72cf;width:54px;height:54px;flex:none;border-radius:14px;display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 60%), linear-gradient(160deg,var(--fa1),var(--fa2));box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.emblema svg{width:78%;height:78%}
+.fa-txt{min-width:0}
+.fa-txt small{display:block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85;font-weight:700}
+.fa-txt b{display:block;font-family:var(--display);font-size:1.05rem;font-weight:800;line-height:1.15}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chips span{font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.32);color:#fff}
+.result .chips{justify-content:center;margin:0 0 14px}
+.result .emblema{width:72px;height:72px;margin:0 auto 8px;border-radius:20px}
+.mapa-fases{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.fase-btn{aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:linear-gradient(160deg,var(--a),var(--b));color:#fff;
+  font-family:var(--display);font-weight:800;font-size:1rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  text-shadow:0 1px 3px rgba(0,0,0,.7);padding:0;transition:transform .15s, box-shadow .2s}
+.fase-btn:hover:not(:disabled){transform:translateY(-2px)}
+.fase-btn small{font-size:.56rem;letter-spacing:.02em;color:#ffe066;font-family:var(--mono)}
+.fase-btn[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg), 0 0 14px rgba(255,255,255,.25)}
+.fase-btn:disabled{filter:grayscale(1) brightness(.45);cursor:not-allowed}
+.era{grid-column:1/-1;margin:6px 0 0;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.era:first-child{margin-top:0}
+.estrelas{font-size:2rem;letter-spacing:.15em;color:#ffd23f;text-shadow:0 0 14px rgba(255,210,63,.5);margin:0 0 8px}
+.estrelas i{font-style:normal;color:rgba(255,255,255,.18);text-shadow:none}
+
+.overlay.cortina{background:var(--bg);backdrop-filter:none}
+.result .ico{width:64px;height:64px;margin:0 auto 6px;display:block}
+.result .row .btn{min-width:130px}
+.placar{display:flex;gap:8px;justify-content:center;margin:0 0 16px;flex-wrap:wrap}
+.placar span{background:rgba(0,0,0,.25);border-radius:10px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
+.placar b{color:var(--ink);font-family:var(--mono);margin-left:4px}
+details.card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-family:var(--mono);color:var(--brand);font-size:1.1rem}
+details[open].card summary::after{content:"–"}
+details ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:.86rem;display:flex;flex-direction:column;gap:6px}
+details li b{color:var(--ink)}
+.note{margin:10px 0 0;font-size:.8rem;color:var(--brand-hi)}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.86rem;font-weight:600;margin-top:12px}
+.switch input{width:18px;height:18px;accent-color:var(--brand)}
+
+@media (max-width:520px){
+  .moldura{grid-template-columns:14px minmax(0,1fr);grid-template-rows:14px auto;padding:5px 6px 6px 3px;border-width:2px}
+  .coord{font-size:.56rem}
+  .mar{padding:8px}
+  .peca .mini{width:64px}
+}
+@media (max-width:380px){
+  .coord{font-size:.5rem}
+  .arsenal button{font-size:.78rem}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .lado{gap:4px}
+  .lado-topo{padding:3px 8px 3px 3px}
+  .lado-topo .bola{width:20px;height:20px}
+  .lado-nome{font-size:.86rem}
+  .abas{margin-bottom:6px}
+  .abas .seg button{padding:5px 6px;min-height:0}
+  .mar{padding:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+<body data-game="batalha-naval">
+<div class="app">
+  <header data-header data-title="Batalha" data-em="Naval" data-sub="Esconda sua frota · encontre e afunde a do inimigo">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" fill="#0b72cf"/>
+      <path d="M2 26 Q8 22 14 26 T26 26 T38 26 T44 26 V44 H0Z" fill="#25d6c8" opacity=".8"/>
+      <path d="M8 24 H33 Q38 24 36 29 H11 Q8 29 8 24Z" fill="#ff4f79"/>
+      <rect x="15" y="18" width="9" height="6" rx="1.5" fill="#ffd23f"/>
+      <rect x="25" y="20" width="5" height="4" rx="1" fill="#fff"/>
+      <circle cx="31" cy="11" r="6" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M31 3v4M31 15v4M23 11h4M35 11h4" stroke="#fff" stroke-width="2"/>
+    </svg>
+  </header>
+
+  <main class="layout">
+    <section class="mar montagem" id="mar" data-arma="tiro" aria-label="Mares">
+      <div class="abas" id="abas">
+        <div class="seg">
+          <button data-foco="inimigo">Mar inimigo</button>
+          <button data-foco="meu">Meu mar</button>
+        </div>
+      </div>
+      <div class="mares">
+        <div class="lado inimigo" id="ladoInimigo"></div>
+        <div class="lado meu foco" id="ladoMeu"></div>
+      </div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="result" id="result"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card status" id="status" aria-live="polite"><p class="big"><span class="ponto"></span><span id="stBig"></span></p><p class="small" id="stSmall"></p></div>
+
+      <section class="card" id="cardMontagem">
+        <p class="label">Estaleiro</p>
+        <div class="estaleiro" id="estaleiro"></div>
+        <div class="actions">
+          <button class="btn" id="girarBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            Girar
+          </button>
+          <button class="btn" id="aleatorioBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            Aleatório
+          </button>
+          <button class="btn" id="limparBtn">Limpar</button>
+          <button class="btn primary" id="comecarBtn">Começar!</button>
+        </div>
+        <p class="dica">Clique no seu mar para pôr o navio escolhido. Clique num navio posto para tirá-lo. <span class="kbd">R</span> ou o botão direito gira. Os navios não podem se encostar, nem na diagonal<span id="dicaTerreno"></span>.</p>
+      </section>
+
+      <section class="card" id="cardArsenal" hidden>
+        <p class="label">Arsenal</p>
+        <div class="seg arsenal" id="arsenal"></div>
+        <p class="dica" id="armaDica"></p>
+      </section>
+
+      <section class="card" id="cardFrotas" hidden>
+        <div class="frotas">
+          <div class="frota"><h4 id="nmFrotaMeu">Sua frota</h4><ul id="frotaMeu"></ul></div>
+          <div class="frota"><h4 id="nmFrotaIni">Frota inimiga</h4><ul id="frotaIni"></ul></div>
+        </div>
+      </section>
+
+      <section class="card" id="cardCampanha" hidden>
+        <p class="label">Campanha</p>
+        <div class="fase-atual" id="faseAtual"></div>
+        <div class="mapa-fases" id="mapaFases"></div>
+      </section>
+
+      <section class="card">
+        <div class="group">
+          <p class="label">Modo de jogo</p>
+          <div class="seg" id="modoSeg">
+            <button data-modo="campanha">Campanha</button>
+            <button data-modo="ia">Contra a IA</button>
+            <button data-modo="pvp">2 jogadores</button>
+          </div>
+        </div>
+        <div class="group" id="nivelGrupo">
+          <p class="label">Almirante inimigo</p>
+          <div class="seg" id="nivelSeg">
+            <button data-nivel="facil">Fácil</button>
+            <button data-nivel="medio">Médio</button>
+            <button data-nivel="dificil">Difícil</button>
+          </div>
+        </div>
+        <label class="switch"><input type="checkbox" id="repete"> Acertou, atira de novo</label>
+        <p class="note" id="pendente" hidden>A mudança vale a partir da próxima partida.</p>
+        <div class="actions">
+          <button class="btn wide" id="novaBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Nova partida
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="label">Seu histórico contra a IA</p>
+        <div class="stats">
+          <div class="stat"><span>Vitórias</span><b id="stV">0</b></div>
+          <div class="stat"><span>Derrotas</span><b id="stD">0</b></div>
+          <div class="stat"><span>Campanha</span><b id="stC">0/20</b></div>
+          <div class="stat"><span>Melhor</span><b id="stM">–</b></div>
+        </div>
+      </section>
+
+      <details class="card">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Cada lado esconde sua frota no mar. Na sua vez, escolha uma casa do <b>mar inimigo</b>: bolinha branca é água; fogo é acerto.</li>
+          <li>Quando todas as casas de um navio são atingidas, ele <b>afunda</b> e aparece no mapa. A água em volta é marcada sozinha, porque os navios não se encostam.</li>
+          <li><b>Campanha</b>: 20 fases, cada uma num mar diferente. As 10 primeiras vão da Baía Tropical à Fossa Abissal; depois vêm a <b>Era dos Piratas</b> (galeões e caravelas), a <b>Grande Rota</b> (reis dos mares e ilhas no céu) e o <b>Mundo Alienígena</b>, com naves do futuro num mar que brilha. O mar cresce (8×8, 10×10, 12×12), a frota aumenta e o almirante inimigo fica mais esperto. Vença para liberar a próxima; as estrelas vêm da sua precisão.</li>
+          <li><b>Terreno</b> (ilhas, corais, icebergs, rochas): ninguém atira nem põe navio ali, mas os navios podem encostar nele.</li>
+          <li><b>Vento</b>: às vezes o tiro simples desvia para uma casa vizinha. <b>Minas</b>: escondidas no mar; quem acerta uma perde a próxima vez. Você vê as suas.</li>
+          <li><b>Sonar</b> escaneia uma área 3×3 e conta quantas casas de navio há nela (atingidas ou não); gasta a vez. <b>Salva</b> atira em cinco casas em cruz de uma vez. Nas fases finais a IA também usa as armas.</li>
+          <li>Com <b>Acertou, atira de novo</b> ligado, cada acerto dá mais um tiro.</li>
+          <li>Teclado: <span data-k="move">setas</span> movem a mira, <span data-k1="acao">Espaço</span> atira ou põe o navio, <span data-k1="girar">R</span> gira, <span data-k1="aleatorio">G</span> sorteia a frota e <span data-k1="arma">Q</span> troca de arma.</li>
+          <li><b>Melhor</b> é o menor número de tiros numa vitória no modo Contra a IA.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="../shared/salao.js"></script>
+<script src="../shared/teclas.js"></script>
+<script src="../shared/efeitos.js"></script>
+<script>Salao.teclas.definir({ acoes: [['cima','Mira para cima','ArrowUp','KeyW'],['baixo','Mira para baixo','ArrowDown','KeyS'],['esquerda','Mira para a esquerda','ArrowLeft','KeyA'],['direita','Mira para a direita','ArrowRight','KeyD'],['acao','Atirar / pôr navio','Space','Enter'],['girar','Girar navio','KeyR'],['aleatorio','Frota aleatória','KeyG'],['arma','Trocar de arma','KeyQ']] });</script>
+<script>
+(() => {
+'use strict';
+const S = window.Salao;
+const $ = s => document.querySelector(s);
+const ID = 'batalha-naval';
+const K_CAMP = ID + ':campanha:torre';   // fases vencidas (maior vence na nuvem)
+const K_ESTR = ID + ':estrelas';
+const LETRAS = 'ABCDEFGHIJKL';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Math.floor(Math.random() * n);
+const pega = a => a[rnd(a.length)];
+const calmo = () => !!(S.fx && S.fx.menosMovimento && S.fx.menosMovimento());
+
+/* ============ Navios ============ */
+const TIPOS = {
+  porta:   { id: 'porta', nome: 'Porta-aviões', n: 5, cor: '#ff4f79', cor2: '#ffa3bb' },
+  encour:  { id: 'encour', nome: 'Encouraçado', n: 4, cor: '#ff9f1c', cor2: '#ffd598' },
+  cruz:    { id: 'cruz', nome: 'Cruzador', n: 3, cor: '#2ec4b6', cor2: '#a6f2e9' },
+  sub:     { id: 'sub', nome: 'Submarino', n: 3, cor: '#8e5cf7', cor2: '#d4c0ff' },
+  dest:    { id: 'dest', nome: 'Destróier', n: 2, cor: '#ffd23f', cor2: '#fff2b0' },
+  fragata: { id: 'fragata', nome: 'Fragata', n: 2, cor: '#4cc9f0', cor2: '#c4f1ff', fem: true },
+  lancha:  { id: 'lancha', nome: 'Lancha', n: 1, cor: '#ff6bd6', cor2: '#ffc6f0', fem: true },
+};
+/* Frotas temáticas das fases 11 a 20: mesmo tamanho de cada navio, outro nome e outra arte */
+const ESTILOS = {
+  pirata: {
+    porta:   { nome: 'Galeão' },
+    encour:  { nome: 'Nau de Guerra', fem: true },
+    cruz:    { nome: 'Caravela', fem: true },
+    sub:     { nome: 'Bergantim' },
+    dest:    { nome: 'Escuna', fem: true },
+    fragata: { nome: 'Chalupa', fem: true },
+    lancha:  { nome: 'Bote' },
+  },
+  lenda: {
+    porta:   { nome: 'Navio da Marinha', cor: '#2b7bff', cor2: '#cfe2ff' },
+    encour:  { nome: 'Navio do Leão' },
+    cruz:    { nome: 'Caravela-Carneiro', fem: true },
+    sub:     { nome: 'Rei dos Mares', cor: '#3fb07a', cor2: '#b6f5cf' },
+    dest:    { nome: 'Barco-Tubarão' },
+    fragata: { nome: 'Escuna Veloz', fem: true },
+    lancha:  { nome: 'Bote a Vela' },
+  },
+  futuro: {
+    porta:   { nome: 'Nave-Mãe', fem: true },
+    encour:  { nome: 'Draga Blindada', fem: true },
+    cruz:    { nome: 'Hidrodeslizador' },
+    sub:     { nome: 'Submarino Tático' },
+    dest:    { nome: 'Aerobarco' },
+    fragata: { nome: 'Caça Rotor' },
+    lancha:  { nome: 'Drone' },
+  },
+};
+const tipoDo = (k, estilo) => Object.assign({}, TIPOS[k], (ESTILOS[estilo] || {})[k], { estilo: ESTILOS[estilo] ? estilo : 'classico' });
+const oA = f => f.fem ? 'a' : 'o';
+const seuSua = f => f.fem ? 'sua' : 'seu';
+const PADRAO = ['porta', 'encour', 'cruz', 'sub', 'dest'];
+let FROTA = PADRAO.map(k => tipoDo(k));   // frota da partida (índice = posição do navio)
+let N = 10;                               // lado do mar
+
+/* ============ Temas (mar, clima e terreno de cada fase) ============ */
+const OBST = {
+  ilha: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="68" rx="42" ry="20" fill="#f6dc94" stroke="#c99f55" stroke-width="3"/><ellipse cx="50" cy="64" rx="28" ry="11" fill="#5fd06c"/><path d="M50 64 Q55 42 47 22" stroke="#8a5a2b" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M47 22 Q30 16 18 30 M47 22 Q66 12 80 26 M47 22 Q40 6 28 8 M47 22 Q60 4 72 10" stroke="#2fae5a" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="50" cy="26" r="4" fill="#8a5a2b"/></svg>',
+  coral: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="80" rx="38" ry="12" fill="#f3d7a8" opacity=".85"/><g fill="none" stroke-linecap="round"><path d="M38 80 V52 M38 64 L26 50 M38 58 L48 44 M26 50 V40 M48 44 V34" stroke="#ff6f91" stroke-width="7"/><path d="M64 80 V58 M64 66 L76 54 M64 62 L56 50 M76 54 V44" stroke="#ffb03b" stroke-width="7"/></g><g fill="#fff" opacity=".7"><circle cx="26" cy="38" r="3"/><circle cx="48" cy="32" r="3"/><circle cx="76" cy="42" r="3"/></g></svg>',
+  iceberg: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 74 L30 38 L44 46 L56 18 L72 42 L86 74 Z" fill="#f4fbff" stroke="#9cc9e8" stroke-width="3" stroke-linejoin="round"/><path d="M56 18 L60 74 H86 L72 42Z M30 38 L36 74 H14Z" fill="#bfe3f7"/><path d="M8 74 H92" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>',
+  rocha: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 76 L22 46 L40 30 L62 34 L80 50 L90 76 Z" fill="#6b6f80" stroke="#3b3d4a" stroke-width="3" stroke-linejoin="round"/><path d="M40 30 L48 52 L80 50 M22 46 L48 52 L42 76" stroke="#3b3d4a" stroke-width="2.5" fill="none" opacity=".7"/><path d="M26 44 L40 32 L52 34" stroke="#a7abbb" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 78 H94" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>',
+  vulcao: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 80 L38 30 H62 L90 80 Z" fill="#4a2f2f" stroke="#2a1717" stroke-width="3" stroke-linejoin="round"/><path d="M38 30 H62 L56 40 Q50 36 44 40Z" fill="#ff7a1a"/><path d="M46 36 Q44 52 38 66 M54 36 Q58 50 62 60" stroke="#ff5a1f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="44" cy="18" r="6" fill="#7a6a6a" opacity=".7"/><circle cx="54" cy="10" r="5" fill="#7a6a6a" opacity=".5"/></svg>',
+  // Era dos Piratas
+  tesouro: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="70" rx="42" ry="19" fill="#f6dc94" stroke="#c99f55" stroke-width="3"/><path d="M30 66 Q34 42 28 24" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 24 Q14 20 8 32 M28 24 Q42 14 54 22 M28 24 Q24 10 14 10" stroke="#2fae5a" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="50" y="52" width="30" height="20" rx="3" fill="#8a4b1f" stroke="#4a2408" stroke-width="3"/><path d="M50 59 H80" stroke="#ffd23f" stroke-width="4"/><rect x="62" y="56" width="6" height="8" fill="#ffd23f"/><path d="M34 74 L44 84 M44 74 L34 84" stroke="#d62828" stroke-width="4" stroke-linecap="round"/></svg>',
+  destrocos: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="68" rx="40" ry="14" fill="#1a1008" opacity=".35"/><path d="M18 70 L50 52 L84 64 L70 78 L30 80Z" fill="#6b4220" stroke="#2e1a0a" stroke-width="3" stroke-linejoin="round"/><path d="M30 72 L66 62 M34 77 L72 70" stroke="#2e1a0a" stroke-width="2" opacity=".6"/><path d="M52 60 L44 14" stroke="#3a2410" stroke-width="5" stroke-linecap="round"/><path d="M46 22 L68 30 L51 40Z" fill="#e8dcc0" stroke="#5a4630" stroke-width="2" opacity=".9"/><path d="M34 28 L58 21" stroke="#3a2410" stroke-width="4" stroke-linecap="round"/><path d="M8 82 Q20 76 32 82 T56 82 T80 82 T96 82" stroke="#fff" stroke-width="3" fill="none" opacity=".55"/></svg>',
+  caveira: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 80 Q12 26 50 20 Q88 26 86 80 Z" fill="#8d8a98" stroke="#3b3a46" stroke-width="3" stroke-linejoin="round"/><ellipse cx="36" cy="50" rx="10" ry="11" fill="#1c1b24"/><ellipse cx="64" cy="50" rx="10" ry="11" fill="#1c1b24"/><path d="M50 58 L44 70 H56Z" fill="#1c1b24"/><path d="M34 80 V72 M42 80 V72 M50 80 V72 M58 80 V72 M66 80 V72" stroke="#3b3a46" stroke-width="3"/><path d="M26 34 Q38 26 48 26" stroke="#c4c1d0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="36" cy="50" r="3" fill="#7dffb0"/><circle cx="64" cy="50" r="3" fill="#7dffb0"/><path d="M6 82 H94" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>',
+  // Grande Rota
+  redemoinho: (() => {
+    let d = '';
+    for (let k = 0; k <= 64; k++){ const a = k * .36, r = 3 + k * .58; d += (k ? ' L' : 'M') + (50 + Math.cos(a) * r).toFixed(1) + ' ' + (52 + Math.sin(a) * r * .8).toFixed(1); }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="52" rx="42" ry="34" fill="#06244a" opacity=".5"/><path d="${d}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/><ellipse cx="50" cy="52" rx="6" ry="5" fill="#03142a"/></svg>`;
+  })(),
+  reimar: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="82" rx="40" ry="10" fill="#fff" opacity=".35"/><path d="M28 84 Q24 40 46 26 Q66 14 80 30 Q86 40 76 46 Q64 50 58 46 Q50 60 56 84Z" fill="#3fb07a" stroke="#165a3a" stroke-width="3" stroke-linejoin="round"/><path d="M34 72 Q36 56 44 46" stroke="#a8f0c4" stroke-width="4" fill="none" opacity=".6"/><path d="M40 30 L36 16 L46 23 L47 10 L55 21" fill="#ff6b6b" stroke="#165a3a" stroke-width="2" stroke-linejoin="round"/><circle cx="66" cy="32" r="6" fill="#ffe066" stroke="#165a3a" stroke-width="2"/><path d="M66 28 V36" stroke="#165a3a" stroke-width="2.5"/><path d="M60 46 L62 51 L65 47 L68 51 L71 46" fill="#fff" stroke="#165a3a" stroke-width="1.5"/></svg>',
+  nuvem: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="78" rx="38" ry="9" fill="#2a4a85" opacity=".35"/><g fill="#fff" stroke="#b9cbe6" stroke-width="3"><circle cx="30" cy="58" r="16"/><circle cx="72" cy="58" r="15"/><circle cx="52" cy="46" r="22"/></g><rect x="24" y="54" width="54" height="20" rx="10" fill="#fff"/><path d="M26 74 H76" stroke="#b9cbe6" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="38" r="6" fill="#fff"/></svg>',
+  bolha: '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="40" fill="rgba(170,240,255,.22)" stroke="#d8fbff" stroke-width="3"/><path d="M40 84 V62 M40 70 L30 58 M40 66 L48 54 M60 84 V64 M60 72 L70 58" stroke="#ff7eb6" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M26 32 Q34 18 48 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="66" cy="30" r="4" fill="#fff" opacity=".7"/></svg>',
+  // Mundo Alienígena
+  planta: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="84" rx="34" ry="9" fill="#020a14" opacity=".6"/><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M50 84 Q46 60 34 40" stroke="#1d6c7e"/><path d="M50 84 Q56 56 70 34" stroke="#4a3a9a"/><path d="M50 84 Q50 66 52 52" stroke="#1d6c7e"/></g><g style="filter:drop-shadow(0 0 4px #7affe8)"><circle cx="34" cy="38" r="10" fill="#5affd8"/><circle cx="70" cy="32" r="12" fill="#d77bff"/><circle cx="52" cy="50" r="8" fill="#7ab8ff"/></g><g fill="#fff" opacity=".85"><circle cx="31" cy="35" r="3"/><circle cx="66" cy="28" r="3.5"/><circle cx="50" cy="48" r="2.5"/></g></svg>',
+  montanha: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="90" rx="24" ry="5" fill="#000" opacity=".35"/><path d="M14 40 Q50 30 86 40 L64 66 L54 84 L46 70 L36 62Z" fill="#6c6a7a" stroke="#34323f" stroke-width="3" stroke-linejoin="round"/><path d="M12 40 Q50 22 88 40 Q50 50 12 40Z" fill="#3fbf6a" stroke="#1d6a38" stroke-width="3"/><path d="M28 45 Q26 60 30 72 M70 46 Q74 58 70 70 M50 48 Q48 62 52 76" stroke="#5affb0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="40" cy="34" r="5" fill="#2a8f4e"/><circle cx="60" cy="32" r="6" fill="#2a8f4e"/></svg>',
+  torre: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="80" rx="38" ry="11" fill="#020a14" opacity=".55"/><path d="M50 14 L76 30 V62 L50 78 L24 62 V30Z" fill="#26303e" stroke="#0e141c" stroke-width="3" stroke-linejoin="round"/><path d="M50 14 L76 30 L50 46 L24 30Z" fill="#3a4658"/><path d="M50 46 V78" stroke="#0e141c" stroke-width="2"/><circle cx="50" cy="30" r="8" fill="#5ff0ff" style="filter:drop-shadow(0 0 5px #5ff0ff)"/><path d="M29 52 L45 61 M71 52 L55 61" stroke="#ff5fd2" stroke-width="3" stroke-linecap="round"/></svg>',
+};
+const MINA = '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#2b2b38" stroke-width="7" stroke-linecap="round"><path d="M50 16V30M50 70V84M16 50H30M70 50H84M26 26L36 36M64 64L74 74M26 74L36 64M64 36L74 26"/></g><circle cx="50" cy="50" r="22" fill="#3d3d50" stroke="#1c1c26" stroke-width="3"/><circle cx="50" cy="50" r="6" fill="#ff3b5c"/><circle cx="43" cy="42" r="5" fill="#fff" opacity=".35"/></svg>';
+const TEMAS = {
+  aberto:     { m: ['#25d6c8', '#0b72cf', '#0a4fa0'], i: ['#6a4ae0', '#2d238f', '#171a5c'], tg: ['rgba(62,230,193,.13)', 'rgba(255,95,162,.12)'], amb: '', obst: 'rocha' },
+  tropical:   { m: ['#6ff5dc', '#17bccb', '#0a7fa6'], i: ['#4fd8e8', '#1e8ccf', '#1a4f9a'], tg: ['rgba(255,214,102,.2)', 'rgba(62,230,193,.16)'], amb: 'sol', obst: 'ilha' },
+  esmeralda:  { m: ['#55e8a8', '#14a086', '#0b6b6a'], i: ['#3ccfa4', '#0f7476', '#0a3f52'], tg: ['rgba(85,232,168,.2)', 'rgba(255,214,102,.12)'], amb: 'sol', obst: 'ilha' },
+  coral:      { m: ['#62d8f5', '#2a86e0', '#1b4fb0'], i: ['#ff8fb1', '#a2479d', '#4a2a86'], tg: ['rgba(255,111,145,.18)', 'rgba(98,216,245,.14)'], amb: 'bolhas', obst: 'coral' },
+  fiorde:     { m: ['#c4ecff', '#5aa3d6', '#2b5e96'], i: ['#a8d8f0', '#4b7fb3', '#24406e'], tg: ['rgba(200,236,255,.18)', 'rgba(120,170,230,.14)'], amb: 'neve', obst: 'iceberg' },
+  tempestade: { m: ['#5d7d9c', '#2f4560', '#1a2638'], i: ['#6e6394', '#3a2f5c', '#1b1633'], tg: ['rgba(140,160,200,.14)', 'rgba(110,99,148,.16)'], amb: 'chuva', obst: 'rocha' },
+  minado:     { m: ['#5f9a7a', '#2f5f4c', '#173528'], i: ['#8a9a5e', '#4a5530', '#252b18'], tg: ['rgba(140,170,90,.16)', 'rgba(255,90,70,.12)'], amb: 'nevoa', obst: 'rocha' },
+  vulcao:     { m: ['#ff9566', '#b2344a', '#5a1730'], i: ['#ff6b3d', '#8a1f2a', '#3a0b14'], tg: ['rgba(255,120,60,.22)', 'rgba(255,60,80,.16)'], amb: 'brasas', obst: 'vulcao' },
+  bermudas:   { m: ['#a083ff', '#4b39b8', '#221a66'], i: ['#cc72ff', '#5d1f9a', '#2a0b4a'], tg: ['rgba(160,131,255,.2)', 'rgba(204,114,255,.16)'], amb: 'nevoa', obst: 'rocha' },
+  aurora:     { m: ['#5ff0c0', '#2a5fa8', '#121c4a'], i: ['#b98bff', '#3a3a9a', '#0f1240'], tg: ['rgba(95,240,192,.2)', 'rgba(185,139,255,.18)'], amb: 'aurora', obst: 'iceberg' },
+  abismo:     { m: ['#1f8a9e', '#0b2f4a', '#030b18'], i: ['#3a3f9e', '#141842', '#05060f'], tg: ['rgba(31,138,158,.2)', 'rgba(90,80,200,.16)'], amb: 'abismo', obst: 'rocha' },
+  // Era dos Piratas (fases 11 a 13)
+  enseada:    { m: ['#5ff2d8', '#14a8c2', '#0b6a8f'], i: ['#47d6cf', '#187f9e', '#13456e'], tg: ['rgba(255,200,90,.2)', 'rgba(62,230,193,.14)'], amb: 'sol', obst: 'tesouro', navios: 'pirata' },
+  naufragio:  { m: ['#7fa39a', '#3d5e5c', '#1d3236'], i: ['#8a8f78', '#4d5240', '#23271c'], tg: ['rgba(200,200,170,.14)', 'rgba(120,150,140,.14)'], amb: 'nevoa', obst: 'destrocos', navios: 'pirata' },
+  caveira:    { m: ['#6d5fa8', '#2f2763', '#120f2e'], i: ['#7a4a8a', '#3a1f4a', '#16091e'], tg: ['rgba(125,255,176,.12)', 'rgba(170,90,200,.16)'], amb: 'chuva', obst: 'caveira', navios: 'pirata' },
+  // Grande Rota (fases 14 a 17)
+  grandrota:  { m: ['#4fd8ff', '#1a78e0', '#123f9e'], i: ['#ff8a5c', '#c43c6a', '#5a1f6e'], tg: ['rgba(255,214,102,.2)', 'rgba(255,120,90,.14)'], amb: 'sol', obst: 'redemoinho', navios: 'lenda' },
+  calmaria:   { m: ['#8ff0d0', '#3aa8a0', '#1b5e66'], i: ['#a3e7c0', '#4a9a86', '#1e4f4a'], tg: ['rgba(143,240,208,.16)', 'rgba(63,176,122,.14)'], amb: 'bolhas', obst: 'reimar', navios: 'lenda' },
+  ceu:        { m: ['#bfe4ff', '#6aa6e6', '#3a68b8'], i: ['#e0c8f6', '#9a7fd8', '#5a4ab0'], tg: ['rgba(255,255,255,.22)', 'rgba(255,220,150,.14)'], amb: 'nuvens', obst: 'nuvem', navios: 'lenda' },
+  tritoes:    { m: ['#3fd8e8', '#1063a8', '#0a2f66'], i: ['#ff8fc8', '#8a3aa8', '#2e1466'], tg: ['rgba(63,216,232,.18)', 'rgba(255,143,200,.14)'], amb: 'bolhas', obst: 'bolha', navios: 'lenda' },
+  // Mundo Alienígena (fases 18 a 20)
+  bio:        { m: ['#1fd8b0', '#0b4a5e', '#041a2a'], i: ['#b45cff', '#2a1a6e', '#0a0626'], tg: ['rgba(31,216,176,.2)', 'rgba(180,92,255,.18)'], amb: 'esporos', obst: 'planta', navios: 'futuro' },
+  flutuantes: { m: ['#7fe0c0', '#2a7a7a', '#123a4a'], i: ['#9ac0ff', '#3a4a9a', '#141c4a'], tg: ['rgba(127,224,192,.18)', 'rgba(154,192,255,.16)'], amb: 'nevoa', obst: 'montanha', navios: 'futuro' },
+  fronteira:  { m: ['#36e0ff', '#0d3a6e', '#050f24'], i: ['#ff4fd8', '#4a0e6e', '#12041e'], tg: ['rgba(54,224,255,.22)', 'rgba(255,79,216,.18)'], amb: 'holo', obst: 'torre', navios: 'futuro' },
+};
+const NOME_OBST = { ilha: 'ilhas', coral: 'corais', iceberg: 'icebergs', rocha: 'rochas', vulcao: 'vulcões',
+  tesouro: 'ilhas do tesouro', destrocos: 'naufrágios', caveira: 'rochas-caveira', redemoinho: 'redemoinhos', reimar: 'reis dos mares',
+  nuvem: 'ilhas de nuvem', bolha: 'bolhas de coral', planta: 'plantas brilhantes', montanha: 'montanhas flutuantes', torre: 'torres' };
+
+/* ============ Campanha ============ */
+const FROTA_G = ['porta', 'encour', 'cruz', 'sub', 'dest', 'fragata'];
+const FROTA_GG = ['porta', 'encour', 'cruz', 'sub', 'dest', 'fragata', 'lancha'];
+const FROTA_MAX = ['porta', 'encour', 'encour', 'cruz', 'sub', 'dest', 'fragata', 'lancha'];
+const FASES = [
+  { nome: 'Baía Tropical', tema: 'tropical', N: 8, frota: ['cruz', 'sub', 'dest'], nivel: 'facil',
+    texto: 'Águas mornas e calmas para o primeiro combate. Um mar menor e só três navios de cada lado.', novo: ['Mar 8×8', '3 navios', 'Almirante fácil'] },
+  { nome: 'Arquipélago Esmeralda', tema: 'esmeralda', N: 8, frota: ['encour', 'cruz', 'dest', 'dest'], obst: 3, nivel: 'facil',
+    texto: 'Ilhas espalhadas pelo mar. Ninguém atira nelas, e os navios se escondem entre elas.', novo: ['Ilhas', '4 navios'] },
+  { nome: 'Recife de Coral', tema: 'coral', N: 10, frota: PADRAO, obst: 4, nivel: 'medio', armas: { sonar: 1 },
+    texto: 'O mar se abre e a frota fica completa. Use o sonar para descobrir onde o inimigo se esconde entre os corais.', novo: ['Mar 10×10', 'Frota completa', 'Sonar', 'Almirante médio'] },
+  { nome: 'Fiorde Gelado', tema: 'fiorde', N: 10, frota: PADRAO, obst: 6, nivel: 'medio', armas: { sonar: 1, salva: 1 },
+    texto: 'Icebergs à deriva entre paredões de gelo. A artilharia pesada chegou: uma salva atinge cinco casas de uma vez.', novo: ['Icebergs', 'Salva de artilharia'] },
+  { nome: 'Tempestade', tema: 'tempestade', N: 10, frota: PADRAO, obst: 3, vento: .2, nivel: 'medio', armas: { sonar: 1, salva: 1 },
+    texto: 'Chuva, raios e vento forte. Um em cada cinco tiros simples desvia para uma casa vizinha, dos dois lados.', novo: ['Vento: tiros desviam'] },
+  { nome: 'Campo Minado', tema: 'minado', N: 10, frota: PADRAO, obst: 3, minas: 3, nivel: 'dificil', armas: { sonar: 2, salva: 1 },
+    texto: 'Cada mar esconde três minas. Quem acertar uma perde a próxima vez. E o almirante inimigo agora calcula cada tiro.', novo: ['Minas', 'Almirante difícil'] },
+  { nome: 'Mar Vulcânico', tema: 'vulcao', N: 12, frota: FROTA_G, obst: 6, minas: 2, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'Vulcões submarinos e cinzas no ar. O mar dobra de tamanho, chega uma fragata, e a IA também usa sonar e salva.', novo: ['Mar 12×12', 'Fragata', 'A IA usa armas'] },
+  { nome: 'Triângulo das Bermudas', tema: 'bermudas', N: 12, frota: FROTA_GG, obst: 4, minas: 3, vento: .25, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'Neblina misteriosa, vento traiçoeiro e minas. Cuidado com a lancha: um navio de uma casa só.', novo: ['Lancha (1 casa)', 'Vento + minas'] },
+  { nome: 'Aurora Ártica', tema: 'aurora', N: 12, frota: FROTA_MAX, obst: 8, minas: 4, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'Sob a aurora boreal, o mar se enche de icebergs. Oito navios de cada lado, com dois encouraçados.', novo: ['8 navios', '8 icebergs', '4 minas'] },
+  { nome: 'Fossa Abissal', tema: 'abismo', N: 12, frota: FROTA_MAX, obst: 6, minas: 4, vento: .2, nivel: 'dificil', armas: { sonar: 2, salva: 3 }, iaArmas: true,
+    texto: 'O ponto mais fundo do oceano, onde só brilham as criaturas do abismo. Tudo junto: terreno, vento, minas e a IA no máximo.', novo: ['Fim dos sete mares', 'Tudo junto'] },
+  // Era dos Piratas
+  { nome: 'Enseada dos Bucaneiros', tema: 'enseada', N: 12, frota: FROTA_G, obst: 5, minas: 2, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'Uma nova era começa: a dos piratas! Galeões, naus e caravelas de velas içadas disputam as ilhas onde o tesouro está enterrado.', novo: ['Era dos Piratas', 'Galeão e caravelas', 'Ilhas do tesouro'] },
+  { nome: 'Mar dos Naufrágios', tema: 'naufragio', N: 12, frota: FROTA_GG, obst: 7, minas: 3, vento: .15, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'Neblina sobre os restos de navios que nunca voltaram. Os destroços escondem a frota, e o vento fraco ainda desvia alguns tiros.', novo: ['Destroços', 'Neblina', 'Bote (1 casa)'] },
+  { nome: 'Ilha da Caveira', tema: 'caveira', N: 12, frota: FROTA_MAX, obst: 6, minas: 3, vento: .25, nivel: 'dificil', armas: { sonar: 2, salva: 3 }, iaArmas: true,
+    texto: 'Noite de tempestade na toca do capitão mais temido dos sete mares. Os olhos das rochas brilham verde no escuro.', novo: ['Tempestade', '8 navios', 'Salva ×3'] },
+  // Grande Rota
+  { nome: 'Grande Rota', tema: 'grandrota', N: 12, frota: FROTA_GG, obst: 6, minas: 2, vento: .3, nivel: 'dificil', armas: { sonar: 2, salva: 2 }, iaArmas: true,
+    texto: 'O mar mais louco do mundo: o tempo muda de uma hora para a outra e redemoinhos aparecem do nada. Navios com carranca de leão e de carneiro procuram o grande tesouro.', novo: ['Grande Rota', 'Redemoinhos', 'Vento forte'] },
+  { nome: 'Cinturão Calmo', tema: 'calmaria', N: 12, frota: FROTA_MAX, obst: 8, minas: 3, nivel: 'dificil', armas: { sonar: 3, salva: 2 }, iaArmas: true,
+    texto: 'Nem um sopro de vento, e o mar está cheio de reis dos mares gigantes. Na frota, um deles luta do seu lado.', novo: ['Sem vento', 'Reis dos mares', 'Sonar ×3'] },
+  { nome: 'Ilha no Céu', tema: 'ceu', N: 12, frota: FROTA_MAX, obst: 7, minas: 3, vento: .3, nivel: 'dificil', armas: { sonar: 3, salva: 3 }, iaArmas: true,
+    texto: 'Uma corrente gigante jogou as duas frotas no mar de nuvens, lá no alto. O vento sopra forte entre as ilhas de nuvem.', novo: ['Mar de nuvens', 'Vento forte', 'Salva ×3'] },
+  { nome: 'Ilha dos Tritões', tema: 'tritoes', N: 12, frota: FROTA_MAX, obst: 7, minas: 4, nivel: 'dificil', armas: { sonar: 3, salva: 3 }, iaArmas: true,
+    texto: 'Dez mil metros abaixo da superfície, dentro de uma bolha gigante. Corais em bolhas escondem a frota, e as minas estão por toda parte.', novo: ['Fundo do mar', '4 minas', 'Bolhas de coral'] },
+  // Mundo Alienígena
+  { nome: 'Mar Bioluminescente', tema: 'bio', N: 12, frota: FROTA_MAX, obst: 7, minas: 3, vento: .15, nivel: 'dificil', armas: { sonar: 3, salva: 3 }, iaArmas: true,
+    texto: 'Numa lua distante, coberta de floresta, o mar brilha sozinho à noite. As frotas agora são do futuro: naves-mãe, hidrodeslizadores e drones.', novo: ['Mundo alienígena', 'Naves do futuro', 'Plantas brilhantes'] },
+  { nome: 'Montanhas Flutuantes', tema: 'flutuantes', N: 12, frota: FROTA_MAX, obst: 8, minas: 4, vento: .25, nivel: 'dificil', armas: { sonar: 3, salva: 3 }, iaArmas: true,
+    texto: 'Montanhas inteiras pairam sobre o mar, presas por cipós, e a névoa esconde tudo. O campo magnético atrapalha a mira.', novo: ['Montanhas no ar', '8 de terreno', 'Vento + 4 minas'] },
+  { nome: 'Fronteira Neon', tema: 'fronteira', N: 12, frota: FROTA_MAX, obst: 8, minas: 5, vento: .25, nivel: 'dificil', armas: { sonar: 3, salva: 4 }, iaArmas: true,
+    texto: 'A base avançada da corporação, cercada de torres e varrida por radares. O último combate: tudo junto, no máximo.', novo: ['Desafio final', '5 minas', 'Salva ×4'] },
+];
+const ERAS = [{ de: 0, nome: 'Sete mares' }, { de: 10, nome: 'Era dos Piratas' }, { de: 13, nome: 'Grande Rota' }, { de: 17, nome: 'Mundo Alienígena' }];
+const regrasClassicas = () => ({ N: 10, frota: PADRAO, obst: 0, minas: 0, vento: 0, armas: { sonar: 0, salva: 0 }, iaArmas: false, nivel: null, tema: 'aberto' });
+function regrasDaFase(f){
+  const F = FASES[f];
+  return { N: F.N, frota: F.frota, obst: F.obst || 0, minas: F.minas || 0, vento: F.vento || 0, armas: Object.assign({ sonar: 0, salva: 0 }, F.armas), iaArmas: !!F.iaArmas, nivel: F.nivel, tema: F.tema, navios: TEMAS[F.tema].navios };
+}
+let R = regrasClassicas();
+const vencidas = () => Math.min(FASES.length, S.store.get(K_CAMP, 0) || 0);
+const estrelasDe = () => S.store.get(K_ESTR, {}) || {};
+
+/* ============ Arte dos navios (horizontal, proa à direita; 100 unidades por casa) ============ */
+const svgCache = {};
+const svgNavio = (W, g, f, corpo, c1, c2) => `<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1 || f.cor2}"/><stop offset=".45" stop-color="${c2 || f.cor}"/><stop offset="1" stop-color="${c2 || f.cor}" stop-opacity=".85"/></linearGradient></defs><g class="balanco">${corpo}</g></svg>`;
+
+/* Veleiros (Era dos Piratas e Grande Rota) */
+const VELEIROS = {
+  pirata: {
+    porta:   { mastros: [.3, .52, .74], castelo: 1, canhoes: 1, preta: [0] },
+    encour:  { mastros: [.36, .66], castelo: 1, canhoes: 1 },
+    cruz:    { mastros: [.38, .7], latina: 1 },
+    sub:     { mastros: [.36, .68], preta: [0, 1] },
+    dest:    { mastros: [.5], latina: 1 },
+    fragata: { mastros: [.46] , canhoes: 1 },
+    lancha:  { bote: 1 },
+  },
+  lenda: {
+    porta:   { mastros: [.3, .52, .74], castelo: 1, canhoes: 1, casco: ['#f2f6fc', '#b9c8dc'], conves: '#dfe6f0', listras: 1 },
+    encour:  { mastros: [.34, .62], castelo: 1, casco: ['#e9a04a', '#9a5a1e'], carranca: 'leao' },
+    cruz:    { mastros: [.4, .66], latina: 1, casco: ['#f4e3b5', '#b98b4e'], carranca: 'carneiro' },
+    sub:     { serpente: 1 },
+    dest:    { mastros: [.42], casco: ['#9bb2c4', '#51677a'], carranca: 'tubarao' },
+    fragata: { mastros: [.44], latina: 1, casco: ['#ff9db3', '#c1456a'] },
+    lancha:  { bote: 1, vela: 1 },
+  },
+};
+function veleiroSVG(f, W, g){
+  const o = VELEIROS[f.estilo][f.id];
+  const madeira = '#3a2410', borda = '#2e1a0a';
+  if (o.serpente){
+    // Rei dos mares: o corpo ondula ao longo das casas, cabeça na proa
+    const meio = `M18 50 C${W * .18} 12, ${W * .3} 88, ${W * .45} 50 S${W * .68} 12, ${W - 80} 50`;
+    const corpo = `<path d="${meio}" fill="none" stroke="#165a3a" stroke-width="40" stroke-linecap="round"/>
+      <path d="${meio}" fill="none" stroke="url(#${g})" stroke-width="33" stroke-linecap="round"/>
+      <path d="${meio}" fill="none" stroke="#ff6b6b" stroke-width="6" stroke-dasharray="10 14" stroke-linecap="round"/>
+      <path d="M${W - 120} 50 Q${W - 70} 18 ${W - 22} 34 Q${W - 4} 50 ${W - 22} 66 Q${W - 70} 82 ${W - 120} 50Z" fill="url(#${g})" stroke="#165a3a" stroke-width="4"/>
+      <path d="M${W - 26} 40 L${W - 16} 44 L${W - 24} 48 L${W - 14} 52 L${W - 24} 56 L${W - 16} 60" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="${W - 58}" cy="36" r="8" fill="#ffe066" stroke="#165a3a" stroke-width="3"/><circle cx="${W - 58}" cy="64" r="8" fill="#ffe066" stroke="#165a3a" stroke-width="3"/>
+      <path d="M${W - 58} 31 V41 M${W - 58} 59 V69" stroke="#165a3a" stroke-width="3"/>
+      <path d="M${W - 96} 34 L${W - 112} 14 L${W - 86} 30 M${W - 96} 66 L${W - 112} 86 L${W - 86} 70" fill="#ff6b6b" stroke="#165a3a" stroke-width="3" stroke-linejoin="round"/>`;
+    return svgNavio(W, g, f, corpo);
+  }
+  const [c1, c2] = o.casco || ['#b07a43', '#6b4220'];
+  if (o.bote){
+    let h = `<path d="M10 50 Q10 24 50 22 Q90 26 95 50 Q90 74 50 78 Q10 76 10 50Z" fill="url(#${g})" stroke="${borda}" stroke-width="4"/>
+      <path d="M20 50 Q20 32 50 31 Q80 34 84 50 Q80 66 50 69 Q20 68 20 50Z" fill="#d9a86a"/>
+      <path d="M36 34 V66 M62 34 V66" stroke="${borda}" stroke-width="4"/>`;
+    if (o.vela) h += `<path d="M52 6 V94" stroke="${madeira}" stroke-width="4"/><path d="M46 8 Q74 50 46 92 H56 Q84 50 56 8Z" fill="#fff6e0" stroke="#5a4630" stroke-width="2"/><path d="M54 20 Q72 50 54 80" stroke="${f.cor}" stroke-width="6" fill="none"/>`;
+    else h += `<path d="M36 26 L24 4 M36 74 L24 96" stroke="#c08a4e" stroke-width="5" stroke-linecap="round"/><path d="M24 4 l-5 -3 M24 96 l-5 3" stroke="#c08a4e" stroke-width="7" stroke-linecap="round"/>`;
+    return svgNavio(W, g, f, h, c1, c2);
+  }
+  let h = `<path d="M12 20 H${W - 74} Q${W - 18} 26 ${W - 10} 50 Q${W - 18} 74 ${W - 74} 80 H12 Q4 50 12 20Z" fill="url(#${g})" stroke="${borda}" stroke-width="4"/>
+    <path d="M22 30 H${W - 76} Q${W - 34} 34 ${W - 28} 50 Q${W - 34} 66 ${W - 76} 70 H22Z" fill="${o.conves || '#c99a5e'}"/>
+    <path d="M22 40 H${W - 50} M22 50 H${W - 30} M22 60 H${W - 50}" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`;
+  if (o.listras) h += `<path d="M14 24 H${W - 70} M14 76 H${W - 70}" stroke="${f.cor}" stroke-width="5"/>`;
+  h += `<path d="M${W - 12} 50 H${W - 1}" stroke="${madeira}" stroke-width="5" stroke-linecap="round"/>`;
+  if (o.canhoes) for (let x = 70; x < W - 100; x += 50) h += `<rect x="${x}" y="12" width="14" height="9" rx="2" fill="#26262e"/><rect x="${x}" y="79" width="14" height="9" rx="2" fill="#26262e"/>`;
+  if (o.castelo){ const w = Math.min(64, W * .17); h += `<rect x="16" y="27" width="${w}" height="46" rx="7" fill="${c2}" stroke="${borda}" stroke-width="3"/><rect x="22" y="33" width="${w - 12}" height="34" rx="5" fill="none" stroke="#ffd23f" stroke-width="2.5"/><circle cx="12" cy="50" r="5" fill="#ffe066"/>`; }
+  o.mastros.forEach((p, k) => {
+    const x = Math.round(p * W), preta = o.preta && o.preta.includes(k);
+    const vela = preta ? '#2a2630' : '#f6ecd4', listra = preta ? '#f4f4f4' : f.cor;
+    if (o.latina){
+      h += `<path d="M${x - 34} 12 L${x + 34} 88 Q${x + 44} 26 ${x - 34} 12Z" fill="${vela}" stroke="#5a4630" stroke-width="2.5"/>
+        <path d="M${x - 14} 22 Q${x + 22} 34 ${x + 26} 66" stroke="${listra}" stroke-width="7" fill="none"/>
+        <path d="M${x - 34} 12 L${x + 34} 88" stroke="${madeira}" stroke-width="5" stroke-linecap="round"/>`;
+    } else {
+      h += `<path d="M${x - 10} 5 Q${x + 30} 50 ${x - 10} 95 H${x + 8} Q${x + 50} 50 ${x + 8} 5Z" fill="${vela}" stroke="#5a4630" stroke-width="2.5"/>
+        <path d="M${x + 2} 14 Q${x + 36} 50 ${x + 2} 86" stroke="${listra}" stroke-width="7" fill="none"/>
+        <path d="M${x - 10} 4 V96" stroke="${madeira}" stroke-width="5" stroke-linecap="round"/>`;
+      if (preta) h += `<circle cx="${x + 18}" cy="50" r="9" fill="#f4f4f4"/><circle cx="${x + 15}" cy="47" r="2.2" fill="#2a2630"/><circle cx="${x + 15}" cy="53" r="2.2" fill="#2a2630"/>`;
+    }
+    h += `<circle cx="${o.latina ? x : x - 10}" cy="50" r="6" fill="${madeira}"/>`;
+  });
+  if (o.carranca === 'leao') h += `<circle cx="${W - 28}" cy="50" r="15" fill="#d9731a" stroke="${borda}" stroke-width="2.5"/><circle cx="${W - 26}" cy="50" r="9" fill="#ffcf5a"/><circle cx="${W - 23}" cy="46" r="1.8" fill="#222"/><circle cx="${W - 23}" cy="54" r="1.8" fill="#222"/>`;
+  else if (o.carranca === 'carneiro') h += `<circle cx="${W - 30}" cy="38" r="7" fill="#e9c98a" stroke="${borda}" stroke-width="2"/><circle cx="${W - 30}" cy="62" r="7" fill="#e9c98a" stroke="${borda}" stroke-width="2"/><circle cx="${W - 26}" cy="50" r="10" fill="#fffaf0" stroke="${borda}" stroke-width="2.5"/><circle cx="${W - 22}" cy="46" r="1.8" fill="#222"/><circle cx="${W - 22}" cy="54" r="1.8" fill="#222"/>`;
+  else if (o.carranca === 'tubarao') h += `<path d="M${W - 44} 38 L${W - 12} 50 L${W - 44} 62Z" fill="#6f879a" stroke="${borda}" stroke-width="2.5"/><path d="M${W - 36} 44 L${W - 32} 48 L${W - 28} 45 L${W - 24} 49 M${W - 36} 56 L${W - 32} 52 L${W - 28} 55 L${W - 24} 51" stroke="#fff" stroke-width="2" fill="none"/>`;
+  return svgNavio(W, g, f, h, c1, c2);
+}
+
+/* Naves do futuro (Mundo Alienígena) */
+function futuroSVG(f, W, g){
+  const neon = f.cor, aco = '#0b1018';
+  const brilho = `style="filter:drop-shadow(0 0 4px ${neon})"`;
+  const motor = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${neon}" ${brilho}/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="#fff"/>`;
+  const rotor = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(160,240,255,.22)" stroke="${neon}" stroke-width="2.5"/><path d="M${x - r * .9} ${y} H${x + r * .9} M${x} ${y - r * .9} V${y + r * .9}" stroke="#cfe" stroke-width="3" opacity=".7"/><circle cx="${x}" cy="${y}" r="4" fill="${aco}"/>`;
+  const casco = (y1, y2) => `<path d="M16 ${y1} L${W - 60} ${y1 - 6} L${W - 6} 50 L${W - 60} ${y2 + 6} L16 ${y2} Q8 50 16 ${y1}Z" fill="url(#${g})" stroke="${aco}" stroke-width="3" stroke-linejoin="round"/>`;
+  const linhas = `<path d="M24 50 H${W - 40}" stroke="${neon}" stroke-width="3" ${brilho}/><path d="M26 36 L${W - 66} 30 M26 64 L${W - 66} 70" stroke="${neon}" stroke-width="2" opacity=".55"/>`;
+  const cabine = (x, rx) => `<ellipse cx="${x}" cy="50" rx="${rx}" ry="11" fill="#7ff4ff" opacity=".8" stroke="${aco}" stroke-width="2.5"/><ellipse cx="${x + rx * .3}" cy="46" rx="${rx * .35}" ry="3" fill="#fff" opacity=".7"/>`;
+  let h;
+  switch (f.id){
+    case 'porta':
+      h = casco(18, 82) + linhas + `<g fill="none" stroke="${neon}" stroke-width="3"><circle cx="110" cy="50" r="20"/><circle cx="220" cy="50" r="20"/></g>
+        <path d="M102 40 V60 M118 40 V60 M102 50 H118 M212 40 V60 M228 40 V60 M212 50 H228" stroke="#fff" stroke-width="3"/>
+        <rect x="${W - 170}" y="30" width="54" height="40" rx="8" fill="#3a4658" stroke="${aco}" stroke-width="3"/>` + cabine(W - 70, 20) + motor(14, 32, 9) + motor(14, 50, 9) + motor(14, 68, 9);
+      break;
+    case 'encour':
+      h = casco(20, 80) + linhas + [90, 170, 250].map(x => `<rect x="${x - 4}" y="44" width="46" height="12" rx="3" fill="#5a6678" stroke="${aco}" stroke-width="2"/><circle cx="${x}" cy="50" r="15" fill="#3a4658" stroke="${aco}" stroke-width="3"/><circle cx="${x}" cy="50" r="5" fill="${neon}" ${brilho}/>`).join('') + cabine(W - 66, 16) + motor(14, 38, 8) + motor(14, 62, 8);
+      break;
+    case 'cruz':
+      h = `<path d="M70 26 L${W - 50} 34 L${W - 8} 50 L${W - 50} 66 L70 74Z" fill="url(#${g})" stroke="${aco}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M80 50 H${W - 30}" stroke="${neon}" stroke-width="3" ${brilho}/><rect x="10" y="20" width="58" height="60" rx="10" fill="#26303e" stroke="${aco}" stroke-width="3"/>` + rotor(40, 50, 24) + cabine(W - 80, 24);
+      break;
+    case 'sub':
+      h = `<path d="M14 50 Q14 22 60 22 H${W - 60} Q${W - 8} 24 ${W - 8} 50 Q${W - 8} 76 ${W - 60} 78 H60 Q14 78 14 50Z" fill="url(#${g})" stroke="${aco}" stroke-width="4"/>` + linhas +
+        `<rect x="120" y="34" width="62" height="32" rx="12" fill="#26303e" stroke="${neon}" stroke-width="2.5"/><circle cx="151" cy="50" r="6" fill="${neon}" ${brilho}/>` + motor(16, 50, 8);
+      break;
+    case 'dest':
+      h = `<rect x="10" y="16" width="${W - 22}" height="68" rx="30" fill="#1a2028" stroke="${aco}" stroke-width="3"/><rect x="22" y="24" width="${W - 46}" height="52" rx="22" fill="url(#${g})"/>
+        <path d="M60 50 H${W - 30}" stroke="${neon}" stroke-width="3" ${brilho}/>` + rotor(38, 32, 14) + rotor(38, 68, 14) + cabine(W - 60, 22);
+      break;
+    case 'fragata':
+      h = `<path d="M16 44 H${W - 30} Q${W - 8} 50 ${W - 30} 56 H16Z" fill="url(#${g})" stroke="${aco}" stroke-width="3"/><rect x="${W / 2 - 14}" y="12" width="28" height="76" rx="8" fill="#3a4658" stroke="${aco}" stroke-width="3"/>
+        <path d="M16 40 L34 50 L16 60Z" fill="#3a4658" stroke="${aco}" stroke-width="2"/>` + rotor(W / 2, 16, 16) + rotor(W / 2, 84, 16) + cabine(W - 50, 16);
+      break;
+    default: // drone
+      h = `<path d="M24 24 L76 76 M76 24 L24 76" stroke="#3a4658" stroke-width="9" stroke-linecap="round"/><rect x="36" y="38" width="28" height="24" rx="8" fill="url(#${g})" stroke="${aco}" stroke-width="3"/><circle cx="56" cy="50" r="5" fill="${neon}" ${brilho}/>` +
+        rotor(24, 24, 15) + rotor(76, 24, 15) + rotor(24, 76, 15) + rotor(76, 76, 15);
+  }
+  return svgNavio(W, g, f, h, '#4a5668', '#232c3a');
+}
+
+function navioSVG(t){
+  const f = FROTA[t], chave = f.estilo + f.id;
+  if (svgCache[chave]) return svgCache[chave];
+  const W = f.n * 100, g = 'g' + chave;
+  if (f.estilo === 'pirata' || f.estilo === 'lenda') return (svgCache[chave] = veleiroSVG(f, W, g));
+  if (f.estilo === 'futuro') return (svgCache[chave] = futuroSVG(f, W, g));
+  let casco;
+  if (f.id === 'sub') casco = `<path d="M14 50 Q14 20 60 20 H${W - 60} Q${W - 8} 22 ${W - 8} 50 Q${W - 8} 78 ${W - 60} 80 H60 Q14 80 14 50Z" fill="url(#${g})" stroke="rgba(0,0,30,.45)" stroke-width="4"/>`;
+  else if (f.id === 'lancha') casco = `<path d="M8 24 H58 Q94 30 94 50 Q94 70 58 76 H8 Q4 50 8 24Z" fill="url(#${g})" stroke="rgba(0,0,30,.45)" stroke-width="4"/>`;
+  else casco = `<path d="M10 16 H${W - 70} Q${W - 10} 24 ${W - 6} 50 Q${W - 10} 76 ${W - 70} 84 H10 Q4 50 10 16Z" fill="url(#${g})" stroke="rgba(0,0,30,.45)" stroke-width="4"/>
+       <path d="M24 27 H${W - 80} Q${W - 36} 32 ${W - 30} 50 Q${W - 36} 68 ${W - 80} 73 H24 Z" fill="${f.cor2}" opacity=".55"/>`;
+  const torre = (x, d) => `<g transform="translate(${x} 50)"><rect x="0" y="-3" width="${d ? 44 : 34}" height="6" rx="3" fill="#3b3550"/><circle r="12" fill="#f4f1ff" stroke="#3b3550" stroke-width="3"/><circle r="4" fill="${f.cor}"/></g>`;
+  const ponte = (x, w) => `<rect x="${x}" y="36" width="${w}" height="28" rx="7" fill="#fff" stroke="#3b3550" stroke-width="3"/><rect x="${x + 8}" y="43" width="${w - 16}" height="6" rx="3" fill="#4cc9f0"/><rect x="${x + 8}" y="53" width="${w - 16}" height="4" rx="2" fill="#4cc9f0" opacity=".6"/>`;
+  let det = '';
+  if (f.id === 'porta'){
+    det = `<path d="M40 50 H${W - 110}" stroke="#fff" stroke-width="4" stroke-dasharray="22 16" opacity=".9"/>
+      <path d="M40 34 H${W - 120}" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M40 66 H${W - 120}" stroke="#fff" stroke-width="2" opacity=".5"/>
+      <rect x="${W - 190}" y="18" width="56" height="20" rx="6" fill="#fff" stroke="#3b3550" stroke-width="3"/><rect x="${W - 182}" y="24" width="40" height="6" rx="3" fill="#4cc9f0"/>
+      <g transform="translate(120 50)" fill="#ffe66d" stroke="#3b3550" stroke-width="2.5"><path d="M-18 0 L18 0 L24 -3 L24 3 Z"/><path d="M-4 -16 L4 -16 L6 16 L-6 16 Z"/><path d="M-18 -7 L-14 -7 L-14 7 L-18 7Z"/></g>
+      <g transform="translate(240 50)" fill="#ffe66d" stroke="#3b3550" stroke-width="2.5"><path d="M-18 0 L18 0 L24 -3 L24 3 Z"/><path d="M-4 -16 L4 -16 L6 16 L-6 16 Z"/><path d="M-18 -7 L-14 -7 L-14 7 L-18 7Z"/></g>`;
+  } else if (f.id === 'encour'){
+    det = torre(70) + torre(140, 1) + ponte(190, 64) + `<rect x="262" y="40" width="16" height="20" rx="4" fill="#3b3550"/><rect x="264" y="34" width="12" height="8" rx="3" fill="#ff5d5d"/>` + torre(310, 1);
+  } else if (f.id === 'cruz'){
+    det = torre(60) + ponte(110, 70) + `<rect x="190" y="41" width="14" height="18" rx="4" fill="#3b3550"/>` + torre(222, 1);
+  } else if (f.id === 'sub'){
+    det = `<rect x="120" y="32" width="60" height="36" rx="14" fill="${f.cor2}" stroke="#3b3550" stroke-width="3"/><rect x="140" y="40" width="20" height="20" rx="6" fill="#3b3550"/><circle cx="150" cy="50" r="5" fill="#ffe66d"/>
+      <circle cx="60" cy="50" r="6" fill="#fff" opacity=".7"/><circle cx="90" cy="50" r="6" fill="#fff" opacity=".7"/><circle cx="210" cy="50" r="6" fill="#fff" opacity=".7"/><circle cx="240" cy="50" r="6" fill="#fff" opacity=".7"/>`;
+  } else if (f.id === 'lancha'){
+    det = `<rect x="20" y="36" width="34" height="28" rx="8" fill="#fff" stroke="#3b3550" stroke-width="3"/><rect x="27" y="43" width="20" height="7" rx="3" fill="#4cc9f0"/><circle cx="72" cy="50" r="5" fill="#3b3550"/>`;
+  } else if (f.id === 'fragata'){
+    det = torre(40) + `<rect x="84" y="34" width="50" height="32" rx="8" fill="#fff" stroke="#3b3550" stroke-width="3"/><path d="M109 34 V18 M100 22 H118" stroke="#3b3550" stroke-width="4" stroke-linecap="round"/><rect x="92" y="42" width="34" height="6" rx="3" fill="${f.cor}"/>`;
+  } else {
+    det = torre(46) + ponte(88, 54) + `<rect x="150" y="42" width="12" height="16" rx="3" fill="#3b3550"/>`;
+  }
+  const s = `<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.cor2}"/><stop offset=".45" stop-color="${f.cor}"/><stop offset="1" stop-color="${f.cor}" stop-opacity=".85"/></linearGradient></defs><g class="balanco">${casco}${det}</g></svg>`;
+  return (svgCache[chave] = s);
+}
+
+/* ============ Regras ============ */
+// tiros: 0 desconhecido · 1 água · 2 acerto · 3 água conhecida (em volta de afundado / sonar vazio) · 4 terreno · 5 mina explodida
+function celulasDe(r, c, v, n){
+  const out = [];
+  for (let k = 0; k < n; k++){
+    const rr = r + (v ? k : 0), cc = c + (v ? 0 : k);
+    if (rr < 0 || rr >= N || cc < 0 || cc >= N) return null;
+    out.push(rr * N + cc);
+  }
+  return out;
+}
+function vizinhos8(i){
+  const r = i / N | 0, c = i % N, out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++){
+    if (!dr && !dc) continue;
+    const rr = r + dr, cc = c + dc;
+    if (rr >= 0 && rr < N && cc >= 0 && cc < N) out.push(rr * N + cc);
+  }
+  return out;
+}
+function vizinhos4(i){
+  const r = i / N | 0, c = i % N, out = [];
+  if (r > 0) out.push(i - N); if (r < N - 1) out.push(i + N);
+  if (c > 0) out.push(i - 1); if (c < N - 1) out.push(i + 1);
+  return out;
+}
+const area3 = i => [i, ...vizinhos8(i)];
+const cruz = i => [i, ...vizinhos4(i)];
+function novoJogador(nome){
+  return { nome, navios: FROTA.map(() => null), occ: new Int8Array(N * N).fill(-1), tiros: new Uint8Array(N * N), mina: new Uint8Array(N * N),
+    sonar: [], armas: Object.assign({}, R.armas), disparos: 0, acertos: 0 };
+}
+function cabe(p, cel, ignorar){
+  if (!cel) return false;
+  for (const i of cel){
+    if (p.tiros[i] === 4) return false;
+    if (p.occ[i] >= 0 && p.occ[i] !== ignorar) return false;
+    for (const j of vizinhos8(i)) if (p.occ[j] >= 0 && p.occ[j] !== ignorar) return false;
+  }
+  return true;
+}
+function por(p, t, r, c, v){
+  const cel = celulasDe(r, c, v, FROTA[t].n);
+  if (!cabe(p, cel, t)) return false;
+  tirar(p, t);
+  p.navios[t] = { t, r, c, v, n: FROTA[t].n, cel, hits: 0, afundado: false };
+  cel.forEach(i => p.occ[i] = t);
+  return true;
+}
+function tirar(p, t){
+  const nav = p.navios[t]; if (!nav) return;
+  nav.cel.forEach(i => p.occ[i] = -1);
+  p.navios[t] = null;
+}
+function sortearFrota(p){
+  for (let tent = 0; tent < 120; tent++){
+    FROTA.forEach((_, t) => tirar(p, t));
+    let ok = true;
+    for (let t = 0; t < FROTA.length && ok; t++){
+      let posto = false;
+      for (let k = 0; k < 300 && !posto; k++) posto = por(p, t, rnd(N), rnd(N), Math.random() < .5);
+      ok = posto;
+    }
+    if (ok) return true;
+  }
+  FROTA.forEach((_, t) => tirar(p, t));
+  return false;
+}
+function gerarTerreno(p, k){
+  let feitos = 0, guarda = 0;
+  while (feitos < k && guarda++ < 800){
+    const i = rnd(N * N);
+    if (p.tiros[i]) continue;
+    // ilhas de uma ou duas casas, nunca blocos grandes
+    if (vizinhos8(i).filter(j => p.tiros[j] === 4).length > 1) continue;
+    p.tiros[i] = 4; feitos++;
+  }
+}
+/* Gera o terreno garantindo que a frota cabe; com manter, a frota sorteada fica */
+function prepararMar(p, manter){
+  for (let k = 0; k < 80; k++){
+    p.tiros.fill(0); FROTA.forEach((_, t) => tirar(p, t));
+    if (R.obst) gerarTerreno(p, R.obst);
+    if (sortearFrota(p)){ if (!manter) FROTA.forEach((_, t) => tirar(p, t)); return; }
+  }
+  p.tiros.fill(0);
+  if (manter) sortearFrota(p);
+}
+function colocarMinas(p, k){
+  const cand = [];
+  for (let i = 0; i < N * N; i++) if (!p.tiros[i] && p.occ[i] < 0 && !vizinhos8(i).some(j => p.occ[j] >= 0)) cand.push(i);
+  for (let n = 0; n < k && cand.length; n++) p.mina[cand.splice(rnd(cand.length), 1)[0]] = 1;
+}
+const prontos = p => p.navios.every(Boolean);
+const vivos = p => p.navios.filter(n => n && !n.afundado).length;
+
+/* ============ Estado ============ */
+let opt = Object.assign({ modo: 'campanha', nivel: 'medio', repete: true, fase: 0 }, S.store.get(ID + ':opcoes', {}));
+if (!['campanha', 'ia', 'pvp'].includes(opt.modo)) opt.modo = 'campanha';
+let modoPartida = opt.modo, faseDaPartida = 0;
+const G = { fase: 'montagem', P: [], vez: 0, monta: 0, sel: 0, vert: false, ocupado: false, foco: 'meu', ultimo: null, afundouAgora: null, revelar: false, vencedor: -1, arma: 'tiro', perde: [0, 0] };
+let cursor = { r: 0, c: 0 }, hover = null;
+const salvarOpt = () => S.store.set(ID + ':opcoes', opt);
+const ehIA = () => modoPartida !== 'pvp';
+const ehCampanha = () => modoPartida === 'campanha';
+const nivelIA = () => R.nivel || opt.nivel;
+const eu = () => ehIA() ? 0 : (G.fase === 'montagem' ? G.monta : G.vez);
+const nomeDe = i => ehIA() ? (i === 0 ? 'Você' : 'IA') : 'Jogador ' + (i + 1);
+const usaTeclado = () => document.body.classList.contains('usa-teclado');
+function faseLiberada(f){ return f <= vencidas(); }
+function clampFase(){ opt.fase = Math.max(0, Math.min(FASES.length - 1, Math.min(vencidas(), opt.fase | 0))); }
+
+/* ============ Montagem do DOM dos dois mares ============ */
+const lados = {};
+function montarLado(tipo){
+  const el = tipo === 'meu' ? $('#ladoMeu') : $('#ladoInimigo');
+  const icone = tipo === 'meu'
+    ? '<svg viewBox="0 0 24 24" fill="#fff"><path d="M3 14h18l-3 5H6z"/><rect x="8" y="9" width="6" height="4" rx="1"/><rect x="15" y="11" width="3" height="2"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>';
+  el.innerHTML = `<div class="lado-topo"><span class="bola">${icone}</span><span class="lado-nome"></span><span class="lado-info"></span></div>
+    <div class="moldura"><div class="coord num"></div><div class="coord let"></div>
+      <div class="grade"><div class="celulas"></div><div class="ondas"></div><div class="amb"></div><div class="terreno"></div><div class="navios"></div><div class="marcas"></div><canvas class="fx"></canvas><div class="mira"></div></div>
+    </div>`;
+  const L = { tipo, el, grade: el.querySelector('.grade'), num: el.querySelector('.coord.num'), let: el.querySelector('.coord.let'),
+    celulas: el.querySelector('.celulas'), marcas: el.querySelector('.marcas'), terreno: el.querySelector('.terreno'), amb: el.querySelector('.amb'),
+    navios: el.querySelector('.navios'), nome: el.querySelector('.lado-nome'), info: el.querySelector('.lado-info'), mira: el.querySelector('.mira'),
+    fx: criarFx(el.querySelector('canvas.fx')), N: 0, cels: [], mks: [] };
+  lados[tipo] = L;
+  const celDe = e => { const c = e.target.closest('.cel'); return c ? +c.dataset.i : -1; };
+  L.grade.addEventListener('click', e => { const i = celDe(e); if (i >= 0) clicar(tipo, i); });
+  L.grade.addEventListener('pointermove', e => {
+    document.body.classList.remove('usa-teclado');
+    const i = celDe(e); if (i < 0 || (hover && hover.i === i && hover.tipo === tipo)) return;
+    hover = { tipo, i };
+    if (tipo === 'meu' && G.fase === 'montagem') desenharNavios();
+    else if (tipo === 'inimigo' && G.fase === 'batalha' && G.arma !== 'tiro') desenhar();
+  });
+  L.grade.addEventListener('pointerleave', () => {
+    hover = null;
+    if (tipo === 'meu' && G.fase === 'montagem') desenharNavios();
+    else if (tipo === 'inimigo' && G.fase === 'batalha' && G.arma !== 'tiro') desenhar();
+  });
+  L.grade.addEventListener('contextmenu', e => { if (G.fase === 'montagem' && tipo === 'meu'){ e.preventDefault(); girar(); } });
+  new ResizeObserver(() => ajustarFx(L.fx)).observe(L.grade);
+}
+/* Refaz coordenadas, casas e marcas quando o tamanho do mar muda */
+function gradeN(L){
+  if (L.N === N) return;
+  let num = '', let_ = '', cels = '', mks = '';
+  for (let k = 0; k < N; k++){ num += `<span>${k + 1}</span>`; let_ += `<span>${LETRAS[k]}</span>`; }
+  for (let i = 0; i < N * N; i++){ cels += `<div class="cel" data-i="${i}"></div>`; mks += '<div class="mk"></div>'; }
+  L.num.innerHTML = num; L.let.innerHTML = let_; L.celulas.innerHTML = cels; L.marcas.innerHTML = mks;
+  L.cels = [...L.celulas.children]; L.mks = [...L.marcas.children];
+  L.N = N; L.naviosHTML = L.terrenoHTML = null;
+}
+function aplicarTema(){
+  const T = TEMAS[R.tema] || TEMAS.aberto, m = $('#mar');
+  m.style.setProperty('--N', N);
+  T.m.forEach((c, j) => m.style.setProperty('--m' + (j + 1), c));
+  T.i.forEach((c, j) => m.style.setProperty('--i' + (j + 1), c));
+  m.style.setProperty('--tg1', T.tg[0]); m.style.setProperty('--tg2', T.tg[1]);
+  m.dataset.tema = R.tema; m.dataset.n = N;
+  for (const L of Object.values(lados)){ gradeN(L); L.amb.className = 'amb ' + T.amb; }
+}
+
+/* Qual jogador cada mar mostra agora */
+function jogadorDo(tipo){ return tipo === 'meu' ? eu() : 1 - eu(); }
+function ladoDoJogador(idx){ return idx === eu() ? lados.meu : lados.inimigo; }
+
+/* ============ Desenho ============ */
+function navioHTML(nav, cls){
+  const f = FROTA[nav.t];
+  return `<div class="navio ${nav.v ? 'v' : ''} ${cls || ''}" style="--r:${nav.r};--c:${nav.c};--n:${f.n};--w:${nav.v ? 1 : f.n};--h:${nav.v ? f.n : 1}">${navioSVG(nav.t)}</div>`;
+}
+function fantasma(){
+  if (G.fase !== 'montagem') return null;
+  const p = G.P[G.monta]; if (p.navios[G.sel]) return null;
+  let r, c;
+  if (hover && hover.tipo === 'meu'){ r = hover.i / N | 0; c = hover.i % N; }
+  else if (usaTeclado()){ r = cursor.r; c = cursor.c; }
+  else return null;
+  const n = FROTA[G.sel].n;
+  // Mantém a ponta dentro do mar
+  if (G.vert) r = Math.min(r, N - n); else c = Math.min(c, N - n);
+  const cel = celulasDe(r, c, G.vert, n);
+  return { t: G.sel, r, c, v: G.vert, n, cel, ok: cabe(p, cel, G.sel) };
+}
+function terrenoHTML(p, tipo){
+  const T = TEMAS[R.tema] || TEMAS.aberto;
+  let h = '';
+  for (let i = 0; i < N * N; i++){
+    const st = `--r:${i / N | 0};--c:${i % N}`;
+    if (p.tiros[i] === 4) h += `<div class="ob" style="${st}">${OBST[T.obst]}</div>`;
+    else if (p.mina[i] && (tipo === 'meu' || p.tiros[i] === 5 || G.revelar)) h += `<div class="ob mina${p.tiros[i] === 5 ? ' boom' : ''}" style="${st}">${MINA}</div>`;
+  }
+  p.sonar.forEach(s => { h += `<div class="sn${s.n ? '' : ' zero'}" style="--r:${s.i / N | 0};--c:${s.i % N}"><b>${s.n}</b></div>`; });
+  return h;
+}
+function desenharNavios(){
+  for (const tipo of ['meu', 'inimigo']){
+    const L = lados[tipo], p = G.P[jogadorDo(tipo)];
+    let h = '';
+    p.navios.forEach(nav => {
+      if (!nav) return;
+      const novo = G.afundouAgora && G.afundouAgora.has(nav) ? ' novo-afundado' : '';
+      if (tipo === 'meu') h += navioHTML(nav, (nav.afundado ? 'afundado' : '') + novo);
+      else if (nav.afundado) h += navioHTML(nav, 'afundado' + novo);
+      else if (G.revelar) h += navioHTML(nav, 'revelado');
+    });
+    if (tipo === 'meu'){ const fa = fantasma(); if (fa) h += navioHTML(fa, 'fantasma' + (fa.ok ? '' : ' invalido')); }
+    if (L.naviosHTML !== h){ L.naviosHTML = h; L.navios.innerHTML = h; }
+    const th = terrenoHTML(p, tipo);
+    if (L.terrenoHTML !== th){ L.terrenoHTML = th; L.terreno.innerHTML = th; }
+  }
+}
+function areaPrevia(){
+  if (G.fase !== 'batalha' || G.arma === 'tiro' || G.ocupado || !vezHumana()) return null;
+  let i;
+  if (hover && hover.tipo === 'inimigo') i = hover.i;
+  else if (usaTeclado()) i = cursor.r * N + cursor.c;
+  else return null;
+  return new Set(G.arma === 'sonar' ? area3(i) : cruz(i));
+}
+function desenhar(){
+  const mar = $('#mar');
+  mar.classList.toggle('montagem', G.fase === 'montagem');
+  mar.classList.toggle('mira-on', G.fase === 'batalha' && !G.ocupado && vezHumana());
+  mar.dataset.arma = G.arma;
+  const area = areaPrevia();
+  for (const tipo of ['meu', 'inimigo']){
+    const L = lados[tipo], idx = jogadorDo(tipo), p = G.P[idx];
+    for (let i = 0; i < N * N; i++){
+      const t = p.tiros[i];
+      L.cels[i].className = 'cel ' + (t === 4 ? 'terreno' : t ? 'vista' : 'nada') + (area && tipo === 'inimigo' && area.has(i) && t !== 4 ? ' area' : '');
+      let cls = 'mk';
+      if (t === 1) cls += ' agua'; else if (t === 3) cls += ' redor'; else if (t === 5) cls += ' boom';
+      else if (t === 2) cls += ' fogo' + (p.navios[p.occ[i]].afundado ? ' afund' : '');
+      if (G.ultimo && G.ultimo.def === idx && G.ultimo.cels.has(i)) cls += ' novo';
+      L.mks[i].className = cls;
+    }
+    L.nome.textContent = tipo === 'meu'
+      ? (ehIA() ? 'Seu mar' : (G.fase === 'montagem' ? 'Mar do ' : 'Seu mar · ') + nomeDe(idx))
+      : (ehIA() ? 'Mar da IA' : 'Mar do ' + nomeDe(idx));
+    L.info.innerHTML = G.fase === 'montagem' ? '' : `<b>${vivos(p)}</b> de ${p.navios.length} navios`;
+    L.el.classList.toggle('alvo', G.fase === 'batalha' && (tipo === 'inimigo' ? vezHumana() : !vezHumana()));
+    L.el.classList.toggle('foco', G.foco === tipo);
+    const alvoMira = G.fase === 'montagem' ? tipo === 'meu' : tipo === 'inimigo';
+    if (alvoMira){ L.mira.style.setProperty('--r', cursor.r); L.mira.style.setProperty('--c', cursor.c); }
+  }
+  document.querySelectorAll('#abas [data-foco]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.foco === G.foco)));
+  desenharNavios();
+  desenharPainel();
+}
+
+const ICO_ARMA = {
+  tiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
+  sonar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+  salva: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="9" y="16" width="6" height="6" rx="1.5"/><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor"/></svg>',
+};
+const DICA_ARMA = {
+  tiro: 'Tiro simples numa casa. Sonar e salva são limitados: use bem.',
+  sonar: 'Sonar: escaneia uma área 3×3 e mostra quantas casas de navio há nela (atingidas ou não). Gasta a vez.',
+  salva: 'Salva: atira de uma vez nas cinco casas da cruz em volta da mira. O vento não a desvia.',
+};
+function armasDisponiveis(){
+  const A = G.P[eu()];
+  return ['tiro', 'sonar', 'salva'].filter(k => k === 'tiro' || (R.armas[k] && A.armas[k] > 0));
+}
+let arsenalHTML = '';
+function desenharPainel(){
+  const montando = G.fase === 'montagem';
+  $('#cardMontagem').hidden = !montando;
+  $('#cardFrotas').hidden = montando;
+  if (montando){
+    const p = G.P[G.monta];
+    $('#estaleiro').innerHTML = FROTA.map((f, t) => `<button class="peca${p.navios[t] ? ' posto' : ''}" data-t="${t}" aria-pressed="${G.sel === t && !p.navios[t]}">
+      <span class="mini">${navioSVG(t)}</span><span class="nm">${f.nome}</span><span class="tam">${f.n}</span><span class="ok">${p.navios[t] ? '✓' : ''}</span></button>`).join('');
+    $('#comecarBtn').disabled = !prontos(p);
+    $('#comecarBtn').lastChild.textContent = !ehIA() && G.monta === 0 ? 'Pronto!' : 'Começar!';
+    $('#dicaTerreno').textContent = R.obst ? ', nem ficar sobre ' + NOME_OBST[(TEMAS[R.tema] || TEMAS.aberto).obst] : '';
+  } else {
+    const fr = (p, meu) => p.navios.map(nav => {
+      const f = FROTA[nav.t];
+      const pips = meu ? `<span class="pips">${Array.from({ length: f.n }, (_, k) => `<i class="${k < nav.hits ? 'on' : ''}"></i>`).join('')}</span>` : '';
+      return `<li class="${nav.afundado ? 'foi' : ''}"><span class="mini">${navioSVG(nav.t)}</span><span class="nmf">${f.nome}</span>${pips}</li>`;
+    }).join('');
+    $('#frotaMeu').innerHTML = fr(G.P[eu()], true);
+    $('#frotaIni').innerHTML = fr(G.P[1 - eu()], false);
+    $('#nmFrotaMeu').textContent = ehIA() ? 'Sua frota' : nomeDe(eu());
+    $('#nmFrotaIni').textContent = ehIA() ? 'Frota da IA' : nomeDe(1 - eu());
+  }
+  // Arsenal
+  const temArmas = G.fase === 'batalha' && (R.armas.sonar > 0 || R.armas.salva > 0);
+  $('#cardArsenal').hidden = !temArmas;
+  if (temArmas){
+    const A = G.P[eu()], trava = G.ocupado || !vezHumana();
+    const bt = (k, nome) => {
+      if (k !== 'tiro' && !R.armas[k]) return '';
+      const n = A.armas[k], off = trava || (k !== 'tiro' && !n);
+      return `<button data-arma="${k}" aria-pressed="${G.arma === k}"${off ? ' disabled' : ''}>${ICO_ARMA[k]}<span>${nome}</span><span class="qt">${k === 'tiro' ? '∞' : '×' + n}</span></button>`;
+    };
+    const h = bt('tiro', 'Tiro') + bt('sonar', 'Sonar') + bt('salva', 'Salva');
+    if (h !== arsenalHTML){ arsenalHTML = h; $('#arsenal').innerHTML = h; }
+    $('#armaDica').textContent = DICA_ARMA[G.arma];
+  }
+  // Campanha
+  const camp = opt.modo === 'campanha';
+  $('#cardCampanha').hidden = !camp;
+  if (camp) desenharCampanha();
+  const v = S.store.get(ID + ':vitorias', 0), d = S.store.get(ID + ':derrotas', 0), m = S.store.get(ID + ':melhor', 0);
+  $('#stV').textContent = v; $('#stD').textContent = d; $('#stM').textContent = m ? m + ' tiros' : '–';
+  $('#stC').textContent = vencidas() + '/' + FASES.length;
+}
+function emblemaHTML(f){
+  const T = TEMAS[FASES[f].tema];
+  return `<div class="emblema" style="--fa1:${T.m[0]};--fa2:${T.m[2]}">${OBST[T.obst]}</div>`;
+}
+const estrelasTxt = n => '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
+let campanhaHTML = '';
+function desenharCampanha(){
+  clampFase();
+  const f = opt.fase, F = FASES[f], T = TEMAS[F.tema], est = estrelasDe(), venc = vencidas();
+  let h = `<div class="fase-atual" style="--fa1:${T.m[0]};--fa2:${T.m[1]};--fa3:${T.m[2]}">${emblemaHTML(f)}
+    <div class="fa-txt"><small>Fase ${f + 1} de ${FASES.length}${est[f] ? ' · ' + '★'.repeat(est[f]) : ''}</small><b>${F.nome}</b>
+    <div class="chips"><span>${F.N}×${F.N}</span><span>${F.frota.length} navios</span>${F.obst ? `<span>${F.obst} ${NOME_OBST[T.obst]}</span>` : ''}${F.minas ? `<span>${F.minas} minas</span>` : ''}${F.vento ? '<span>vento</span>' : ''}</div></div></div>`;
+  h += '<!--mapa-->' + FASES.map((Fx, k) => {
+    const Tx = TEMAS[Fx.tema], liv = k <= venc, era = ERAS.find(e => e.de === k);
+    return (era ? `<p class="era">${era.nome}</p>` : '') + `<button class="fase-btn" data-f="${k}" style="--a:${Tx.m[1]};--b:${Tx.m[2]}" aria-pressed="${k === f}"${liv ? '' : ' disabled'} title="${liv ? Fx.nome : 'Vença a fase anterior'}">${k + 1}<small>${liv ? (est[k] ? '★'.repeat(est[k]) : '·') : '<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>'}</small></button>`;
+  }).join('');
+  if (h !== campanhaHTML){
+    campanhaHTML = h;
+    const [topo, mapa] = h.split('<!--mapa-->');
+    $('#faseAtual').outerHTML = topo.replace('class="fase-atual"', 'class="fase-atual" id="faseAtual"');
+    $('#mapaFases').innerHTML = mapa;
+  }
+}
+function status(big, small, tom){
+  $('#stBig').textContent = big; $('#stSmall').textContent = small || '';
+  $('#status').style.setProperty('--tom', tom || 'linear-gradient(#3ee6c1,#2b9bff)');
+}
+const TOM_MEU = 'linear-gradient(#3ee6c1,#2b9bff)', TOM_INI = 'linear-gradient(#ff5fa2,#ff9e3d)', TOM_OURO = 'linear-gradient(#ffd23f,#ff9f1c)';
+
+function syncOpcoes(){
+  document.querySelectorAll('#modoSeg [data-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === opt.modo)));
+  document.querySelectorAll('#nivelSeg [data-nivel]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nivel === opt.nivel)));
+  $('#nivelGrupo').hidden = opt.modo !== 'ia';
+  $('#repete').checked = !!opt.repete;
+  $('#pendente').hidden = opt.modo === modoPartida && (opt.modo !== 'campanha' || opt.fase === faseDaPartida);
+  desenharPainel();
+}
+
+/* ============ Efeitos (partículas no canvas de cada mar) ============ */
+const sistemas = [];
+let rodando = false, tAnt = 0;
+function criarFx(cv){ const s = { cv, ctx: cv.getContext('2d'), parts: [], tiros: [], w: 1, h: 1, dpr: 1 }; sistemas.push(s); return s; }
+function ajustarFx(s){
+  const r = s.cv.getBoundingClientRect(); if (!r.width) return;
+  s.dpr = Math.min(2, window.devicePixelRatio || 1); s.w = r.width; s.h = r.height;
+  s.cv.width = Math.round(r.width * s.dpr); s.cv.height = Math.round(r.height * s.dpr);
+}
+function centro(s, i){ return { x: ((i % N) + .5) * s.w / N, y: ((i / N | 0) + .5) * s.h / N }; }
+function ligar(){ if (!rodando){ rodando = true; tAnt = performance.now(); requestAnimationFrame(quadro); } }
+function quadro(t){
+  const dt = Math.max(0, Math.min(.05, (t - tAnt) / 1000)); tAnt = Math.max(t, tAnt);
+  let algum = false;
+  for (const s of sistemas){
+    const c = s.ctx; c.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); c.clearRect(0, 0, s.w, s.h);
+    if (!s.parts.length && !s.tiros.length) continue;
+    algum = true;
+    for (let k = s.tiros.length - 1; k >= 0; k--){
+      const b = s.tiros[k]; b.t += dt / b.dur;
+      if (b.t >= 1){ s.tiros.splice(k, 1); b.fim(); continue; }
+      const u = b.t, x = b.x0 + (b.x1 - b.x0) * u, y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arco;
+      // sombra no alvo
+      c.globalAlpha = .25 + u * .4; c.fillStyle = 'rgba(0,0,20,.6)';
+      c.beginPath(); c.ellipse(b.x1, b.y1, b.cel * .35 * u, b.cel * .18 * u, 0, 0, 7); c.fill();
+      c.globalAlpha = 1;
+      if (Math.random() < .9) s.parts.push({ x, y, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, g: 0, vida: .35, max: .35, tam: b.cel * .1, cor: 'rgba(255,240,200,', luz: true });
+      c.globalCompositeOperation = 'lighter';
+      const gr = c.createRadialGradient(x, y, 0, x, y, b.cel * .3); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(.4, 'rgba(255,200,80,.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(x, y, b.cel * .3, 0, 7); c.fill();
+      c.globalCompositeOperation = 'source-over';
+    }
+    for (let k = s.parts.length - 1; k >= 0; k--){
+      const p = s.parts[k]; p.vida -= dt;
+      if (p.vida <= 0){ s.parts.splice(k, 1); continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985;
+      const a = p.vida / p.max;
+      if (p.anel){ c.strokeStyle = p.cor + (a * .9) + ')'; c.lineWidth = 2.5 * a + .5; c.beginPath(); c.arc(p.x, p.y, p.tam * (1.6 - a), 0, 7); c.stroke(); continue; }
+      if (p.luz) c.globalCompositeOperation = 'lighter';
+      c.fillStyle = p.cor + (p.fumaca ? a * .45 : a) + ')';
+      c.beginPath(); c.arc(p.x, p.y, p.tam * (p.fumaca ? 1.8 - a : .4 + a * .6), 0, 7); c.fill();
+      c.globalCompositeOperation = 'source-over';
+    }
+  }
+  if (algum) requestAnimationFrame(quadro); else rodando = false;
+}
+function disparo(L, i){
+  return new Promise(res => {
+    const s = L.fx; ajustarFx(s);
+    const alvo = centro(s, i), cel = s.w / N;
+    if (calmo()){ res(); return; }
+    const deCima = L.tipo === 'meu';
+    s.tiros.push({ x0: deCima ? s.w * (.6 + Math.random() * .5) : s.w * (Math.random() * .4 - .1), y0: deCima ? -cel : s.h + cel, x1: alvo.x, y1: alvo.y,
+      arco: cel * 2.2, t: 0, dur: .42, cel, fim: res });
+    ligar();
+  });
+}
+function explosao(L, i, forte){
+  const s = L.fx, { x, y } = centro(s, i), cel = s.w / N, q = calmo() ? 10 : (forte ? 46 : 30);
+  const cores = ['rgba(255,240,150,', 'rgba(255,190,60,', 'rgba(255,110,40,', 'rgba(255,60,90,'];
+  for (let k = 0; k < q; k++){
+    const a = Math.random() * 7, v = cel * (1.5 + Math.random() * (forte ? 4.5 : 3));
+    s.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - cel, g: cel * 6, vida: .5 + Math.random() * .5, max: 1, tam: cel * (.08 + Math.random() * .12), cor: pega(cores), luz: true });
+  }
+  for (let k = 0; k < (forte ? 12 : 7); k++)
+    s.parts.push({ x: x + (Math.random() - .5) * cel * .4, y, vx: (Math.random() - .5) * cel, vy: -cel * (1 + Math.random()), g: 0, vida: 1 + Math.random() * .6, max: 1.6, tam: cel * (.2 + Math.random() * .15), cor: 'rgba(70,60,90,', fumaca: true });
+  s.parts.push({ x, y, vx: 0, vy: 0, g: 0, vida: .45, max: .45, tam: cel * .8, cor: 'rgba(255,220,120,', anel: true });
+  ligar();
+}
+function respingo(L, i){
+  const s = L.fx, { x, y } = centro(s, i), cel = s.w / N, q = calmo() ? 6 : 22;
+  for (let k = 0; k < q; k++){
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = cel * (1.5 + Math.random() * 2.5);
+    s.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: cel * 9, vida: .5 + Math.random() * .3, max: .8, tam: cel * (.06 + Math.random() * .08), cor: pega(['rgba(255,255,255,', 'rgba(190,240,255,', 'rgba(120,220,255,']) });
+  }
+  s.parts.push({ x, y, vx: 0, vy: 0, g: 0, vida: .6, max: .6, tam: cel * .55, cor: 'rgba(255,255,255,', anel: true });
+  s.parts.push({ x, y, vx: 0, vy: 0, g: 0, vida: .8, max: .8, tam: cel * .9, cor: 'rgba(200,245,255,', anel: true });
+  ligar();
+}
+function pulsoSonar(L, i){
+  return new Promise(res => {
+    const s = L.fx; ajustarFx(s);
+    const { x, y } = centro(s, i), cel = s.w / N;
+    for (let k = 0; k < 3; k++) setTimeout(() => { s.parts.push({ x, y, vx: 0, vy: 0, g: 0, vida: .75, max: .75, tam: cel * 1.1, cor: 'rgba(150,255,236,', anel: true }); ligar(); }, k * 170);
+    setTimeout(res, calmo() ? 120 : 780);
+  });
+}
+function tremer(L){
+  if (calmo()) return;
+  const m = L.el.querySelector('.moldura'); m.classList.remove('tremer'); void m.offsetWidth; m.classList.add('tremer');
+}
+function vibrar(p){ try { S.fx && S.fx.vibrar && S.fx.vibrar(p); } catch(e){} }
+
+/* ============ Fluxo da partida ============ */
+function vezHumana(){ return !ehIA() || G.vez === 0; }
+
+let partidaId = 0;
+function novaPartida(){
+  partidaId++;
+  modoPartida = opt.modo;
+  clampFase();
+  faseDaPartida = opt.fase;
+  R = ehCampanha() ? regrasDaFase(faseDaPartida) : regrasClassicas();
+  N = R.N;
+  FROTA = R.frota.map(k => tipoDo(k, R.navios));
+  aplicarTema();
+  G.P = [novoJogador(nomeDe(0)), novoJogador(nomeDe(1))];
+  if (ehIA()){
+    prepararMar(G.P[1], true);
+    if (R.minas) colocarMinas(G.P[1], R.minas);
+    if (R.obst) prepararMar(G.P[0], false);
+  }
+  Object.assign(G, { fase: 'montagem', vez: 0, monta: 0, sel: 0, vert: false, ocupado: false, foco: 'meu', ultimo: null, afundouAgora: null, revelar: false, vencedor: -1, arma: 'tiro', perde: [0, 0] });
+  cursor = { r: Math.min(cursor.r, N - 1), c: Math.min(cursor.c, N - 1) };
+  lados.meu.fx.parts.length = lados.inimigo.fx.parts.length = 0;
+  esconderOverlay(); syncOpcoes(); desenhar(); statusMontagem();
+  if (ehCampanha()) briefing();
+}
+function briefing(){
+  const f = faseDaPartida, F = FASES[f];
+  mostrarOverlay(`${emblemaHTML(f)}<div class="eyebrow">Fase ${f + 1} de ${FASES.length}</div><h2>${F.nome}</h2><p>${F.texto}</p>
+    <div class="chips">${F.novo.map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="row"><button class="btn primary" data-r="ok">Posicionar a frota</button></div>`, false);
+  const b = $('#result [data-r="ok"]');
+  b.onclick = () => { esconderOverlay(); S.sfx('tick'); };
+  setTimeout(() => b.focus(), 50);
+}
+function statusMontagem(){
+  const p = G.P[G.monta], falta = p.navios.filter(n => !n).length;
+  const quem = ehIA() ? 'Posicione sua frota' : nomeDe(G.monta) + ', posicione sua frota';
+  status(quem, falta ? `Faltam ${falta} navio${falta > 1 ? 's' : ''}. Escolha no estaleiro ou use Aleatório.` : 'Tudo pronto! Ajuste o que quiser e comece.', G.monta ? TOM_INI : TOM_MEU);
+}
+function proximoSel(){
+  const p = G.P[G.monta];
+  for (let k = 0; k < FROTA.length; k++){ const t = (G.sel + k) % FROTA.length; if (!p.navios[t]){ G.sel = t; return; } }
+}
+function alvoValido(D, arma, i){
+  if (arma === 'sonar') return area3(i).some(c => !D.tiros[c]);
+  if (arma === 'salva') return cruz(i).some(c => !D.tiros[c]);
+  return !D.tiros[i];
+}
+function clicar(tipo, i){
+  if (G.fase === 'montagem'){
+    if (tipo !== 'meu') return;
+    const p = G.P[G.monta];
+    if (p.occ[i] >= 0) pegarNavio(p, i);
+    else if (!p.navios[G.sel]){
+      // Mesma âncora do fantasma: a casa clicada, recuada para a ponta caber no mar
+      const n = FROTA[G.sel].n;
+      let r = i / N | 0, c = i % N;
+      if (G.vert) r = Math.min(r, N - n); else c = Math.min(c, N - n);
+      if (por(p, G.sel, r, c, G.vert)){ S.sfx('thud'); proximoSel(); }
+      else { S.sfx('error'); S.toast(R.obst ? 'Não cabe aí: os navios não se encostam nem ficam sobre o terreno.' : 'Não cabe aí: os navios não podem se encostar.'); }
+    }
+    desenhar(); statusMontagem();
+    return;
+  }
+  if (G.fase !== 'batalha' || tipo !== 'inimigo' || G.ocupado || !vezHumana()) return;
+  const D = G.P[1 - G.vez];
+  if (!alvoValido(D, G.arma, i)){ S.sfx('error'); return; }
+  turnoHumano(i);
+}
+function pegarNavio(p, i){
+  const t = p.occ[i], nav = p.navios[t];
+  G.vert = nav.v; tirar(p, t); G.sel = t; S.sfx('tick');
+  cursor = { r: nav.r, c: nav.c };
+}
+function girar(){
+  if (G.fase !== 'montagem') return;
+  G.vert = !G.vert; S.sfx('tick'); desenhar();
+}
+function aleatorio(){
+  if (G.fase !== 'montagem') return;
+  if (!sortearFrota(G.P[G.monta])) S.toast('Não deu para sortear agora. Tente de novo.');
+  S.sfx('shuffle'); desenhar(); statusMontagem();
+}
+function limpar(){
+  if (G.fase !== 'montagem') return;
+  const p = G.P[G.monta]; FROTA.forEach((_, t) => tirar(p, t)); G.sel = 0; desenhar(); statusMontagem();
+}
+function trocarArma(k){
+  if (G.fase !== 'batalha' || G.ocupado || !vezHumana()) return;
+  const disp = armasDisponiveis();
+  if (k == null){ k = disp[(disp.indexOf(G.arma) + 1) % disp.length]; }
+  else if (k === G.arma) k = 'tiro';
+  if (!disp.includes(k)) return;
+  G.arma = k; S.sfx('tick'); desenhar();
+}
+async function comecar(){
+  if (G.fase !== 'montagem' || !prontos(G.P[G.monta])) return;
+  S.sfx('power');
+  if (!ehIA() && G.monta === 0){
+    await cortina('Jogador 2', 'Sua vez de esconder a frota', 'Passe o aparelho para o Jogador 2. O Jogador 1 não pode olhar!', 'Estou pronto');
+    G.monta = 1; G.sel = 0; G.vert = false; desenhar(); statusMontagem(); return;
+  }
+  if (R.minas) colocarMinas(G.P[0], R.minas);
+  G.fase = 'batalha'; G.vez = 0; G.foco = 'inimigo'; cursor = { r: N / 2 - 1, c: N / 2 - 1 };
+  if (!ehIA()){ await cortina('Jogador 1', 'Começa a batalha!', 'Passe o aparelho para o Jogador 1.', 'Atacar'); }
+  desenhar(); statusVez();
+}
+function avisosFase(){
+  const a = [];
+  if (R.minas) a.push(`${R.minas} minas escondidas`);
+  if (R.vento) a.push('vento forte');
+  return a.length ? ' Cuidado: ' + a.join(' e ') + '.' : '';
+}
+function statusVez(extra){
+  if (ehIA()) status('Sua vez: atire!', extra || 'Escolha uma casa do mar da IA.' + avisosFase(), TOM_MEU);
+  else status(nomeDe(G.vez) + ', atire!', extra || 'Escolha uma casa do mar do ' + nomeDe(1 - G.vez) + '.', G.vez ? TOM_INI : TOM_MEU);
+}
+function coord(i){ return LETRAS[i / N | 0] + ((i % N) + 1); }
+
+/* Um tiro numa casa: estado, efeitos e som (sem o voo do projétil) */
+function resolver(defIdx, i, out){
+  const D = G.P[defIdx], A = G.P[1 - defIdx], L = ladoDoJogador(defIdx);
+  if (D.tiros[i]) return;
+  A.disparos++;
+  const t = D.occ[i];
+  if (D.mina[i]){
+    D.tiros[i] = 5; out.mina = true;
+    explosao(L, i, true); tremer(L); vibrar([80, 40, 80]); S.sfx('boom', 1); S.sfx('hurt');
+  } else if (t >= 0){
+    D.tiros[i] = 2; A.acertos++; out.acertos++;
+    const nav = D.navios[t]; nav.hits++;
+    if (nav.hits === nav.n){
+      nav.afundado = true; out.afundados.push(nav);
+      nav.cel.forEach(c => vizinhos8(c).forEach(j => { if (!D.tiros[j]) D.tiros[j] = 3; }));
+    }
+    explosao(L, i, nav.afundado); tremer(L); vibrar(nav.afundado ? [60, 40, 120] : 40);
+    S.sfx('boom', nav.afundado ? 1 : .55);
+  } else {
+    D.tiros[i] = 1; respingo(L, i); S.sfx('pocket');
+  }
+}
+/* Uma ação completa de quem ataca o mar defIdx: tiro, salva ou sonar */
+async function acao(defIdx, arma, i){
+  const D = G.P[defIdx], L = ladoDoJogador(defIdx), id = partidaId;
+  const out = { cels: [], acertos: 0, afundados: [], mina: false, desvio: null, sonar: null, fim: false };
+  G.afundouAgora = null;
+  if (arma === 'sonar'){
+    S.sfx('flash');
+    await pulsoSonar(L, i);
+    if (id !== partidaId) return null;
+    const area = area3(i), n = area.filter(c => D.occ[c] >= 0).length;
+    D.sonar.push({ i, n }); out.sonar = n;
+    if (!n) area.forEach(c => { if (!D.tiros[c]) D.tiros[c] = 3; });
+    S.sfx(n ? 'score' : 'tick');
+    G.ultimo = null; desenhar();
+    return out;
+  }
+  let alvos;
+  if (arma === 'salva') alvos = cruz(i).filter(c => !D.tiros[c]);
+  else {
+    let k = i;
+    if (R.vento && Math.random() < R.vento){
+      const v = vizinhos4(i).filter(c => !D.tiros[c]);
+      if (v.length){ k = pega(v); out.desvio = { de: i, para: k }; }
+    }
+    alvos = [k];
+  }
+  S.sfx('whoosh', arma === 'salva' ? .8 : .45);
+  await Promise.all(alvos.map((c, n) => sleep(n * 70).then(() => disparo(L, c))));
+  if (id !== partidaId) return null;
+  G.ultimo = { def: defIdx, cels: new Set(alvos) };
+  for (let n = 0; n < alvos.length; n++){
+    if (n){ await sleep(110); if (id !== partidaId) return null; }
+    resolver(defIdx, alvos[n], out);
+    desenhar();
+  }
+  out.cels = alvos;
+  if (out.afundados.length){
+    G.afundouAgora = new Set(out.afundados);
+    const ref = G.afundouAgora;
+    setTimeout(() => { if (G.afundouAgora === ref) G.afundouAgora = null; }, 1000);
+    desenhar();
+    await sleep(180);
+    out.afundados.forEach(nav => nav.cel.forEach((c, k) => setTimeout(() => explosao(L, c, false), k * 90)));
+    S.sfx('capture');
+  }
+  out.fim = vivos(D) === 0;
+  return out;
+}
+function resumo(out, arma, i, ia){
+  const quem = ia ? 'A IA' : '';
+  if (arma === 'sonar'){
+    const n = out.sonar;
+    return (ia ? 'A IA usou o sonar em ' : 'Sonar em ') + coord(i) + ': ' + (n ? `${n} casa${n > 1 ? 's' : ''} de navio por perto.` : 'nenhum navio por perto.');
+  }
+  const pre = '';
+  if (out.mina) return pre + (ia ? 'A IA acertou uma mina e perde a próxima vez!' : 'Bum! Era uma mina: você perde a próxima vez.');
+  if (out.afundados.length){ const f = FROTA[out.afundados[0].t]; return pre + (ia ? `A IA afundou ${seuSua(f)} ${f.nome}!` : `Afundou ${oA(f)} ${f.nome}!`); }
+  if (arma === 'salva') return (ia ? 'A salva da IA' : 'Salva') + ` em ${coord(i)}: ${out.acertos ? out.acertos + ' acerto' + (out.acertos > 1 ? 's' : '') + '!' : 'só água.'}`;
+  const c = coord(out.cels[0]);
+  if (out.acertos) return pre + (ia ? `${quem} acertou ${c}!` : `${c}: fogo! Acertou um navio.`);
+  return pre + (ia ? `${quem} atirou em ${c}: água.` : `${c}: água.`);
+}
+
+const notaVento = out => out.desvio ? `O vento desviou o tiro de ${coord(out.desvio.de)} para ${coord(out.desvio.para)}. ` : '';
+
+async function turnoHumano(i){
+  const arma = G.arma, defIdx = 1 - G.vez, id = partidaId, A = G.P[G.vez];
+  G.ocupado = true; desenhar();
+  const out = await acao(defIdx, arma, i);
+  if (!out || id !== partidaId) return;
+  if (arma !== 'tiro'){ A.armas[arma]--; G.arma = 'tiro'; }
+  if (out.fim){ await sleep(700); if (id === partidaId) terminar(G.vez); return; }
+  const quem = ehIA() ? 'Você' : nomeDe(G.vez);
+  out.afundados.forEach(nav => S.toast(quem + ' afundou ' + oA(FROTA[nav.t]) + ' ' + FROTA[nav.t].nome + '!', 2400));
+  const msg = resumo(out, arma, i, false);
+  if (out.mina) G.perde[G.vez] = 1;
+  if (!out.mina && out.acertos && opt.repete && arma !== 'sonar'){ G.ocupado = false; statusVez(notaVento(out) + msg + ' Atire de novo!'); desenhar(); return; }
+  status(msg, notaVento(out) + (ehIA() ? 'Vez da IA…' : 'Vez do ' + nomeDe(1 - G.vez) + '.'), ehIA() ? TOM_INI : (G.vez ? TOM_MEU : TOM_INI));
+  desenhar();
+  await sleep(out.mina || out.desvio || arma === 'sonar' ? 1500 : 900);
+  if (id !== partidaId) return;
+  if (ehIA()) return turnoIA();
+  G.vez = 1 - G.vez;
+  await cortina(nomeDe(G.vez), 'Sua vez de atacar', 'Passe o aparelho para o ' + nomeDe(G.vez) + '.', 'Atacar');
+  G.foco = 'inimigo'; G.ultimo = null; G.ocupado = false; desenhar(); statusVez();
+}
+
+async function turnoIA(){
+  const id = partidaId;
+  G.vez = 1; G.ocupado = true;
+  if (G.perde[1]){
+    G.perde[1] = 0;
+    G.vez = 0; G.foco = 'inimigo'; G.ocupado = false; desenhar();
+    statusVez('A IA perdeu a vez por causa da mina. Atire de novo!');
+    return;
+  }
+  status('A IA está mirando…', 'Fique de olho no seu mar.', TOM_INI);
+  await sleep(350);
+  if (id !== partidaId) return;
+  G.foco = 'meu'; desenhar();
+  for (;;){
+    await sleep(nivelIA() === 'facil' ? 650 : 750);
+    if (id !== partidaId) return;
+    const A = G.P[1], D = G.P[0];
+    const d = decidirIA(D, A);
+    if (d.arma !== 'tiro'){ A.armas[d.arma]--; S.toast(d.arma === 'sonar' ? 'A IA ligou o sonar!' : 'A IA disparou uma salva de artilharia!', 1800); }
+    const out = await acao(0, d.arma, d.i);
+    if (!out || id !== partidaId) return;
+    if (out.fim){ await sleep(900); if (id === partidaId) terminar(1); return; }
+    out.afundados.forEach(nav => S.toast('A IA afundou ' + seuSua(FROTA[nav.t]) + ' ' + FROTA[nav.t].nome + '!', 2400));
+    if (out.mina) G.perde[1] = 1;
+    const mais = !out.mina && out.acertos && opt.repete && d.arma !== 'sonar';
+    status(resumo(out, d.arma, d.i, true), notaVento(out) + (mais ? 'Ela atira de novo…' : ''), TOM_INI);
+    if (!mais) break;
+  }
+  await sleep(1000);
+  if (id !== partidaId) return;
+  if (G.perde[0]){
+    G.perde[0] = 0;
+    status('Você perdeu a vez', 'Por causa da mina, a IA ataca de novo.', TOM_INI);
+    await sleep(1300);
+    if (id !== partidaId) return;
+    return turnoIA();
+  }
+  G.vez = 0; G.foco = 'inimigo'; G.ocupado = false; desenhar(); statusVez();
+}
+
+/* ============ IA ============ */
+function infoIA(D){
+  const afund = new Uint8Array(N * N);
+  D.navios.forEach(n => { if (n.afundado) n.cel.forEach(c => afund[c] = 1); });
+  const tams = D.navios.filter(n => !n.afundado).map(n => n.n);
+  const hits = [];
+  for (let i = 0; i < N * N; i++) if (D.tiros[i] === 2 && !afund[i]) hits.push(i);
+  return { afund, tams, hits };
+}
+function alvoLinha(D, hits){
+  const set = new Set(hits), cand = [];
+  for (const h of hits){
+    for (const [dr, dc] of [[0, 1], [1, 0]]){
+      const r = h / N | 0, c = h % N;
+      const nx = (r + dr) * N + (c + dc);
+      if (r + dr >= N || c + dc >= N || !set.has(nx)) continue;
+      // anda até as pontas da linha de acertos
+      let r1 = r, c1 = c; while (r1 - dr >= 0 && c1 - dc >= 0 && set.has((r1 - dr) * N + (c1 - dc))){ r1 -= dr; c1 -= dc; }
+      let r2 = r, c2 = c; while (r2 + dr < N && c2 + dc < N && set.has((r2 + dr) * N + (c2 + dc))){ r2 += dr; c2 += dc; }
+      if (r1 - dr >= 0 && c1 - dc >= 0){ const j = (r1 - dr) * N + (c1 - dc); if (!D.tiros[j]) cand.push(j); }
+      if (r2 + dr < N && c2 + dc < N){ const j = (r2 + dr) * N + (c2 + dc); if (!D.tiros[j]) cand.push(j); }
+    }
+  }
+  return cand.length ? pega(cand) : null;
+}
+function escolherIA(D){
+  const inf = infoIA(D), livres = [], nivel = nivelIA();
+  for (let i = 0; i < N * N; i++) if (!D.tiros[i]) livres.push(i);
+  const vizLivres = () => [...new Set(inf.hits.flatMap(vizinhos4))].filter(i => !D.tiros[i]);
+  if (nivel === 'facil'){
+    if (inf.hits.length && Math.random() < .55){ const v = vizLivres(); if (v.length) return pega(v); }
+    return pega(livres);
+  }
+  if (nivel === 'medio'){
+    if (inf.hits.length){
+      const l = alvoLinha(D, inf.hits); if (l != null) return l;
+      const v = vizLivres(); if (v.length) return pega(v);
+    }
+    const menor = Math.min(...inf.tams);
+    const par = livres.filter(i => ((i / N | 0) + (i % N)) % menor === 0);
+    return pega(par.length ? par : livres);
+  }
+  // Difícil: mapa de probabilidade com todos os encaixes possíveis dos navios que restam
+  const peso = new Float64Array(N * N);
+  for (const n of inf.tams) for (const v of (n > 1 ? [false, true] : [false])) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+    const cel = celulasDe(r, c, v, n); if (!cel) continue;
+    let ok = true, h = 0;
+    for (const x of cel){ const t = D.tiros[x]; if ((t && t !== 2) || inf.afund[x]){ ok = false; break; } if (t === 2) h++; }
+    if (!ok) continue;
+    const w = inf.hits.length ? (h ? 1 + h * h * 30 : 1) : 1;
+    for (const x of cel) if (!D.tiros[x]) peso[x] += w;
+  }
+  // Com a regra de não encostar, casas na diagonal de um acerto são sempre água
+  inf.hits.forEach(h => { const r = h / N | 0, c = h % N; for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]){ const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < N && cc >= 0 && cc < N) peso[rr * N + cc] = 0; } });
+  // O que o próprio sonar contou: áreas já esgotadas viram água, as que ainda têm navio pesam mais
+  D.sonar.forEach(s => {
+    const ar = area3(s.i), resta = s.n - ar.filter(c => D.tiros[c] === 2).length;
+    for (const c of ar) if (!D.tiros[c]) peso[c] *= resta > 0 ? 1 + resta * .8 : 0;
+  });
+  let melhor = -1, lista = [];
+  for (const i of livres){ const p = peso[i] * (1 + Math.random() * .08); if (p > melhor + 1e-9){ melhor = p; lista = [i]; } else if (Math.abs(p - melhor) < 1e-9) lista.push(i); }
+  return melhor > 0 ? pega(lista) : pega(livres);
+}
+/* Nas fases finais a IA também usa sonar e salva */
+function decidirIA(D, A){
+  const i = escolherIA(D);
+  if (!R.iaArmas) return { arma: 'tiro', i };
+  const inf = infoIA(D);
+  if (inf.hits.length){
+    // um acerto solto: a salva em cruz cobre as quatro vizinhas de uma vez
+    if (A.armas.salva > 0 && inf.hits.length === 1 && Math.random() < .5 && cruz(inf.hits[0]).some(c => !D.tiros[c])) return { arma: 'salva', i: inf.hits[0] };
+  } else {
+    if (A.armas.sonar > 0 && Math.random() < .25 && area3(i).filter(c => !D.tiros[c]).length >= 6) return { arma: 'sonar', i };
+    if (A.armas.salva > 0 && Math.random() < .25 && cruz(i).filter(c => !D.tiros[c]).length >= 4) return { arma: 'salva', i };
+  }
+  return { arma: 'tiro', i };
+}
+
+/* ============ Fim ============ */
+function terminar(vencedor){
+  G.fase = 'fim'; G.vencedor = vencedor; G.ocupado = false; G.arma = 'tiro';
+  if (!ehIA()) G.vez = vencedor;
+  G.revelar = true;
+  const A = G.P[vencedor], prec = A.disparos ? Math.round(A.acertos / A.disparos * 100) : 0;
+  let titulo, texto, ganhou = !ehIA() || vencedor === 0, extra = '', botoes;
+  const f = faseDaPartida, ultima = f === FASES.length - 1;
+  if (ehIA()){
+    if (vencedor === 0){
+      S.store.set(ID + ':vitorias', S.store.get(ID + ':vitorias', 0) + 1);
+      if (ehCampanha()){
+        const est = prec >= 50 ? 3 : prec >= 33 ? 2 : 1, todas = estrelasDe();
+        const novoRec = est > (todas[f] || 0);
+        if (novoRec){ todas[f] = est; S.store.set(K_ESTR, todas); }
+        const liberou = f + 1 > vencidas();
+        if (liberou) S.store.set(K_CAMP, f + 1);
+        titulo = ultima ? 'Campanha completa!' : 'Fase vencida!';
+        texto = ultima ? 'Você venceu nos vinte mares: dos sete mares à Era dos Piratas, da Grande Rota ao mundo alienígena. Almirante de verdade!'
+          : `Vitória em ${FASES[f].nome}.` + (liberou ? ` Próximo destino: ${FASES[f + 1].nome}.` : '');
+        extra = `<div class="estrelas" aria-label="${est} de 3 estrelas">${estrelasTxt(est)}</div>`;
+      } else {
+        const m = S.store.get(ID + ':melhor', 0); const recorde = !m || A.disparos < m;
+        if (recorde) S.store.set(ID + ':melhor', A.disparos);
+        titulo = 'Vitória!'; texto = recorde ? 'Novo recorde: frota inimiga afundada com o menor número de tiros!' : 'A frota da IA foi para o fundo do mar.';
+      }
+    } else {
+      S.store.set(ID + ':derrotas', S.store.get(ID + ':derrotas', 0) + 1);
+      titulo = 'Frota afundada'; texto = 'A IA encontrou todos os seus navios. Os que sobraram dela aparecem no mapa.';
+    }
+  } else { titulo = nomeDe(vencedor) + ' venceu!'; texto = 'Toda a frota do ' + nomeDe(1 - vencedor) + ' foi afundada.'; }
+  S.sfx(ganhou ? 'win' : 'lose');
+  desenhar();
+  status(titulo, texto, ganhou ? TOM_OURO : TOM_INI);
+  const icone = ganhou
+    ? '<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffd23f"/><path d="M20 18h24v8a12 12 0 0 1-24 0z" fill="#ff9f1c"/><path d="M20 22h-6a6 6 0 0 0 6 8M44 22h6a6 6 0 0 1-6 8" stroke="#ff9f1c" stroke-width="3" fill="none"/><rect x="29" y="37" width="6" height="8" fill="#ff9f1c"/><rect x="22" y="45" width="20" height="5" rx="2" fill="#ff4f79"/></svg>'
+    : '<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2d238f"/><path d="M8 40 Q16 34 24 40 T40 40 T56 40 V60 H8Z" fill="#25d6c8" opacity=".7"/><path d="M18 30 L44 22 L46 28 L22 38Z" fill="#ff4f79"/><circle cx="30" cy="20" r="4" fill="#9aa"/><circle cx="36" cy="13" r="5" fill="#9aa" opacity=".6"/></svg>';
+  if (ehCampanha() && ganhou && !ultima) botoes = '<button class="btn primary" data-r="prox">Próxima fase</button><button class="btn" data-r="nova">Repetir fase</button>';
+  else if (ehCampanha()) botoes = `<button class="btn primary" data-r="nova">${ganhou ? 'Jogar de novo' : 'Tentar de novo'}</button>`;
+  else botoes = '<button class="btn primary" data-r="nova">Jogar de novo</button>';
+  mostrarOverlay(`${icone}<div class="eyebrow">${ehCampanha() ? 'Fase ' + (f + 1) + ' · ' + FASES[f].nome : 'Fim da batalha'}</div><h2>${titulo}</h2>${extra}<p>${texto}</p>
+    <div class="placar"><span>Tiros<b>${A.disparos}</b></span><span>Acertos<b>${A.acertos}</b></span><span>Precisão<b>${prec}%</b></span></div>
+    <div class="row">${botoes}<button class="btn" data-r="ver">Ver os mares</button></div>`, false);
+  const depois = async () => { esconderOverlay(); try { if (S.anuncios) await S.anuncios.intervalo(ID); } catch(e){} novaPartida(); };
+  $('#result [data-r="nova"]').onclick = () => { if (ehCampanha() && opt.modo === 'campanha'){ opt.fase = f; salvarOpt(); } depois(); };
+  const prox = $('#result [data-r="prox"]');
+  if (prox) prox.onclick = () => { opt.fase = f + 1; salvarOpt(); depois(); };
+  $('#result [data-r="ver"]').onclick = () => esconderOverlay();
+  setTimeout(() => { const b = $('#result .primary'); b && b.focus(); }, 50);
+}
+
+/* ============ Overlay ============ */
+function mostrarOverlay(html, cort){
+  const o = $('#overlay'); $('#result').innerHTML = html; o.classList.toggle('cortina', !!cort); o.hidden = false;
+}
+function esconderOverlay(){ $('#overlay').hidden = true; }
+function cortina(quem, titulo, texto, botao){
+  return new Promise(res => {
+    G.ocupado = true;
+    mostrarOverlay(`<div class="eyebrow">${quem}</div><h2>${titulo}</h2><p>${texto}</p><div class="row"><button class="btn primary">${botao}</button></div>`, true);
+    const b = $('#result .btn'); setTimeout(() => b.focus(), 50);
+    b.onclick = () => { esconderOverlay(); G.ocupado = false; S.sfx('tick'); res(); };
+  });
+}
+
+/* ============ Controles ============ */
+$('#estaleiro').addEventListener('click', e => {
+  const b = e.target.closest('.peca'); if (!b) return;
+  const t = +b.dataset.t, p = G.P[G.monta];
+  if (p.navios[t]){ G.vert = p.navios[t].v; tirar(p, t); }
+  G.sel = t; S.sfx('tick'); desenhar(); statusMontagem();
+});
+$('#girarBtn').onclick = girar;
+$('#aleatorioBtn').onclick = aleatorio;
+$('#limparBtn').onclick = limpar;
+$('#comecarBtn').onclick = comecar;
+$('#novaBtn').onclick = () => { S.sfx('tick'); novaPartida(); };
+$('#arsenal').addEventListener('click', e => { const b = e.target.closest('[data-arma]'); if (b && !b.disabled) trocarArma(b.dataset.arma); });
+$('#modoSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-modo]'); if (!b) return;
+  opt.modo = b.dataset.modo; salvarOpt(); S.sfx('tick');
+  if (G.fase !== 'batalha') novaPartida(); else syncOpcoes();
+});
+$('#mapaFases').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b || b.disabled) return;
+  const f = +b.dataset.f; if (!faseLiberada(f)) return;
+  opt.fase = f; salvarOpt(); S.sfx('tick');
+  if (G.fase !== 'batalha') novaPartida(); else syncOpcoes();
+});
+$('#nivelSeg').addEventListener('click', e => { const b = e.target.closest('[data-nivel]'); if (!b) return; opt.nivel = b.dataset.nivel; salvarOpt(); syncOpcoes(); });
+$('#repete').addEventListener('change', e => { opt.repete = e.target.checked; salvarOpt(); });
+$('#abas').addEventListener('click', e => { const b = e.target.closest('[data-foco]'); if (!b) return; G.foco = b.dataset.foco; desenhar(); });
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,.teclas-modal')) return;
+  if (!$('#overlay').hidden) return;
+  const mov = { ArrowUp: [-1, 0], KeyW: [-1, 0], ArrowDown: [1, 0], KeyS: [1, 0], ArrowLeft: [0, -1], KeyA: [0, -1], ArrowRight: [0, 1], KeyD: [0, 1] }[e.code];
+  if (mov){
+    if (G.fase === 'fim') return;
+    e.preventDefault();
+    document.body.classList.add('usa-teclado'); hover = null;
+    cursor.r = Math.max(0, Math.min(N - 1, cursor.r + mov[0])); cursor.c = Math.max(0, Math.min(N - 1, cursor.c + mov[1]));
+    if (G.fase === 'batalha' && G.foco !== 'inimigo' && vezHumana()) G.foco = 'inimigo';
+    desenhar(); return;
+  }
+  if (e.code === 'Space' || e.code === 'Enter'){
+    const foco = document.activeElement;
+    if (foco && foco !== document.body && foco.matches('button,a,summary,input')) return;
+    e.preventDefault();
+    if (!usaTeclado()){ document.body.classList.add('usa-teclado'); desenhar(); return; }
+    const i = cursor.r * N + cursor.c;
+    if (G.fase === 'montagem') clicar('meu', i); else if (G.fase === 'batalha') clicar('inimigo', i);
+    return;
+  }
+  if (e.code === 'KeyR'){ e.preventDefault(); girar(); }
+  else if (e.code === 'KeyG'){ e.preventDefault(); aleatorio(); }
+  else if (e.code === 'KeyQ'){ e.preventDefault(); trocarArma(); }
+});
+
+montarLado('inimigo');
+montarLado('meu');
+novaPartida();
+})();
+</script>

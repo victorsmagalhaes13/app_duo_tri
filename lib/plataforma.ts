@@ -92,6 +92,19 @@ export function proximoLancamento(now = Date.now()): { data: string; feriado: st
   return { data: `${chaveDia(quinta)}T${pad2(HORA_LANCAMENTO)}:00`, feriado: null };
 }
 
+/** Próximo dia de lançamento livre: um jogo por dia. Se o dia de `proximoLancamento` já tem lançamento agendado
+ *  (`ocupados` = dias "AAAA-MM-DD"), vai para a semana seguinte, e assim sucessivamente. */
+export function lancamentoLivre(ocupados: Iterable<string>, now = Date.now()): { data: string; feriado: string | null } {
+  const dias = new Set(Array.from(ocupados, d => d.slice(0, 10)));
+  let t = now;
+  for (let i = 0; i < 520; i++) {
+    const p = proximoLancamento(t);
+    if (!dias.has(p.data.slice(0, 10))) return p;
+    t = dataTime(p.data);
+  }
+  return proximoLancamento(now);
+}
+
 /** Jogos criados antes da fila de lançamento existir já estavam no ar: sem fase gravada, contam como lançados. */
 export const FILA_DESDE = '2026-12-18';
 

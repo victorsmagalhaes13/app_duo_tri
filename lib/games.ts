@@ -100,6 +100,9 @@ export const GAMES: Game[] = [
   { id: 'peca-por-peca', name: 'Peça por Peça', cat: 'quebra-cabeca', tag: 'Quebra-cabeça', href: 'peca-por-peca/peca-por-peca.html', accent: '#ff8fd8', bg: '#241446', art: 'pecaporpeca', added: '2026-12-17T15:00',
     desc: 'Encaixe as peças e revele imagens coloridas: pôr do sol, fundo do mar, balões, espaço e mais. São 36 fases, de 6 a 117 peças, com peças que chegam viradas e quadro sem imagem de fundo nas rodadas finais.', players: 'Solo',
     rec: () => { const f = storeGet<number>('peca-por-peca:recorde', 0); return f ? ['Fases', f] : null; } },
+  { id: 'batalha-naval', name: 'Batalha Naval', cat: 'tabuleiro', tag: 'Estratégia naval', href: 'batalha-naval/batalha-naval.html', accent: '#3ee6c1', bg: '#16206b', art: 'batalhanaval', added: '2026-12-18',
+    desc: 'Esconda sua frota e cace a do inimigo casa por casa. Campanha de 20 fases em mares diferentes (baía tropical, fiorde gelado, vulcão, abismo, era dos piratas com galeões e caravelas, a Grande Rota dos reis dos mares e um mundo alienígena com naves do futuro) com ilhas, vento, minas, sonar e salvas de artilharia, além do modo livre contra a IA ou com um amigo.', players: '1–2 jogadores',
+    rec: () => recWins('batalha-naval') },
   { id: 'sudoku', name: 'Sudoku', cat: 'quebra-cabeca', tag: 'Lógica', href: 'sudoku/sudoku.html', accent: '#ffd23f', bg: '#1c1838', added: '2026-12-17T21:00',
     desc: 'Preencha a grade colorida com 1 a 9 sem repetir na linha, na coluna ou no quadrado. Quatro dificuldades com solução única, anotações, dicas, visual de números, bolinhas ou frutas e um Desafio do dia igual para todo mundo.', players: 'Solo',
     rec: () => recWins('sudoku') },
@@ -171,12 +174,18 @@ export const GAMES: Game[] = [
   { id: 'ilha-do-naufrago', name: 'Ilha do Náufrago', cat: 'sobrevivencia', tag: 'Sobrevivência', href: 'ilha-do-naufrago/ilha-do-naufrago.html', accent: '#4ad0e0', bg: '#0e3040', art: 'ilhadonaufrago', added: '2026-12-06',
     desc: 'Mundo aberto 3D numa ilha enorme e deserta: o avião caiu no mar e você precisa coletar, fabricar ferramentas, construir abrigo e fogueira, caçar e pescar, enfrentar onças, cobras, tubarões e a tribo dos mascarados, e acender o sinal no topo do vulcão para ser resgatado.', players: 'Solo',
     rec: () => { const m = storeGet<number>('ilha-do-naufrago:melhor', 0); if (m) return ['Resgate no dia', m]; const v = storeGet<number>('ilha-do-naufrago:recorde', 0); return v > 1 ? ['Dias', v] : null; } },
+  { id: 'era-jurassica', name: 'Era Jurássica', cat: 'sobrevivencia', tag: 'Sobrevivência', href: 'era-jurassica/era-jurassica.html', accent: '#ff7a3a', bg: '#2a1440', art: 'erajurassica', added: '2026-12-18T12:00',
+    desc: 'Mundo aberto 3D num vale perdido no período jurássico: monte seu personagem, colete, fabrique e sobreviva à fome, à sede e aos predadores. Suba de nível para liberar porrete, boleadeira e zarabatana, dome sete espécies de dinossauros, monte neles e voe de Pteranodonte até o topo do vulcão.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('era-jurassica:recorde', 0); return v > 1 ? ['Nível', v] : null; } },
   { id: 'plantao-190', name: 'Plantão 190', cat: 'mundo-aberto', tag: 'Mundo aberto', href: 'plantao-190/plantao-190.html', accent: '#5ab4ff', bg: '#0e1a30', art: 'plantao190', added: '2026-12-11',
     desc: 'Mundo aberto 3D de polícia: atenda denúncias pelo rádio, flagre crimes nas ruas, persiga bandidos de viatura, moto ou a pé, dê voz de prisão, algeme e leve ao presídio. Administre a cadeia para evitar fugas e rebeliões, recapture foragidos e suba de Recruta a Coronel.', players: 'Solo',
     rec: () => { const v = storeGet<number>('plantao-190:recorde', 0); return v ? ['Carreira', v.toLocaleString('pt-BR') + ' pontos'] : null; } },
   { id: 'horizonte-estelar', name: 'Horizonte Estelar', cat: 'mundo-aberto', tag: 'Exploração espacial', href: 'horizonte-estelar/horizonte-estelar.html', accent: '#7affd8', bg: '#120e2a', art: 'horizonteestelar', added: '2026-12-11',
     desc: 'Mundo aberto 3D no espaço: pilote sua nave por 44 sistemas, escaneie e dê nome a mais de 150 planetas, pouse para explorar a pé, catalogue espécies, recupere tecnologias dos Antigos, personalize a nave e o seu traje e enfrente piratas, robôs guardiões e a Sentinela do Núcleo.', players: 'Solo',
     rec: () => { const v = storeGet<number>('horizonte-estelar:recorde', 0); return v ? ['Planetas', v] : null; } },
+  { id: 'vale-dos-mimos', name: 'Vale dos Mimos', cat: 'mundo-aberto', tag: 'Captura e batalha', href: 'vale-dos-mimos/vale-dos-mimos.html', accent: '#ff8fd0', bg: '#3a2a6a', art: 'valedosmimos', added: '2026-12-18',
+    desc: 'Mundo aberto 3D colorido: monte seu personagem e explore seis biomas atrás de 36 mimos fofinhos. Capture, alimente, dê carinho, evolua e batalhe por turnos. Suba de nível para melhorar suas cápsulas, vença os quatro guardiões e encontre o dragão do arco-íris.', players: 'Solo',
+    rec: () => { const v = storeGet<number>('vale-dos-mimos:recorde', 0); return v ? ['Mimodex', v + (v === 1 ? ' espécie' : ' espécies')] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'tiro', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo', added: '2026-12-01',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 8 mapas coloridos (porto, deserto, selva, neve, vulcão, neon...), loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'furia-das-laminas', name: 'Fúria das Lâminas', cat: 'tiro', tag: '18+ · Armas brancas', href: 'furia-das-laminas/furia-das-laminas.html', accent: '#ff2bd6', bg: '#1d1040', art: 'furiadaslaminas', added: '2026-12-17T21:56', adulto: true, demo: true,
@@ -250,7 +259,9 @@ export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'terras-do-anel') return { id: g.id, name: g.name, key: 'terras-do-anel:recorde', label: 'Glória' };
   if (g.id === 'sangue-de-dragao') return { id: g.id, name: g.name, key: 'sangue-de-dragao:recorde', label: 'Glória' };
   if (g.id === 'ultimo-abrigo') return { id: g.id, name: g.name, key: 'ultimo-abrigo:recorde', label: 'Noites' };
+  if (g.id === 'era-jurassica') return { id: g.id, name: g.name, key: 'era-jurassica:recorde', label: 'Nível' };
   if (g.id === 'plantao-190') return { id: g.id, name: g.name, key: 'plantao-190:recorde', label: 'Carreira', fmt: (n: number) => n.toLocaleString('pt-BR') + ' pontos' };
+  if (g.id === 'vale-dos-mimos') return { id: g.id, name: g.name, key: 'vale-dos-mimos:recorde', label: 'Mimodex', fmt: (n: number) => n + (n === 1 ? ' espécie' : ' espécies') };
   if (g.id === 'mare-pirata') return { id: g.id, name: g.name, key: 'mare-pirata:recorde', label: 'Fortuna', fmt: (n: number) => n.toLocaleString('pt-BR') + ' de ouro' };
   if (g.id === 'peca-por-peca') return { id: g.id, name: g.name, key: 'peca-por-peca:recorde', label: 'Fases concluídas' };
   if (g.id === 'casa-dos-sonhos') return { id: g.id, name: g.name, key: 'casa-dos-sonhos:recorde', label: 'Beleza da casa' };

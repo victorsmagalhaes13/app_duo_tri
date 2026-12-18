@@ -37,6 +37,7 @@ import {
   feriadoEm,
   jogosNoSite,
   proximoLancamento,
+  lancamentoLivre,
   montarDestaques,
   type Fase,
   type Fases,
@@ -296,18 +297,46 @@ export default function PainelAdmin() {
     mudarFase(g.id, { fase: 'lancado' }, { data: dataAgora(agora), novo: true });
     setAviso(`${g.name} lançado agora: entra no dashboard como novo por ${NOVIDADE_DIAS} dias.`);
   };
-  // Padrão: próxima quinta-feira às HORA_LANCAMENTO (quinta feriado → quarta), em destaque.
+  // Padrão: próxima quinta-feira livre às HORA_LANCAMENTO (quinta feriado → quarta), em destaque. Um lançamento por
+  // dia: quinta já agendada (ou sugerida a um jogo acima na fila) → a quinta seguinte, e assim sucessivamente.
   const proximo = proximoLancamento(agora);
-  const agendaDe = (g: Game) => agenda[g.id] || { data: proximo.data, destacar: true };
+  const diasAgendados = () =>
+    GAMES.filter(g => faseAgora(g.id) === 'agendado')
+      .map(g => rascunho.lancamentos[g.id]?.data || '')
+      .filter(Boolean);
+  const sugestoes = (() => {
+    const ocupados = diasAgendados();
+    for (const a of Object.values(agenda)) ocupados.push(a.data);
+    const out: Record<string, string> = {};
+    for (const g of GAMES) {
+      if (faseAgora(g.id) !== 'implantacao' || agenda[g.id]) continue;
+      out[g.id] = lancamentoLivre(ocupados, agora).data;
+      ocupados.push(out[g.id]);
+    }
+    return out;
+  })();
+  const proximoLivre = lancamentoLivre(diasAgendados(), agora);
+  const agendaDe = (g: Game) => agenda[g.id] || { data: sugestoes[g.id] || proximoLivre.data, destacar: true };
   const agendar = (g: Game) => {
     const a = agendaDe(g);
+    const ocupado = diasAgendados().some(d => d.slice(0, 10) === a.data.slice(0, 10));
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(a.data) || dataTime(a.data) <= agora) {
       setAviso('Escolha uma data e hora no futuro (ou use “Lançar agora”).');
       return;
     }
     mudarFase(g.id, a.destacar ? { fase: 'agendado', destacar: true } : { fase: 'agendado' }, { data: a.data, novo: true });
     const feriado = feriadoEm(new Date(dataTime(a.data)));
-    setAviso(`${g.name} agendado para ${fmtDia(a.data)}.${feriado ? ` Atenção: é feriado (${feriado}).` : ''}`);
+    setAviso(
+      `${g.name} agendado para ${fmtDia(a.data)}.${feriado ? ` Atenção: é feriado (${feriado}).` : ''}${
+        ocupado ? ' Atenção: esse dia já tinha outro lançamento.' : ''
+      }`,
+    );
+    // A data escolhida à mão sai da agenda: os outros jogos em implantação recalculam a próxima quinta livre.
+    setAgenda(s => {
+      const resto = { ...s };
+      delete resto[g.id];
+      return resto;
+    });
   };
   const cancelarAgendamento = (g: Game) => mudarFase(g.id, { fase: 'implantacao' });
   const mudarAgendado = (g: Game, m: { data?: string; destacar?: boolean }) =>
@@ -583,6 +612,11 @@ export default function PainelAdmin() {
               <ClockIcon size={15} /> Lançamentos saem toda quinta-feira (quinta feriado → quarta). Próximo:{' '}
               <strong>{fmtDia(proximo.data)}</strong>
               {proximo.feriado && ` (a quinta é feriado: ${proximo.feriado})`}.
+              {proximoLivre.data !== proximo.data && (
+                <>
+                  {' '}Um lançamento por dia: a próxima data livre é <strong>{fmtDia(proximoLivre.data)}</strong>.
+                </>
+              )}
             </p>
             <ol className="fila-etapas">
               {(['desenvolvimento', 'implantacao', 'agendado', 'lancado'] as Fase[]).map((f, i) => (
