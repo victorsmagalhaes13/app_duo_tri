@@ -72,6 +72,8 @@ type SalaoAPI = {
   sfx: (kind: string, strength?: number) => void;
   setSound: (on: boolean) => void;
   isSoundOn: () => boolean;
+  /** Mesmo localStorage de storeGet/storeSet; gravar por ele avisa o conta.js (hora da mudança + sincronização). */
+  store?: { get: <T>(key: string, fallback: T) => T; set: (key: string, value: unknown) => void };
   conta?: ContaAPI;
   /** Contador geral da plataforma (null até a resposta do servidor chegar). */
   visitas?: Visitas | null;

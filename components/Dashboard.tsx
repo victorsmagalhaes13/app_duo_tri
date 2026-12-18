@@ -6,7 +6,8 @@ import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
-import { ContaButton } from './Conta';
+import { ContaButton, estaLogado, useConta } from './Conta';
+import { useFavoritos } from '@/lib/favoritos';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { JogoMisterioso } from './JogoMisterioso';
@@ -54,6 +55,9 @@ export default function Dashboard() {
 
   // Jogos desativados, fila de lançamento e destaques escolhidos em /painel_admin (lib/plataforma.ts).
   const plataforma = usePlataforma();
+  const [, conta] = useConta();
+  const logado = estaLogado(conta);
+  const favoritos = useFavoritos();
   // Novidades: jogos lançados há menos de NOVIDADE_DIAS dias (lib/games.ts), a mais nova primeiro.
   // Dependem do relógio do visitante, então só depois de montar (o site é estático). A cada minuto, para o
   // lançamento agendado entrar na hora.
@@ -228,6 +232,8 @@ export default function Dashboard() {
   const newest = novidades[0] ?? null;
   const novos = new Set(novidades.map(g => g.id));
   const top = mounted ? mostPlayed(plays, ativos) : null;
+  // Favoritos (escolhidos no /perfil): só para quem entrou com uma conta.
+  const favGames = logado ? favoritos.ids.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g) : [];
 
   const renderGrid = (list: Game[]) => (
     <div className="grid">
@@ -382,6 +388,35 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      {/* ---------- Favoritos do jogador logado (até 6, escolhidos no /perfil), acima das categorias ---------- */}
+      {logado && (
+        <section className="favoritos" aria-labelledby="favoritos-titulo">
+          <div className="favoritos-head">
+            <h2 id="favoritos-titulo" className="destaques-titulo">
+              <StarIcon size={15} filled /> Seus favoritos
+            </h2>
+            <a className="favoritos-editar" href="perfil#perfil-fav-t">
+              {favGames.length ? 'Editar' : 'Escolher favoritos'} <ArrowIcon size={13} />
+            </a>
+          </div>
+          {favGames.length ? (
+            <div className="destaques-row">
+              {favGames.map(g => (
+                <a key={g.id} className="destaque" href={g.href} style={{ '--accent': g.accent } as CSSProperties}>
+                  <GameArt game={g} className="destaque-art" />
+                  <span className="destaque-info">
+                    <strong>{g.name}</strong>
+                    <small>{catOf(g.cat).name} · {g.tag}</small>
+                  </span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="favoritos-vazio">Marque até 6 jogos como favoritos no seu perfil e eles ficam aqui, à mão.</p>
+          )}
+        </section>
+      )}
 
       {/* ---------- Busca + categorias ---------- */}
       <div ref={gamesTopRef} aria-hidden="true" style={{ height: 0 }} />

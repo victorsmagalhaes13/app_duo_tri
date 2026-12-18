@@ -835,7 +835,7 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 .perfil-voltar svg { transform: scaleX(-1); }
 
 .perfil-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.perfil-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px; border-radius: 14px; border: 1px solid transparent; }
+.perfil-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px; border-radius: 14px; border: 1px solid transparent; }
 .perfil-lista li:hover { border-color: var(--line-2); background: var(--surface-2); }
 .perfil-jogo { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; min-width: 0; }
 .perfil-art { width: 72px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
@@ -856,4 +856,52 @@ button.perfil-pos:hover { border-color: var(--faint); }
   .perfil-jogo { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; }
   .perfil-art { width: 52px; }
   .perfil-pos { min-width: 64px; padding: 5px 8px; }
+}
+
+/* Favoritos (até 6): escolhidos no /perfil, mostrados no dashboard acima das categorias */
+.fav-btn {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid transparent; background: none; color: var(--faint); cursor: pointer; transition: color 0.2s, border-color 0.2s, transform 0.15s;
+}
+.fav-btn:hover { color: var(--brand); border-color: var(--line-2); }
+.fav-btn:active { transform: scale(0.9); }
+.fav-btn.on { color: var(--brand); }
+.fav-btn[data-bloqueado] { opacity: 0.45; }
+.fav-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.fav-slot { display: grid; gap: 6px; align-content: start; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); min-width: 0; }
+.fav-slot a { display: grid; gap: 6px; min-width: 0; }
+.fav-slot .fav-art { aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); border-bottom: 2px solid var(--accent); }
+.fav-slot .fav-art svg { display: block; width: 100%; height: 100%; }
+.fav-slot strong { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.fav-slot.vazio { place-items: center; align-content: center; min-height: 110px; border-style: dashed; background: none; color: var(--faint); }
+.fav-slot.vazio small { font-size: 0.74rem; }
+.fav-slot-acoes { display: flex; gap: 4px; }
+.fav-slot-acoes button {
+  flex: 1; display: grid; place-items: center; height: 28px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.fav-slot-acoes button:hover:not(:disabled) { color: var(--ink); border-color: var(--faint); }
+.fav-slot-acoes button:disabled { opacity: 0.35; cursor: default; }
+.fav-slot-acoes button:first-child svg { transform: scaleX(-1); }
+.fav-busca { display: grid; gap: 10px; }
+.fav-busca-campo {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-radius: 12px;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--muted);
+}
+.fav-busca-campo input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: inherit; outline: none; }
+.fav-busca-campo:focus-within { border-color: var(--brand); }
+.fav-sugestoes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fav-sugestoes button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; max-width: 100%;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 0.84rem; cursor: pointer;
+}
+.fav-sugestoes button:hover { border-color: var(--accent); }
+.fav-sugestoes button svg { color: var(--brand); flex: none; }
+
+.favoritos { display: grid; gap: 12px; }
+.favoritos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.favoritos-editar { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.favoritos-editar:hover { color: var(--brand); }
+.favoritos-vazio {
+  margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--line-2); color: var(--muted); font-size: 0.88rem;
 }

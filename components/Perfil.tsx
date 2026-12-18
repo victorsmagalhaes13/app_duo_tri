@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { CATEGORIES, GAMES, RANKINGS, type Game, type GameRecord } from '@/lib/games';
-import { storeGet, type ContaAPI, type ContaState, type Posicao } from '@/lib/store';
+import { CATEGORIES, GAMES, RANKINGS, searchGames, type Game, type GameRecord } from '@/lib/games';
+import { MAX_FAVORITOS, useFavoritos, type Favoritos } from '@/lib/favoritos';
+import { jogosNoSite, usePlataforma } from '@/lib/plataforma';
+import { sfx, storeGet, type ContaAPI, type ContaState, type Posicao } from '@/lib/store';
 import { estaLogado, fmtValor, GoogleIcon, Login, quando, RankingJogo, STATUS, useConta } from './Conta';
 import { GameArt } from './GameArt';
-import { ArrowIcon, TrophyIcon } from './Icons';
+import { ArrowIcon, CloseIcon, SearchIcon, StarIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
 import { Pager } from './Pager';
 
@@ -86,6 +88,13 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
   const rankRef = useRef<HTMLElement>(null);
   const jogosRef = useRef<HTMLElement>(null);
   const user = st.user!;
+  const fav = useFavoritos();
+  const [avisoFav, setAvisoFav] = useState(false);
+  const alternarFav = (id: string) => {
+    const ok = fav.alternar(id);
+    setAvisoFav(!ok);
+    sfx(ok ? 'tick' : 'error');
+  };
 
   const recarregar = useCallback(() => setJogados(lerJogados()), []);
   useEffect(() => {
@@ -184,6 +193,8 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
         <Stat v={n(podios)} l={podios === 1 ? 'pódio (top 3)' : 'pódios (top 3)'} />
       </section>
 
+      <FavoritosCard fav={fav} jogados={jogados} alternar={alternarFav} cheioAviso={avisoFav} />
+
       <div className="perfil-grid">
         <section ref={jogosRef} className="perfil-card perfil-jogos" aria-labelledby="perfil-jogos-t">
           <div className="perfil-sec-head">
@@ -215,6 +226,7 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
                           </small>
                         </span>
                       </a>
+                      <FavBotao fav={fav} game={j.game} alternar={alternarFav} />
                       {r ? (
                         <button type="button" className={'perfil-pos' + (pos && pos.posicao <= 3 ? ' podio' : '')} onClick={() => verRanking(j.rank)} title={`Ver ranking de ${r.name}`}>
                           {pos ? (
@@ -262,6 +274,113 @@ function pos(posicoes: Record<string, Posicao> | null, idx: number) {
   const r = RANKINGS[idx];
   const p = r && posicoes?.[r.key];
   return p ? `#${n(p.posicao)} de ${n(p.total)} · ${fmtValor(r, p.valor)}` : null;
+}
+
+/** Estrela de favorito ao lado de um jogo (marca/desmarca). */
+function FavBotao({ fav, game, alternar }: { fav: Favoritos; game: Game; alternar: (id: string) => void }) {
+  const on = fav.tem(game.id);
+  const bloqueado = !on && fav.cheio;
+  return (
+    <button
+      type="button"
+      className={'fav-btn' + (on ? ' on' : '')}
+      aria-pressed={on}
+      onClick={() => alternar(game.id)}
+      title={on ? `Tirar ${game.name} dos favoritos` : bloqueado ? `Limite de ${MAX_FAVORITOS} favoritos: tire um para colocar outro` : `Colocar ${game.name} nos favoritos`}
+      aria-label={on ? `Tirar ${game.name} dos favoritos` : `Colocar ${game.name} nos favoritos`}
+      data-bloqueado={bloqueado || undefined}
+    >
+      <StarIcon size={18} filled={on} />
+    </button>
+  );
+}
+
+/** Favoritos: até MAX_FAVORITOS jogos, mostrados no dashboard acima das categorias. */
+function FavoritosCard({ fav, jogados, alternar, cheioAviso }: { fav: Favoritos; jogados: Jogado[]; alternar: (id: string) => void; cheioAviso: boolean }) {
+  const plataforma = usePlataforma();
+  const ativos = useMemo(() => jogosNoSite(plataforma), [plataforma]);
+  const [busca, setBusca] = useState('');
+  const cardRef = useRef<HTMLElement>(null);
+  // Vindo do "Editar" do dashboard (perfil#perfil-fav-t): o card só existe depois do login carregar.
+  useEffect(() => {
+    if (window.location.hash === '#perfil-fav-t') cardRef.current?.scrollIntoView({ block: 'start' });
+  }, []);
+  const escolhidos = fav.ids.map(id => GAMES.find(g => g.id === id)).filter((g): g is Game => !!g);
+  // Sem busca, sugere os jogos que ele mais joga; com busca, procura em todos os jogos do site.
+  const sugestoes = useMemo(() => {
+    const base = busca.trim() ? searchGames(ativos, busca) : jogados.map(j => j.game).filter(g => ativos.some(a => a.id === g.id));
+    return base.filter(g => !fav.ids.includes(g.id)).slice(0, 8);
+  }, [busca, ativos, jogados, fav.ids]);
+
+  return (
+    <section ref={cardRef} className="perfil-card fav-card" aria-labelledby="perfil-fav-t">
+      <div className="perfil-sec-head">
+        <h2 id="perfil-fav-t">
+          <StarIcon size={16} filled /> Favoritos
+        </h2>
+        <small>
+          {escolhidos.length} de {MAX_FAVORITOS} · aparecem no topo da lista de jogos
+        </small>
+      </div>
+
+      <ol className="fav-slots">
+        {Array.from({ length: MAX_FAVORITOS }, (_, i) => {
+          const g = escolhidos[i];
+          if (!g) {
+            return (
+              <li key={'vazio' + i} className="fav-slot vazio">
+                <StarIcon size={18} />
+                <small>Vazio</small>
+              </li>
+            );
+          }
+          return (
+            <li key={g.id} className="fav-slot" style={{ '--accent': g.accent } as CSSProperties}>
+              <a href={g.href} title={`Jogar ${g.name}`}>
+                <GameArt game={g} className="fav-art" />
+                <strong>{g.name}</strong>
+              </a>
+              <div className="fav-slot-acoes">
+                <button type="button" onClick={() => fav.mover(g.id, -1)} disabled={i === 0} aria-label={`Mover ${g.name} para antes`} title="Mover para antes">
+                  <ArrowIcon size={13} />
+                </button>
+                <button type="button" onClick={() => fav.mover(g.id, 1)} disabled={i === escolhidos.length - 1} aria-label={`Mover ${g.name} para depois`} title="Mover para depois">
+                  <ArrowIcon size={13} />
+                </button>
+                <button type="button" onClick={() => alternar(g.id)} aria-label={`Tirar ${g.name} dos favoritos`} title="Tirar dos favoritos">
+                  <CloseIcon size={13} />
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {fav.cheio ? (
+        <p className={cheioAviso ? 'conta-err' : 'conta-hint'}>Você já tem {MAX_FAVORITOS} favoritos. Tire um para colocar outro.</p>
+      ) : (
+        <div className="fav-busca">
+          <label className="fav-busca-campo">
+            <SearchIcon size={16} />
+            <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo para favoritar…" aria-label="Buscar jogo para favoritar" autoComplete="off" spellCheck={false} />
+          </label>
+          {sugestoes.length > 0 ? (
+            <ul className="fav-sugestoes">
+              {sugestoes.map(g => (
+                <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+                  <button type="button" onClick={() => alternar(g.id)} title={`Colocar ${g.name} nos favoritos`}>
+                    <StarIcon size={14} /> {g.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="conta-hint">{busca.trim() ? 'Nenhum jogo com esse nome.' : 'Busque um jogo ou use a estrela em “Meus jogos”.'}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function Stat({ v, l }: { v: string; l: string }) {
