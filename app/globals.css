@@ -489,6 +489,39 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .admin-alerta { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 0.84rem; color: #e9b75f; background: color-mix(in srgb, #e9b75f 10%, transparent); border: 1px solid color-mix(in srgb, #e9b75f 35%, transparent); }
 .admin-alerta code { font-family: var(--mono); font-size: 0.8rem; }
 
+/* Painel admin: abas e estatísticas (components/AdminEstatisticas.tsx) */
+.admin-abas { align-self: flex-start; }
+.admin-abas .tab { gap: 7px; }
+.estat-kpis { margin: 0; max-width: none; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.estat-grafico { margin: 0; padding: 12px 14px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
+.estat-grafico figcaption { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.estat-barras { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
+.estat-barras span { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0; border-radius: 4px; }
+.estat-barras span:hover { background: rgba(255, 255, 255, 0.04); }
+.estat-barras i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 1px 1px; background: var(--brand); opacity: 0.85; }
+.estat-barras span:last-child i { opacity: 1; background: var(--brand-hi, var(--brand)); }
+.estat-eixo { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
+.estat-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
+.estat-lista li {
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.estat-lista li.zero { opacity: 0.55; }
+.estat-pos { flex: none; min-width: 26px; text-align: center; font-family: var(--mono); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+.estat-barra { display: block; height: 5px; margin-top: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.estat-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.estat-nums { flex: none; display: grid; justify-items: end; gap: 2px; text-align: right; }
+.estat-nums strong { font-family: var(--mono); font-weight: 600; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.estat-nums small { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; font-size: 0.74rem; color: var(--muted); }
+.estat-nums small span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+@media (max-width: 560px) {
+  .estat-lista li { flex-wrap: wrap; gap: 8px; }
+  .estat-lista .admin-art { width: 56px; }
+  .estat-lista .admin-nome { flex: 1 1 calc(100% - 110px); }
+  .estat-nums { flex: 1 1 100%; grid-auto-flow: column; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
+  .estat-barras { height: 80px; gap: 2px; }
+}
+
 /* Faixa de anúncio no dashboard (components/Anuncio.tsx); some quando o Google não tem anúncio */
 .anuncio { display: grid; gap: 4px; justify-items: center; min-width: 0; }
 .anuncio-rotulo { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }

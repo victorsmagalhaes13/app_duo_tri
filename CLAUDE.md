@@ -34,6 +34,7 @@ Estrutura:
 - Nuvem = **Firebase**. Configuração em `public/shared/config.js` (`firebase: { apiKey, authDomain, projectId, appId }`). Vazio = modo só-local, sem botão de conta.
 - `public/shared/nuvem.js` (carregado pelo `salao.js` depois do `config.js`): `Salao.nuvem`, acesso ao Firestore pela API REST (`ler`, `escrita`, `gravar`, `consultar`, `contar`, `id`). Use-o em vez do SDK do Firestore.
 - Contador geral de visitas: `salao.js` incrementa `visitas/geral` uma vez por sessão do navegador, em qualquer página; resultado em `Salao.visitas` + evento `duotri:visitas`, exibido no topo do dashboard. Independe de `contas`; `visitas: false` desliga.
+- Estatística por jogo: `Salao.markPlayed` (toda página com `data-game`) põe a abertura numa fila em `localStorage` `duotri-estat` e o `salao.js` envia para `estatisticas/{id}` (`aberturas`, `jogadores` = navegadores diferentes, `ultima`) e `estatisticas_dia/{dia}_{id}`; offline, envia depois. Só admins leem: aba "Estatísticas" do painel admin (`components/AdminEstatisticas.tsx`, `adminEstatisticas()` em `lib/plataforma.ts`). `estatisticas: false` em `config.js` desliga.
 - Regras de segurança: [firebase/firestore.rules](firebase/firestore.rules) (toda coleção nova precisa de regra). Passo a passo em [firebase/README.md](firebase/README.md).
 - `public/shared/vendor/` (`firebase-app-compat.js`, `firebase-auth-compat.js`, `three.min.js`) é copiado de `node_modules` no `postinstall` (não versionado).
 - `public/sw.js` + `manifest.webmanifest`: PWA, funciona offline no navegador.

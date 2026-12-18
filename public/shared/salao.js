@@ -191,7 +191,55 @@
 
   S.sleep = ms => new Promise(r => setTimeout(r, ms));
   S.shuffle = function(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  S.markPlayed = function(id){ const r = S.store.get('recentes', []).filter(x => x !== id); r.unshift(id); S.store.set('recentes', r.slice(0, 8)); S.store.set(id + ':aberturas', (+S.store.get(id + ':aberturas', 0) || 0) + 1); };
+  S.markPlayed = function(id){ const r = S.store.get('recentes', []).filter(x => x !== id); r.unshift(id); S.store.set('recentes', r.slice(0, 8)); S.store.set(id + ':aberturas', (+S.store.get(id + ':aberturas', 0) || 0) + 1); contarJogo(id); };
+
+  /* Estatística de cada jogo (aba "Estatísticas" do painel admin): toda abertura entra numa fila em
+     localStorage "duotri-estat" ({ "<id>|<AAAA-MM-DD>": { a: aberturas, j: 1 se é o 1º acesso deste navegador } })
+     e é enviada ao Firestore quando há nuvem: estatisticas/{id} (aberturas, jogadores, ultima) e
+     estatisticas_dia/{dia}_{id} (aberturas do dia). Offline, acumula e envia depois. */
+  const ESTAT = 'duotri-estat', JOGOU = 'duotri-jogou';
+  const lerJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch(e){ return d; } };
+  const gravarJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  function diaLocal(){ const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function contarJogo(id){
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) return;
+    const fila = lerJSON(ESTAT, {}), k = id + '|' + diaLocal();
+    const e = fila[k] || { a: 0, j: 0 };
+    e.a = Math.min(e.a + 1, 100);
+    const jogou = lerJSON(JOGOU, []);
+    if (Array.isArray(jogou) && !jogou.includes(id)){ e.j = 1; jogou.push(id); gravarJSON(JOGOU, jogou); }
+    fila[k] = e; gravarJSON(ESTAT, fila);
+    enviarEstatisticas();
+  }
+  let enviandoEstat = false;
+  function enviarEstatisticas(){
+    const N = S.nuvem;
+    if (enviandoEstat || !N || !N.ativo || (window.DUOTRI_CONFIG || {}).estatisticas === false) return;
+    const fila = lerJSON(ESTAT, {}), chaves = Object.keys(fila).slice(0, 100);
+    if (!chaves.length) return;
+    const escritas = [];
+    chaves.forEach(k => {
+      const [id, dia] = k.split('|'), e = fila[k];
+      if (!e || !(e.a > 0)) return;
+      escritas.push(N.escrita('estatisticas/' + id, {}, { mesclar: true, agora: ['ultima'], somar: { aberturas: e.a, jogadores: e.j ? 1 : 0 } }));
+      escritas.push(N.escrita('estatisticas_dia/' + dia + '_' + id, { jogo: id, dia }, { mesclar: true, somar: { aberturas: e.a } }));
+    });
+    enviandoEstat = true;
+    (escritas.length ? N.gravar(escritas) : Promise.resolve())
+      .then(() => {
+        // tira da fila só o que foi enviado (o que chegou durante o envio fica para a próxima)
+        const agora = lerJSON(ESTAT, {});
+        chaves.forEach(k => {
+          const e = agora[k], s = fila[k];
+          if (!e || !s) return;
+          e.a -= s.a; if (s.j) e.j = 0;
+          if (e.a <= 0) delete agora[k];
+        });
+        gravarJSON(ESTAT, agora);
+      })
+      .catch(err => { if (err && err.http >= 400 && err.http < 500) gravarJSON(ESTAT, {}); }) // recusado pelas regras: descarta
+      .then(() => { enviandoEstat = false; });
+  }
 
   /* Baralho */
   S.SUITS = ['♠','♥','♦','♣'];
@@ -356,7 +404,7 @@
   /* Nuvem (Firebase: shared/config.js + shared/nuvem.js) e conta (shared/conta.js), sem bloquear o jogo */
   S.loadScript('config.js').catch(() => {})
     .then(() => S.loadScript('nuvem.js').catch(() => {}))
-    .then(() => { contarVisita(); lerPlataforma(); carregarAnuncios(); return S.loadScript('conta.js'); })
+    .then(() => { contarVisita(); enviarEstatisticas(); lerPlataforma(); carregarAnuncios(); return S.loadScript('conta.js'); })
     .catch(() => {});
 
   /* Anúncios (shared/anuncios.js): só com o ID do AdSense em config.js, fora do app nativo e do painel admin.

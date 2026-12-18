@@ -20,6 +20,8 @@ Coleções criadas pelo site:
 | `plataforma/config` | `desativados`, `destaques` e `lancamentos` (`{ id: { data, novo } }`: data de criação de cada jogo e a marca "Novo"), editados no painel admin |
 | `admins/{uid}` | quem pode usar o painel; é criado à mão (ver abaixo) |
 | `visitas/geral` | `total` (sessões) e `visitantes` (navegadores) |
+| `estatisticas/{jogo}` | `aberturas` (vezes que o jogo foi aberto), `jogadores` (navegadores diferentes) e `ultima`; só admins leem (aba "Estatísticas" do painel) |
+| `estatisticas_dia/{AAAA-MM-DD}_{jogo}` | `jogo`, `dia` e `aberturas` do dia (gráfico e períodos de 7/30 dias do painel) |
 | `perfis/{uid}` | apelido no ranking (página `/perfil`) |
 | `usuarios/{uid}/kv/{chave}` | espelho do `Salao.store` de cada jogador |
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |

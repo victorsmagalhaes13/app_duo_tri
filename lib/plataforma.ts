@@ -125,6 +125,7 @@ type Nuvem = {
   ler: (caminho: string, token?: string) => Promise<Record<string, unknown> | null>;
   escrita: (caminho: string, dados: object, opts?: { mesclar?: boolean; agora?: string[] }) => Escrita;
   gravar: (escritas: Escrita[], token?: string) => Promise<unknown>;
+  consultar: (pai: string, q: object, token?: string) => Promise<{ id: string; dados: Record<string, unknown> }[]>;
 };
 type Sessao = { idToken: string; refreshToken: string; exp: number; uid: string; email: string };
 
@@ -325,6 +326,61 @@ export async function adminCarregar(): Promise<Plataforma> {
   if (!p) throw new Error('Resposta inesperada do servidor.');
   guardaLocal(p);
   return p;
+}
+
+/* ---------- Estatísticas (contadas pelo public/shared/salao.js a cada abertura de jogo) ---------- */
+
+/** aberturas/jogadores = desde sempre; ultima = ISO da última abertura; porDia = aberturas por "AAAA-MM-DD" (últimos ESTAT_DIAS dias). */
+export type EstatJogo = { aberturas: number; jogadores: number; ultima: string | null; porDia: Record<string, number> };
+export type Estatisticas = { jogos: Record<string, EstatJogo>; porDia: Record<string, number> };
+export const ESTAT_DIAS = 30;
+
+/** "AAAA-MM-DD" no fuso do aparelho, `atras` dias antes de hoje. */
+export function diaLocal(atras = 0, now = Date.now()): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() - atras);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export async function adminEstatisticas(): Promise<Estatisticas> {
+  const n = await nuvem();
+  const s = await token(n);
+  const desde = diaLocal(ESTAT_DIAS - 1);
+  type Doc = { id: string; dados: Record<string, unknown> };
+  let totais: Doc[], dias: Doc[];
+  try {
+    [totais, dias] = await Promise.all([
+      n.consultar('', { from: [{ collectionId: 'estatisticas' }] }, s.idToken),
+      n.consultar(
+        '',
+        {
+          from: [{ collectionId: 'estatisticas_dia' }],
+          where: { fieldFilter: { field: { fieldPath: 'dia' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: desde } } },
+        },
+        s.idToken,
+      ),
+    ]);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+  const jogos: Record<string, EstatJogo> = {};
+  const de = (id: string) => (jogos[id] ||= { aberturas: 0, jogadores: 0, ultima: null, porDia: {} });
+  for (const { id, dados } of totais) {
+    const j = de(id);
+    j.aberturas = Number(dados.aberturas) || 0;
+    j.jogadores = Number(dados.jogadores) || 0;
+    j.ultima = typeof dados.ultima === 'string' ? dados.ultima : null;
+  }
+  const porDia: Record<string, number> = {};
+  for (const { dados } of dias) {
+    const jogo = String(dados.jogo || ''), dia = String(dados.dia || ''), a = Number(dados.aberturas) || 0;
+    if (!jogo || !dia) continue;
+    const j = de(jogo);
+    j.porDia[dia] = (j.porDia[dia] || 0) + a;
+    porDia[dia] = (porDia[dia] || 0) + a;
+  }
+  return { jogos, porDia };
 }
 
 export async function adminSalvar(p: Plataforma): Promise<Plataforma> {

@@ -36,9 +36,10 @@ import {
   type Plataforma,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChevronIcon, CloseIcon, LockIcon, MegaphoneIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, CloseIcon, GridIcon, LockIcon, MegaphoneIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 import { GoogleIcon } from './Conta';
+import AdminEstatisticas from './AdminEstatisticas';
 
 /* Painel admin (/painel_admin): sem link no site; o login é um usuário do Firebase listado em
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
@@ -78,6 +79,7 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
+  const [aba, setAba] = useState<'gerenciar' | 'estatisticas'>('gerenciar');
   const [agora, setAgora] = useState(() => Date.now());
   // IDs do AdSense em public/shared/config.js (já carregado quando o painel abre: vem antes do nuvem.js)
   const [adsense, setAdsense] = useState<AnunciosConfig | null>(null);
@@ -421,6 +423,19 @@ export default function PainelAdmin() {
         </dl>
       </section>
 
+      <nav className="tabs admin-tabs admin-abas" aria-label="Seções do painel">
+        <button className="tab" aria-pressed={aba === 'gerenciar'} onClick={() => setAba('gerenciar')} style={{ '--c': 'var(--brand)' } as CSSProperties}>
+          <GridIcon size={16} /> Gerenciar
+        </button>
+        <button className="tab" aria-pressed={aba === 'estatisticas'} onClick={() => setAba('estatisticas')} style={{ '--c': '#8fb8ff' } as CSSProperties}>
+          <ChartIcon size={16} /> Estatísticas
+        </button>
+      </nav>
+
+      {aba === 'estatisticas' ? (
+        <AdminEstatisticas />
+      ) : (
+      <>
       {/* ---------- Anúncios (public/shared/anuncios.js + components/Anuncio.tsx) ---------- */}
       <section className="section">
         <div className="section-head">
@@ -702,6 +717,8 @@ export default function PainelAdmin() {
           </div>
         )}
       </section>
+      </>
+      )}
 
       {/* ---------- Barra de gravação ---------- */}
       <div className={`admin-bar${sujo || erro || aviso ? ' show' : ''}`} role="status">
