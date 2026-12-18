@@ -276,3 +276,14 @@ details li b{color:var(--ink);font-weight:600}
 .adulto-row .btn{justify-content:center;text-decoration:none}
 body.duotri-gate .app{filter:blur(7px);pointer-events:none;user-select:none}
 @media (max-height:420px){.adulto-selo{width:52px;height:52px;font-size:1.2rem;border-width:3px}.adulto-box{padding:16px}}
+
+/* Demonstração (?demo=1, salao.js → html.salao-demo): só o palco do jogo, ocupando a página toda, sem interação.
+   É o que aparece na telinha "IA jogando" do dashboard (components/DemoJogo.tsx). */
+html.salao-demo, html.salao-demo body{margin:0;padding:0;overflow:hidden;background:var(--bg);height:100%}
+html.salao-demo body{pointer-events:none;user-select:none;-webkit-user-select:none}
+html.salao-demo header[data-header], html.salao-demo .panel, html.salao-demo .gire, html.salao-demo .toast{display:none !important}
+html.salao-demo .app{max-width:none;padding:0;margin:0}
+html.salao-demo .layout{display:block}
+html.salao-demo .stage{position:fixed !important;inset:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg);display:grid;place-items:center}
+html.salao-demo .stage .overlay, html.salao-demo .stage .toque{display:none !important}
+html.salao-demo .stage canvas{width:100% !important;height:100% !important;max-width:none;max-height:none;aspect-ratio:auto !important;border-radius:0;margin:0}

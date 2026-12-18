@@ -402,8 +402,46 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 }
 .misterio-unid b { font-family: var(--mono); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .misterio-unid small { color: var(--muted); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; }
+/* Revelado: nas 24h depois do lançamento, o jogo lançado ocupa o lugar da contagem */
+.misterio.revelado {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background:
+    radial-gradient(480px 180px at 0% 50%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    var(--surface);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s;
+}
+.misterio.revelado:hover, .misterio.revelado:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.95), 0 0 40px -14px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.misterio-arte { width: 128px; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); }
+.misterio-arte svg { display: block; width: 100%; height: 100%; }
+/* Telinha do jogo revelado com a IA jogando (components/DemoJogo.tsx): a arte fica por baixo até a página carregar */
+.misterio-demo { position: relative; width: 128px; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; }
+.misterio-demo .misterio-arte { width: 100%; height: 100%; }
+.misterio-demo.com-demo { width: 216px; box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--accent) 80%, transparent); }
+.misterio-demo iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none;
+  background: var(--bg); opacity: 0; transition: opacity 0.5s;
+}
+.misterio-demo.pronto iframe { opacity: 1; }
+.misterio-ia {
+  position: absolute; z-index: 1; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 999px; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--ink); background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+.misterio-ia i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: misterio-pisca 1.2s steps(2) infinite; }
+@keyframes misterio-pisca { 50% { opacity: 0.2; } }.revelado .misterio-selo { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); }
+.revelado p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.misterio-jogar {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; white-space: nowrap;
+  font-weight: 800; font-size: 0.9rem; color: var(--bg); background: var(--accent);
+}
 @media (max-width: 760px) {
   .misterio { grid-template-columns: auto minmax(0, 1fr); }
+  .misterio-jogar { grid-column: 1 / -1; justify-content: center; }
+  .misterio-arte { width: 96px; }
+  .misterio-demo, .misterio-demo.com-demo { width: 150px; }
   .misterio-relogio { grid-column: 1 / -1; justify-content: stretch; }
   .misterio-unid { flex: 1; min-width: 0; }
 }
@@ -411,6 +449,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
   .misterio { padding: 14px; gap: 12px; }
   .misterio-carta { width: 48px; }
   .misterio-carta span { font-size: 1.7rem; }
+  .misterio-demo, .misterio-demo.com-demo { width: 112px; }
+  .misterio-ia { font-size: 0.5rem; top: 4px; left: 4px; padding: 1px 5px; }
   .misterio h2 { font-size: 1.1rem; }
   .misterio-unid b { font-size: 1.2rem; }
 }

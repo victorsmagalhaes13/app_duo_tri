@@ -15,15 +15,28 @@
   /** Valor guardado da chave: texto bruto e forma canônica (chaves ordenadas, como o conta.js grava). */
   const lerBruto = k => { try { const s = localStorage.getItem('salao:' + k); return s == null ? {} : { raw: s, c: JSON.stringify(ordena(JSON.parse(s))) }; } catch(e){ return {}; } };
 
+  /* Demonstração (?demo=1, a telinha "IA jogando" do dashboard, components/DemoJogo.tsx): sem som, sem cabeçalho,
+     nada é gravado (o Salao.store guarda só na memória), sem estatística, nuvem, anúncio nem aviso de idade.
+     O jogo que oferece demo lê Salao.demo, começa sozinho e deixa a IA jogar (e marca `demo: true` em GAMES). */
+  let DEMO = false;
+  try { DEMO = /(?:^|[?&])demo=1(?:&|$)/.test(location.search.slice(1)); } catch(e){}
+  S.demo = DEMO;
+  if (DEMO) document.documentElement.classList.add('salao-demo');
+  const memDemo = {};
+
   S.store = {
-    get(k, d){ try { const v = localStorage.getItem('salao:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+    get(k, d){
+      if (DEMO && Object.prototype.hasOwnProperty.call(memDemo, k)) return memDemo[k] === undefined ? d : JSON.parse(memDemo[k]);
+      try { const v = localStorage.getItem('salao:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; }
+    },
     set(k, v){
+      if (DEMO){ memDemo[k] = JSON.stringify(v); return; }
       if (travadas.has(k)) return;
       try { localStorage.setItem('salao:' + k, JSON.stringify(v)); } catch(e){}
       if (k in vistos) vistos[k] = lerBruto(k);
     }
   };
-  on = S.store.get('som', true);
+  on = DEMO ? false : S.store.get('som', true);
 
   /* Progresso que a nuvem traz com o jogo já aberto (o conta.js grava no localStorage e dispara
      'duotri:dados'). Jogos que leem o save só ao abrir gravariam por cima dele na próxima vez.
@@ -259,7 +272,7 @@
       b.addEventListener('click', () => S.setSound(!on));
     });
     const id = document.body.dataset.game;
-    if (id) S.markPlayed(id);
+    if (id && !DEMO) S.markPlayed(id);
   });
 
   /* Tela cheia, igual em todos os jogos.
@@ -402,7 +415,7 @@
   };
 
   /* Nuvem (Firebase: shared/config.js + shared/nuvem.js) e conta (shared/conta.js), sem bloquear o jogo */
-  S.loadScript('config.js').catch(() => {})
+  if (!DEMO) S.loadScript('config.js').catch(() => {})
     .then(() => S.loadScript('nuvem.js').catch(() => {}))
     .then(() => { contarVisita(); enviarEstatisticas(); lerPlataforma(); carregarAnuncios(); return S.loadScript('conta.js'); })
     .catch(() => {});
@@ -530,7 +543,8 @@
   }
   ['keydown', 'keyup', 'keypress'].forEach(t => window.addEventListener(t, travaTeclas, true));
   const iniciarPlataforma = () => (S.plataforma ? aplicarPlataforma(S.plataforma) : avisoAdulto());
-  if (document.body) iniciarPlataforma();
+  if (DEMO){ /* demonstração: sem aviso de idade nem bloqueio de fase (quem decide mostrar é o dashboard) */ }
+  else if (document.body) iniciarPlataforma();
   else document.addEventListener('DOMContentLoaded', iniciarPlataforma);
   function lerPlataforma(){
     if (!S.nuvem || !S.nuvem.ativo) return;
@@ -581,7 +595,7 @@
   }
 
   /* Funcionar offline no navegador: service worker na raiz do site (não usado dentro do app nativo) */
-  if ('serviceWorker' in navigator && !window.Capacitor && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  if (!DEMO && 'serviceWorker' in navigator && !window.Capacitor && (location.protocol === 'https:' || location.hostname === 'localhost')){
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(new URL('../sw.js', S.base).href).catch(() => {});
     });

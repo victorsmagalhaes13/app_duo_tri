@@ -175,6 +175,7 @@ const S = window.Salao, FX = S.fx || {};
 const $ = s => document.querySelector(s);
 const cv = $('#c'), ctx = cv.getContext('2d');
 const K = 'furia-das-laminas:';
+const DEMO = !!S.demo;
 
 /* ===== Utilidades ===== */
 const W = 960, H = 540, TAU = Math.PI * 2, MURO = 74;
@@ -335,7 +336,7 @@ document.addEventListener('keydown', e => {
   for (const a of ['arremessar', 'esquiva', 'furia', 'trocar']) if (MAPA[a].includes(e.code)) apertar(a);
 });
 document.addEventListener('keyup', e => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); mouse.atk = false; for (const k in toque) toque[k] = false; if (state === 'play' && !paused) alternarPausa(); });
+window.addEventListener('blur', () => { keys.clear(); mouse.atk = false; for (const k in toque) toque[k] = false; if (state === 'play' && !paused && !DEMO) alternarPausa(); });
 
 function telaParaLogico(cx, cy){
   const r = cv.getBoundingClientRect();
@@ -394,6 +395,7 @@ const padAntes = {};
 let padMira = null, padMov = null, padAtk = false;
 function lerControle(){
   padMira = null; padMov = null; padAtk = false;
+  if (DEMO){ iaDemo(); return; }
   let pads = [];
   try { pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : []; } catch(e){}
   const p = pads[0]; if (!p) return;
@@ -408,6 +410,45 @@ function lerControle(){
   borda(1, () => apertar('esquiva')); borda(3, () => apertar('furia'));
   borda(5, () => apertar('trocar')); borda(4, () => { if (state === 'play' && !paused) trocarArma(-1); });
   borda(9, () => { if (state === 'play') alternarPausa(); });
+}
+
+/* ===== Demonstração (Salao.demo, ?demo=1: telinha "IA jogando" do dashboard) =====
+   Horda no fácil, sangue neon, nada é gravado (o Salao.store fica só na memória); a IA anda até o
+   inimigo mais perto, rodeia, corta, arremessa facas de longe, esquiva quando cercada e solta a Fúria. */
+const DEMO_ARMAS = ['katana', 'nodachi', 'foice', 'montante', 'lanca', 'machado', 'adagas'];
+function iaDemo(){
+  if (state !== 'play' || paused || !jog || jog.morto) return;
+  const p = jog, A = ARMAS[arma], agora = performance.now();
+  p.hp = Math.min(p.max, p.hp + .06); // fôlego extra para a demonstração durar
+  let alvo = null, bd = 1e9, perto = 0;
+  for (const e of inimigos){
+    if (e.nasce > 0) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r;
+    if (d < 90) perto++;
+    if (d < bd){ bd = d; alvo = e; }
+  }
+  if (!alvo){
+    const it = itens[0], tx = it ? it.x : WW / 2, ty = it ? it.y : WH / 2;
+    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+    if (d > 30) padMov = {x:dx / d * .8, y:dy / d * .8};
+    return;
+  }
+  const dx = alvo.x - p.x, dy = alvo.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  const alc = A.reach * .8, lado = Math.sin(agora / 900) * .6;
+  if (bd > alc) padMov = {x:ux - uy * lado * .5, y:uy + ux * lado * .5};
+  else if (bd < alc * .35) padMov = {x:-ux * .7, y:-uy * .7};
+  else padMov = {x:-uy * lado, y:ux * lado};
+  padMira = Math.atan2(dy, dx);
+  padAtk = bd < A.reach * .95;
+  if (run.furia >= 100 && run.furiaT <= 0) apertar('furia');
+  if ((perto >= 3 || p.hp < p.max * .35) && p.dashCd <= 0 && Math.random() < .04) apertar('esquiva');
+  if (bd > 220 && bd < 520 && p.facas > 0 && Math.random() < .025) apertar('arremessar');
+}
+function iniciarDemo(){
+  compradas = ORDEM.slice();
+  arma = pick(DEMO_ARMAS);
+  modo = 'horda'; dif = 'facil'; sangue = 'neon'; fase = Math.floor(Math.random() * 3);
+  novaPartida(false);
 }
 
 /* ===== Mundo ===== */
@@ -1402,6 +1443,7 @@ function avisoLoja(){
 }
 function fimDeJogo(venceu){
   state = 'over'; musica('parar');
+  if (DEMO){ setTimeout(iniciarDemo, 1600); return; }
   $('#pauseBtn').disabled = true; $('#toque').classList.remove('on');
   mouse.atk = false; joy = null; toqueAtk.clear();
   let eb, ti, tx, btns = '';
@@ -1991,6 +2033,7 @@ sincPainel();
 iniciarAmbiente();
 resize();
 mostrarMenu();
+if (DEMO) iniciarDemo();
 requestAnimationFrame(frame);
 })();
 </script>

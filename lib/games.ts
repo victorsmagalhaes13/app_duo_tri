@@ -48,6 +48,9 @@ export type Game = {
   added: string;
   /** Para maiores de 18 anos por padrão (até o painel admin salvar a lista `adultos` de plataforma/config, que passa a valer). */
   adulto?: boolean;
+  /** A página aceita `?demo=1` (Salao.demo): começa sozinha com a IA jogando. Nas 24h depois do lançamento, a faixa
+   *  "Mistério revelado" do dashboard mostra essa demonstração no lugar da arte (components/DemoJogo.tsx). */
+  demo?: boolean;
 };
 
 function recWins(id: string): GameRecord {
@@ -176,7 +179,7 @@ export const GAMES: Game[] = [
     rec: () => { const v = storeGet<number>('horizonte-estelar:recorde', 0); return v ? ['Planetas', v] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'tiro', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo', added: '2026-12-01',
     desc: 'FPS em rodadas: 5 agentes com habilidades, 8 mapas coloridos (porto, deserto, selva, neve, vulcão, neon...), loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
-  { id: 'furia-das-laminas', name: 'Fúria das Lâminas', cat: 'tiro', tag: '18+ · Armas brancas', href: 'furia-das-laminas/furia-das-laminas.html', accent: '#ff2bd6', bg: '#1d1040', art: 'furiadaslaminas', added: '2026-12-17T21:56', adulto: true,
+  { id: 'furia-das-laminas', name: 'Fúria das Lâminas', cat: 'tiro', tag: '18+ · Armas brancas', href: 'furia-das-laminas/furia-das-laminas.html', accent: '#ff2bd6', bg: '#1d1040', art: 'furiadaslaminas', added: '2026-12-17T21:56', adulto: true, demo: true,
     desc: 'Ação 18+ vista de cima: comece com a navalha, junte grana cortando as gangues ao meio e compre facão, katana, adagas, lança, machado, foice, montante e nodachi conforme avança por 3 mapas neon até o chefe. Combos, esquiva, modo Fúria e horda sem fim.', players: 'Solo', rec: () => recScore('furia-das-laminas') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'tiro', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia', added: '2026-12-01',
     desc: 'Sniper de elite em 10 missões de resgate: segure o fôlego, compense o vento, adiante a mira e neutralize os sequestradores sem ferir os reféns.', players: 'Solo', rec: () => recScore('olho-de-aguia') },

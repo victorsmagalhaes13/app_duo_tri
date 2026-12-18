@@ -301,8 +301,9 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* ---------- Jogo misterioso: contagem até o próximo lançamento, sem revelar o jogo ---------- */}
-      <JogoMisterioso />
+      {/* ---------- Jogo misterioso: contagem até o próximo lançamento, sem revelar o jogo; 24h depois do
+           lançamento, mostra o jogo lançado ---------- */}
+      <JogoMisterioso plataforma={plataforma} />
 
       {/* ---------- Destaque ---------- */}
       <section className="hero">
