@@ -237,6 +237,7 @@ export default function Dashboard() {
           lastPlayed={mounted && lastId === g.id}
           isNew={novos.has(g.id)}
           isTop={top?.game.id === g.id}
+          isAdulto={plataforma.adultos.includes(g.id)}
         />
       ))}
     </div>

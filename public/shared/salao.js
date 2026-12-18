@@ -416,7 +416,7 @@
   }
 
   /* Configuração geral editada em /painel_admin (documento plataforma/config no Firestore):
-     { desativados: [ids], destaques: [ids], lancamentos: { id: { data, novo } }, anuncios: { ativo, banners, intervalos, frequencia } }. Fica em S.plataforma, sai no evento "duotri:plataforma"
+     { desativados: [ids], destaques: [ids], adultos: [ids], lancamentos: { id: { data, novo } }, anuncios: { ativo, banners, intervalos, frequencia } }. Fica em S.plataforma, sai no evento "duotri:plataforma"
      e é guardada no aparelho (fora do Salao.store, para não ir para a conta) para valer offline. */
   const PLAT_KEY = 'duotri-plataforma';
   S.plataforma = null;
@@ -424,6 +424,7 @@
   function aplicarPlataforma(p){
     S.plataforma = p;
     window.dispatchEvent(new CustomEvent('duotri:plataforma', { detail: p }));
+    avisoAdulto();
     const id = document.body && document.body.dataset.game;
     const fora = !!(id && p && p.desativados.indexOf(id) >= 0);
     let aviso = document.getElementById('duotri-indisponivel');
@@ -436,10 +437,68 @@
     aviso.innerHTML = '<div><strong>Jogo indisponível</strong><p>Este jogo foi desativado temporariamente na plataforma.</p><a class="btn" href="../">Ver todos os jogos</a></div>';
     document.body.appendChild(aviso);
   }
-  if (S.plataforma){
-    if (document.body) aplicarPlataforma(S.plataforma);
-    else document.addEventListener('DOMContentLoaded', () => aplicarPlataforma(S.plataforma));
+  /* Jogo para maiores de 18 anos: marcado no painel admin (plataforma.adultos). Sem essa lista (primeira visita
+     offline, nuvem desligada), vale o <body data-adulto> da página. O aviso aparece TODA vez que o jogo abre
+     (nada é guardado) e cobre a página até a confirmação; "não" leva de volta à plataforma.
+     <body data-adulto="texto"> troca a descrição padrão pelo motivo do jogo. */
+  let adultoOk = false;
+  S.adulto = { ativo: () => !!document.getElementById('duotri-adulto'), confirmado: () => adultoOk };
+  function ehAdulto(){
+    const b = document.body, id = b && b.dataset.game;
+    if (!id) return false;
+    const lista = S.plataforma && Array.isArray(S.plataforma.adultos) ? S.plataforma.adultos : null;
+    return lista ? lista.indexOf(id) >= 0 : b.hasAttribute('data-adulto');
   }
+  function travaTeclas(e){
+    const g = document.getElementById('duotri-adulto');
+    if (!g) return;
+    if (!g.contains(e.target)) { e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); }
+  }
+  function avisoAdulto(){
+    if (!document.body) return;
+    let gate = document.getElementById('duotri-adulto');
+    if (adultoOk || !ehAdulto()){
+      if (gate){ gate.remove(); document.body.classList.remove('duotri-gate'); }
+      return;
+    }
+    if (gate) return;
+    const h = document.querySelector('[data-header]');
+    const nome = h ? [h.dataset.title, h.dataset.em].filter(Boolean).join(' ') : (document.title.split('·')[0] || '').trim();
+    const motivo = document.body.getAttribute('data-adulto');
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    gate = document.createElement('div');
+    gate.id = 'duotri-adulto';
+    gate.className = 'adulto';
+    gate.setAttribute('role', 'alertdialog');
+    gate.setAttribute('aria-modal', 'true');
+    gate.setAttribute('aria-labelledby', 'duotri-adulto-tit');
+    gate.innerHTML = '<div class="adulto-box"><span class="adulto-selo" aria-hidden="true">18+</span>'
+      + '<h2 id="duotri-adulto-tit">Jogo para maiores de 18 anos</h2>'
+      + '<p>' + (nome ? '<b>' + esc(nome) + '</b> ' : 'Este jogo ') + 'tem conteúdo indicado só para adultos'
+      + (motivo ? ': ' + esc(motivo) : ', como violência intensa') + '. Você tem 18 anos ou mais?</p>'
+      + '<div class="adulto-row"><button type="button" class="btn primary" data-sim>Sim, tenho 18 anos ou mais</button>'
+      + '<button type="button" class="btn" data-nao>Não, tenho menos de 18</button></div></div>';
+    gate.querySelector('[data-sim]').onclick = () => {
+      adultoOk = true;
+      gate.remove();
+      document.body.classList.remove('duotri-gate');
+      window.dispatchEvent(new CustomEvent('duotri:adulto', { detail: true }));
+    };
+    gate.querySelector('[data-nao]').onclick = () => {
+      gate.querySelector('.adulto-box').innerHTML = '<span class="adulto-selo" aria-hidden="true">18+</span>'
+        + '<h2 id="duotri-adulto-tit">Este jogo não é para você</h2>'
+        + '<p>' + (nome ? esc(nome) : 'Este jogo') + ' é indicado só para maiores de 18 anos. O Miolim tem muitos outros jogos para você se divertir.</p>'
+        + '<div class="adulto-row"><a class="btn primary" href="../">Ver todos os jogos</a></div>';
+      const a = gate.querySelector('a'); if (a) a.focus();
+    };
+    document.body.classList.add('duotri-gate');
+    document.body.appendChild(gate);
+    setTimeout(() => { const b = gate.querySelector('[data-sim]'); if (b) b.focus(); }, 0);
+  }
+  ['keydown', 'keyup', 'keypress'].forEach(t => window.addEventListener(t, travaTeclas, true));
+  const iniciarPlataforma = () => (S.plataforma ? aplicarPlataforma(S.plataforma) : avisoAdulto());
+  if (document.body) iniciarPlataforma();
+  else document.addEventListener('DOMContentLoaded', iniciarPlataforma);
   function lerPlataforma(){
     if (!S.nuvem || !S.nuvem.ativo) return;
     S.nuvem.ler('plataforma/config')
@@ -452,6 +511,7 @@
           lancamentos: l && typeof l === 'object' && !Array.isArray(l) ? l : {},
           anuncios: an && typeof an === 'object' && !Array.isArray(an) ? an : { ativo: false },
         };
+        if (Array.isArray(p.adultos)) novo.adultos = p.adultos.map(String);
         try { localStorage.setItem(PLAT_KEY, JSON.stringify(novo)); } catch(e){}
         aplicarPlataforma(novo);
       })

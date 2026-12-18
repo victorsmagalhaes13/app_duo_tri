@@ -278,6 +278,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 }
 .badge.top { color: #1a0d05; background: linear-gradient(95deg, #ffd166, #ff8a4c); border-color: transparent; }
 .badge.new { color: #061514; background: linear-gradient(95deg, #9fe58a, #5ad2e6); border-color: transparent; }
+.badge.adulto { color: #fff; background: #d6243c; border-color: transparent; letter-spacing: 0.04em; }
 .game[data-destaque="top"] { border-color: rgba(255, 170, 90, 0.55); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9), 0 0 32px -14px rgba(255, 150, 70, 0.55); }
 .game[data-destaque="new"] { border-color: rgba(110, 220, 190, 0.55); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9), 0 0 32px -14px rgba(90, 210, 230, 0.55); }
 
@@ -435,6 +436,11 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .admin-novo { --n: #7ee0c3; }
 .admin-novo:hover:not(:disabled) { color: var(--n); border-color: var(--n); }
 .admin-novo.on { color: var(--bg); background: var(--n); border-color: var(--n); }
+.admin-adulto { --n: #ff6b7f; }
+.admin-adulto:hover:not(:disabled) { color: var(--n); border-color: var(--n); }
+.admin-adulto.on { color: var(--bg); background: var(--n); border-color: var(--n); }
+.admin-adulto .admin-18 { font-weight: 800; letter-spacing: 0.02em; }
+@media (max-width: 360px) { .admin-star .admin-18 { display: inline; } }
 .admin-destaques li.fora { opacity: 0.55; border-style: dashed; }
 .admin-data {
   height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2);

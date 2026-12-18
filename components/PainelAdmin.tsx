@@ -45,7 +45,7 @@ import AdminEstatisticas from './AdminEstatisticas';
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
    é só conveniência, não a proteção. */
 
-type Visao = 'todos' | 'ativos' | 'desativados' | 'destaques' | 'novos';
+type Visao = 'todos' | 'ativos' | 'desativados' | 'destaques' | 'novos' | 'adultos';
 
 const DIA = 86_400_000;
 const catOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!;
@@ -58,6 +58,7 @@ const lancTxt = (l: Lancamentos) =>
 const igual = (a: Plataforma, b: Plataforma) =>
   a.destaques.join() === b.destaques.join() &&
   [...a.desativados].sort().join() === [...b.desativados].sort().join() &&
+  [...a.adultos].sort().join() === [...b.adultos].sort().join() &&
   lancTxt(a.lancamentos) === lancTxt(b.lancamentos) &&
   JSON.stringify(a.anuncios) === JSON.stringify(b.anuncios);
 /** 14/12/2026 10:30 (ou só a data, se não houver hora). */
@@ -99,6 +100,7 @@ export default function PainelAdmin() {
       ...p,
       desativados: p.desativados.filter(porId),
       destaques: p.destaques.filter(porId),
+      adultos: p.adultos.filter(porId),
       lancamentos: Object.fromEntries(Object.entries(p.lancamentos).filter(([id]) => porId(id))),
     };
     // Todo jogo do catálogo fica registrado no banco com a data de criação (o `added` de lib/games.ts).
@@ -218,6 +220,11 @@ export default function PainelAdmin() {
 
   const ativo = (id: string) => !rascunho.desativados.includes(id);
   const emDestaque = (id: string) => rascunho.destaques.includes(id);
+  const adulto = (id: string) => rascunho.adultos.includes(id);
+
+  /* 18+: selo no card e aviso de idade toda vez que o jogo abre (public/shared/salao.js). */
+  const alternarAdulto = (id: string) =>
+    setRascunho(r => ({ ...r, adultos: r.adultos.includes(id) ? r.adultos.filter(x => x !== id) : [...r.adultos, id] }));
 
   const alternarAtivo = (id: string) =>
     setRascunho(r =>
@@ -295,7 +302,9 @@ export default function PainelAdmin() {
             ? emDestaque(g.id)
             : visao === 'novos'
               ? ehNovo(g)
-              : true,
+              : visao === 'adultos'
+                ? adulto(g.id)
+                : true,
     );
     // sem busca, na ordem das categorias do dashboard
     if (busca.trim()) return filtrados;
@@ -632,7 +641,10 @@ export default function PainelAdmin() {
         <div className="section-head">
           <div>
             <h2>Jogos</h2>
-            <p>Jogo desativado some do dashboard e, se alguém abrir o link direto, vê “Jogo indisponível”.</p>
+            <p>
+              Jogo desativado some do dashboard e, se alguém abrir o link direto, vê “Jogo indisponível”. Jogo marcado como 18+ ganha o selo no card e
+              mostra o aviso de idade toda vez que é aberto, antes de jogar.
+            </p>
           </div>
           {rascunho.desativados.length > 0 && (
             <button className="btn ghost admin-small" onClick={todosAtivos}>
@@ -654,6 +666,7 @@ export default function PainelAdmin() {
                 ['desativados', 'Desativados', rascunho.desativados.length],
                 ['destaques', 'Destaques', rascunho.destaques.length],
                 ['novos', 'Novos', nNovos],
+                ['adultos', '18+', rascunho.adultos.length],
               ] as [Visao, string, number][]
             ).map(([v, nome, n]) => (
               <button key={v} className="tab" aria-pressed={visao === v} onClick={() => setVisao(v)} style={{ '--c': 'var(--ink)' } as CSSProperties}>
@@ -669,6 +682,7 @@ export default function PainelAdmin() {
               const on = ativo(g.id);
               const star = emDestaque(g.id);
               const novo = ehNovo(g);
+              const maior = adulto(g.id);
               const cat = catOf(g.cat);
               return (
                 <li key={g.id} className={on ? '' : 'off'} style={{ '--accent': g.accent, '--c': cat.color } as CSSProperties}>
@@ -680,6 +694,15 @@ export default function PainelAdmin() {
                     </small>
                   </span>
                   <span className="admin-acoes">
+                    <button
+                      className={`admin-star admin-adulto${maior ? ' on' : ''}`}
+                      onClick={() => alternarAdulto(g.id)}
+                      aria-pressed={maior}
+                      aria-label={`${g.name}: para maiores de 18 anos`}
+                      title={maior ? 'Tirar a marca de 18+' : 'Marcar como jogo para maiores de 18 anos (aviso toda vez que abrir)'}
+                    >
+                      <span className="admin-18">18+</span>
+                    </button>
                     <button
                       className={`admin-star admin-novo${novo ? ' on' : ''}`}
                       onClick={() => alternarNovo(g)}

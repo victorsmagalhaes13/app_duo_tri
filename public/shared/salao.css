@@ -263,3 +263,14 @@ details li b{color:var(--ink);font-weight:600}
 .indisponivel > div{margin:auto;max-width:360px;text-align:center;display:grid;gap:10px;justify-items:center;padding:24px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .indisponivel strong{font-size:1.25rem}
 .indisponivel p{margin:0;color:var(--muted)}
+/* Aviso 18+ (salao.js, jogos marcados em plataforma.adultos): toda vez que o jogo abre */
+.adulto{position:fixed;inset:0;z-index:1900;display:flex;overflow:auto;padding:16px;background:color-mix(in srgb, var(--bg) 86%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.adulto-box{margin:auto;width:100%;max-width:430px;display:grid;justify-items:center;gap:4px;text-align:center;padding:26px 22px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.adulto-selo{display:inline-grid;place-items:center;width:78px;height:78px;border-radius:50%;border:4px solid var(--brand);color:var(--brand);font-family:var(--display);font-weight:800;font-size:1.75rem;margin-bottom:6px}
+.adulto-box h2{font-family:var(--display);font-size:1.45rem;line-height:1.15;margin:2px 0 6px;text-wrap:balance}
+.adulto-box p{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+.adulto-box p b{color:var(--ink)}
+.adulto-row{display:flex;flex-direction:column;gap:8px;width:100%}
+.adulto-row .btn{justify-content:center;text-decoration:none}
+body.duotri-gate .app{filter:blur(7px);pointer-events:none;user-select:none}
+@media (max-height:420px){.adulto-selo{width:52px;height:52px;font-size:1.2rem;border-width:3px}.adulto-box{padding:16px}}

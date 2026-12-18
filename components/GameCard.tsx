@@ -12,9 +12,11 @@ type Props = {
   /** jogo mais jogado */
   isTop?: boolean;
   index: number;
+  /** marcado como 18+ no painel admin */
+  isAdulto?: boolean;
 };
 
-export function GameCard({ game, record, lastPlayed, isNew, isTop, index }: Props) {
+export function GameCard({ game, record, lastPlayed, isNew, isTop, index, isAdulto }: Props) {
   const highlight = isTop ? 'top' : isNew ? 'new' : undefined;
   return (
     <a
@@ -24,8 +26,9 @@ export function GameCard({ game, record, lastPlayed, isNew, isTop, index }: Prop
       style={{ '--accent': game.accent, animationDelay: `${Math.min(index, 12) * 35}ms` } as CSSProperties}
     >
       <div className="game-art">
-        {(isNew || isTop || lastPlayed) && (
+        {(isNew || isTop || lastPlayed || isAdulto) && (
           <div className="badges">
+            {isAdulto && <span className="badge adulto" title="Para maiores de 18 anos">18+</span>}
             {isTop && <span className="badge top"><FlameIcon size={12} /> Mais jogado</span>}
             {isNew && <span className="badge new"><SparkIcon size={12} /> Novo</span>}
             {lastPlayed && <span className="badge">Último jogado</span>}

@@ -3,19 +3,22 @@
    qualquer página, guarda em localStorage "duotri-plataforma" e avisa com o evento "duotri:plataforma". */
 
 import { useEffect, useState } from 'react';
-import { addedTime, novidades, type Game, type Lancamentos } from './games';
+import { GAMES, addedTime, novidades, type Game, type Lancamentos } from './games';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
  *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
 export type Anuncios = { ativo: boolean; banners: boolean; intervalos: boolean; frequencia: number };
 
-/** lancamentos: registro de cada jogo no banco com a data de criação e a marca de "Novo" (ver Lancamento em lib/games.ts). */
-export type Plataforma = { desativados: string[]; destaques: string[]; lancamentos: Lancamentos; anuncios: Anuncios };
+/** lancamentos: registro de cada jogo no banco com a data de criação e a marca de "Novo" (ver Lancamento em lib/games.ts).
+ *  adultos: jogos para maiores de 18 anos (selo no card; o salao.js mostra o aviso toda vez que o jogo abre). */
+export type Plataforma = { desativados: string[]; destaques: string[]; adultos: string[]; lancamentos: Lancamentos; anuncios: Anuncios };
 
 export const MAX_DESTAQUES = 6;
 export const FREQUENCIAS = [1, 2, 3, 4, 5, 6, 8, 10];
 export const ANUNCIOS_PADRAO: Anuncios = { ativo: false, banners: true, intervalos: true, frequencia: 3 };
-export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [], lancamentos: {}, anuncios: ANUNCIOS_PADRAO };
+/** Antes de o painel salvar a lista, valem os jogos com `adulto: true` no catálogo. */
+export const ADULTOS_PADRAO: string[] = GAMES.filter(g => g.adulto).map(g => g.id);
+export const PLATAFORMA_VAZIA: Plataforma = { desativados: [], destaques: [], adultos: ADULTOS_PADRAO, lancamentos: {}, anuncios: ANUNCIOS_PADRAO };
 const CACHE_KEY = 'duotri-plataforma';
 
 /** IDs do AdSense em public/shared/config.js (anuncios: { adsense, banner }). Sem `adsense`, nada de anúncio. */
@@ -54,6 +57,7 @@ function valida(p: unknown): Plataforma | null {
   return {
     desativados: o.desativados.map(String),
     destaques: o.destaques.map(String),
+    adultos: Array.isArray(o.adultos) ? o.adultos.map(String) : ADULTOS_PADRAO,
     lancamentos: validaLancamentos(o.lancamentos),
     anuncios: validaAnuncios(o.anuncios),
   };
@@ -389,14 +393,15 @@ export async function adminSalvar(p: Plataforma): Promise<Plataforma> {
   // desativados sem repetidos; destaques sem repetidos, sem jogos desativados, na ordem, no máximo 6
   const desativados = [...new Set(p.desativados.filter(Boolean))];
   const destaques = [...new Set(p.destaques.filter(x => x && !desativados.includes(x)))].slice(0, MAX_DESTAQUES);
+  const adultos = [...new Set(p.adultos.filter(Boolean))];
   const lancamentos = validaLancamentos(p.lancamentos);
   const anuncios = validaAnuncios(p.anuncios);
   try {
-    await n.gravar([n.escrita('plataforma/config', { desativados, destaques, lancamentos, anuncios }, { agora: ['atualizado'] })], s.idToken);
+    await n.gravar([n.escrita('plataforma/config', { desativados, destaques, adultos, lancamentos, anuncios }, { agora: ['atualizado'] })], s.idToken);
   } catch (e) {
     throw erroNuvem(e);
   }
-  const salvo = { desativados, destaques, lancamentos, anuncios };
+  const salvo = { desativados, destaques, adultos, lancamentos, anuncios };
   guardaLocal(salvo);
   return salvo;
 }

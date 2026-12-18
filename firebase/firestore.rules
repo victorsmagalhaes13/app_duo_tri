@@ -16,7 +16,9 @@ service cloud.firestore {
     match /plataforma/config {
       allow read: if true;
       allow write: if admin()
-        && so(['desativados', 'destaques', 'lancamentos', 'anuncios', 'atualizado'])
+        && so(['desativados', 'destaques', 'adultos', 'lancamentos', 'anuncios', 'atualizado'])
+        && request.resource.data.get('adultos', []) is list
+        && request.resource.data.get('adultos', []).size() <= 500
         && request.resource.data.get('anuncios', {}) is map
         && request.resource.data.get('anuncios', {}).keys().hasOnly(['ativo', 'banners', 'intervalos', 'frequencia'])
         && request.resource.data.get('lancamentos', {}) is map
