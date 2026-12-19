@@ -196,6 +196,9 @@ export const GAMES: Game[] = [
     desc: 'Duelo X1 de espadas: apare golpes, quebre a guarda e suba a Torre dos Onis. Contra a CPU ou em 2 jogadores.', players: '1–2 jogadores', rec: () => recWins('samurai-oni') },
   { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'luta', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros', added: '2026-12-01',
     desc: 'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players: '1–2 jogadores', rec: () => recWins('guerreiros-do-ki') },
+  { id: 'rei-da-jaula', name: 'Rei da Jaula', cat: 'luta', tag: 'MMA de carreira', href: 'rei-da-jaula/rei-da-jaula.html', accent: '#ff2e63', bg: '#1d0b45', art: 'reidajaula', added: '2026-12-18T19:45',
+    desc: 'MMA no octógono: crie seu lutador, escolha o estilo, treine na academia, compre melhorias e suba o ranking até o cinturão. Socos, chutes, quedas, chão e finalizações.', players: 'Solo',
+    rec: () => { const t = storeGet<number>('rei-da-jaula:titulos', 0); return t ? ['Cinturões', t] : recWins('rei-da-jaula'); } },
   { id: 'brasileirao', name: 'Brasileirão de Futebol', cat: 'esporte', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34', added: '2026-12-01',
     desc: 'Futebol 3D 11 contra 11 com câmera de TV e os 20 clubes da Série A: faltas, pênaltis, dribles e chutes com efeito. Dispute a temporada ou marque um amistoso.', players: 'Solo',
     rec: () => { const t = storeGet<number>('brasileirao:titulos', 0); return t ? ['Títulos', t] : recWins('brasileirao'); } },
@@ -228,6 +231,8 @@ export const GAMES: Game[] = [
     rec: () => { const v = storeGet<number>('fortaleza:recorde', 0); return v ? ['Ataques', v] : null; } },
   { id: 'esquadrao-estelar', name: 'Esquadrão Estelar', cat: 'tiro', tag: 'Espacial', href: 'esquadrao-estelar/esquadrao-estelar.html', accent: '#ffe81f', bg: '#060a1c', art: 'esquadrao', added: '2026-12-01',
     desc: 'Pilote um caça da Aliança: derrube a patrulha imperial, cruze o cinturão de asteroides e acerte o torpedo no duto da trincheira.', players: 'Solo', rec: () => recScore('esquadrao-estelar') },
+  { id: 'resgate-de-natal', name: 'Resgate de Natal', cat: 'tiro', tag: 'Trenó voador', href: 'resgate-de-natal/resgate-de-natal.html', accent: '#e63946', bg: '#0e2350', art: 'resgatedenatal', added: '2026-12-18T12:00', demo: true,
+    desc: 'O Conde Carvão roubou todos os presentes e espalhou pelo mundo. Pilote o trenó do Papai Noel por seis regiões, do Polo Norte à praia da Oceania, recupere os presentes e derrote os chefes do Natal.', players: 'Solo', rec: () => recScore('resgate-de-natal') },
   { id: 'estudio-glamour', name: 'Estúdio Glamour', cat: 'moda', tag: 'Salão de beleza', href: 'estudio-glamour/estudio-glamour.html', accent: '#ff7eb9', bg: '#3a1248', art: 'estudioglamour', added: '2026-12-17T12:00',
     desc: 'Crie a sua personagem do jeito que quiser: tom de pele, olhos, 10 penteados, franjas, maquiagem, vestidos, roupas com estampas, acessórios e cenários. No salão, penteie os nós e monte o visual que cada cliente pediu.', players: 'Solo',
     rec: () => recScore('estudio-glamour') },
@@ -243,12 +248,15 @@ export const GAMES: Game[] = [
   { id: 'doutora-coracao', name: 'Doutora Coração', cat: 'moda', tag: 'Cirurgiã', href: 'doutora-coracao/doutora-coracao.html', accent: '#ff7eb9', bg: '#3a1248', art: 'doutoracoracao', added: '2026-12-17T19:39',
     desc: 'Monte a sua cirurgiã (cabelo, jaleco, pijama cirúrgico com estampa, touca, máscara, estetoscópio e nome no crachá) e opere os pacientes: raio-X, anestesia, bisturi, pinça, laser, choquinho no coração, pontos, gesso e curativo.', players: 'Solo',
     rec: () => recScore('doutora-coracao') },
+  { id: 'antes-da-meia-noite', name: 'Antes da Meia-Noite', cat: 'quebra-cabeca', tag: 'Escape', href: 'antes-da-meia-noite/antes-da-meia-noite.html', accent: '#9fc3dc', bg: '#0c141c', art: 'antesdameianoite', added: '2026-12-18T22:00',
+    desc: 'Véspera de Ano Novo: alguém te trancou num prédio escuro e a ceia com a família e os amigos começa à meia-noite. Examine cada canto, resolva os enigmas, fuja dos choques e escape a tempo de ver a queima de fogos.', players: 'Solo',
+    rec: () => recScore('antes-da-meia-noite') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };

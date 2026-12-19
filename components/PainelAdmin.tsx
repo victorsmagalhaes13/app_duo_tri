@@ -456,6 +456,34 @@ export default function PainelAdmin() {
   const emDev = porFase('desenvolvimento');
   const emImplantacao = porFase('implantacao');
   const agendados = porFase('agendado').sort((a, b) => addedTime(a, rascunho.lancamentos) - addedTime(b, rascunho.lancamentos));
+  // Implantação na ordem da data escolhida/sugerida (a fila de quem pega a próxima quinta livre).
+  const emImplantacaoOrdem = [...emImplantacao].sort((a, b) => dataTime(agendaDe(a).data) - dataTime(agendaDe(b).data));
+  /** Nova ordem da lista: as datas (já em ordem) ficam no lugar e passam para os jogos na ordem nova. */
+  const permutar = (lista: Game[], de: number, para: number) => {
+    const nova = [...lista];
+    const [g] = nova.splice(de, 1);
+    nova.splice(para, 0, g);
+    return nova;
+  };
+  const reordenarAgendados = (de: number, para: number) => {
+    const datas = agendados.map(dataDe);
+    const nova = permutar(agendados, de, para);
+    setRascunho(r => {
+      const lancamentos = { ...r.lancamentos };
+      nova.forEach((g, i) => (lancamentos[g.id] = { data: datas[i], novo: true }));
+      return { ...r, lancamentos };
+    });
+    setAviso(`${agendados[de].name} agora lança em ${fmtDia(datas[para])}.`);
+  };
+  const reordenarImplantacao = (de: number, para: number) => {
+    const datas = emImplantacaoOrdem.map(g => agendaDe(g).data);
+    const nova = permutar(emImplantacaoOrdem, de, para);
+    setAgenda(s => {
+      const out = { ...s };
+      nova.forEach((g, i) => (out[g.id] = { ...agendaDe(g), data: datas[i] }));
+      return out;
+    });
+  };
   const nFila = emDev.length + emImplantacao.length + agendados.length;
   // Lançados nos últimos NOVIDADE_DIAS dias (para recolher se algo der errado).
   const recentes = GAMES.filter(g => lancado(g.id) && dentroDaNovidade(addedTime(g, rascunho.lancamentos), agora)).sort(
@@ -662,7 +690,8 @@ export default function PainelAdmin() {
             titulo="Implantação"
             cor={FASE_INFO.implantacao.cor}
             vazio="Nenhum jogo em implantação."
-            jogos={emImplantacao}
+            jogos={emImplantacaoOrdem}
+            reordenar={reordenarImplantacao}
             info={() => 'fora do dashboard · o link já funciona para todos'}
             render={g => {
               const a = agendaDe(g);
@@ -707,6 +736,7 @@ export default function PainelAdmin() {
             cor={FASE_INFO.agendado.cor}
             vazio="Nenhum lançamento agendado."
             jogos={agendados}
+            reordenar={reordenarAgendados}
             info={g => {
               const falta = addedTime(g, rascunho.lancamentos) - agora;
               const quando =
@@ -1120,6 +1150,7 @@ function FilaSecao({
   jogos,
   info,
   render,
+  reordenar,
 }: {
   titulo: string;
   cor: string;
@@ -1127,7 +1158,16 @@ function FilaSecao({
   jogos: Game[];
   info: (g: Game) => string;
   render: (g: Game) => ReactNode;
+  /** Com ele, cada linha ganha alça de arrastar e setas para mudar a ordem. */
+  reordenar?: (de: number, para: number) => void;
 }) {
+  const [arrastando, setArrastando] = useState<number | null>(null);
+  const [alvo, setAlvo] = useState<number | null>(null);
+  const soltar = () => {
+    if (reordenar && arrastando !== null && alvo !== null && alvo !== arrastando) reordenar(arrastando, alvo);
+    setArrastando(null);
+    setAlvo(null);
+  };
   return (
     <section className="section">
       <div className="section-head">
@@ -1139,8 +1179,68 @@ function FilaSecao({
       </div>
       {jogos.length ? (
         <ul className="admin-destaques fila-lista">
-          {jogos.map(g => (
-            <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+          {jogos.map((g, i) => (
+            <li
+              key={g.id}
+              style={{ '--accent': g.accent } as CSSProperties}
+              className={
+                reordenar && arrastando !== null
+                  ? i === arrastando
+                    ? 'fila-arrastando'
+                    : i === alvo
+                      ? alvo < arrastando
+                        ? 'fila-alvo-acima'
+                        : 'fila-alvo-abaixo'
+                      : undefined
+                  : undefined
+              }
+              onDragOver={
+                reordenar && arrastando !== null
+                  ? e => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (alvo !== i) setAlvo(i);
+                    }
+                  : undefined
+              }
+              onDrop={
+                reordenar
+                  ? e => {
+                      e.preventDefault();
+                      soltar();
+                    }
+                  : undefined
+              }
+            >
+              {reordenar && jogos.length > 1 && (
+                <span className="fila-ordem">
+                  <span
+                    className="fila-alca"
+                    draggable
+                    title="Arraste para mudar a ordem (as datas ficam no lugar e trocam de jogo)"
+                    aria-hidden
+                    onDragStart={e => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', g.id);
+                      const li = e.currentTarget.closest('li');
+                      if (li) e.dataTransfer.setDragImage(li, 20, 20);
+                      setArrastando(i);
+                    }}
+                    onDragEnd={() => {
+                      setArrastando(null);
+                      setAlvo(null);
+                    }}
+                  >
+                    ⋮⋮
+                  </span>
+                  <button className="icon-x" onClick={() => reordenar(i, i - 1)} disabled={i === 0} aria-label={`Antecipar ${g.name}`}>
+                    <ChevronIcon size={14} dir="up" />
+                  </button>
+                  <button className="icon-x" onClick={() => reordenar(i, i + 1)} disabled={i === jogos.length - 1} aria-label={`Adiar ${g.name}`}>
+                    <ChevronIcon size={14} dir="down" />
+                  </button>
+                </span>
+              )}
               <GameArt game={g} className="admin-art" />
               <span className="admin-nome">
                 <strong>{g.name}</strong>
