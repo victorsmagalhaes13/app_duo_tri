@@ -44,6 +44,52 @@
     });
   }
 
+  /* Proteção de conteúdo, em todas as páginas (dashboard, painel e jogos): sem copiar, recortar, colar, menu de
+     contexto, seleção de texto, arrastar conteúdo nem imprimir. Captura de tela: o navegador não deixa o site
+     bloqueá-la; aqui a página é coberta quando o atalho passa por ela (PrintScreen, Win+Shift+S, Cmd+Shift+3/4/5).
+     No app Android o bloqueio é de verdade (FLAG_SECURE em MainActivity.java). */
+  (function proteger(){
+    const st = document.createElement('style');
+    st.textContent = 'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+      + 'input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}'
+      + '.salao-capa{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--bg);color:var(--ink);font-family:var(--body)}'
+      + '@media print{body,.salao-capa{display:none !important}}';
+    document.head.appendChild(st);
+
+    const barra = e => e.preventDefault();
+    ['copy', 'cut', 'paste', 'contextmenu'].forEach(t => window.addEventListener(t, barra, true));
+    window.addEventListener('beforeinput', e => { if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType || '')) e.preventDefault(); }, true);
+    /* só o que a página marcou como arrastável (ex.: ordem dos destaques no painel admin) continua arrastando */
+    window.addEventListener('dragstart', e => {
+      const el = e.target && e.target.nodeType === 1 ? e.target : null;
+      if (!el || !el.closest('[draggable="true"]')) e.preventDefault();
+    }, true);
+
+    let capa = null, desde = 0;
+    function cobrir(){
+      desde = Date.now();
+      if (capa) return;
+      capa = document.createElement('div');
+      capa.className = 'salao-capa'; capa.setAttribute('role', 'status');
+      capa.textContent = 'Captura de tela não permitida. Mova o mouse ou toque para continuar.';
+      document.documentElement.appendChild(capa);
+    }
+    /* fica até a pessoa voltar a interagir: o recorte do sistema não manda eventos para a página */
+    const descobrir = () => { if (capa && Date.now() - desde > 1500){ capa.remove(); capa = null; } };
+    ['pointermove', 'pointerdown', 'keydown'].forEach(t => window.addEventListener(t, descobrir, true));
+    const ehPrint = e => e.key === 'PrintScreen' || e.code === 'PrintScreen';
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'p') e.preventDefault();
+      if (ehPrint(e) || (e.metaKey && e.shiftKey)) cobrir();
+    }, true);
+    window.addEventListener('keyup', e => {
+      if (!ehPrint(e)) return;
+      cobrir();
+      /* no Windows a imagem já foi para a área de transferência: troca por um texto vazio */
+      try { navigator.clipboard.writeText(' ').catch(() => {}); } catch(err){}
+    }, true);
+  })();
+
   S.store = {
     get(k, d){
       if (DEMO && Object.prototype.hasOwnProperty.call(memDemo, k)) return memDemo[k] === undefined ? d : JSON.parse(memDemo[k]);

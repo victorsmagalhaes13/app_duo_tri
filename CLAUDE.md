@@ -12,6 +12,7 @@ Estrutura:
 - `lib/games.ts` — catálogo (`CATEGORIES`, `GAMES`), busca sem acento e recordes
 - `lib/art.js` — arte SVG de cada card
 - `public/shared/` — `salao.css` / `salao.js` compartilhados pelos jogos
+- Proteção de conteúdo (`proteger()` em `salao.js`, vale em toda página): bloqueia copiar, recortar, colar, menu de contexto, seleção, arrastar (menos `draggable="true"`) e imprimir, e cobre a tela nos atalhos de captura. O navegador não permite bloquear a captura do sistema; no app Android ela é bloqueada por `FLAG_SECURE` (`MainActivity.java`). Não crie recurso que dependa de copiar/colar
 - `public/shared/efeitos.js` — opcional, depois de `salao.js`: `Salao.fx` (vibração, controle de videogame, partículas, tremor, pausa de impacto, música)
 - `public/shared/cartas.js` — opcional, depois de `efeitos.js`: `Salao.cartas` (voo, virada, fichas e seletor de nível dos jogos de cartas)
 - `public/shared/inverno.js` + `inverno.css` — opcional, depois de `salao.js`/`three.min.js` (e o CSS depois de `salao.css`): `Salao.inverno` para os esportes de inverno (curling, hóquei, esqui, patinação, snowboard): 20 países com bandeira e cores, seletor de país/botões segmentados/tabela de resultado, botões de toque, e cenário three.js (céu, montanhas, pinheiros, neve, atleta articulado). O CSS traz palco imersivo, HUD, toque e painel

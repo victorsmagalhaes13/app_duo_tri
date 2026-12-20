@@ -197,7 +197,7 @@ export const GAMES: Game[] = [
   { id: 'guerreiros-do-ki', name: 'Guerreiros do Ki', cat: 'luta', tag: 'Luta', href: 'guerreiros-do-ki/guerreiros-do-ki.html', accent: '#ffb52e', bg: '#2b1640', art: 'guerreiros', added: '2026-12-01',
     desc: 'Luta aérea com combos, rajadas de Ki, raios especiais, choque de raios e teleporte. Desperte o poder oculto e vença o torneio.', players: '1–2 jogadores', rec: () => recWins('guerreiros-do-ki') },
   { id: 'rei-da-jaula', name: 'Rei da Jaula', cat: 'luta', tag: 'MMA de carreira', href: 'rei-da-jaula/rei-da-jaula.html', accent: '#ff2e63', bg: '#1d0b45', art: 'reidajaula', added: '2026-12-18T19:45',
-    desc: 'MMA no octógono: crie seu lutador, escolha o estilo, treine na academia, compre melhorias e suba o ranking até o cinturão. Socos, chutes, quedas, chão e finalizações.', players: 'Solo',
+    desc: 'MMA 3D na jaula, com a torcida colada na grade: crie seu lutador, treine e suba o ranking até o cinturão. Agarre, arremesse na grade, reverta golpes e encha o embalo para soltar o especial do seu estilo.', players: 'Solo',
     rec: () => { const t = storeGet<number>('rei-da-jaula:titulos', 0); return t ? ['Cinturões', t] : recWins('rei-da-jaula'); } },
   { id: 'brasileirao', name: 'Brasileirão de Futebol', cat: 'esporte', tag: 'Futebol', href: 'brasileirao/brasileirao.html', accent: '#ffd23f', bg: '#1f6a34', added: '2026-12-01',
     desc: 'Futebol 3D 11 contra 11 com câmera de TV e os 20 clubes da Série A: faltas, pênaltis, dribles e chutes com efeito. Dispute a temporada ou marque um amistoso.', players: 'Solo',
@@ -251,12 +251,14 @@ export const GAMES: Game[] = [
   { id: 'antes-da-meia-noite', name: 'Antes da Meia-Noite', cat: 'quebra-cabeca', tag: 'Escape', href: 'antes-da-meia-noite/antes-da-meia-noite.html', accent: '#9fc3dc', bg: '#0c141c', art: 'antesdameianoite', added: '2026-12-18T22:00',
     desc: 'Véspera de Ano Novo: alguém te trancou num prédio escuro e a ceia com a família e os amigos começa à meia-noite. Examine cada canto, resolva os enigmas, fuja dos choques e escape a tempo de ver a queima de fogos.', players: 'Solo',
     rec: () => recScore('antes-da-meia-noite') },
+  { id: 'role-de-skate', name: 'Rolê de Skate', cat: 'esporte', tag: 'Skate de rua', href: 'role-de-skate/role-de-skate.html', accent: '#ff5fa8', bg: '#2a1a5a', art: 'roledeskate', added: '2026-12-19T21:56', demo: true,
+    desc: 'Skate 3D de rua: crie seu skatista, monte e melhore o skate e emende flips, grabs, grinds, manuais e reverts em combos gigantes. Quatro pistas grafitadas, 32 objetivos, campeonatos e sessão de 2 minutos.', players: 'Solo', rec: () => recScore('role-de-skate') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
