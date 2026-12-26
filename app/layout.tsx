@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
   manifest: '/manifest.webmanifest',
   // Verificação do site no AdSense (o script de anúncios só carrega pelo shared/anuncios.js, com anúncios ligados)
-  other: { 'google-adsense-account': 'ca-pub-1092300916230128' },
+  other: { 'google-adsense-account': 'ca-pub-8099133137390581' },
 };
 
 export const viewport: Viewport = {
