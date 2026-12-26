@@ -253,12 +253,15 @@ export const GAMES: Game[] = [
     rec: () => recScore('antes-da-meia-noite') },
   { id: 'role-de-skate', name: 'Rolê de Skate', cat: 'esporte', tag: 'Skate de rua', href: 'role-de-skate/role-de-skate.html', accent: '#ff5fa8', bg: '#2a1a5a', art: 'roledeskate', added: '2026-12-19T21:56', demo: true,
     desc: 'Skate 3D de rua: crie seu skatista, monte e melhore o skate e emende flips, grabs, grinds, manuais e reverts em combos gigantes. Quatro pistas grafitadas, 32 objetivos, campeonatos e sessão de 2 minutos.', players: 'Solo', rec: () => recScore('role-de-skate') },
+  { id: 'olha-o-chinelo', name: 'Olha o Chinelo!', cat: 'arcade', tag: 'Pontaria', href: 'olha-o-chinelo/olha-o-chinelo.html', accent: '#ff6fa8', bg: '#3a1650', art: 'olhaochinelo', added: '2026-12-26',
+    desc: 'A criançada aprontou! Rabisco na parede, pulo no sofá, mão no pote de biscoito… Jogue o chinelo de pau nos arteiros antes que a casa vire uma bagunça, poupe os bonzinhos e evolua a mãe por 20 fases na sala, cozinha, quintal e festa de aniversário.', players: 'Solo',
+    rec: () => { const f = storeGet<number>('olha-o-chinelo:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('olha-o-chinelo'); } },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate', 'olha-o-chinelo']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
