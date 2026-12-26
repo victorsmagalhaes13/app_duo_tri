@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord, type Lancamentos } from '@/lib/games';
-import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
+import { faseDe, jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
@@ -11,7 +11,7 @@ import { useFavoritos } from '@/lib/favoritos';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { JogoMisterioso } from './JogoMisterioso';
-import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ClockIcon, CloseIcon, FlameIcon, FlaskIcon, GridIcon, PlayIcon, SearchIcon, SoundIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 import { Pager } from './Pager';
 
@@ -234,6 +234,12 @@ export default function Dashboard() {
   const top = mounted ? mostPlayed(plays, ativos) : null;
   // Favoritos (escolhidos no /perfil): só para quem entrou com uma conta.
   const favGames = logado ? favoritos.ids.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g) : [];
+  // Testador aprovado: os jogos em homologação, para jogar e avaliar (o resto da página não muda).
+  const testador = logado && conta?.teste?.status === 'aprovado';
+  const paraTestar = useMemo(
+    () => (testador ? GAMES.filter(g => faseDe(g.id, plataforma, agora ?? Date.now()) === 'implantacao') : []),
+    [testador, plataforma, agora],
+  );
 
   const renderGrid = (list: Game[]) => (
     <div className="grid">
@@ -415,6 +421,31 @@ export default function Dashboard() {
           ) : (
             <p className="favoritos-vazio">Marque até 6 jogos como favoritos no seu perfil e eles ficam aqui, à mão.</p>
           )}
+        </section>
+      )}
+
+      {/* ---------- Testador aprovado: jogos em homologação ---------- */}
+      {paraTestar.length > 0 && (
+        <section className="favoritos para-testar" aria-labelledby="testar-titulo">
+          <div className="favoritos-head">
+            <h2 id="testar-titulo" className="destaques-titulo">
+              <FlaskIcon size={15} /> Para testar
+            </h2>
+            <a className="favoritos-editar" href="perfil#testes">
+              Suas avaliações <ArrowIcon size={13} />
+            </a>
+          </div>
+          <div className="destaques-row">
+            {paraTestar.map(g => (
+              <a key={g.id} className="destaque" href={g.href} style={{ '--accent': g.accent } as CSSProperties}>
+                <GameArt game={g} className="destaque-art" />
+                <span className="destaque-info">
+                  <strong>{g.name}</strong>
+                  <small>{catOf(g.cat).name} · versão de teste</small>
+                </span>
+              </a>
+            ))}
+          </div>
         </section>
       )}
 

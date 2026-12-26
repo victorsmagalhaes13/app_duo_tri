@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { CATEGORIES, GAMES, RANKINGS, searchGames, type Game, type GameRecord } from '@/lib/games';
 import { MAX_FAVORITOS, useFavoritos, type Favoritos } from '@/lib/favoritos';
-import { jogosNoSite, usePlataforma } from '@/lib/plataforma';
-import { sfx, storeGet, type ContaAPI, type ContaState, type Posicao } from '@/lib/store';
+import { faseDe, jogosNoSite, usePlataforma, type Fase } from '@/lib/plataforma';
+import { sfx, storeGet, type Avaliacao, type ContaAPI, type ContaState, type Posicao, type Voto } from '@/lib/store';
 import { estaLogado, fmtValor, GoogleIcon, Login, quando, RankingJogo, STATUS, useConta } from './Conta';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CloseIcon, SearchIcon, StarIcon, TrophyIcon } from './Icons';
+import { ArrowIcon, CloseIcon, FlaskIcon, SearchIcon, StarIcon, TrophyIcon } from './Icons';
 import { Logo } from './Logo';
 import { Pager } from './Pager';
 
@@ -147,6 +147,25 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
     jogosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // Testador aprovado ganha a aba "Testes" (perfil#testes abre direto nela).
+  const testador = st.teste?.status === 'aprovado';
+  const [aba, setAba] = useState<'perfil' | 'testes'>('perfil');
+  useEffect(() => {
+    if (window.location.hash === '#testes') setAba('testes');
+  }, []);
+  useEffect(() => {
+    api.testes?.atualizar().catch(() => {});
+  }, [api]);
+  const abaAtual = testador ? aba : 'perfil';
+  const irAba = (a: 'perfil' | 'testes') => {
+    setAba(a);
+    try {
+      history.replaceState(history.state, '', a === 'testes' ? '#testes' : location.pathname + location.search);
+    } catch {
+      /* sem history */
+    }
+  };
+
   const totalVezes = jogados.reduce((s, j) => s + j.vezes, 0);
   const vitorias = GAMES.reduce((s, g) => s + (Number(storeGet<number>(g.id + ':vitorias', 0)) || 0), 0);
   const lista = posicoes ? Object.values(posicoes) : [];
@@ -184,6 +203,21 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
         </div>
       </section>
 
+      {testador && (
+        <nav className="tabs perfil-abas" aria-label="Seções do perfil">
+          <button className="tab" aria-pressed={abaAtual === 'perfil'} onClick={() => irAba('perfil')} style={{ '--c': 'var(--brand)' } as CSSProperties}>
+            <TrophyIcon size={15} /> Perfil
+          </button>
+          <button className="tab" aria-pressed={abaAtual === 'testes'} onClick={() => irAba('testes')} style={{ '--c': '#7ee0c3' } as CSSProperties}>
+            <FlaskIcon size={15} /> Testes
+          </button>
+        </nav>
+      )}
+
+      {abaAtual === 'testes' ? (
+        <TestesAba api={api} />
+      ) : (
+        <>
       <section className="perfil-stats" aria-label="Resumo">
         <Stat v={n(jogados.length)} l={jogados.length === 1 ? 'jogo jogado' : 'jogos jogados'} />
         <Stat v={n(totalVezes)} l={totalVezes === 1 ? 'partida aberta' : 'partidas abertas'} />
@@ -264,9 +298,190 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
           </section>
 
           <Conta api={api} st={st} />
+          {!testador && <SejaTestador api={api} st={st} />}
         </div>
       </div>
+        </>
+      )}
     </>
+  );
+}
+
+const dataHora = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+};
+
+/** Inscrição no programa de testadores: o admin aprova ou recusa no painel. */
+function SejaTestador({ api, st }: { api: ContaAPI; st: ContaState }) {
+  const t = st.teste;
+  const [motivo, setMotivo] = useState('');
+  const [aparelhos, setAparelhos] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  if (!api.testes || !t) return null; // ainda não lido (ou offline na primeira vez)
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api.testes!.inscrever({ motivo, aparelhos });
+      setMsg({ ok: true, t: 'Inscrição enviada. Você vê a resposta aqui no perfil.' });
+      setMotivo('');
+      sfx('tick');
+    } catch (err) {
+      setMsg({ ok: false, t: (err as Error).message });
+      sfx('error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancelar = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api.testes!.cancelar();
+    } catch (err) {
+      setMsg({ ok: false, t: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="perfil-card conta teste-card" aria-labelledby="perfil-teste-t">
+      <div className="perfil-sec-head">
+        <h2 id="perfil-teste-t">
+          <FlaskIcon size={16} /> Seja testador
+        </h2>
+      </div>
+      {t.status === 'pendente' ? (
+        <>
+          <p className="conta-hint">
+            Sua inscrição está em análise desde {dataHora(t.inscricao?.criado)}. Quando for aprovada, aparece a aba <b>Testes</b> aqui no perfil.
+          </p>
+          <button className="btn ghost" disabled={busy || !st.online} onClick={cancelar}>
+            Cancelar inscrição
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="conta-hint">
+            Testadores jogam os jogos novos antes de todo mundo e ajudam a decidir se estão prontos para lançar: dão nota, apontam problemas e aprovam ou
+            reprovam. A equipe do Miolim analisa cada inscrição.
+          </p>
+          {t.status === 'recusado' && (
+            <p className="conta-err">
+              Sua última inscrição não foi aprovada{t.resposta ? `: “${t.resposta}”` : '.'} Você pode se inscrever de novo.
+            </p>
+          )}
+          <form className="conta-form" onSubmit={enviar}>
+            <label className="conta-label" htmlFor="teste-motivo">
+              Por que você quer testar?
+            </label>
+            <textarea
+              id="teste-motivo"
+              className="teste-campo"
+              value={motivo}
+              onChange={e => setMotivo(e.target.value)}
+              minLength={10}
+              maxLength={600}
+              rows={3}
+              required
+              placeholder="Que jogos você curte, quanto tempo joga por semana…"
+            />
+            <label className="conta-label" htmlFor="teste-aparelhos">
+              Em que aparelhos você joga? <small>(opcional)</small>
+            </label>
+            <input id="teste-aparelhos" value={aparelhos} onChange={e => setAparelhos(e.target.value)} maxLength={120} placeholder="Ex.: celular Android, PC com teclado" />
+            <button className="btn primary" disabled={busy || !st.online || motivo.trim().length < 10}>
+              {busy ? 'Enviando…' : t.status === 'recusado' ? 'Inscrever de novo' : 'Quero ser testador'}
+            </button>
+          </form>
+          {!st.online && <p className="conta-hint">Sem internet: a inscrição precisa de conexão.</p>}
+        </>
+      )}
+      {msg && <p className={msg.ok ? 'conta-ok' : 'conta-err'}>{msg.t}</p>}
+    </section>
+  );
+}
+
+const VOTO_NOME: Record<Voto, string> = { aprovar: 'Aprovado', ajustes: 'Precisa de ajustes', reprovar: 'Reprovado' };
+const FASE_TESTE: Record<Fase, string> = { desenvolvimento: 'Em desenvolvimento', implantacao: 'Quase pronto', agendado: 'Lançamento marcado', lancado: 'Lançado' };
+
+/** Aba "Testes" (só testador aprovado): os jogos em homologação e a avaliação que ele deu em cada um. */
+function TestesAba({ api }: { api: ContaAPI }) {
+  const plataforma = usePlataforma();
+  const jogos = useMemo(() => GAMES.filter(g => faseDe(g.id, plataforma) === 'implantacao'), [plataforma]);
+  const [minhas, setMinhas] = useState<Record<string, Avaliacao | null>>({});
+  const [erro, setErro] = useState<string | null>(null);
+  const ids = jogos.map(g => g.id).join();
+
+  useEffect(() => {
+    if (!api.testes || !ids) return;
+    let vivo = true;
+    setErro(null);
+    const ler = () =>
+      Promise.all(ids.split(',').map(id => api.testes!.avaliacao(id).then(a => [id, a] as const)))
+        .then(lista => vivo && setMinhas(Object.fromEntries(lista)))
+        .catch(e => vivo && setErro((e as Error).message));
+    ler();
+    // Voltou de um jogo (avaliou lá): lê de novo.
+    const voltar = () => document.visibilityState === 'visible' && ler();
+    window.addEventListener('pageshow', voltar);
+    document.addEventListener('visibilitychange', voltar);
+    return () => {
+      vivo = false;
+      window.removeEventListener('pageshow', voltar);
+      document.removeEventListener('visibilitychange', voltar);
+    };
+  }, [api, ids]);
+
+  const feitas = jogos.filter(g => minhas[g.id]).length;
+
+  return (
+    <section className="perfil-card teste-aba" aria-labelledby="perfil-testes-t">
+      <div className="perfil-sec-head">
+        <h2 id="perfil-testes-t">
+          <FlaskIcon size={16} /> Jogos para testar
+        </h2>
+        <small>{jogos.length ? `${feitas} de ${jogos.length} avaliados` : ''}</small>
+      </div>
+      <p className="conta-hint">
+        Estes jogos estão em homologação: ainda não foram lançados nem aparecem no dashboard. Jogue, procure problemas e toque em <b>Avaliar</b> (no jogo, no rodapé da tela) para
+        dar nota, contar o que achou e dizer se está pronto. Pode mudar a avaliação quando quiser.
+      </p>
+      {erro && <p className="conta-err">{erro}</p>}
+      {!jogos.length ? (
+        <p className="conta-hint">Nenhum jogo em teste agora. Assim que chegar um novo, ele aparece aqui.</p>
+      ) : (
+        <ul className="perfil-lista teste-lista">
+          {jogos.map(g => {
+            const a = minhas[g.id];
+            return (
+              <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+                <a className="perfil-jogo" href={g.href} title={`Jogar ${g.name}`}>
+                  <GameArt game={g} className="perfil-art" />
+                  <span className="perfil-jogo-info">
+                    <strong>{g.name}</strong>
+                    <small>
+                      {catNome(g)} · {FASE_TESTE[faseDe(g.id, plataforma)]}
+                    </small>
+                    <small className={'teste-sua' + (a ? ' v-' + a.voto : '')}>
+                      {a === undefined ? '…' : a ? `Sua avaliação: ${VOTO_NOME[a.voto]} · ${'★'.repeat(a.nota)}` : 'Ainda não avaliado'}
+                    </small>
+                  </span>
+                </a>
+                <a className="btn ghost teste-avaliar" href={`${g.href}#avaliar`}>
+                  {a ? 'Editar' : 'Jogar e avaliar'}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

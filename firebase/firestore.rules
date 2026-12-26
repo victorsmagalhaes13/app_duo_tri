@@ -9,6 +9,13 @@ service cloud.firestore {
     function dono(uid) { return logado() && request.auth.uid == uid; }
     function admin() { return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function so(campos) { return request.resource.data.keys().hasOnly(campos); }
+    // Conta de verdade (Google ou link no e-mail), nunca convidado anônimo.
+    function conta() { return logado() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function testador() { return conta() && exists(/databases/$(database)/documents/testadores/$(request.auth.uid)); }
+    // Campo opcional de texto com até `max` caracteres.
+    function texto(campo, max) {
+      return !(campo in request.resource.data) || (request.resource.data[campo] is string && request.resource.data[campo].size() <= max);
+    }
 
     // Painel admin: jogos desativados, até 6 destaques e o registro de lançamento de cada jogo
     // (lancamentos: { id: { data, novo } }), a fila de lançamento (fases: { id: { fase, destacar } }) e os anúncios
@@ -35,6 +42,61 @@ service cloud.firestore {
     // Admins: documento admins/{uid} criado à mão no console. Cada um só confere o próprio.
     match /admins/{uid} {
       allow read: if dono(uid);
+    }
+
+    // Testadores: o jogador se inscreve pelo perfil (inscricoes_teste/{uid}, sempre "pendente") e o admin
+    // aprova (cria testadores/{uid}) ou recusa no painel. Testador não ganha nada de admin.
+    function inscricaoValida() {
+      return so(['apelido', 'email', 'motivo', 'aparelhos', 'status', 'criado', 'atualizado'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.motivo is string
+        && request.resource.data.motivo.size() >= 10
+        && request.resource.data.motivo.size() <= 600
+        && texto('apelido', 24) && texto('aparelhos', 120)
+        && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.get('email', ''))
+        && request.resource.data.criado == request.time
+        && request.resource.data.atualizado == request.time;
+    }
+    match /inscricoes_teste/{uid} {
+      allow read: if dono(uid) || admin();
+      allow create: if dono(uid) && conta() && inscricaoValida();
+      // Nova inscrição depois de uma recusa (ou de ter o acesso encerrado).
+      allow update: if dono(uid) && conta() && resource.data.status == 'recusada' && inscricaoValida();
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resposta', 'atualizado'])
+        && request.resource.data.status in ['pendente', 'aprovada', 'recusada']
+        && texto('resposta', 300)
+        && request.resource.data.atualizado == request.time;
+      allow delete: if (dono(uid) && resource.data.status == 'pendente') || admin();
+    }
+    match /testadores/{uid} {
+      allow read: if dono(uid) || admin();
+      allow create: if admin()
+        && so(['apelido', 'email', 'desde'])
+        && texto('apelido', 24) && texto('email', 120)
+        && request.resource.data.desde == request.time;
+      allow delete: if admin();
+    }
+
+    // Avaliação de um jogo em teste: uma por testador por jogo (o id é o uid). Cada testador lê e grava só a
+    // própria; o admin lê todas (inclusive pela consulta de grupo abaixo, na aba "Testes" do painel).
+    match /testes/{jogo}/avaliacoes/{uid} {
+      allow read: if dono(uid) || admin();
+      allow create, update: if dono(uid) && testador()
+        && jogo.matches('[a-z0-9-]{1,40}')
+        && so(['jogo', 'apelido', 'nota', 'voto', 'funcionou', 'problemas', 'temas', 'aparelho', 'tela', 'atualizado'])
+        && request.resource.data.jogo == jogo
+        && request.resource.data.nota is int
+        && request.resource.data.nota >= 1 && request.resource.data.nota <= 5
+        && request.resource.data.voto in ['aprovar', 'ajustes', 'reprovar']
+        && texto('apelido', 24) && texto('funcionou', 1500) && texto('problemas', 1500)
+        && texto('aparelho', 120) && texto('tela', 20)
+        && (!('temas' in request.resource.data) || (request.resource.data.temas is list && request.resource.data.temas.size() <= 8))
+        && request.resource.data.atualizado == request.time;
+      allow delete: if dono(uid) || admin();
+    }
+    match /{caminho=**}/avaliacoes/{uid} {
+      allow read: if admin();
     }
 
     // Contador geral de visitas: qualquer um lê e soma no máximo 1 em cada campo.

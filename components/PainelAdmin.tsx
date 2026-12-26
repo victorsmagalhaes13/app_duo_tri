@@ -42,12 +42,16 @@ import {
   type Fase,
   type Fases,
   type Plataforma,
+  adminAvaliacoes,
+  resumoAvaliacoes,
+  type ResumoTeste,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, FlaskIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
 import { Logo } from './Logo';
 import { GoogleIcon } from './Conta';
 import AdminEstatisticas from './AdminEstatisticas';
+import AdminTestes, { ResumoChip } from './AdminTestes';
 
 /* Painel admin (/painel_admin): sem link no site; o login é um usuário do Firebase listado em
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
@@ -78,8 +82,8 @@ const igual = (a: Plataforma, b: Plataforma) =>
 /** Nome e cor de cada etapa da fila de lançamento. */
 const FASE_INFO: Record<Fase, { nome: string; cor: string }> = {
   desenvolvimento: { nome: 'Em desenvolvimento', cor: '#b99cff' },
-  implantacao: { nome: 'Implantação', cor: '#8fb8ff' },
-  agendado: { nome: 'Agendado', cor: '#e9b75f' },
+  implantacao: { nome: 'Homologação', cor: '#8fb8ff' },
+  agendado: { nome: 'Agendamento e implantação', cor: '#e9b75f' },
   lancado: { nome: 'Lançado', cor: '#9fe58a' },
 };
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -104,7 +108,7 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
-  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'estatisticas'>('gerenciar');
+  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'testes' | 'estatisticas'>('gerenciar');
   // Data escolhida para agendar cada jogo em implantação (antes de clicar em "Agendar").
   const [agenda, setAgenda] = useState<Record<string, { data: string; destacar: boolean }>>({});
   const [agora, setAgora] = useState(() => Date.now());
@@ -112,6 +116,25 @@ export default function PainelAdmin() {
   const [adsense, setAdsense] = useState<AnunciosConfig | null>(null);
 
   const sujo = !igual(salvo, rascunho);
+
+  // Resumo das avaliações dos testadores, mostrado em cada jogo da aba Lançamentos (lido ao abrir a aba).
+  const [testes, setTestes] = useState<Record<string, ResumoTeste> | null>(null);
+  useEffect(() => {
+    if (fase !== 'pronto' || aba !== 'lancamentos') return;
+    let vivo = true;
+    adminAvaliacoes()
+      .then(lista => {
+        if (!vivo) return;
+        const por: Record<string, typeof lista> = {};
+        for (const a of lista) (por[a.jogo] ||= []).push(a);
+        setTestes(Object.fromEntries(Object.entries(por).map(([id, av]) => [id, resumoAvaliacoes(av)])));
+      })
+      .catch(() => {}); // sem as regras novas publicadas: a fila funciona sem o resumo
+    return () => {
+      vivo = false;
+    };
+  }, [fase, aba]);
+  const verTestes = () => setAba('testes');
 
   // O "Novo" depende do relógio: atualiza a cada minuto.
   useEffect(() => {
@@ -290,7 +313,7 @@ export default function PainelAdmin() {
 
   const implantar = (g: Game) => {
     mudarFase(g.id, { fase: 'implantacao' });
-    setAviso(`${g.name} em implantação: fora do dashboard, mas quem tiver o link já joga.`);
+    setAviso(`${g.name} em homologação: fora do dashboard, mas quem tiver o link já joga.`);
   };
   const voltarDesenvolvimento = (g: Game) => mudarFase(g.id, { fase: 'desenvolvimento' });
   const lancarAgora = (g: Game) => {
@@ -353,7 +376,7 @@ export default function PainelAdmin() {
   /** Lançado volta para implantação (sai do dashboard; o link continua funcionando). */
   const recolher = (g: Game) => {
     mudarFase(g.id, { fase: 'implantacao' });
-    setAviso(`${g.name} voltou para implantação: saiu do dashboard.`);
+    setAviso(`${g.name} voltou para homologação: saiu do dashboard.`);
   };
   const adulto = (id: string) => rascunho.adultos.includes(id);
 
@@ -614,6 +637,9 @@ export default function PainelAdmin() {
         <button className="tab" aria-pressed={aba === 'lancamentos'} onClick={() => setAba('lancamentos')} style={{ '--c': '#b99cff' } as CSSProperties}>
           <FlagIcon size={16} /> Lançamentos {nFila > 0 && <span className="n">{nFila}</span>}
         </button>
+        <button className="tab" aria-pressed={aba === 'testes'} onClick={() => setAba('testes')} style={{ '--c': '#7ee0c3' } as CSSProperties}>
+          <FlaskIcon size={16} /> Testes
+        </button>
         <button className="tab" aria-pressed={aba === 'estatisticas'} onClick={() => setAba('estatisticas')} style={{ '--c': '#8fb8ff' } as CSSProperties}>
           <ChartIcon size={16} /> Estatísticas
         </button>
@@ -621,9 +647,11 @@ export default function PainelAdmin() {
 
       {aba === 'estatisticas' ? (
         <AdminEstatisticas />
+      ) : aba === 'testes' ? (
+        <AdminTestes plataforma={salvo} />
       ) : aba === 'lancamentos' ? (
         <>
-          {/* ---------- Fila de lançamento: desenvolvimento → implantação → agendado → lançado ---------- */}
+          {/* ---------- Fila de lançamento: desenvolvimento → homologação → agendamento e implantação → lançado ---------- */}
           <section className="section">
             <div className="section-head">
               <div className="section-title">
@@ -657,9 +685,9 @@ export default function PainelAdmin() {
                     </strong>
                     <small>
                       {f === 'desenvolvimento'
-                        ? 'Sendo feito e testado. Só o admin vê e joga (com o painel logado neste navegador).'
+                        ? 'Sendo feito e testado. Só o admin (com o painel logado neste navegador) vê e joga.'
                         : f === 'implantacao'
-                          ? 'Publicado, mas desativado no dashboard. Quem tiver o link já joga.'
+                          ? 'Publicado, mas desativado no dashboard. Os testadores aprovados jogam e avaliam; quem tiver o link também joga.'
                           : f === 'agendado'
                             ? 'Entra no ar sozinho na data marcada (padrão: a próxima quinta), como novo e em destaque.'
                             : 'No dashboard para todos.'}
@@ -675,24 +703,28 @@ export default function PainelAdmin() {
             cor={FASE_INFO.desenvolvimento.cor}
             vazio="Nenhum jogo em desenvolvimento. Jogo novo criado no catálogo aparece aqui."
             jogos={emDev}
+            testes={testes}
+            verTestes={verTestes}
             info={g => `criado em ${fmtData(dataDe(g))} · só o admin vê`}
             render={g => (
               <span className="admin-acoes">
                 <JogarLink g={g} />
                 <button className="btn primary admin-small" onClick={() => implantar(g)}>
-                  Implantar <ArrowIcon size={14} />
+                  Homologar <ArrowIcon size={14} />
                 </button>
               </span>
             )}
           />
 
           <FilaSecao
-            titulo="Implantação"
+            titulo="Homologação"
             cor={FASE_INFO.implantacao.cor}
-            vazio="Nenhum jogo em implantação."
+            vazio="Nenhum jogo em homologação."
             jogos={emImplantacaoOrdem}
             reordenar={reordenarImplantacao}
-            info={() => 'fora do dashboard · o link já funciona para todos'}
+            testes={testes}
+            verTestes={verTestes}
+            info={() => 'fora do dashboard · em teste pelos testadores · o link já funciona para todos'}
             render={g => {
               const a = agendaDe(g);
               return (
@@ -720,7 +752,7 @@ export default function PainelAdmin() {
                       <span>Destacar</span>
                     </button>
                     <button className="btn primary admin-small" onClick={() => agendar(g)}>
-                      <ClockIcon size={14} /> Agendar
+                      <ClockIcon size={14} /> Agendar e implantar
                     </button>
                     <button className="btn ghost admin-small" onClick={() => lancarAgora(g)}>
                       Lançar agora
@@ -732,11 +764,13 @@ export default function PainelAdmin() {
           />
 
           <FilaSecao
-            titulo="Agendados"
+            titulo="Agendamento e implantação"
             cor={FASE_INFO.agendado.cor}
             vazio="Nenhum lançamento agendado."
             jogos={agendados}
             reordenar={reordenarAgendados}
+            testes={testes}
+            verTestes={verTestes}
             info={g => {
               const falta = addedTime(g, rascunho.lancamentos) - agora;
               const quando =
@@ -787,7 +821,7 @@ export default function PainelAdmin() {
               <span className="admin-acoes">
                 <JogarLink g={g} />
                 <button className="btn ghost admin-small" onClick={() => recolher(g)} title="Tirar do dashboard (o link continua funcionando)">
-                  Voltar para implantação
+                  Voltar para homologação
                 </button>
               </span>
             )}
@@ -1151,6 +1185,8 @@ function FilaSecao({
   info,
   render,
   reordenar,
+  testes,
+  verTestes,
 }: {
   titulo: string;
   cor: string;
@@ -1158,6 +1194,9 @@ function FilaSecao({
   jogos: Game[];
   info: (g: Game) => string;
   render: (g: Game) => ReactNode;
+  /** Resumo das avaliações dos testadores de cada jogo (null enquanto carrega). */
+  testes?: Record<string, ResumoTeste> | null;
+  verTestes?: () => void;
   /** Com ele, cada linha ganha alça de arrastar e setas para mudar a ordem. */
   reordenar?: (de: number, para: number) => void;
 }) {
@@ -1245,6 +1284,11 @@ function FilaSecao({
               <span className="admin-nome">
                 <strong>{g.name}</strong>
                 <small>{info(g)}</small>
+                {testes?.[g.id] && (
+                  <button type="button" className="fila-testes" onClick={verTestes} title="Ver as avaliações na aba Testes">
+                    <ResumoChip r={testes[g.id]} />
+                  </button>
+                )}
               </span>
               {render(g)}
             </li>

@@ -43,6 +43,40 @@ export type ContaState = {
   erro: string | null;
   pendentes: number;
   online: boolean;
+  /** Programa de testadores (null enquanto não foi lido do servidor). */
+  teste?: TesteState | null;
+};
+
+export type TesteStatus = 'nenhum' | 'pendente' | 'aprovado' | 'recusado';
+export type TesteState = {
+  status: TesteStatus;
+  inscricao: { motivo?: string; aparelhos?: string; status?: string; criado?: string; atualizado?: string } | null;
+  /** Recado do admin ao recusar ou encerrar o acesso. */
+  resposta: string | null;
+  desde: string | null;
+};
+export type Voto = 'aprovar' | 'ajustes' | 'reprovar';
+export type Avaliacao = {
+  jogo: string;
+  apelido?: string;
+  nota: number;
+  voto: Voto;
+  funcionou?: string;
+  problemas?: string;
+  temas?: string[];
+  aparelho?: string;
+  tela?: string;
+  atualizado?: string;
+};
+
+/** Testadores (public/shared/conta.js, Salao.conta.testes). */
+export type TestesAPI = {
+  estado: () => TesteState | null;
+  atualizar: () => Promise<void>;
+  ativo: () => boolean;
+  inscrever: (d: { motivo: string; aparelhos: string }) => Promise<void>;
+  cancelar: () => Promise<void>;
+  avaliacao: (jogo: string) => Promise<Avaliacao | null>;
 };
 
 export type RankingRow = { posicao: number; apelido: string; valor: number; eu: boolean };
@@ -66,6 +100,7 @@ export type ContaAPI = {
   ranking: (key: string, limite?: number) => Promise<RankingRow[]>;
   /** Sua posição em cada placar das chaves dadas em que você já pontuou. */
   posicoes?: (keys: string[]) => Promise<Posicao[]>;
+  testes?: TestesAPI;
 };
 
 type SalaoAPI = {

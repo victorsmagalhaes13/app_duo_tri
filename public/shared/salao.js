@@ -520,6 +520,19 @@
   function previaAdmin(){
     try { return Number(localStorage.getItem('duotri-admin-previa')) > Date.now(); } catch(e){ return false; }
   }
+  /* Testador aprovado neste aparelho (marca gravada pelo conta.js ao conferir testadores/{uid}, vale 7 dias):
+     só nos jogos em homologação (fase implantacao), mostra o botão de avaliação (shared/testes.js). */
+  function previaTestador(){
+    try { const m = JSON.parse(localStorage.getItem('duotri-testador') || 'null'); return !!(m && m.ate > Date.now()); } catch(e){ return false; }
+  }
+  let testesJs = null, querTeste = false;
+  function botaoTeste(on){
+    querTeste = on;
+    if (!on){ if (S.testesUI) S.testesUI.esconder(); return; }
+    if (S.testesUI){ S.testesUI.mostrar(); return; }
+    if (!testesJs) testesJs = S.loadScript('testes.js').then(() => { if (S.testesUI && querTeste) S.testesUI.mostrar(); }).catch(() => { testesJs = null; });
+  }
+  S.reaplicarPlataforma = () => { if (S.plataforma) aplicarPlataforma(S.plataforma); };
   function aplicarPlataforma(p){
     S.plataforma = p;
     window.dispatchEvent(new CustomEvent('duotri:plataforma', { detail: p }));
@@ -528,15 +541,17 @@
     const fase = id && p ? faseDe(p, id) : 'lancado';
     const desativado = !!(id && p && p.desativados.indexOf(id) >= 0);
     const emDev = fase === 'desenvolvimento';
+    const testando = !!id && fase === 'implantacao' && !desativado && previaTestador();
     const fora = desativado || (emDev && !previaAdmin());
+    botaoTeste(testando);
     let selo = document.getElementById('duotri-previa');
-    if (emDev && !fora && !selo){
+    if (emDev && !fora && !testando && !selo){
       selo = document.createElement('div');
       selo.id = 'duotri-previa';
       selo.className = 'previa-admin';
       selo.textContent = 'Em desenvolvimento · prévia do admin';
       document.body.appendChild(selo);
-    } else if (!(emDev && !fora) && selo) selo.remove();
+    } else if (!(emDev && !fora && !testando) && selo) selo.remove();
     let aviso = document.getElementById('duotri-indisponivel');
     if (!fora){ if (aviso) aviso.remove(); return; }
     if (aviso) return;
@@ -562,6 +577,9 @@
     return lista ? lista.indexOf(id) >= 0 : b.hasAttribute('data-adulto');
   }
   function travaTeclas(e){
+    // Digitando na avaliação de teste (shared/testes.js): as teclas não chegam ao jogo.
+    const fb = document.getElementById('duotri-avaliar');
+    if (fb && fb.contains(e.target)){ e.stopImmediatePropagation(); return; }
     const g = document.getElementById('duotri-adulto');
     if (!g) return;
     if (!g.contains(e.target)) { e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); }

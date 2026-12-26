@@ -31,6 +31,7 @@
     user: null,      // { id, email, anonimo, nome, provedor, criado, ultimoLogin }
     apelido: null,   // apelido da conta (ranking) ou, sem login, o do convidado
     convidado: null, // apelido do convidado neste navegador (sem login; fora do ranking)
+    teste: null,     // testador: { status: nenhum | pendente | aprovado | recusado, inscricao, resposta, desde }; null = ainda não lido
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
@@ -235,8 +236,9 @@
       criado: Date.parse(meta.creationTime || '') || null,
       ultimoLogin: Date.parse(meta.lastSignInTime || '') || null,
     } : null;
-    emit({ user, apelido: user && prev === user.id ? st.apelido : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
-    if (user && prev !== user.id) carregarPerfil(u).then(() => C.sync());
+    emit({ user, apelido: user && prev === user.id ? st.apelido : null, teste: user && prev === user.id ? st.teste : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
+    if (user && prev !== user.id) carregarPerfil(u).then(() => { carregarTeste(u.uid); C.sync(); });
+    if (!user) marcarTestador(null);
   }
   /** Antes só havia ranking para convidados anônimos; agora não: tira os placares dele do ranking e sai.
       O progresso continua no aparelho (localStorage) e sobe para a conta quando o jogador entrar. */
@@ -451,6 +453,108 @@
       for (let i = 0; i < lista.length; i += 6) await Promise.all(lista.slice(i, i + 6).map(uma));
     } catch(e){ throw new Error(msg(e)); }
     return out;
+  };
+
+  /* ---------------- Testadores ----------------
+     O jogador se inscreve no perfil (inscricoes_teste/{uid}); o admin aprova no painel (testadores/{uid}).
+     Aprovado, ele joga os jogos em homologação e avalia cada um (testes/{jogo}/avaliacoes/{uid}).
+     A marca "duotri-testador" (7 dias, renovada a cada abertura) faz o salao.js mostrar o botão de avaliação nos jogos
+     em homologação, também offline; quem protege as avaliações são as regras do Firestore. */
+  const TESTADOR = 'duotri-testador', TESTADOR_MS = 7 * 86400000;
+  function marcarTestador(uid){
+    let antes = null;
+    try { antes = localStorage.getItem(TESTADOR); } catch(e){}
+    try {
+      if (uid) localStorage.setItem(TESTADOR, JSON.stringify({ uid, ate: Date.now() + TESTADOR_MS }));
+      else localStorage.removeItem(TESTADOR);
+    } catch(e){}
+    if (!!antes !== !!uid && S.reaplicarPlataforma) S.reaplicarPlataforma();
+  }
+  // Última situação lida, por conta: as páginas reaproveitam por 15 min (o perfil sempre lê de novo).
+  const TESTE_CACHE = M + 'teste:', TESTE_CACHE_MS = 15 * 60000;
+  async function carregarTeste(uid, forcar){
+    const c = readJ(TESTE_CACHE + uid, null);
+    if (!forcar && c && c.teste && Date.now() - c.em < TESTE_CACHE_MS){
+      marcarTestador(c.teste.status === 'aprovado' ? uid : null);
+      emit({ teste: c.teste });
+      return;
+    }
+    try {
+      const tk = await token();
+      const [t, i] = await Promise.all([N.ler('testadores/' + uid, tk), N.ler('inscricoes_teste/' + uid, tk)]);
+      if (!st.user || st.user.id !== uid) return;
+      const status = t ? 'aprovado' : i && i.status === 'pendente' ? 'pendente' : i ? 'recusado' : 'nenhum';
+      const teste = { status, inscricao: i || null, resposta: (i && i.resposta) || null, desde: (t && t.desde) || null };
+      writeJ(TESTE_CACHE + uid, { em: Date.now(), teste });
+      marcarTestador(t ? uid : null);
+      emit({ teste });
+    } catch(e){
+      // Offline: fica a marca do aparelho. Regras ainda não publicadas: sem testadores.
+      if (e && e.code === 'PERMISSION_DENIED'){ marcarTestador(null); emit({ teste: { status: 'nenhum', inscricao: null, resposta: null, desde: null } }); }
+    }
+  }
+  function exigirConta(){
+    exigir();
+    if (!st.user) throw new Error('Entre com uma conta para participar dos testes.');
+  }
+  const VOTOS = ['aprovar', 'ajustes', 'reprovar'];
+  const corta = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
+  /** Aparelho e navegador, para o admin saber onde o problema aconteceu (sem nada que identifique a pessoa). */
+  function aparelho(){
+    const ua = navigator.userAgent || '';
+    const tipo = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? 'Tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'Celular' : 'Computador';
+    const so = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+    const nav = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+    return [tipo, so, nav, window.Capacitor ? 'app' : ''].filter(Boolean).join(' · ');
+  }
+  C.testes = {
+    /** Situação do jogador (null enquanto não foi lida). */
+    estado: () => st.teste,
+    /** Lê de novo a inscrição/acesso (ex.: ao abrir o perfil). */
+    atualizar: () => (st.user ? carregarTeste(st.user.id, true) : Promise.resolve()),
+    /** Testador aprovado neste aparelho (vale offline). */
+    ativo: () => { try { const m = JSON.parse(localStorage.getItem(TESTADOR) || 'null'); return !!(m && m.ate > Date.now()); } catch(e){ return false; } },
+    /** Envia (ou reenvia, depois de recusada) a inscrição: { motivo, aparelhos }. */
+    async inscrever(d){
+      exigirConta();
+      const motivo = corta(d && d.motivo, 600), aparelhos = corta(d && d.aparelhos, 120);
+      if (motivo.length < 10) throw new Error('Conte um pouco mais por que você quer testar (pelo menos 10 letras).');
+      const uid = st.user.id;
+      const dados = { apelido: corta(st.apelido, 24), motivo, aparelhos, status: 'pendente' };
+      if (st.user.email) dados.email = st.user.email.slice(0, 120);
+      try { await N.gravar([N.escrita('inscricoes_teste/' + uid, dados, { agora: ['criado', 'atualizado'] })], await token()); }
+      catch(e){ throw new Error(msg(e)); }
+      await carregarTeste(uid, true);
+    },
+    /** Desiste da inscrição ainda em análise. */
+    async cancelar(){
+      exigirConta();
+      try { await N.gravar([N.apagar('inscricoes_teste/' + st.user.id)], await token()); }
+      catch(e){ throw new Error(msg(e)); }
+      await carregarTeste(st.user.id, true);
+    },
+    /** A avaliação que você já deu para o jogo (ou null). */
+    async avaliacao(jogo){
+      exigirConta();
+      try { return await N.ler('testes/' + jogo + '/avaliacoes/' + st.user.id, await token()); }
+      catch(e){ throw new Error(msg(e)); }
+    },
+    /** Grava sua avaliação do jogo: { nota 1-5, voto aprovar|ajustes|reprovar, funcionou, problemas, temas[] }. */
+    async enviar(jogo, d){
+      exigirConta();
+      d = d || {};
+      const nota = Math.round(Number(d.nota));
+      if (!(nota >= 1 && nota <= 5)) throw new Error('Dê uma nota de 1 a 5 estrelas.');
+      if (VOTOS.indexOf(d.voto) < 0) throw new Error('Escolha se o jogo está aprovado, precisa de ajustes ou foi reprovado.');
+      const dados = {
+        jogo, apelido: corta(st.apelido, 24), nota, voto: d.voto,
+        funcionou: corta(d.funcionou, 1500), problemas: corta(d.problemas, 1500),
+        temas: (Array.isArray(d.temas) ? d.temas : []).map(t => corta(t, 20)).filter(Boolean).slice(0, 8),
+        aparelho: aparelho().slice(0, 120), tela: (window.innerWidth + '×' + window.innerHeight).slice(0, 20),
+      };
+      try { await N.gravar([N.escrita('testes/' + jogo + '/avaliacoes/' + st.user.id, dados, { agora: ['atualizado'] })], await token()); }
+      catch(e){ throw new Error(msg(e)); }
+    },
   };
 
   S.conta = C;

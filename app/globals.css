@@ -633,6 +633,46 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .estat-barras i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 1px 1px; background: var(--brand); opacity: 0.85; }
 .estat-barras span:last-child i { opacity: 1; background: var(--brand-hi, var(--brand)); }
 .estat-eixo { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
+/* Aba "Testes" do painel admin (components/AdminTestes.tsx) */
+.adm-teste-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.adm-teste-cards li { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.adm-teste-quem { display: grid; gap: 2px; min-width: 0; }
+.adm-teste-quem strong { font-family: var(--display); font-size: 1rem; }
+.adm-teste-quem small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.adm-teste-texto { margin: 0; font-size: 0.88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm-teste-meta { margin: 0; font-size: 0.76rem; color: var(--faint); }
+.adm-teste-recado {
+  font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; outline: 0; min-width: 0;
+}
+.adm-teste-recado:focus { border-color: var(--brand); }
+.adm-teste-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-teste-hist { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
+.adm-teste-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.adm-teste-linhas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.adm-teste-linhas li > small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.adm-teste-jogos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-teste-jogos > li { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.adm-teste-jogo { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; cursor: pointer; }
+.adm-teste-jogo:disabled { cursor: default; }
+.adm-teste-jogo:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.adm-teste-resumo { flex: none; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 0.78rem; color: var(--muted); }
+.adm-teste-resumo b { color: var(--c); font-weight: 700; }
+.adm-teste-resumo span { display: inline-flex; align-items: center; gap: 3px; color: var(--ink); }
+.adm-teste-resumo span svg { color: #e9b75f; }
+.adm-teste-resumo.vazio { color: var(--faint); }
+.adm-teste-avs { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 8px; }
+.adm-teste-avs li { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.adm-teste-av-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.adm-teste-av-head small { color: var(--muted); font-size: 0.78rem; }
+.adm-teste-voto { color: var(--c); font-size: 0.82rem; padding: 2px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.adm-teste-estrelas { color: #e9b75f; letter-spacing: 1px; font-size: 0.85rem; }
+.adm-teste-estrelas i { font-style: normal; color: var(--line-2); }
+.adm-teste-temas { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.adm-teste-temas span { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; color: var(--muted); border: 1px solid var(--line-2); }
+.fila-testes { all: unset; cursor: pointer; margin-top: 3px; justify-self: start; }
+.fila-testes:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 560px) { .adm-teste-jogo { flex-wrap: wrap; } .adm-teste-jogo .adm-teste-resumo { width: 100%; } }
 .estat-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
 .estat-lista li {
   display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; min-width: 0;
@@ -754,6 +794,12 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 }
 .conta select { padding: 8px 10px; max-width: 60%; }
 .conta input:focus, .conta select:focus { border-color: var(--brand); }
+.conta textarea.teste-campo {
+  font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface-2); resize: vertical; min-height: 80px;
+  border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; outline: 0;
+}
+.conta textarea.teste-campo:focus { border-color: var(--brand); }
+.conta-label small { font-weight: 500; color: var(--faint); }
 .btn.wide { width: 100%; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .link-btn { background: none; border: 0; color: var(--muted); font-size: 0.85rem; text-decoration: underline; justify-self: start; padding: 0; }
@@ -841,6 +887,16 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 .perfil .conta-hint a { color: var(--brand); text-decoration: underline; }
 .perfil-voltar svg { transform: scaleX(-1); }
 
+/* Testadores: abas do perfil, aba "Testes" e card "Seja testador" (components/Perfil.tsx) */
+.perfil-abas { align-self: flex-start; }
+.perfil-abas .tab { gap: 7px; }
+.teste-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+.teste-sua { font-weight: 600; }
+.teste-sua.v-aprovar { color: #9fe58a !important; }
+.teste-sua.v-ajustes { color: #e9b75f !important; }
+.teste-sua.v-reprovar { color: #ff7f8e !important; }
+.teste-avaliar { padding: 8px 12px; font-size: 0.84rem; white-space: nowrap; }
+@media (max-width: 420px) { .teste-lista li { grid-template-columns: 1fr; } .teste-avaliar { justify-self: start; } }
 .perfil-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .perfil-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px; border-radius: 14px; border: 1px solid transparent; }
 .perfil-lista li:hover { border-color: var(--line-2); background: var(--surface-2); }

@@ -25,6 +25,9 @@ Coleções criadas pelo site:
 | `perfis/{uid}` | apelido no ranking (página `/perfil`) |
 | `usuarios/{uid}/kv/{chave}` | espelho do `Salao.store` de cada jogador |
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |
+| `inscricoes_teste/{uid}` | pedido para ser testador (`motivo`, `aparelhos`, `status` pendente/aprovada/recusada, `resposta` do admin); o jogador cria no perfil, o admin responde na aba "Testes" do painel |
+| `testadores/{uid}` | testadores aprovados (criado pelo painel ao aprovar; apagado ao encerrar o acesso) |
+| `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo ainda não lançado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas |
 
 ## 3. Login (Authentication)
 
@@ -47,6 +50,8 @@ Deixe **Settings → User account linking** em "Vincular contas que usam o mesmo
 1. **Authentication → Users → Adicionar usuário**, com o e-mail e uma senha longa e única. Copie o **UID do usuário**.
 2. Crie `admins/{UID}` no Firestore como acima.
 3. Abra `/painel_admin` e entre com esse e-mail e essa senha. Para trocar a senha, use o console (Users → ⋮ → Redefinir senha).
+
+Testador (`testadores/{uid}`) não é admin: as regras só deixam ele gravar a própria avaliação, e o painel recusa quem não está em `admins/`.
 
 Qualquer pessoa consegue entrar com Google e virar um usuário do projeto, mas isso não dá acesso a nada: as regras só deixam gravar `plataforma/config` quem está em `admins/`. Por isso nenhuma regra pode liberar algo só por `request.auth != null` além dos dados do próprio usuário.
 

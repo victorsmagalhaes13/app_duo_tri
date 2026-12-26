@@ -49,6 +49,10 @@ export const ChartIcon = ({ size }: P) => (
 export const ChevronIcon =({ size, dir = 'up' }: P & { dir?: 'up' | 'down' | 'left' }) => (
   <svg {...base(size)} strokeWidth={2.4}><path d={dir === 'up' ? 'm6 15 6-6 6 6' : dir === 'left' ? 'm15 6-6 6 6 6' : 'm6 9 6 6 6-6'} /></svg>
 );
+/** Frasco de laboratório: testadores e jogos em teste. */
+export const FlaskIcon = ({ size }: P) => (
+  <svg {...base(size)}><path d="M9.5 3.5h5M10 3.5v5.2L4.6 18a1.8 1.8 0 0 0 1.6 2.5h11.6a1.8 1.8 0 0 0 1.6-2.5L14 8.7V3.5" /><path d="M7.2 14.5h9.6" /></svg>
+);
 export const UsersIcon =({ size }: P) => (
   <svg {...base(size)}><circle cx="9" cy="8.5" r="3.5" /><path d="M3 19.5a6 6 0 0 1 12 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a6 6 0 0 1 3 5.5" /></svg>
 );

@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
+import type { Avaliacao, Voto } from './store';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
  *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
@@ -254,6 +255,7 @@ type Nuvem = {
   apiKey: string;
   ler: (caminho: string, token?: string) => Promise<Record<string, unknown> | null>;
   escrita: (caminho: string, dados: object, opts?: { mesclar?: boolean; agora?: string[] }) => Escrita;
+  apagar: (caminho: string) => Escrita;
   gravar: (escritas: Escrita[], token?: string) => Promise<unknown>;
   consultar: (pai: string, q: object, token?: string) => Promise<{ id: string; dados: Record<string, unknown> }[]>;
 };
@@ -526,6 +528,135 @@ export async function adminEstatisticas(): Promise<Estatisticas> {
     porDia[dia] = (porDia[dia] || 0) + a;
   }
   return { jogos, porDia };
+}
+
+/* ---------- Testadores (aba "Testes" do painel admin) ----------
+   O jogador se inscreve no perfil (inscricoes_teste/{uid}); aprovar cria testadores/{uid}, que libera os jogos
+   ainda não lançados e o formulário de avaliação (testes/{jogo}/avaliacoes/{uid}). Testador nunca entra no painel:
+   o painel só aceita contas em admins/. */
+
+export type Inscricao = {
+  uid: string;
+  apelido: string;
+  email: string;
+  motivo: string;
+  aparelhos: string;
+  status: 'pendente' | 'aprovada' | 'recusada';
+  resposta: string;
+  criado: string | null;
+  atualizado: string | null;
+};
+export type Testador = { uid: string; apelido: string; email: string; desde: string | null };
+export type AvaliacaoAdmin = Avaliacao & { uid: string };
+export type ResumoTeste = { n: number; aprovar: number; ajustes: number; reprovar: number; media: number };
+
+const txt = (v: unknown) => (typeof v === 'string' ? v : '');
+const quandoIso = (v: unknown) => (typeof v === 'string' && v ? v : null);
+
+export async function adminTestadores(): Promise<{ inscricoes: Inscricao[]; testadores: Testador[] }> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const [ins, tes] = await Promise.all([
+      n.consultar('', { from: [{ collectionId: 'inscricoes_teste' }] }, s.idToken),
+      n.consultar('', { from: [{ collectionId: 'testadores' }] }, s.idToken),
+    ]);
+    const inscricoes = ins.map(({ id, dados: d }) => ({
+      uid: id,
+      apelido: txt(d.apelido),
+      email: txt(d.email),
+      motivo: txt(d.motivo),
+      aparelhos: txt(d.aparelhos),
+      status: (['pendente', 'aprovada', 'recusada'].includes(String(d.status)) ? d.status : 'pendente') as Inscricao['status'],
+      resposta: txt(d.resposta),
+      criado: quandoIso(d.criado),
+      atualizado: quandoIso(d.atualizado),
+    }));
+    const testadores = tes.map(({ id, dados: d }) => ({ uid: id, apelido: txt(d.apelido), email: txt(d.email), desde: quandoIso(d.desde) }));
+    inscricoes.sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
+    testadores.sort((a, b) => String(b.desde).localeCompare(String(a.desde)));
+    return { inscricoes, testadores };
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Aprova a inscrição: cria testadores/{uid} e marca a inscrição como aprovada (as duas juntas). */
+export async function adminAprovarTestador(i: Inscricao): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    await n.gravar(
+      [
+        n.escrita('testadores/' + i.uid, { apelido: i.apelido.slice(0, 24), email: i.email.slice(0, 120) }, { agora: ['desde'] }),
+        n.escrita('inscricoes_teste/' + i.uid, { status: 'aprovada', resposta: '' }, { mesclar: true, agora: ['atualizado'] }),
+      ],
+      s.idToken,
+    );
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Recusa a inscrição (o jogador vê o recado no perfil e pode se inscrever de novo). */
+export async function adminRecusarTestador(i: Inscricao, resposta: string): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    await n.gravar([n.escrita('inscricoes_teste/' + i.uid, { status: 'recusada', resposta: resposta.trim().slice(0, 300) }, { mesclar: true, agora: ['atualizado'] })], s.idToken);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Encerra o acesso de um testador (as avaliações que ele já deu ficam). */
+export async function adminRevogarTestador(t: Testador, inscricao: Inscricao | undefined, resposta: string): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  const escritas = [n.apagar('testadores/' + t.uid)];
+  if (inscricao) escritas.push(n.escrita('inscricoes_teste/' + t.uid, { status: 'recusada', resposta: resposta.trim().slice(0, 300) }, { mesclar: true, agora: ['atualizado'] }));
+  try {
+    await n.gravar(escritas, s.idToken);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+const VOTOS: Voto[] = ['aprovar', 'ajustes', 'reprovar'];
+
+/** Todas as avaliações de todos os jogos (consulta de grupo em testes/{jogo}/avaliacoes). */
+export async function adminAvaliacoes(): Promise<AvaliacaoAdmin[]> {
+  const n = await nuvem();
+  const s = await token(n);
+  let docs: { id: string; dados: Record<string, unknown> }[];
+  try {
+    docs = await n.consultar('', { from: [{ collectionId: 'avaliacoes', allDescendants: true }] }, s.idToken);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+  return docs
+    .map(({ id, dados: d }) => ({
+      uid: id,
+      jogo: txt(d.jogo),
+      apelido: txt(d.apelido),
+      nota: Math.min(5, Math.max(1, Number(d.nota) || 1)),
+      voto: (VOTOS.includes(d.voto as Voto) ? d.voto : 'ajustes') as Voto,
+      funcionou: txt(d.funcionou),
+      problemas: txt(d.problemas),
+      temas: Array.isArray(d.temas) ? d.temas.map(String) : [],
+      aparelho: txt(d.aparelho),
+      tela: txt(d.tela),
+      atualizado: txt(d.atualizado),
+    }))
+    .filter(a => a.jogo)
+    .sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
+}
+
+export function resumoAvaliacoes(lista: Avaliacao[]): ResumoTeste {
+  const r: ResumoTeste = { n: lista.length, aprovar: 0, ajustes: 0, reprovar: 0, media: 0 };
+  for (const a of lista) r[a.voto]++;
+  r.media = lista.length ? lista.reduce((s, a) => s + a.nota, 0) / lista.length : 0;
+  return r;
 }
 
 export async function adminSalvar(p: Plataforma): Promise<Plataforma> {

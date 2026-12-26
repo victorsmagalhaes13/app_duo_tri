@@ -1,0 +1,343 @@
+'use client';
+
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { GAMES, type Game } from '@/lib/games';
+import {
+  adminAprovarTestador,
+  adminAvaliacoes,
+  adminRecusarTestador,
+  adminRevogarTestador,
+  adminTestadores,
+  faseDe,
+  resumoAvaliacoes,
+  type AvaliacaoAdmin,
+  type Fase,
+  type Inscricao,
+  type Plataforma,
+  type ResumoTeste,
+  type Testador,
+} from '@/lib/plataforma';
+import type { Voto } from '@/lib/store';
+import { GameArt } from './GameArt';
+import { ChevronIcon, FlaskIcon, StarIcon, UsersIcon } from './Icons';
+
+/* Aba "Testes" do painel admin: inscrições para testador (inscricoes_teste/), testadores aprovados
+   (testadores/) e as avaliações de cada jogo (testes/{jogo}/avaliacoes/). Testador não tem acesso ao
+   painel: aqui só entra conta listada em admins/. */
+
+export const VOTO_INFO: Record<Voto, { nome: string; cor: string }> = {
+  aprovar: { nome: 'Aprovado', cor: '#9fe58a' },
+  ajustes: { nome: 'Precisa de ajustes', cor: '#e9b75f' },
+  reprovar: { nome: 'Reprovado', cor: '#ff7f8e' },
+};
+const FASE_NOME: Record<Fase, string> = { desenvolvimento: 'Em desenvolvimento', implantacao: 'Homologação', agendado: 'Agendamento e implantação', lancado: 'Lançado' };
+const dataBr = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+};
+
+/** "3 aprovaram · 1 pediu ajustes · ★ 4,2" */
+export function ResumoChip({ r }: { r: ResumoTeste }) {
+  if (!r.n) return <span className="adm-teste-resumo vazio">Sem avaliações</span>;
+  return (
+    <span className="adm-teste-resumo" title={`${r.n} ${r.n === 1 ? 'avaliação' : 'avaliações'}`}>
+      {r.aprovar > 0 && <b style={{ '--c': VOTO_INFO.aprovar.cor } as CSSProperties}>{r.aprovar} ✓</b>}
+      {r.ajustes > 0 && <b style={{ '--c': VOTO_INFO.ajustes.cor } as CSSProperties}>{r.ajustes} ajustes</b>}
+      {r.reprovar > 0 && <b style={{ '--c': VOTO_INFO.reprovar.cor } as CSSProperties}>{r.reprovar} ✗</b>}
+      <span>
+        <StarIcon size={12} filled /> {r.media.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+      </span>
+    </span>
+  );
+}
+
+export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) {
+  const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
+  const [testadores, setTestadores] = useState<Testador[]>([]);
+  const [avaliacoes, setAvaliacoes] = useState<AvaliacaoAdmin[]>([]);
+  const [carregado, setCarregado] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [recado, setRecado] = useState<Record<string, string>>({});
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [verRecusadas, setVerRecusadas] = useState(false);
+
+  const atualizar = async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const [t, a] = await Promise.all([adminTestadores(), adminAvaliacoes()]);
+      setInscricoes(t.inscricoes);
+      setTestadores(t.testadores);
+      setAvaliacoes(a);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível carregar os testes.');
+    } finally {
+      setCarregando(false);
+    }
+  };
+  useEffect(() => {
+    atualizar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const acao = async (chave: string, fn: () => Promise<void>) => {
+    setOcupado(chave);
+    setErro(null);
+    try {
+      await fn();
+      await atualizar();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.');
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  const ehTestador = (uid: string) => testadores.some(t => t.uid === uid);
+  const pendentes = inscricoes.filter(i => i.status === 'pendente' && !ehTestador(i.uid));
+  const recusadas = inscricoes.filter(i => i.status === 'recusada' && !ehTestador(i.uid));
+
+  // Jogos: os que estão na fila (ainda não lançados) primeiro, depois os já lançados que têm avaliações.
+  const jogos = useMemo(() => {
+    const porJogo = new Map<string, AvaliacaoAdmin[]>();
+    for (const a of avaliacoes) porJogo.set(a.jogo, [...(porJogo.get(a.jogo) || []), a]);
+    const lista: { g: Game; fase: Fase; av: AvaliacaoAdmin[]; r: ResumoTeste }[] = [];
+    for (const g of GAMES) {
+      const fase = faseDe(g.id, plataforma);
+      const av = porJogo.get(g.id) || [];
+      if (fase === 'lancado' && !av.length) continue;
+      lista.push({ g, fase, av, r: resumoAvaliacoes(av) });
+    }
+    return lista.sort((a, b) => Number(a.fase === 'lancado') - Number(b.fase === 'lancado') || b.av.length - a.av.length || a.g.name.localeCompare(b.g.name, 'pt-BR'));
+  }, [avaliacoes, plataforma]);
+
+  return (
+    <>
+      <section className="section">
+        <div className="section-head">
+          <div className="section-title">
+            <span className="section-icon" style={{ '--c': '#7ee0c3' } as CSSProperties}>
+              <FlaskIcon size={18} />
+            </span>
+            <div>
+              <h2>Testes</h2>
+              <p>
+                Jogadores com conta pedem para ser testadores no perfil. Aprovado, o testador ganha a aba “Testes” no perfil, joga os jogos em
+                homologação e avalia cada um. Ele não tem acesso a este painel. O voto é só uma opinião: quem avança a fila continua sendo você, na aba Lançamentos.
+              </p>
+            </div>
+          </div>
+          <button className="btn ghost admin-small" onClick={atualizar} disabled={carregando}>
+            {carregando ? 'Carregando…' : 'Atualizar'}
+          </button>
+        </div>
+
+        {erro && <p className="admin-alerta">{erro}</p>}
+
+        <dl className="hero-stats estat-kpis">
+          <div style={{ '--c': '#e9b75f' } as CSSProperties}>
+            <dt>Inscrições</dt>
+            <dd>{carregado ? pendentes.length : '…'}</dd>
+          </div>
+          <div style={{ '--c': '#7ee0c3' } as CSSProperties}>
+            <dt>Testadores</dt>
+            <dd>{carregado ? testadores.length : '…'}</dd>
+          </div>
+          <div style={{ '--c': '#8fb8ff' } as CSSProperties}>
+            <dt>Avaliações</dt>
+            <dd>{carregado ? avaliacoes.length : '…'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* ---------- Inscrições em análise ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Inscrições em análise</h2>
+            <p>Aprove para liberar a aba “Testes” no perfil do jogador. Ao recusar, ele vê o seu recado e pode se inscrever de novo.</p>
+          </div>
+        </div>
+        {!carregado ? (
+          <p className="conta-hint">{carregando ? 'Carregando…' : '—'}</p>
+        ) : !pendentes.length ? (
+          <p className="conta-hint">Nenhuma inscrição esperando resposta.</p>
+        ) : (
+          <ul className="adm-teste-cards">
+            {pendentes.map(i => (
+              <li key={i.uid}>
+                <div className="adm-teste-quem">
+                  <strong>{i.apelido || 'Jogador'}</strong>
+                  <small>
+                    {i.email || 'sem e-mail'} · {dataBr(i.atualizado || i.criado)}
+                  </small>
+                </div>
+                <p className="adm-teste-texto">{i.motivo}</p>
+                {i.aparelhos && (
+                  <p className="adm-teste-meta">
+                    <b>Aparelhos:</b> {i.aparelhos}
+                  </p>
+                )}
+                <input
+                  className="adm-teste-recado"
+                  value={recado[i.uid] || ''}
+                  onChange={e => setRecado(r => ({ ...r, [i.uid]: e.target.value }))}
+                  maxLength={300}
+                  placeholder="Recado ao recusar (opcional)"
+                  aria-label={`Recado para ${i.apelido || 'o jogador'} ao recusar`}
+                />
+                <div className="adm-teste-acoes">
+                  <button className="btn primary admin-small" disabled={!!ocupado} onClick={() => acao('ok' + i.uid, () => adminAprovarTestador(i))}>
+                    {ocupado === 'ok' + i.uid ? 'Aprovando…' : 'Aprovar'}
+                  </button>
+                  <button className="btn ghost admin-small" disabled={!!ocupado} onClick={() => acao('no' + i.uid, () => adminRecusarTestador(i, recado[i.uid] || ''))}>
+                    {ocupado === 'no' + i.uid ? 'Recusando…' : 'Recusar'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {recusadas.length > 0 && (
+          <div className="adm-teste-hist">
+            <button className="btn ghost admin-small" onClick={() => setVerRecusadas(v => !v)} aria-expanded={verRecusadas}>
+              <ChevronIcon size={14} dir={verRecusadas ? 'up' : 'down'} /> Recusadas ({recusadas.length})
+            </button>
+            {verRecusadas && (
+              <ul className="adm-teste-linhas">
+                {recusadas.map(i => (
+                  <li key={i.uid}>
+                    <strong>{i.apelido || 'Jogador'}</strong>
+                    <small>
+                      {i.email} · {dataBr(i.atualizado)}
+                      {i.resposta && ` · “${i.resposta}”`}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ---------- Avaliações por jogo ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Avaliações por jogo</h2>
+            <p>Os jogos que ainda não foram lançados (os testadores veem só os em homologação) e os já lançados que receberam avaliações.</p>
+          </div>
+        </div>
+        {!jogos.length ? (
+          <p className="conta-hint">Nenhum jogo em teste agora.</p>
+        ) : (
+          <ul className="adm-teste-jogos">
+            {jogos.map(({ g, fase, av, r }) => {
+              const on = aberto === g.id;
+              return (
+                <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+                  <button type="button" className="adm-teste-jogo" onClick={() => setAberto(on ? null : g.id)} aria-expanded={on} disabled={!av.length}>
+                    <GameArt game={g} className="admin-art" />
+                    <span className="admin-nome">
+                      <strong>{g.name}</strong>
+                      <small>{FASE_NOME[fase]}</small>
+                    </span>
+                    <ResumoChip r={r} />
+                    {av.length > 0 && <ChevronIcon size={16} dir={on ? 'up' : 'down'} />}
+                  </button>
+                  {on && (
+                    <ul className="adm-teste-avs">
+                      {av.map(a => (
+                        <li key={a.uid}>
+                          <div className="adm-teste-av-head">
+                            <b className="adm-teste-voto" style={{ '--c': VOTO_INFO[a.voto].cor } as CSSProperties}>
+                              {VOTO_INFO[a.voto].nome}
+                            </b>
+                            <span className="adm-teste-estrelas" aria-label={`${a.nota} de 5 estrelas`}>
+                              {'★'.repeat(a.nota)}
+                              <i>{'★'.repeat(5 - a.nota)}</i>
+                            </span>
+                            <small>
+                              {a.apelido || 'Testador'}
+                              {!ehTestador(a.uid) && ' (ex-testador)'} · {dataBr(a.atualizado)}
+                            </small>
+                          </div>
+                          {!!a.temas?.length && (
+                            <p className="adm-teste-temas">
+                              {a.temas.map(t => (
+                                <span key={t}>{t}</span>
+                              ))}
+                            </p>
+                          )}
+                          {a.funcionou && (
+                            <p className="adm-teste-texto">
+                              <b>Funcionou:</b> {a.funcionou}
+                            </p>
+                          )}
+                          {a.problemas && (
+                            <p className="adm-teste-texto">
+                              <b>Problemas:</b> {a.problemas}
+                            </p>
+                          )}
+                          <p className="adm-teste-meta">
+                            {[a.aparelho, a.tela].filter(Boolean).join(' · ')}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* ---------- Testadores ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>
+              <UsersIcon size={16} /> Testadores
+            </h2>
+            <p>Encerrar o acesso tira a aba “Testes” do perfil e fecha os jogos em desenvolvimento para ele. As avaliações que ele já deu continuam aqui.</p>
+          </div>
+        </div>
+        {!carregado ? (
+          <p className="conta-hint">{carregando ? 'Carregando…' : '—'}</p>
+        ) : !testadores.length ? (
+          <p className="conta-hint">Ninguém aprovado ainda.</p>
+        ) : (
+          <ul className="adm-teste-linhas">
+            {testadores.map(t => {
+              const n = avaliacoes.filter(a => a.uid === t.uid).length;
+              return (
+                <li key={t.uid}>
+                  <span className="adm-teste-quem">
+                    <strong>{t.apelido || 'Testador'}</strong>
+                    <small>
+                      {t.email} · desde {dataBr(t.desde)} · {n} {n === 1 ? 'avaliação' : 'avaliações'}
+                    </small>
+                  </span>
+                  <button
+                    className="btn ghost admin-small"
+                    disabled={!!ocupado}
+                    onClick={() => {
+                      if (!window.confirm(`Encerrar o acesso de testador de ${t.apelido || t.email}?`)) return;
+                      acao('rv' + t.uid, () => adminRevogarTestador(t, inscricoes.find(i => i.uid === t.uid), 'Seu acesso de testador foi encerrado.'));
+                    }}
+                  >
+                    {ocupado === 'rv' + t.uid ? 'Encerrando…' : 'Encerrar acesso'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
