@@ -521,10 +521,12 @@
     try { return Number(localStorage.getItem('duotri-admin-previa')) > Date.now(); } catch(e){ return false; }
   }
   /* Testador aprovado neste aparelho (marca gravada pelo conta.js ao conferir testadores/{uid}, vale 7 dias):
-     só nos jogos em homologação (fase implantacao), mostra o botão de avaliação (shared/testes.js). */
-  function previaTestador(){
-    try { const m = JSON.parse(localStorage.getItem('duotri-testador') || 'null'); return !!(m && m.ate > Date.now()); } catch(e){ return false; }
+     nos jogos em homologação (fase implantacao) e nos já lançados que ele pediu para avaliar e o admin aprovou
+     ("jogos" da marca), mostra o botão de avaliação (shared/testes.js). */
+  function marcaTestador(){
+    try { const m = JSON.parse(localStorage.getItem('duotri-testador') || 'null'); return m && m.ate > Date.now() ? m : null; } catch(e){ return null; }
   }
+  const pedidoAprovado = id => { const m = marcaTestador(); return !!m && Array.isArray(m.jogos) && m.jogos.indexOf(id) >= 0; };
   /* Já avaliado neste aparelho (cópia gravada por shared/testes.js): segue travado mesmo sem a conta conectada.
      Devolve o uid de quem avaliou, ou ''. */
   S.testadoAqui = function(id){
@@ -554,7 +556,7 @@
     const fase = id && p ? faseDe(p, id) : 'lancado';
     const desativado = !!(id && p && p.desativados.indexOf(id) >= 0);
     const emDev = fase === 'desenvolvimento';
-    const testando = !!id && fase === 'implantacao' && !desativado && (previaTestador() || !!S.testadoAqui(id));
+    const testando = !!id && !desativado && (fase === 'implantacao' ? !!marcaTestador() || !!S.testadoAqui(id) : fase === 'lancado' && pedidoAprovado(id));
     const fora = desativado || (emDev && !previaAdmin());
     botaoTeste(testando);
     let selo = document.getElementById('duotri-previa');

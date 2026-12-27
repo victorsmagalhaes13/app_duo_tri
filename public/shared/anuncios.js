@@ -3,6 +3,9 @@
    Ligar/desligar fica no /painel_admin (plataforma.anuncios: { ativo, banners, intervalos, frequencia }):
    enquanto estiver desligado, o script do Google nem é baixado.
 
+   Privacidade: os anúncios são sempre não personalizados, e o script do Google só é baixado depois que o jogador
+   aceita os cookies (localStorage "duotri-cookies" = "aceito"; aviso em components/Cookies.tsx).
+
    API (Salao.anuncios):
      ativo()               — anúncios ligados agora (script do Google carregado ou carregando)
      intervalo(nome)       — oportunidade de anúncio de tela cheia (fim de partida, "jogar de novo").
@@ -24,9 +27,12 @@
 
   let carregado = false, falhou = false, injetado = false;
   window.adsbygoogle = window.adsbygoogle || [];
+  window.adsbygoogle.requestNonPersonalizedAds = 1;
   const push = o => window.adsbygoogle.push(o);
 
+  const aceitou = () => { try { return localStorage.getItem('duotri-cookies') === 'aceito'; } catch(e){ return false; } };
   function opcoes(){
+    if (!aceitou()) return null;
     const a = S.plataforma && S.plataforma.anuncios;
     return a && a.ativo === true ? a : null;
   }
@@ -50,6 +56,7 @@
     push({ preloadAdBreaks: 'on', sound: S.isSoundOn() ? 'on' : 'off', onReady(){ carregado = true; } });
   }
   window.addEventListener('duotri:plataforma', injetar);
+  window.addEventListener('duotri:cookies', injetar);
   injetar();
 
   /* Som do jogo parado durante o anúncio (a música do Salao.fx também para com o áudio suspenso) */

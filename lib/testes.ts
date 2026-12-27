@@ -1,7 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Avaliacao, ContaAPI } from './store';
+import { GAMES, type Game } from './games';
+import { faseDe, type Plataforma } from './plataforma';
+import type { Avaliacao, ContaAPI, PedidoTeste } from './store';
+
+/** O que o testador pode avaliar agora: jogos em homologação + os já lançados com pedido aprovado pelo admin. */
+export function jogosParaTestar(p: Plataforma, pedidos: PedidoTeste[] | undefined, now = Date.now()): Game[] {
+  const aprovados = new Set((pedidos || []).filter(x => x.status === 'aprovado').map(x => x.jogo));
+  return GAMES.filter(g => {
+    const fase = faseDe(g.id, p, now);
+    return fase === 'implantacao' || (fase === 'lancado' && aprovados.has(g.id) && !p.desativados.includes(g.id));
+  });
+}
 
 /** As avaliações do testador logado para os jogos dados (ids separados por vírgula; vazio = não lê nada).
     Avaliação sem `liberado` = teste fechado para ele até o admin reativar. */

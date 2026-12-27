@@ -54,7 +54,12 @@ export type TesteState = {
   /** Recado do admin ao recusar ou encerrar o acesso. */
   resposta: string | null;
   desde: string | null;
+  /** Pedidos para avaliar jogos específicos (ausente em cópia local antiga). */
+  pedidos?: PedidoTeste[];
 };
+/** pendente → aprovado (pode avaliar) → concluido (avaliou), ou recusado. */
+export type PedidoStatus = 'pendente' | 'aprovado' | 'recusado' | 'concluido';
+export type PedidoTeste = { jogo: string; status: PedidoStatus; motivo?: string; resposta?: string; criado?: string; atualizado?: string };
 export type Voto = 'aprovar' | 'ajustes' | 'reprovar';
 export type Avaliacao = {
   jogo: string;
@@ -79,6 +84,9 @@ export type TestesAPI = {
   inscrever: (d: { motivo: string; aparelhos: string }) => Promise<void>;
   cancelar: () => Promise<void>;
   avaliacao: (jogo: string) => Promise<Avaliacao | null>;
+  /** Pede ao admin para avaliar um jogo específico, mesmo já lançado. */
+  pedir: (jogo: string, motivo: string) => Promise<void>;
+  cancelarPedido: (jogo: string) => Promise<void>;
 };
 
 export type RankingRow = { posicao: number; apelido: string; valor: number; eu: boolean };
@@ -96,6 +104,8 @@ export type ContaAPI = {
   /** Entra com a conta Google; o progresso do aparelho vai junto. false = cancelado ou redirecionando. */
   entrarGoogle?: () => Promise<boolean>;
   sair: () => Promise<void>;
+  /** Exclui a conta e os dados dela na nuvem. Erro com code 'reentrar' = precisa de um link novo no e-mail antes. */
+  excluir?: (o: { chaves: string[]; jogos: string[]; aparelho: boolean }) => Promise<void>;
   definirApelido: (nome: string) => Promise<void>;
   /** Jogar sem conta: apelido só neste navegador, fora do ranking. */
   definirConvidado?: (nome: string) => void;

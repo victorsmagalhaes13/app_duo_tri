@@ -196,6 +196,10 @@ export function Login({ api, erroConta }: { api: ContaAPI; erroConta: string | n
           </button>
         </div>
       )}
+      <p className="conta-hint conta-legal">
+        Ao entrar, você concorda com os <a href="termos">Termos de Uso</a> e confirma que leu a <a href="privacidade">Política de Privacidade</a>. Menor de 18 anos? Entre
+        com a autorização de um responsável.
+      </p>
       {(erro || (!enviado && erroConta)) && <p className="conta-err">{erro || erroConta}</p>}
     </div>
   );

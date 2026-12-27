@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
-import type { Avaliacao, Voto } from './store';
+import type { Avaliacao, PedidoStatus, Voto } from './store';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
  *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
@@ -664,6 +664,52 @@ export async function adminReativarTestes(lista: AvaliacaoAdmin[]): Promise<void
         s.idToken,
       );
     }
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Pedido de um testador para avaliar um jogo específico (pedidos_teste/{uid}/pedidos/{jogo}). */
+export type PedidoAdmin = { uid: string; jogo: string; apelido: string; motivo: string; status: PedidoStatus; resposta: string; atualizado: string | null };
+const PEDIDO_STATUS: PedidoStatus[] = ['pendente', 'aprovado', 'recusado', 'concluido'];
+
+export async function adminPedidos(): Promise<PedidoAdmin[]> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const docs = await n.consultar('', { from: [{ collectionId: 'pedidos', allDescendants: true }] }, s.idToken);
+    return docs
+      .map(({ id, dados: d }) => ({
+        uid: txt(d.uid),
+        jogo: id,
+        apelido: txt(d.apelido),
+        motivo: txt(d.motivo),
+        status: (PEDIDO_STATUS.includes(d.status as PedidoStatus) ? d.status : 'pendente') as PedidoStatus,
+        resposta: txt(d.resposta),
+        atualizado: quandoIso(d.atualizado),
+      }))
+      .filter(p => p.uid)
+      .sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Aprova ou recusa o pedido. Aprovar também reabre a avaliação antiga do testador naquele jogo, se houver. */
+export async function adminResponderPedido(p: PedidoAdmin, aprovar: boolean, resposta = ''): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const escritas = [
+      n.escrita(
+        `pedidos_teste/${p.uid}/pedidos/${p.jogo}`,
+        { status: aprovar ? 'aprovado' : 'recusado', resposta: aprovar ? '' : resposta.trim().slice(0, 300) },
+        { mesclar: true, agora: ['atualizado'] },
+      ),
+    ];
+    const avaliacao = `testes/${p.jogo}/avaliacoes/${p.uid}`;
+    if (aprovar && (await n.ler(avaliacao, s.idToken))) escritas.push(n.escrita(avaliacao, { liberado: true }, { mesclar: true }));
+    await n.gravar(escritas, s.idToken);
   } catch (e) {
     throw erroNuvem(e);
   }

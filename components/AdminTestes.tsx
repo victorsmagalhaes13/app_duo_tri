@@ -5,8 +5,10 @@ import { GAMES, type Game } from '@/lib/games';
 import {
   adminAprovarTestador,
   adminAvaliacoes,
+  adminPedidos,
   adminReativarTestes,
   adminRecusarTestador,
+  adminResponderPedido,
   adminRevogarTestador,
   adminTestadores,
   faseDe,
@@ -14,16 +16,17 @@ import {
   type AvaliacaoAdmin,
   type Fase,
   type Inscricao,
+  type PedidoAdmin,
   type Plataforma,
   type ResumoTeste,
   type Testador,
 } from '@/lib/plataforma';
-import type { Voto } from '@/lib/store';
+import type { PedidoStatus, Voto } from '@/lib/store';
 import { GameArt } from './GameArt';
 import { ChevronIcon, FlaskIcon, StarIcon, UsersIcon } from './Icons';
 
 /* Aba "Testes" do painel admin: inscrições para testador (inscricoes_teste/), testadores aprovados
-   (testadores/) e as avaliações de cada jogo (testes/{jogo}/avaliacoes/). Testador não tem acesso ao
+   (testadores/), pedidos deles para avaliar um jogo específico (pedidos_teste/) e as avaliações de cada jogo (testes/{jogo}/avaliacoes/). Testador não tem acesso ao
    painel: aqui só entra conta listada em admins/. */
 
 export const VOTO_INFO: Record<Voto, { nome: string; cor: string }> = {
@@ -32,6 +35,8 @@ export const VOTO_INFO: Record<Voto, { nome: string; cor: string }> = {
   reprovar: { nome: 'Reprovado', cor: '#ff7f8e' },
 };
 const FASE_NOME: Record<Fase, string> = { desenvolvimento: 'Em desenvolvimento', implantacao: 'Homologação', agendado: 'Agendamento e implantação', lancado: 'Lançado' };
+const PEDIDO_NOME: Record<PedidoStatus, string> = { pendente: 'Em análise', aprovado: 'Aprovado, aguardando a avaliação', recusado: 'Recusado', concluido: 'Avaliado' };
+const nomeJogo = (id: string) => GAMES.find(g => g.id === id)?.name || id;
 const dataBr = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -56,6 +61,8 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [testadores, setTestadores] = useState<Testador[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<AvaliacaoAdmin[]>([]);
+  const [pedidos, setPedidos] = useState<PedidoAdmin[]>([]);
+  const [verRespondidos, setVerRespondidos] = useState(false);
   const [carregado, setCarregado] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -73,6 +80,8 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
       setTestadores(t.testadores);
       setAvaliacoes(a);
       setCarregado(true);
+      // À parte: sem as regras novas publicadas, o resto da aba continua funcionando.
+      setPedidos(await adminPedidos());
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar os testes.');
     } finally {
@@ -98,8 +107,14 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
   };
 
   const ehTestador = (uid: string) => testadores.some(t => t.uid === uid);
+  /** E-mail de quem pediu; o apelido só entra se a conta não tiver e-mail registrado. */
+  const emailDe = (uid: string, apelido: string) =>
+    testadores.find(t => t.uid === uid)?.email || inscricoes.find(i => i.uid === uid)?.email || apelido || 'sem e-mail';
   const pendentes = inscricoes.filter(i => i.status === 'pendente' && !ehTestador(i.uid));
   const recusadas = inscricoes.filter(i => i.status === 'recusada' && !ehTestador(i.uid));
+
+  const pedidosPendentes = pedidos.filter(p => p.status === 'pendente' && ehTestador(p.uid));
+  const pedidosRespondidos = pedidos.filter(p => p.status !== 'pendente');
 
   // Jogos: os que estão na fila (ainda não lançados) primeiro, depois os já lançados que têm avaliações.
   const jogos = useMemo(() => {
@@ -127,7 +142,7 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
               <h2>Testes</h2>
               <p>
                 Jogadores com conta pedem para ser testadores no perfil. Aprovado, o testador ganha a aba “Testes” no perfil, joga os jogos em
-                homologação e avalia cada um. Ele não tem acesso a este painel. O voto é só uma opinião: quem avança a fila continua sendo você, na aba Lançamentos.
+                homologação e avalia cada um. Também pode pedir para avaliar um jogo específico, mesmo já lançado, e você aprova aqui. Ele não tem acesso a este painel. O voto é só uma opinião: quem avança a fila continua sendo você, na aba Lançamentos.
               </p>
             </div>
           </div>
@@ -142,6 +157,10 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
           <div style={{ '--c': '#e9b75f' } as CSSProperties}>
             <dt>Inscrições</dt>
             <dd>{carregado ? pendentes.length : '…'}</dd>
+          </div>
+          <div style={{ '--c': '#ffb3d1' } as CSSProperties}>
+            <dt>Pedidos</dt>
+            <dd>{carregado ? pedidosPendentes.length : '…'}</dd>
           </div>
           <div style={{ '--c': '#7ee0c3' } as CSSProperties}>
             <dt>Testadores</dt>
@@ -171,10 +190,8 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
             {pendentes.map(i => (
               <li key={i.uid}>
                 <div className="adm-teste-quem">
-                  <strong>{i.apelido || 'Jogador'}</strong>
-                  <small>
-                    {i.email || 'sem e-mail'} · {dataBr(i.atualizado || i.criado)}
-                  </small>
+                  <strong>{emailDe(i.uid, i.apelido)}</strong>
+                  <small>{dataBr(i.atualizado || i.criado)}</small>
                 </div>
                 <p className="adm-teste-texto">{i.motivo}</p>
                 {i.aparelhos && (
@@ -188,7 +205,7 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
                   onChange={e => setRecado(r => ({ ...r, [i.uid]: e.target.value }))}
                   maxLength={300}
                   placeholder="Recado ao recusar (opcional)"
-                  aria-label={`Recado para ${i.apelido || 'o jogador'} ao recusar`}
+                  aria-label={`Recado para ${emailDe(i.uid, i.apelido)} ao recusar`}
                 />
                 <div className="adm-teste-acoes">
                   <button className="btn primary admin-small" disabled={!!ocupado} onClick={() => acao('ok' + i.uid, () => adminAprovarTestador(i))}>
@@ -211,10 +228,82 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
               <ul className="adm-teste-linhas">
                 {recusadas.map(i => (
                   <li key={i.uid}>
-                    <strong>{i.apelido || 'Jogador'}</strong>
+                    <strong>{emailDe(i.uid, i.apelido)}</strong>
                     <small>
-                      {i.email} · {dataBr(i.atualizado)}
+                      {dataBr(i.atualizado)}
                       {i.resposta && ` · “${i.resposta}”`}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ---------- Pedidos para avaliar um jogo específico ---------- */}
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Pedidos de avaliação</h2>
+            <p>
+              Testadores que querem avaliar um jogo específico, mesmo já lançado. Aprovado, o botão “Avaliar” aparece naquele jogo só para ele e vale uma
+              avaliação. Se ele já tinha avaliado o jogo, a nova avaliação substitui a anterior.
+            </p>
+          </div>
+        </div>
+        {!carregado ? (
+          <p className="conta-hint">{carregando ? 'Carregando…' : '—'}</p>
+        ) : !pedidosPendentes.length ? (
+          <p className="conta-hint">Nenhum pedido esperando resposta.</p>
+        ) : (
+          <ul className="adm-teste-cards">
+            {pedidosPendentes.map(p => {
+              const k = 'pedido:' + p.uid + ':' + p.jogo;
+              const quem = emailDe(p.uid, p.apelido);
+              return (
+                <li key={k}>
+                  <div className="adm-teste-quem">
+                    <strong>{nomeJogo(p.jogo)}</strong>
+                    <small>
+                      {FASE_NOME[faseDe(p.jogo, plataforma)]} · pedido de {quem} · {dataBr(p.atualizado)}
+                    </small>
+                  </div>
+                  {p.motivo && <p className="adm-teste-texto">{p.motivo}</p>}
+                  <input
+                    className="adm-teste-recado"
+                    value={recado[k] || ''}
+                    onChange={e => setRecado(r => ({ ...r, [k]: e.target.value }))}
+                    maxLength={300}
+                    placeholder="Recado ao recusar (opcional)"
+                    aria-label={`Recado para ${quem} ao recusar ${nomeJogo(p.jogo)}`}
+                  />
+                  <div className="adm-teste-acoes">
+                    <button className="btn primary admin-small" disabled={!!ocupado} onClick={() => acao('ok' + k, () => adminResponderPedido(p, true))}>
+                      {ocupado === 'ok' + k ? 'Aprovando…' : 'Aprovar'}
+                    </button>
+                    <button className="btn ghost admin-small" disabled={!!ocupado} onClick={() => acao('no' + k, () => adminResponderPedido(p, false, recado[k]))}>
+                      {ocupado === 'no' + k ? 'Recusando…' : 'Recusar'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {pedidosRespondidos.length > 0 && (
+          <div className="adm-teste-hist">
+            <button className="btn ghost admin-small" onClick={() => setVerRespondidos(v => !v)} aria-expanded={verRespondidos}>
+              <ChevronIcon size={14} dir={verRespondidos ? 'up' : 'down'} /> Respondidos ({pedidosRespondidos.length})
+            </button>
+            {verRespondidos && (
+              <ul className="adm-teste-linhas">
+                {pedidosRespondidos.map(p => (
+                  <li key={p.uid + ':' + p.jogo}>
+                    <strong>{nomeJogo(p.jogo)}</strong>
+                    <small>
+                      {emailDe(p.uid, p.apelido)} · {PEDIDO_NOME[p.status]} · {dataBr(p.atualizado)}
+                      {p.status === 'recusado' && p.resposta && ` · “${p.resposta}”`}
                     </small>
                   </li>
                 ))}

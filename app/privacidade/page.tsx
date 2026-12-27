@@ -1,0 +1,116 @@
+import type { Metadata } from 'next';
+import { PreferenciaCookies } from '@/components/Cookies';
+import { Contato, PaginaLegal, Responsavel } from '@/components/Legal';
+
+export const metadata: Metadata = {
+  title: 'Política de Privacidade — Miolim',
+  description: 'Quais dados o Miolim usa, para quê, com quem compartilha e como excluir sua conta.',
+};
+
+export default function Page() {
+  return (
+    <PaginaLegal titulo="Política de Privacidade">
+      <p>
+        <b>Em resumo:</b> dá para jogar sem conta. Se você criar uma, guardamos seu e-mail, seu apelido e seu progresso para salvar seus jogos e mostrar o ranking. Não
+        vendemos seus dados, e você pode excluir a conta quando quiser.
+      </p>
+
+      <h2>1. Quem é responsável</h2>
+      <p>
+        O Miolim é mantido por <Responsavel />, que decide como os dados são usados (o “controlador”, na Lei Geral de Proteção de Dados, a LGPD). Para qualquer assunto
+        sobre seus dados, escreva para <Contato />.
+      </p>
+
+      <h2>2. Quais dados usamos e para quê</h2>
+      <ul>
+        <li>
+          <b>Jogando sem conta:</b> apelido, progresso, recordes e preferências ficam guardados só no seu aparelho.
+        </li>
+        <li>
+          <b>Com conta:</b> e-mail, identificador da conta, datas de criação e de último acesso e, se você entrar com o Google, o nome e a foto que ele nos informa. O apelido e o progresso
+          também vão para a nuvem. Usamos isso para fazer seu login e continuar seus jogos em outro aparelho (execução do serviço que você pediu).
+        </li>
+        <li>
+          <b>Ranking:</b> seu apelido e sua pontuação são <b>públicos</b>. No primeiro acesso, o apelido pode ser criado a partir do seu primeiro nome no Google; você pode
+          trocá-lo no perfil. Evite usar nome completo ou outros dados pessoais.
+        </li>
+        <li>
+          <b>Testadores:</b> se você se inscrever, guardamos e-mail, apelido, suas respostas, pedidos e avaliações, além do tipo de aparelho, sistema, navegador e tamanho da tela. Só a equipe
+          tem acesso, para escolher testadores e melhorar os jogos.
+        </li>
+        <li>
+          <b>Estatísticas:</b> contamos visitas e quantas vezes cada jogo é aberto, em números totais, sem ligar à sua conta (legítimo interesse em melhorar o site).
+        </li>
+        <li>
+          <b>Registros técnicos:</b> os serviços que mantêm o site no ar recebem dados como endereço IP e navegador, necessários para entregar as páginas e proteger o
+          serviço.
+        </li>
+      </ul>
+
+      <h2 id="cookies">3. Cookies e anúncios</h2>
+      <p>
+        O armazenamento do navegador que usamos para login, progresso, contagem de visitas e preferências faz parte do funcionamento do site.
+      </p>
+      <p>
+        Os anúncios são do Google AdSense e só carregam no site <b>se você aceitar</b>. Pedimos sempre anúncios <b>não personalizados</b>: eles não usam seu histórico para
+        escolher o que mostrar. Mesmo assim, o Google e seus parceiros podem usar cookies, IP e dados do navegador para limitar repetições, medir resultados e evitar fraudes.
+        Veja{' '}
+        <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR" target="_blank" rel="noopener noreferrer">
+          como o Google usa esses dados
+        </a>
+        .
+      </p>
+      <p>Você pode mudar sua escolha aqui. Para apagar cookies já gravados, use as configurações do navegador.</p>
+      <PreferenciaCookies />
+
+      <h2>4. Com quem compartilhamos</h2>
+      <ul>
+        <li>
+          <b>Google:</b> login e banco de dados (Firebase), fontes das páginas (Google Fonts) e, com seu aceite, anúncios (AdSense).
+        </li>
+        <li>
+          <b>Vercel:</b> hospedagem do site.
+        </li>
+        <li>
+          <b>Autoridades:</b> quando a lei exigir.
+        </li>
+      </ul>
+      <p>Essas empresas podem guardar e tratar dados fora do Brasil, inclusive nos Estados Unidos.</p>
+
+      <h2>5. Por quanto tempo guardamos</h2>
+      <p>
+        Os dados da conta ficam guardados enquanto ela existir. Ao excluí-la, eles são apagados dos nossos bancos; cópias técnicas dos provedores podem levar mais algum
+        tempo para sair. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
+      </p>
+
+      <h2 id="excluir">6. Como excluir sua conta</h2>
+      <p>
+        Entre na sua conta, abra o <a href="perfil">perfil</a> e, no card “Conta”, escolha <b>Excluir minha conta</b>. Isso apaga o login, o apelido, o progresso na nuvem,
+        os placares e os dados de testador. Se não conseguir entrar, peça a exclusão pelo e-mail <Contato />, usando o endereço da conta.
+      </p>
+
+      <h2>7. Seus direitos</h2>
+      <p>
+        Pela LGPD, você pode confirmar se usamos seus dados, acessá-los, corrigi-los, pedir uma cópia, a exclusão ou informações sobre o compartilhamento, retirar um
+        consentimento e se opor a um uso. Escreva para <Contato />. Podemos pedir uma confirmação de que a conta é sua. Você também pode reclamar à{' '}
+        <a href="https://www.gov.br/anpd/pt-br" target="_blank" rel="noopener noreferrer">
+          ANPD
+        </a>
+        .
+      </p>
+
+      <h2>8. Crianças e adolescentes</h2>
+      <p>
+        Dá para jogar sem informar dados pessoais. Menores de 18 anos só devem criar conta com a autorização de um responsável, e crianças de até 12 anos incompletos, com o
+        responsável fazendo o cadastro. Não direcionamos anúncios pelo perfil de ninguém. Se você é responsável e quer ver ou apagar dados de um menor, escreva para{' '}
+        <Contato />.
+      </p>
+
+      <h2>9. Segurança e mudanças</h2>
+      <p>
+        O acesso aos dados é protegido por conexão criptografada e por regras que só deixam cada jogador ver e alterar o que é dele. Nenhum sistema é totalmente imune a falhas; se
+        houver um incidente com risco relevante, avisaremos você e a ANPD. Se esta política mudar, a nova versão e a data aparecem nesta página.
+      </p>
+    </PaginaLegal>
+  );
+}

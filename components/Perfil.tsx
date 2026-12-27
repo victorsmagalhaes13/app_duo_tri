@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { CATEGORIES, GAMES, RANKINGS, searchGames, type Game, type GameRecord } from '@/lib/games';
 import { MAX_FAVORITOS, useFavoritos, type Favoritos } from '@/lib/favoritos';
 import { faseDe, jogosNoSite, usePlataforma, type Fase } from '@/lib/plataforma';
-import { useMinhasAvaliacoes } from '@/lib/testes';
-import { sfx, storeGet, type ContaAPI, type ContaState, type Posicao, type Voto } from '@/lib/store';
+import { jogosParaTestar, useMinhasAvaliacoes } from '@/lib/testes';
+import { sfx, storeGet, type ContaAPI, type ContaState, type PedidoStatus, type Posicao, type Voto } from '@/lib/store';
 import { estaLogado, fmtValor, GoogleIcon, Login, quando, RankingJogo, STATUS, useConta } from './Conta';
 import { GameArt } from './GameArt';
 import { ArrowIcon, CloseIcon, FlaskIcon, SearchIcon, StarIcon, TrophyIcon } from './Icons';
+import { LinksLegais } from './Legal';
 import { Logo } from './Logo';
 import { Pager } from './Pager';
 
@@ -76,6 +77,10 @@ export default function Perfil() {
       ) : (
         <PerfilLogado api={api} st={st} />
       )}
+
+      <footer className="foot">
+        <LinksLegais />
+      </footer>
     </div>
   );
 }
@@ -216,7 +221,7 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
       )}
 
       {abaAtual === 'testes' ? (
-        <TestesAba api={api} />
+        <TestesAba api={api} st={st} />
       ) : (
         <>
       <section className="perfil-stats" aria-label="Resumo">
@@ -411,14 +416,162 @@ function SejaTestador({ api, st }: { api: ContaAPI; st: ContaState }) {
 const VOTO_NOME: Record<Voto, string> = { aprovar: 'Aprovado', ajustes: 'Precisa de ajustes', reprovar: 'Reprovado' };
 const FASE_TESTE: Record<Fase, string> = { desenvolvimento: 'Em desenvolvimento', implantacao: 'Quase pronto', agendado: 'Lançamento marcado', lancado: 'Lançado' };
 
-/** Aba "Testes" (só testador aprovado): os jogos em homologação e a avaliação que ele deu em cada um. */
-function TestesAba({ api }: { api: ContaAPI }) {
+const PEDIDO_NOME: Record<PedidoStatus, string> = { pendente: 'Em análise', aprovado: 'Aprovado: já pode avaliar', recusado: 'Não aprovado', concluido: 'Avaliado' };
+const PEDIDO_COR: Record<PedidoStatus, string> = { pendente: ' v-ajustes', aprovado: ' v-aprovar', recusado: ' v-reprovar', concluido: '' };
+
+/** O testador pede para avaliar um jogo específico (já lançado, ou em homologação que ele já avaliou); o admin aprova no painel. */
+function PedirAvaliacao({ api, st, fechados }: { api: ContaAPI; st: ContaState; fechados: Game[] }) {
   const plataforma = usePlataforma();
-  const jogos = useMemo(() => GAMES.filter(g => faseDe(g.id, plataforma) === 'implantacao'), [plataforma]);
-  const { minhas, erro } = useMinhasAvaliacoes(api, jogos.map(g => g.id).join());
-  const feitas = jogos.filter(g => minhas[g.id] && !minhas[g.id]!.liberado).length;
+  const [busca, setBusca] = useState('');
+  const [jogo, setJogo] = useState<Game | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const pedidos = useMemo(() => st.teste?.pedidos || [], [st.teste?.pedidos]);
+  const sugestoes = useMemo(() => {
+    if (!busca.trim()) return [];
+    const abertos = new Set(pedidos.filter(p => p.status === 'pendente' || p.status === 'aprovado').map(p => p.jogo));
+    return searchGames([...fechados, ...jogosNoSite(plataforma)].filter(g => !abertos.has(g.id)), busca).slice(0, 8);
+  }, [busca, pedidos, fechados, plataforma]);
+
+  const executar = async (fn: () => Promise<void>, ok: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+      setMsg({ ok: true, t: ok });
+      sfx('tick');
+      return true;
+    } catch (err) {
+      setMsg({ ok: false, t: (err as Error).message });
+      sfx('error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!jogo) return;
+    if (await executar(() => api.testes!.pedir(jogo.id, motivo), `Pedido enviado: ${jogo.name}. A resposta aparece aqui.`)) {
+      setJogo(null);
+      setMotivo('');
+      setBusca('');
+    }
+  };
 
   return (
+    <section className="perfil-card conta" aria-labelledby="perfil-pedir-t">
+      <div className="perfil-sec-head">
+        <h2 id="perfil-pedir-t">
+          <StarIcon size={16} /> Pedir para avaliar um jogo
+        </h2>
+      </div>
+      <p className="conta-hint">
+        Quer avaliar um jogo específico, mesmo já lançado? Faça o pedido. Se a equipe aprovar, o botão <b>Avaliar</b> aparece naquele jogo para você enviar uma avaliação.
+      </p>
+      {jogo ? (
+        <form className="conta-form" onSubmit={enviar}>
+          <label className="conta-label" htmlFor="pedir-motivo">
+            Por que você quer avaliar {jogo.name}? <small>(opcional)</small>
+          </label>
+          <textarea
+            id="pedir-motivo"
+            className="teste-campo"
+            value={motivo}
+            onChange={e => setMotivo(e.target.value)}
+            maxLength={300}
+            rows={3}
+            autoFocus
+            placeholder="Ex.: encontrei um problema, tenho uma sugestão…"
+          />
+          <div className="teste-pedir-acoes">
+            <button className="btn primary" disabled={busy || !st.online}>
+              {busy ? 'Enviando…' : 'Enviar pedido'}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setJogo(null)}>
+              Escolher outro
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="fav-busca">
+          <label className="fav-busca-campo">
+            <SearchIcon size={16} />
+            <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo para avaliar…" aria-label="Buscar jogo para avaliar" autoComplete="off" spellCheck={false} />
+          </label>
+          {sugestoes.length > 0 ? (
+            <ul className="fav-sugestoes">
+              {sugestoes.map(g => (
+                <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJogo(g);
+                      setMsg(null);
+                    }}
+                  >
+                    {g.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            busca.trim() && <p className="conta-hint">Nenhum jogo disponível com esse nome. Se você já fez o pedido, ele está na lista abaixo.</p>
+          )}
+        </div>
+      )}
+      {!st.online && <p className="conta-hint">Sem internet: o pedido precisa de conexão.</p>}
+      {msg && (
+        <p className={msg.ok ? 'conta-ok' : 'conta-err'} role="status">
+          {msg.t}
+        </p>
+      )}
+      {pedidos.length > 0 && (
+        <ul className="perfil-lista teste-lista" aria-label="Seus pedidos">
+          {pedidos.map(p => {
+            const g = GAMES.find(x => x.id === p.jogo);
+            if (!g) return null;
+            return (
+              <li key={p.jogo}>
+                <span className="perfil-jogo">
+                  <GameArt game={g} className="perfil-art" />
+                  <span className="perfil-jogo-info">
+                    <strong>{g.name}</strong>
+                    <small className={'teste-sua' + PEDIDO_COR[p.status]}>{PEDIDO_NOME[p.status]}</small>
+                    {p.status === 'recusado' && p.resposta && <small className="teste-resposta">“{p.resposta}”</small>}
+                  </span>
+                </span>
+                {p.status === 'pendente' && (
+                  <button
+                    type="button"
+                    className="btn ghost teste-avaliar"
+                    disabled={busy || !st.online}
+                    onClick={() => executar(() => api.testes!.cancelarPedido(p.jogo), 'Pedido cancelado.')}
+                    aria-label={`Cancelar o pedido de ${g.name}`}
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Aba "Testes" (só testador aprovado): os jogos em homologação, os lançados com pedido aprovado e a avaliação de cada um. */
+function TestesAba({ api, st }: { api: ContaAPI; st: ContaState }) {
+  const plataforma = usePlataforma();
+  const jogos = useMemo(() => jogosParaTestar(plataforma, st.teste?.pedidos), [plataforma, st.teste?.pedidos]);
+  const { minhas, erro } = useMinhasAvaliacoes(api, jogos.map(g => g.id).join());
+  const fechados = useMemo(() => jogos.filter(g => minhas[g.id] && !minhas[g.id]!.liberado), [jogos, minhas]);
+  const feitas = fechados.length;
+
+  return (
+    <>
     <section className="perfil-card teste-aba" aria-labelledby="perfil-testes-t">
       <div className="perfil-sec-head">
         <h2 id="perfil-testes-t">
@@ -427,8 +580,8 @@ function TestesAba({ api }: { api: ContaAPI }) {
         <small>{jogos.length ? `${feitas} de ${jogos.length} avaliados` : ''}</small>
       </div>
       <p className="conta-hint">
-        Estes jogos estão em homologação: ainda não foram lançados nem aparecem no dashboard. Jogue e procure problemas: depois de 2 minutos de jogo, o botão <b>Avaliar</b> (no
-        rodapé da tela do jogo) libera para dar nota, contar o que achou e dizer se está pronto. Enviada a avaliação, o teste daquele jogo fecha e só volta se a equipe reativar.
+        Aqui ficam os jogos em homologação, que ainda não foram lançados nem aparecem no dashboard, e os já lançados que você pediu para avaliar e a equipe aprovou. Jogue e procure problemas: depois de 2 minutos de jogo, o botão <b>Avaliar</b> (no
+        rodapé da tela do jogo) libera para dar nota, contar o que achou e dizer se está pronto. Enviada a avaliação, o teste de um jogo em homologação fecha e só volta se a equipe reativar; o jogo já lançado continua aberto para jogar.
       </p>
       {erro && <p className="conta-err">{erro}</p>}
       {!jogos.length ? (
@@ -467,6 +620,8 @@ function TestesAba({ api }: { api: ContaAPI }) {
         </ul>
       )}
     </section>
+    <PedirAvaliacao api={api} st={st} fechados={fechados} />
+    </>
   );
 }
 
@@ -660,6 +815,88 @@ function Conta({ api, st }: { api: ContaAPI; st: ContaState }) {
           </dd>
         </div>
       </dl>
+      {api.excluir && <ExcluirConta api={api} st={st} />}
     </section>
+  );
+}
+
+/** Excluir a conta e os dados dela na nuvem (LGPD e exigência da Play Store). */
+function ExcluirConta({ api, st }: { api: ContaAPI; st: ContaState }) {
+  const [aberto, setAberto] = useState(false);
+  const [aparelho, setAparelho] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [link, setLink] = useState<'nao' | 'pedir' | 'enviado'>('nao');
+  const email = st.user?.email;
+
+  const excluir = async () => {
+    setBusy(true);
+    setErro(null);
+    try {
+      await api.excluir!({ chaves: RANKINGS.map(r => r.key), jogos: GAMES.map(g => g.id), aparelho });
+      window.location.replace('./');
+    } catch (e) {
+      if ((e as { code?: string }).code === 'reentrar') setLink('pedir');
+      setErro((e as Error).message);
+      setBusy(false);
+    }
+  };
+  const pedirLink = async () => {
+    setBusy(true);
+    setErro(null);
+    try {
+      await api.enviarLink(email!);
+      setLink('enviado');
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!aberto) {
+    return (
+      <button type="button" className="link-btn" onClick={() => setAberto(true)}>
+        Excluir minha conta
+      </button>
+    );
+  }
+  return (
+    <div className="conta-sec" role="group" aria-label="Excluir conta">
+      <p className="conta-hint">
+        <b>Excluir sua conta?</b> Apaga de vez o login, o apelido, o progresso na nuvem, seus placares no ranking e os dados de testador. Não dá para desfazer.
+      </p>
+      <label className="conta-check">
+        <input type="checkbox" checked={aparelho} onChange={e => setAparelho(e.target.checked)} disabled={busy} />
+        Apagar também o progresso salvo neste aparelho
+      </label>
+      {erro && (
+        <p className="conta-err" role="alert">
+          {erro}
+        </p>
+      )}
+      {link === 'enviado' && (
+        <p className="conta-ok" role="status">
+          Link enviado para {email}. Abra neste aparelho, volte ao perfil e exclua a conta em até 4 minutos.
+        </p>
+      )}
+      <div className="conta-row between">
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => (setAberto(false), setLink('nao'), setErro(null))}>
+          Cancelar
+        </button>
+        {link === 'nao' ? (
+          <button type="button" className="btn perigo" disabled={busy || !st.online} onClick={excluir}>
+            {busy ? 'Excluindo…' : 'Excluir de vez'}
+          </button>
+        ) : (
+          link === 'pedir' &&
+          email && (
+            <button type="button" className="btn primary" disabled={busy || !st.online} onClick={pedirLink}>
+              {busy ? 'Enviando…' : 'Enviar link de confirmação'}
+            </button>
+          )
+        )}
+      </div>
+    </div>
   );
 }

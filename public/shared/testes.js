@@ -1,9 +1,10 @@
 /* Miolim — avaliação de jogos em teste. Carregado pelo salao.js só quando um testador aprovado abre um jogo
-   em homologação (fase implantacao). Mostra o selo "Versão de teste" com o
+   em homologação (fase implantacao) ou um já lançado que ele pediu para avaliar e o admin aprovou. Mostra o selo "Versão de teste" com o
    botão "Avaliar" e o formulário: nota, voto (aprovar / precisa de ajustes / reprovar), temas e comentários.
    Grava por Salao.conta.testes (testes/{jogo}/avaliacoes/{uid}); quem protege é firebase/firestore.rules.
    Só avalia quem jogou: o botão libera depois de MINIMO de jogo ativo (aba visível e jogador mexendo), somado entre
    aberturas. Enviou a avaliação, o jogo trava para esse testador até o admin reativar o teste (campo liberado).
+   Jogo já lançado nunca trava: enviada a avaliação, só some o botão, e ele segue jogando normalmente.
    Abrir o jogo com #avaliar abre o formulário direto, se já jogou o mínimo. Estilos em salao.css (.teste-*). */
 (function(){
   'use strict';
@@ -15,7 +16,9 @@
     ['ajustes', 'Precisa de ajustes', 'Bom, mas falta corrigir'],
     ['reprovar', 'Reprovar', 'Não está pronto'],
   ];
+  const VOTOS_NO_AR = { aprovar: 'Está bom como está', ajustes: 'Bom, mas falta corrigir', reprovar: 'Precisa ser refeito' };
   const TEMAS = ['Bugs', 'Controles', 'Dificuldade', 'Desempenho', 'Visual', 'Som', 'Celular/toque', 'Diversão'];
+  const lancado = () => !!S.fase && S.fase() === 'lancado';
   const jogo = () => (document.body && document.body.dataset.game) || '';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -101,8 +104,10 @@
   }
   function destravar(){ if (trava){ trava.remove(); trava = null; } }
   function aplicar(){
-    if (reg && reg.feito){ travar(); return; }
+    if (reg && reg.feito && !lancado()){ travar(); return; }
     destravar();
+    if (reg && reg.feito){ fechar(); barra.remove(); return; }
+    barra.querySelector('.teste-selo').textContent = lancado() ? 'Pedido aprovado' : 'Versão de teste';
     if (!barra.isConnected) document.body.appendChild(barra);
     pintaBotao();
   }
@@ -185,7 +190,7 @@
       }
     }
     if (m !== modal) return;
-    if (atual && !atual.liberado){ reg.feito = true; salvarReg(); travar(); return; }
+    if (atual && !atual.liberado){ reg.feito = true; salvarReg(); aplicar(); return; }
     formulario(m, c, atual);
   }
 
@@ -202,17 +207,19 @@
     const titulo = [nome.title, nome.em].filter(Boolean).join(' ') || document.title;
     const a = atual || {};
     let nota = Number(a.nota) || 0, voto = a.voto || '';
+    const noAr = lancado();
     const temas = new Set(Array.isArray(a.temas) ? a.temas : []);
     caixa(m,
       '<form class="teste-form" novalidate>'
-      + '<p class="teste-rotulo">Versão de teste</p>'
+      + '<p class="teste-rotulo">' + (noAr ? 'Jogo lançado' : 'Versão de teste') + '</p>'
       + '<h2 id="teste-tit">Avaliar ' + esc(titulo) + '</h2>'
-      + (atual ? '<p class="teste-msg">A equipe reativou este teste. Atualize a sua avaliação anterior; depois de enviar, o teste fecha de novo.</p>' : '<p class="teste-msg">Sua avaliação vai só para a equipe do Miolim. Depois de enviar, o teste deste jogo fecha para você.</p>')
+      + (noAr ? '<p class="teste-msg">A equipe aprovou o seu pedido. ' + (atual ? 'Atualize a sua avaliação anterior; ela' : 'Sua avaliação') + ' vai só para a equipe do Miolim.</p>'
+        : atual ? '<p class="teste-msg">A equipe reativou este teste. Atualize a sua avaliação anterior; depois de enviar, o teste fecha de novo.</p>' : '<p class="teste-msg">Sua avaliação vai só para a equipe do Miolim. Depois de enviar, o teste deste jogo fecha para você.</p>')
       + '<fieldset><legend>Nota</legend><div class="teste-estrelas" role="radiogroup" aria-label="Nota de 1 a 5">'
       + [1, 2, 3, 4, 5].map(n => '<button type="button" role="radio" data-nota="' + n + '" aria-label="' + n + (n === 1 ? ' estrela' : ' estrelas') + '">★</button>').join('')
       + '</div></fieldset>'
-      + '<fieldset><legend>O jogo está pronto?</legend><div class="teste-votos" role="radiogroup">'
-      + VOTOS.map(([v, t, d]) => '<button type="button" role="radio" data-voto="' + v + '"><b>' + t + '</b><small>' + d + '</small></button>').join('')
+      + '<fieldset><legend>' + (noAr ? 'O que você acha do jogo como está?' : 'O jogo está pronto?') + '</legend><div class="teste-votos" role="radiogroup">'
+      + VOTOS.map(([v, t, d]) => '<button type="button" role="radio" data-voto="' + v + '"><b>' + t + '</b><small>' + (noAr ? VOTOS_NO_AR[v] : d) + '</small></button>').join('')
       + '</div></fieldset>'
       + '<fieldset><legend>Sobre o quê? <small>(opcional)</small></legend><div class="teste-temas">'
       + TEMAS.map(t => '<button type="button" data-tema="' + esc(t) + '" aria-pressed="false">' + esc(t) + '</button>').join('')
@@ -250,12 +257,13 @@
         await c.testes.enviar(jogo(), { nota, voto, temas: [...temas], funcionou: f.funcionou.value, problemas: f.problemas.value });
         S.sfx && S.sfx('win');
         reg.feito = true; reg.ms = 0; salvarReg();
-        travar();
+        aplicar();
         S.toast && S.toast('Avaliação enviada. Obrigado por testar!');
+        if (noAr) return; // jogo lançado: continua jogando
         // Sai do jogo, que continuaria rodando atrás do aviso.
         setTimeout(() => { location.href = '../perfil#testes'; }, 1600);
       } catch(err){
-        if (err && err.code === 'ja-avaliado'){ reg.feito = true; salvarReg(); travar(); return; }
+        if (err && err.code === 'ja-avaliado'){ reg.feito = true; salvarReg(); aplicar(); return; }
         erro.textContent = (err && err.message) || 'Não foi possível enviar.';
         erro.hidden = false;
         enviar.disabled = false; enviar.textContent = 'Enviar avaliação';

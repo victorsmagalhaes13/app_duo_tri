@@ -5,7 +5,13 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Miolim — jogos no navegador',
   description: 'Tabuleiro, cartas e ação num só lugar. Jogue contra a IA ou divida a tela com alguém, sem instalar nada.',
-  icons: { icon: '/icon.svg' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
   manifest: '/manifest.webmanifest',
   // Verificação do site no AdSense (o script de anúncios só carrega pelo shared/anuncios.js, com anúncios ligados)
   other: { 'google-adsense-account': 'ca-pub-8099133137390581' },

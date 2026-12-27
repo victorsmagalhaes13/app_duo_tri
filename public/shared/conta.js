@@ -31,11 +31,11 @@
     user: null,      // { id, email, anonimo, nome, provedor, criado, ultimoLogin }
     apelido: null,   // apelido da conta (ranking) ou, sem login, o do convidado
     convidado: null, // apelido do convidado neste navegador (sem login; fora do ranking)
-    teste: null,     // testador: { status: nenhum | pendente | aprovado | recusado, inscricao, resposta, desde }; null = ainda não lido
+    teste: null,     // testador: { status: nenhum | pendente | aprovado | recusado, inscricao, resposta, desde, pedidos }; null = ainda não lido
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
-  let auth = null, running = null, again = false, timer = 0;
+  let auth = null, running = null, again = false, timer = 0, excluindo = false;
 
   function readJ(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } }
   function writeJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -174,7 +174,7 @@
 
   /** Sincroniza agora (no máximo uma por vez; pedidos durante a execução viram mais uma rodada). */
   C.sync = function(){
-    if (!auth || !st.user) return Promise.resolve(false);
+    if (!auth || !st.user || excluindo) return Promise.resolve(false);
     if (!navigator.onLine){ emit({ status: 'offline' }); return Promise.resolve(false); }
     if (running){ again = true; return running; }
     emit({ status: 'sincronizando' });
@@ -398,6 +398,58 @@
     try { await gravarTudo(escritas, await token()); } catch(e){ throw new Error(msg(e)); }
     emit({ apelido: nome });
   };
+  /** Exclui a conta e tudo que é dela na nuvem (LGPD): placares, progresso, apelido, dados de testador e o login.
+      opts: { chaves: chaves de ranking do catálogo, jogos: ids dos jogos, aparelho: true = apaga também o progresso deste aparelho }.
+      O Firebase só exclui quem entrou há menos de 5 min: com Google, confirma na janela; pelo e-mail, lança o erro
+      de código 'reentrar' (peça um link novo com enviarLink). A confirmação vem antes de apagar qualquer coisa. */
+  C.excluir = async function(opts){
+    exigirConta();
+    opts = opts || {};
+    if (!navigator.onLine) throw new Error('Sem internet: a exclusão precisa de conexão.');
+    const u = auth.currentUser, uid = u.uid;
+    try {
+      const entrou = Date.parse((await u.getIdTokenResult()).authTime) || 0;
+      if (Date.now() - entrou > 4 * 60000){
+        if (C.google && provedor(u) === 'google') await u.reauthenticateWithPopup(provedorGoogle());
+        else { const e = new Error('Por segurança, confirme que é você: peça um novo link no e-mail.'); e.code = 'reentrar'; throw e; }
+      }
+      excluindo = true; // nada sobe de novo durante a exclusão
+      clearTimeout(timer);
+      if (running) await running;
+      const tk = await token();
+      const chaves = new Set((opts.chaves || []).concat(Object.keys(snapshot())).filter(RANKEIA));
+      const kv = { from: [{ collectionId: 'kv' }], limit: 400 };
+      for (;;){
+        const docs = await N.consultar('usuarios/' + uid, kv, tk);
+        if (!docs.length) break;
+        const escritas = docs.map(d => N.apagar('usuarios/' + uid + '/kv/' + d.id));
+        docs.forEach(d => {
+          const k = d.dados.k;
+          if (typeof k === 'string' && RANKEIA(k)){ chaves.delete(k); escritas.push(N.apagar('placares/' + N.id(k) + '/jogadores/' + uid)); }
+        });
+        await gravarTudo(escritas, tk);
+      }
+      await gravarTudo(Array.from(chaves, k => N.apagar('placares/' + N.id(k) + '/jogadores/' + uid)), tk);
+      // Tudo do testador numa gravação só: as regras só liberam avaliações e pedidos se o acesso de testador sai junto.
+      const pedidos = await N.consultar('pedidos_teste/' + uid, { from: [{ collectionId: 'pedidos' }] }, tk);
+      await N.gravar([N.apagar('testadores/' + uid), N.apagar('inscricoes_teste/' + uid), N.apagar('perfis/' + uid)]
+        .concat(pedidos.map(p => N.apagar('pedidos_teste/' + uid + '/pedidos/' + p.id)))
+        .concat((opts.jogos || []).map(j => N.apagar('testes/' + j + '/avaliacoes/' + uid))), tk);
+      await u.delete();
+    } catch(e){
+      excluindo = false;
+      if (e.code === 'reentrar') throw e;
+      if (ignorar(e)) throw new Error('Exclusão cancelada: a confirmação com o Google não foi concluída.');
+      if (e.code === 'auth/user-mismatch') throw new Error('Confirme com a mesma conta Google deste perfil.');
+      throw new Error(msg(e));
+    }
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(M) || k === APELIDO || k === TESTADOR || k.startsWith('duotri-teste:') || (opts.aparelho && k.startsWith(P))) localStorage.removeItem(k);
+      });
+    } catch(e){}
+    excluindo = false;
+  };
   const DE = [{ collectionId: 'jogadores' }];
   /** Quantos jogadores estão à frente de `valor` no placar `pai` (empate divide a posição). */
   function aFrente(pai, key, valor){
@@ -458,39 +510,52 @@
   /* ---------------- Testadores ----------------
      O jogador se inscreve no perfil (inscricoes_teste/{uid}); o admin aprova no painel (testadores/{uid}).
      Aprovado, ele joga os jogos em homologação e avalia cada um (testes/{jogo}/avaliacoes/{uid}).
+     Ele também pode pedir para avaliar um jogo específico, mesmo lançado (pedidos_teste/{uid}/pedidos/{jogo});
+     aprovado pelo admin, o botão de avaliação aparece naquele jogo até ele enviar a avaliação.
      A marca "duotri-testador" (7 dias, renovada a cada abertura) faz o salao.js mostrar o botão de avaliação nos jogos
      em homologação, também offline; quem protege as avaliações são as regras do Firestore. */
   const TESTADOR = 'duotri-testador', TESTADOR_MS = 7 * 86400000;
-  function marcarTestador(uid){
-    let antes = null;
-    try { antes = localStorage.getItem(TESTADOR); } catch(e){}
+  function marcarTestador(uid, pedidos){
+    const antes = readJ(TESTADOR, null);
+    const jogos = (pedidos || []).filter(p => p.status === 'aprovado').map(p => p.jogo).sort();
     try {
-      if (uid) localStorage.setItem(TESTADOR, JSON.stringify({ uid, ate: Date.now() + TESTADOR_MS }));
+      if (uid) localStorage.setItem(TESTADOR, JSON.stringify({ uid, ate: Date.now() + TESTADOR_MS, jogos }));
       else localStorage.removeItem(TESTADOR);
     } catch(e){}
-    if (!!antes !== !!uid && S.reaplicarPlataforma) S.reaplicarPlataforma();
+    if ((!!antes !== !!uid || String((antes && antes.jogos) || '') !== String(jogos)) && S.reaplicarPlataforma) S.reaplicarPlataforma();
   }
   // Última situação lida, por conta: as páginas reaproveitam por 15 min (o perfil sempre lê de novo).
   const TESTE_CACHE = M + 'teste:', TESTE_CACHE_MS = 15 * 60000;
+  /** Pedidos do testador para avaliar jogos específicos, do mais recente ao mais antigo. */
+  async function lerPedidos(uid, tk){
+    try {
+      const l = await N.consultar('pedidos_teste/' + uid, { from: [{ collectionId: 'pedidos' }] }, tk);
+      return l.map(x => Object.assign({}, x.dados, { jogo: x.id })).sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
+    } catch(e){
+      if (e && e.code === 'PERMISSION_DENIED') return []; // regras dos pedidos ainda não publicadas
+      throw e;
+    }
+  }
   async function carregarTeste(uid, forcar){
     const c = readJ(TESTE_CACHE + uid, null);
     if (!forcar && c && c.teste && Date.now() - c.em < TESTE_CACHE_MS){
-      marcarTestador(c.teste.status === 'aprovado' ? uid : null);
+      marcarTestador(c.teste.status === 'aprovado' ? uid : null, c.teste.pedidos);
       emit({ teste: c.teste });
       return;
     }
     try {
       const tk = await token();
       const [t, i] = await Promise.all([N.ler('testadores/' + uid, tk), N.ler('inscricoes_teste/' + uid, tk)]);
+      const pedidos = t ? await lerPedidos(uid, tk) : [];
       if (!st.user || st.user.id !== uid) return;
       const status = t ? 'aprovado' : i && i.status === 'pendente' ? 'pendente' : i ? 'recusado' : 'nenhum';
-      const teste = { status, inscricao: i || null, resposta: (i && i.resposta) || null, desde: (t && t.desde) || null };
+      const teste = { status, inscricao: i || null, resposta: (i && i.resposta) || null, desde: (t && t.desde) || null, pedidos };
       writeJ(TESTE_CACHE + uid, { em: Date.now(), teste });
-      marcarTestador(t ? uid : null);
+      marcarTestador(t ? uid : null, pedidos);
       emit({ teste });
     } catch(e){
       // Offline: fica a marca do aparelho. Regras ainda não publicadas: sem testadores.
-      if (e && e.code === 'PERMISSION_DENIED'){ marcarTestador(null); emit({ teste: { status: 'nenhum', inscricao: null, resposta: null, desde: null } }); }
+      if (e && e.code === 'PERMISSION_DENIED'){ marcarTestador(null); emit({ teste: { status: 'nenhum', inscricao: null, resposta: null, desde: null, pedidos: [] } }); }
     }
   }
   function exigirConta(){
@@ -533,6 +598,22 @@
       catch(e){ throw new Error(msg(e)); }
       await carregarTeste(st.user.id, true);
     },
+    /** Testador: pede ao admin para avaliar um jogo específico, mesmo já lançado (motivo opcional). */
+    async pedir(jogo, motivo){
+      exigirConta();
+      const uid = st.user.id;
+      const dados = { uid, jogo, apelido: corta(st.apelido, 24), motivo: corta(motivo, 300), status: 'pendente' };
+      try { await N.gravar([N.escrita('pedidos_teste/' + uid + '/pedidos/' + jogo, dados, { agora: ['criado', 'atualizado'] })], await token()); }
+      catch(e){ throw new Error(msg(e)); }
+      await carregarTeste(uid, true);
+    },
+    /** Desiste de um pedido ainda em análise. */
+    async cancelarPedido(jogo){
+      exigirConta();
+      try { await N.gravar([N.apagar('pedidos_teste/' + st.user.id + '/pedidos/' + jogo)], await token()); }
+      catch(e){ throw new Error(msg(e)); }
+      await carregarTeste(st.user.id, true);
+    },
     /** A avaliação que você já deu para o jogo (ou null). */
     async avaliacao(jogo){
       exigirConta();
@@ -554,8 +635,16 @@
         temas: (Array.isArray(d.temas) ? d.temas : []).map(t => corta(t, 20)).filter(Boolean).slice(0, 8),
         aparelho: aparelho().slice(0, 120), tela: (window.innerWidth + '×' + window.innerHeight).slice(0, 20),
       };
-      try { await N.gravar([N.escrita('testes/' + jogo + '/avaliacoes/' + st.user.id, dados, { agora: ['atualizado'] })], await token()); }
-      catch(e){ throw new Error(msg(e)); }
+      const uid = st.user.id, doPedido = 'pedidos_teste/' + uid + '/pedidos/' + jogo;
+      try {
+        const tk = await token();
+        const pedido = await N.ler(doPedido, tk).catch(e => { if (e && e.code === 'PERMISSION_DENIED') return null; throw e; });
+        const escritas = [N.escrita('testes/' + jogo + '/avaliacoes/' + uid, dados, { agora: ['atualizado'] })];
+        // Pedido aprovado vale uma avaliação: enviar encerra os dois juntos.
+        if (pedido && pedido.status === 'aprovado') escritas.push(N.escrita(doPedido, { status: 'concluido' }, { mesclar: true, agora: ['atualizado'] }));
+        await N.gravar(escritas, tk);
+      } catch(e){ throw new Error(msg(e)); }
+      await carregarTeste(uid, true);
     },
   };
 

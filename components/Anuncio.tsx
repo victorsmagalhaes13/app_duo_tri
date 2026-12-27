@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useCookies } from '@/lib/cookies';
 import { anunciosConfig, type Anuncios, type AnunciosConfig } from '@/lib/plataforma';
 
 /* Faixa de anúncio do AdSense no dashboard. Só aparece com anúncios e banners ligados no /painel_admin e o
@@ -8,6 +9,7 @@ import { anunciosConfig, type Anuncios, type AnunciosConfig } from '@/lib/plataf
    public/shared/anuncios.js; aqui só fica o <ins> do bloco. Sem anúncio para mostrar, a faixa some. */
 export function Anuncio({ anuncios, posicao }: { anuncios: Anuncios; posicao: string }) {
   const [cfg, setCfg] = useState<AnunciosConfig | null>(null);
+  const [cookies] = useCookies();
   const ins = useRef<HTMLModElement>(null);
   const enviado = useRef(false);
 
@@ -25,7 +27,7 @@ export function Anuncio({ anuncios, posicao }: { anuncios: Anuncios; posicao: st
     return () => window.clearTimeout(id);
   }, [anuncios.ativo]);
 
-  const mostra = !!cfg?.banner && anuncios.ativo && anuncios.banners;
+  const mostra = !!cfg?.banner && anuncios.ativo && anuncios.banners && cookies === 'aceito';
 
   useEffect(() => {
     if (!mostra || enviado.current || !ins.current) return;

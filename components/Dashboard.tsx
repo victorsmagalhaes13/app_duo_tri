@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord, type Lancamentos } from '@/lib/games';
-import { faseDe, jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
+import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
+import { AvisoCookies } from './Cookies';
+import { LinksLegais } from './Legal';
 import { ContaButton, estaLogado, useConta } from './Conta';
 import { useFavoritos } from '@/lib/favoritos';
-import { useMinhasAvaliacoes } from '@/lib/testes';
+import { jogosParaTestar, useMinhasAvaliacoes } from '@/lib/testes';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { JogoMisterioso } from './JogoMisterioso';
@@ -235,11 +237,11 @@ export default function Dashboard() {
   const top = mounted ? mostPlayed(plays, ativos) : null;
   // Favoritos (escolhidos no /perfil): só para quem entrou com uma conta.
   const favGames = logado ? favoritos.ids.map(id => ativos.find(g => g.id === id)).filter((g): g is Game => !!g) : [];
-  // Testador aprovado: os jogos em homologação, para jogar e avaliar (o resto da página não muda).
+  // Testador aprovado: os jogos em homologação e os lançados que ele pediu e o admin liberou, para jogar e avaliar (o resto da página não muda).
   const testador = logado && conta?.teste?.status === 'aprovado';
   const paraTestar = useMemo(
-    () => (testador ? GAMES.filter(g => faseDe(g.id, plataforma, agora ?? Date.now()) === 'implantacao') : []),
-    [testador, plataforma, agora],
+    () => (testador ? jogosParaTestar(plataforma, conta?.teste?.pedidos, agora ?? Date.now()) : []),
+    [testador, plataforma, conta?.teste?.pedidos, agora],
   );
   // Já avaliado = fechado, até o admin reativar o teste.
   const { minhas: avaliados } = useMinhasAvaliacoes(contaApi, paraTestar.map(g => g.id).join());
@@ -451,7 +453,7 @@ export default function Dashboard() {
                 <GameArt game={g} className="destaque-art" />
                 <span className="destaque-info">
                   <strong>{g.name}</strong>
-                  <small>{testeFechado(g.id) ? 'Já avaliado por você' : `${catOf(g.cat).name} · versão de teste`}</small>
+                  <small>{testeFechado(g.id) ? 'Já avaliado por você' : `${catOf(g.cat).name} · ${ativos.includes(g) ? 'pedido aprovado' : 'versão de teste'}`}</small>
                 </span>
               </a>
             ))}
@@ -632,7 +634,10 @@ export default function Dashboard() {
       <footer className="foot">
         <Logo />
         <span>Tudo roda no navegador, sem instalação. Recordes ficam salvos neste dispositivo.</span>
+        <LinksLegais />
       </footer>
+
+      <AvisoCookies ativo={plataforma.anuncios.ativo} />
 
       {/* Aviso de entrada: jogos gratuitos + novidades (uma vez por dia) */}
       <BoasVindas novidades={novidades} total={ativos.length} pronto={mounted && agora !== null} />

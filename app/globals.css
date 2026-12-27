@@ -637,7 +637,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .adm-teste-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .adm-teste-cards li { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
 .adm-teste-quem { display: grid; gap: 2px; min-width: 0; }
-.adm-teste-quem strong { font-family: var(--display); font-size: 1rem; }
+.adm-teste-quem strong { font-family: var(--display); font-size: 1rem; overflow-wrap: anywhere; }
 .adm-teste-quem small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 .adm-teste-texto { margin: 0; font-size: 0.88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .adm-teste-meta { margin: 0; font-size: 0.76rem; color: var(--faint); }
@@ -650,6 +650,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .adm-teste-hist { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
 .adm-teste-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .adm-teste-linhas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.adm-teste-linhas li > strong { min-width: 0; overflow-wrap: anywhere; }
 .adm-teste-linhas li > small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 .adm-teste-jogos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .adm-teste-jogos > li { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
@@ -901,6 +902,8 @@ dialog.conta::backdrop { background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(
 .teste-sua.v-aprovar { color: #9fe58a !important; }
 .teste-sua.v-ajustes { color: #e9b75f !important; }
 .teste-sua.v-reprovar { color: #ff7f8e !important; }
+.teste-resposta { white-space: normal !important; overflow-wrap: anywhere; }
+.teste-pedir-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .teste-avaliar { padding: 8px 12px; font-size: 0.84rem; white-space: nowrap; }
 @media (max-width: 420px) { .teste-lista li { grid-template-columns: 1fr; } .teste-avaliar { justify-self: start; } }
 .perfil-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -974,3 +977,27 @@ button.perfil-pos:hover { border-color: var(--faint); }
 .favoritos-vazio {
   margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--line-2); color: var(--muted); font-size: 0.88rem;
 }
+
+/* ---------- Privacidade, termos e cookies (components/Legal.tsx, components/Cookies.tsx) ---------- */
+.legal-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.legal-links a:hover { color: var(--ink); }
+.legal-links a, .legal a, .conta-legal a, .cookies a { text-decoration: underline; }
+.legal a, .conta-legal a, .cookies a { color: var(--brand); }
+.conta-legal { font-size: 0.8rem; }
+.conta-check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.btn.perigo { border-color: var(--cards); color: var(--cards); }
+.legal { width: 100%; max-width: 760px; margin: 0 auto; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
+.legal h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.1; color: var(--ink); }
+.legal h2 { font-size: 1.2rem; margin: 30px 0 8px; color: var(--ink); scroll-margin-top: 20px; }
+.legal p, .legal ul { margin: 0 0 12px; }
+.legal ul { padding-left: 20px; }
+.legal li { margin-bottom: 6px; }
+.legal b { color: var(--ink); }
+.legal mark { background: var(--brand); color: var(--bg); padding: 0 6px; border-radius: 4px; }
+.cookies {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
+  width: min(720px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line-2); background: var(--surface); box-shadow: 0 20px 50px -20px #000;
+}
+.cookies p { margin: 0; flex: 1 1 300px; font-size: 0.86rem; color: var(--muted); }
+.cookies-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

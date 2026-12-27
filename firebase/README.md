@@ -27,7 +27,8 @@ Coleções criadas pelo site:
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |
 | `inscricoes_teste/{uid}` | pedido para ser testador (`motivo`, `aparelhos`, `status` pendente/aprovada/recusada, `resposta` do admin); o jogador cria no perfil, o admin responde na aba "Testes" do painel |
 | `testadores/{uid}` | testadores aprovados (criado pelo painel ao aprovar; apagado ao encerrar o acesso) |
-| `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo ainda não lançado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas. Enviada, trava: só dá para enviar de novo se o admin reativar o teste (`liberado: true`, botão "Reativar teste" no painel) |
+| `pedidos_teste/{uid}/pedidos/{jogo}` | pedido de um testador para avaliar um jogo específico, mesmo já lançado (`motivo`, `status` pendente/aprovado/recusado/concluido, `resposta` do admin); o admin responde na aba "Testes" do painel e o envio da avaliação conclui o pedido |
+| `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo em homologação ou com pedido aprovado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas. Enviada, trava: só dá para enviar de novo se o admin reativar o teste (`liberado: true`, botão "Reativar teste" no painel) |
 
 ## 3. Login (Authentication)
 
@@ -60,6 +61,8 @@ Qualquer pessoa consegue entrar com Google e virar um usuário do projeto, mas i
 Em `public/shared/config.js`, `contas: false` desliga login, sincronização e ranking. Visitas e painel admin funcionam mesmo assim. Use `contas: true` para ligar.
 
 ## Observações
+
+- **Excluir conta** (perfil) só funciona com a versão atual de `firestore.rules` publicada: é ela que deixa o jogador apagar os próprios dados.
 
 - A `apiKey` do Firebase é pública; quem protege os dados são as regras. Cada jogador só lê e grava os próprios dados. O ranking expõe só apelido e valor.
 - Os placares vêm do próprio aparelho, então dá para trapacear editando o `localStorage`. Para um ranking "oficial", seria preciso validar em Cloud Functions, que exigem o plano pago Blaze.

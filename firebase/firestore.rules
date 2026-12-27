@@ -12,6 +12,9 @@ service cloud.firestore {
     // Conta de verdade (Google ou link no e-mail), nunca convidado anônimo.
     function conta() { return logado() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function testador() { return conta() && exists(/databases/$(database)/documents/testadores/$(request.auth.uid)); }
+    // Exclusão da conta: o dono pode apagar avaliações e pedidos só se deixa de ser testador na mesma gravação
+    // (senão apagar a própria avaliação serviria para avaliar de novo).
+    function saindo(uid) { return dono(uid) && !existsAfter(/databases/$(database)/documents/testadores/$(uid)); }
     // Campo opcional de texto com até `max` caracteres.
     function texto(campo, max) {
       return !(campo in request.resource.data) || (request.resource.data[campo] is string && request.resource.data[campo].size() <= max);
@@ -67,7 +70,8 @@ service cloud.firestore {
         && request.resource.data.status in ['pendente', 'aprovada', 'recusada']
         && texto('resposta', 300)
         && request.resource.data.atualizado == request.time;
-      allow delete: if (dono(uid) && resource.data.status == 'pendente') || admin();
+      // O dono apaga quando quiser (desistir da inscrição ou excluir a conta).
+      allow delete: if dono(uid) || admin();
     }
     match /testadores/{uid} {
       allow read: if dono(uid) || admin();
@@ -75,7 +79,46 @@ service cloud.firestore {
         && so(['apelido', 'email', 'desde'])
         && texto('apelido', 24) && texto('email', 120)
         && request.resource.data.desde == request.time;
-      allow delete: if admin();
+      allow delete: if dono(uid) || admin(); // o dono: ao excluir a conta
+    }
+
+    // Pedido de um testador para avaliar um jogo específico, mesmo já lançado. O testador cria (sempre "pendente") e o
+    // admin aprova ou recusa; ao enviar a avaliação, o próprio testador encerra o pedido aprovado ("concluido").
+    function pedidoValido(uid, jogo) {
+      return so(['uid', 'jogo', 'apelido', 'motivo', 'status', 'criado', 'atualizado'])
+        && jogo.matches('[a-z0-9-]{1,40}')
+        && request.resource.data.uid == uid
+        && request.resource.data.jogo == jogo
+        && request.resource.data.status == 'pendente'
+        && texto('apelido', 24) && texto('motivo', 300)
+        && request.resource.data.criado == request.time
+        && request.resource.data.atualizado == request.time;
+    }
+    match /pedidos_teste/{uid}/pedidos/{jogo} {
+      allow read: if dono(uid) || admin();
+      allow create: if dono(uid) && testador() && pedidoValido(uid, jogo);
+      // Pedir de novo, depois de recusado ou já avaliado.
+      allow update: if dono(uid) && testador() && resource.data.status in ['recusado', 'concluido'] && pedidoValido(uid, jogo);
+      allow update: if dono(uid) && testador()
+        && resource.data.status == 'aprovado'
+        && request.resource.data.status == 'concluido'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizado'])
+        && request.resource.data.atualizado == request.time;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resposta', 'atualizado'])
+        && request.resource.data.status in ['aprovado', 'recusado']
+        && texto('resposta', 300)
+        && request.resource.data.atualizado == request.time;
+      allow delete: if saindo(uid) || (dono(uid) && resource.data.status == 'pendente') || admin();
+    }
+    match /{caminho=**}/pedidos/{jogo} {
+      allow read: if admin();
+    }
+
+    // Só se avalia jogo em homologação ou com pedido aprovado pelo admin.
+    function podeAvaliar(uid, jogo) {
+      return get(/databases/$(database)/documents/plataforma/config).data.get('fases', {}).get(jogo, {}).get('fase', '') == 'implantacao'
+        || get(/databases/$(database)/documents/pedidos_teste/$(uid)/pedidos/$(jogo)).data.status == 'aprovado';
     }
 
     // Avaliação de um jogo em teste: uma por testador por jogo (o id é o uid). Cada testador lê e grava só a
@@ -83,7 +126,7 @@ service cloud.firestore {
     match /testes/{jogo}/avaliacoes/{uid} {
       allow read: if dono(uid) || admin();
       // Enviou, travou: o testador só grava de novo se o admin reativou o teste (liberado: true). A gravação dele não
-      // pode levar "liberado", então o novo envio trava outra vez. Por isso ele também não apaga a própria avaliação.
+      // pode levar "liberado", então o novo envio trava outra vez. Por isso ele só apaga a própria avaliação ao excluir a conta.
       allow create, update: if dono(uid) && testador()
         && (resource == null || resource.data.get('liberado', false) == true)
         && jogo.matches('[a-z0-9-]{1,40}')
@@ -95,11 +138,12 @@ service cloud.firestore {
         && texto('apelido', 24) && texto('funcionou', 1500) && texto('problemas', 1500)
         && texto('aparelho', 120) && texto('tela', 20)
         && (!('temas' in request.resource.data) || (request.resource.data.temas is list && request.resource.data.temas.size() <= 8))
-        && request.resource.data.atualizado == request.time;
+        && request.resource.data.atualizado == request.time
+        && podeAvaliar(uid, jogo);
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['liberado'])
         && request.resource.data.liberado is bool;
-      allow delete: if admin();
+      allow delete: if saindo(uid) || admin();
     }
     match /{caminho=**}/avaliacoes/{uid} {
       allow read: if admin();
@@ -159,6 +203,7 @@ service cloud.firestore {
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 2
         && request.resource.data.apelido.size() <= 24;
+      allow delete: if dono(uid);
     }
 
     // Progresso sincronizado (espelho do Salao.store): só o dono; horário sempre do servidor.
@@ -172,6 +217,7 @@ service cloud.firestore {
         && request.resource.data.v is string
         && request.resource.data.v.size() <= 65536
         && request.resource.data.atualizado == request.time;
+      allow delete: if dono(uid);
     }
 
     // Ranking público: placares/{chave}/jogadores/{uid}, só para chaves de placar
