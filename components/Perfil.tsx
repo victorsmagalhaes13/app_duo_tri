@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { CATEGORIES, GAMES, RANKINGS, searchGames, type Game, type GameRecord } from '@/lib/games';
 import { MAX_FAVORITOS, useFavoritos, type Favoritos } from '@/lib/favoritos';
 import { faseDe, jogosNoSite, usePlataforma, type Fase } from '@/lib/plataforma';
-import { sfx, storeGet, type Avaliacao, type ContaAPI, type ContaState, type Posicao, type Voto } from '@/lib/store';
+import { useMinhasAvaliacoes } from '@/lib/testes';
+import { sfx, storeGet, type ContaAPI, type ContaState, type Posicao, type Voto } from '@/lib/store';
 import { estaLogado, fmtValor, GoogleIcon, Login, quando, RankingJogo, STATUS, useConta } from './Conta';
 import { GameArt } from './GameArt';
 import { ArrowIcon, CloseIcon, FlaskIcon, SearchIcon, StarIcon, TrophyIcon } from './Icons';
@@ -414,31 +415,8 @@ const FASE_TESTE: Record<Fase, string> = { desenvolvimento: 'Em desenvolvimento'
 function TestesAba({ api }: { api: ContaAPI }) {
   const plataforma = usePlataforma();
   const jogos = useMemo(() => GAMES.filter(g => faseDe(g.id, plataforma) === 'implantacao'), [plataforma]);
-  const [minhas, setMinhas] = useState<Record<string, Avaliacao | null>>({});
-  const [erro, setErro] = useState<string | null>(null);
-  const ids = jogos.map(g => g.id).join();
-
-  useEffect(() => {
-    if (!api.testes || !ids) return;
-    let vivo = true;
-    setErro(null);
-    const ler = () =>
-      Promise.all(ids.split(',').map(id => api.testes!.avaliacao(id).then(a => [id, a] as const)))
-        .then(lista => vivo && setMinhas(Object.fromEntries(lista)))
-        .catch(e => vivo && setErro((e as Error).message));
-    ler();
-    // Voltou de um jogo (avaliou lá): lê de novo.
-    const voltar = () => document.visibilityState === 'visible' && ler();
-    window.addEventListener('pageshow', voltar);
-    document.addEventListener('visibilitychange', voltar);
-    return () => {
-      vivo = false;
-      window.removeEventListener('pageshow', voltar);
-      document.removeEventListener('visibilitychange', voltar);
-    };
-  }, [api, ids]);
-
-  const feitas = jogos.filter(g => minhas[g.id]).length;
+  const { minhas, erro } = useMinhasAvaliacoes(api, jogos.map(g => g.id).join());
+  const feitas = jogos.filter(g => minhas[g.id] && !minhas[g.id]!.liberado).length;
 
   return (
     <section className="perfil-card teste-aba" aria-labelledby="perfil-testes-t">
@@ -449,8 +427,8 @@ function TestesAba({ api }: { api: ContaAPI }) {
         <small>{jogos.length ? `${feitas} de ${jogos.length} avaliados` : ''}</small>
       </div>
       <p className="conta-hint">
-        Estes jogos estão em homologação: ainda não foram lançados nem aparecem no dashboard. Jogue, procure problemas e toque em <b>Avaliar</b> (no jogo, no rodapé da tela) para
-        dar nota, contar o que achou e dizer se está pronto. Pode mudar a avaliação quando quiser.
+        Estes jogos estão em homologação: ainda não foram lançados nem aparecem no dashboard. Jogue e procure problemas: depois de 2 minutos de jogo, o botão <b>Avaliar</b> (no
+        rodapé da tela do jogo) libera para dar nota, contar o que achou e dizer se está pronto. Enviada a avaliação, o teste daquele jogo fecha e só volta se a equipe reativar.
       </p>
       {erro && <p className="conta-err">{erro}</p>}
       {!jogos.length ? (
@@ -459,9 +437,10 @@ function TestesAba({ api }: { api: ContaAPI }) {
         <ul className="perfil-lista teste-lista">
           {jogos.map(g => {
             const a = minhas[g.id];
+            const fechado = !!a && !a.liberado;
             return (
-              <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
-                <a className="perfil-jogo" href={g.href} title={`Jogar ${g.name}`}>
+              <li key={g.id} className={fechado ? 'fechado' : undefined} style={{ '--accent': g.accent } as CSSProperties}>
+                <a className="perfil-jogo" href={fechado ? undefined : g.href} aria-disabled={fechado || undefined} title={fechado ? 'Você já avaliou este jogo' : `Jogar ${g.name}`}>
                   <GameArt game={g} className="perfil-art" />
                   <span className="perfil-jogo-info">
                     <strong>{g.name}</strong>
@@ -473,9 +452,15 @@ function TestesAba({ api }: { api: ContaAPI }) {
                     </small>
                   </span>
                 </a>
-                <a className="btn ghost teste-avaliar" href={`${g.href}#avaliar`}>
-                  {a ? 'Editar' : 'Jogar e avaliar'}
-                </a>
+                {fechado ? (
+                  <button type="button" className="btn ghost teste-avaliar" disabled>
+                    Já avaliado
+                  </button>
+                ) : (
+                  <a className="btn ghost teste-avaliar" href={g.href}>
+                    {a ? 'Testar de novo' : 'Jogar e avaliar'}
+                  </a>
+                )}
               </li>
             );
           })}

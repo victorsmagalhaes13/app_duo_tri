@@ -27,7 +27,7 @@ Coleções criadas pelo site:
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |
 | `inscricoes_teste/{uid}` | pedido para ser testador (`motivo`, `aparelhos`, `status` pendente/aprovada/recusada, `resposta` do admin); o jogador cria no perfil, o admin responde na aba "Testes" do painel |
 | `testadores/{uid}` | testadores aprovados (criado pelo painel ao aprovar; apagado ao encerrar o acesso) |
-| `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo ainda não lançado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas |
+| `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo ainda não lançado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas. Enviada, trava: só dá para enviar de novo se o admin reativar o teste (`liberado: true`, botão "Reativar teste" no painel) |
 
 ## 3. Login (Authentication)
 

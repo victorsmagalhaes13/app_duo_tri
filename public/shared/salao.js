@@ -525,6 +525,19 @@
   function previaTestador(){
     try { const m = JSON.parse(localStorage.getItem('duotri-testador') || 'null'); return !!(m && m.ate > Date.now()); } catch(e){ return false; }
   }
+  /* Já avaliado neste aparelho (cópia gravada por shared/testes.js): segue travado mesmo sem a conta conectada.
+     Devolve o uid de quem avaliou, ou ''. */
+  S.testadoAqui = function(id){
+    try {
+      for (let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i) || '';
+        if (k.indexOf('duotri-teste:') !== 0 || !k.endsWith(':' + id)) continue;
+        const r = JSON.parse(localStorage.getItem(k) || 'null');
+        if (r && r.feito) return k.split(':')[1];
+      }
+    } catch(e){}
+    return '';
+  };
   let testesJs = null, querTeste = false;
   function botaoTeste(on){
     querTeste = on;
@@ -541,7 +554,7 @@
     const fase = id && p ? faseDe(p, id) : 'lancado';
     const desativado = !!(id && p && p.desativados.indexOf(id) >= 0);
     const emDev = fase === 'desenvolvimento';
-    const testando = !!id && fase === 'implantacao' && !desativado && previaTestador();
+    const testando = !!id && fase === 'implantacao' && !desativado && (previaTestador() || !!S.testadoAqui(id));
     const fora = desativado || (emDev && !previaAdmin());
     botaoTeste(testando);
     let selo = document.getElementById('duotri-previa');
@@ -580,7 +593,7 @@
     // Digitando na avaliação de teste (shared/testes.js): as teclas não chegam ao jogo.
     const fb = document.getElementById('duotri-avaliar');
     if (fb && fb.contains(e.target)){ e.stopImmediatePropagation(); return; }
-    const g = document.getElementById('duotri-adulto');
+    const g = document.getElementById('duotri-adulto') || document.getElementById('duotri-testado');
     if (!g) return;
     if (!g.contains(e.target)) { e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); }
   }

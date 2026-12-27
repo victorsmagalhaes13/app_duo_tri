@@ -539,13 +539,15 @@
       try { return await N.ler('testes/' + jogo + '/avaliacoes/' + st.user.id, await token()); }
       catch(e){ throw new Error(msg(e)); }
     },
-    /** Grava sua avaliação do jogo: { nota 1-5, voto aprovar|ajustes|reprovar, funcionou, problemas, temas[] }. */
+    /** Grava sua avaliação do jogo (uma vez; de novo só se o admin reativar o teste, liberado: true): { nota 1-5, voto aprovar|ajustes|reprovar, funcionou, problemas, temas[] }. */
     async enviar(jogo, d){
       exigirConta();
       d = d || {};
       const nota = Math.round(Number(d.nota));
       if (!(nota >= 1 && nota <= 5)) throw new Error('Dê uma nota de 1 a 5 estrelas.');
       if (VOTOS.indexOf(d.voto) < 0) throw new Error('Escolha se o jogo está aprovado, precisa de ajustes ou foi reprovado.');
+      const antes = await C.testes.avaliacao(jogo);
+      if (antes && !antes.liberado){ const e = new Error('Você já avaliou este jogo. Para testar de novo, a equipe precisa reativar o teste.'); e.code = 'ja-avaliado'; throw e; }
       const dados = {
         jogo, apelido: corta(st.apelido, 24), nota, voto: d.voto,
         funcionou: corta(d.funcionou, 1500), problemas: corta(d.problemas, 1500),

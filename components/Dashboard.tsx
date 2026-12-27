@@ -8,6 +8,7 @@ import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
 import { ContaButton, estaLogado, useConta } from './Conta';
 import { useFavoritos } from '@/lib/favoritos';
+import { useMinhasAvaliacoes } from '@/lib/testes';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
 import { JogoMisterioso } from './JogoMisterioso';
@@ -55,7 +56,7 @@ export default function Dashboard() {
 
   // Jogos desativados, fila de lançamento e destaques escolhidos em /painel_admin (lib/plataforma.ts).
   const plataforma = usePlataforma();
-  const [, conta] = useConta();
+  const [contaApi, conta] = useConta();
   const logado = estaLogado(conta);
   const favoritos = useFavoritos();
   // Novidades: jogos lançados há menos de NOVIDADE_DIAS dias (lib/games.ts), a mais nova primeiro.
@@ -240,6 +241,9 @@ export default function Dashboard() {
     () => (testador ? GAMES.filter(g => faseDe(g.id, plataforma, agora ?? Date.now()) === 'implantacao') : []),
     [testador, plataforma, agora],
   );
+  // Já avaliado = fechado, até o admin reativar o teste.
+  const { minhas: avaliados } = useMinhasAvaliacoes(contaApi, paraTestar.map(g => g.id).join());
+  const testeFechado = (id: string) => !!avaliados[id] && !avaliados[id]!.liberado;
 
   const renderGrid = (list: Game[]) => (
     <div className="grid">
@@ -437,11 +441,17 @@ export default function Dashboard() {
           </div>
           <div className="destaques-row">
             {paraTestar.map(g => (
-              <a key={g.id} className="destaque" href={g.href} style={{ '--accent': g.accent } as CSSProperties}>
+              <a
+                key={g.id}
+                className={'destaque' + (testeFechado(g.id) ? ' fechado' : '')}
+                href={testeFechado(g.id) ? undefined : g.href}
+                aria-disabled={testeFechado(g.id) || undefined}
+                style={{ '--accent': g.accent } as CSSProperties}
+              >
                 <GameArt game={g} className="destaque-art" />
                 <span className="destaque-info">
                   <strong>{g.name}</strong>
-                  <small>{catOf(g.cat).name} · versão de teste</small>
+                  <small>{testeFechado(g.id) ? 'Já avaliado por você' : `${catOf(g.cat).name} · versão de teste`}</small>
                 </span>
               </a>
             ))}

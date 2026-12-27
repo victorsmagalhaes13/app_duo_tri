@@ -647,9 +647,26 @@ export async function adminAvaliacoes(): Promise<AvaliacaoAdmin[]> {
       aparelho: txt(d.aparelho),
       tela: txt(d.tela),
       atualizado: txt(d.atualizado),
+      liberado: d.liberado === true,
     }))
     .filter(a => a.jogo)
     .sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
+}
+
+/** Reativa o teste para quem já avaliou: a avaliação continua valendo até o testador enviar outra. */
+export async function adminReativarTestes(lista: AvaliacaoAdmin[]): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    for (let i = 0; i < lista.length; i += 400) {
+      await n.gravar(
+        lista.slice(i, i + 400).map(a => n.escrita(`testes/${a.jogo}/avaliacoes/${a.uid}`, { liberado: true }, { mesclar: true })),
+        s.idToken,
+      );
+    }
+  } catch (e) {
+    throw erroNuvem(e);
+  }
 }
 
 export function resumoAvaliacoes(lista: Avaliacao[]): ResumoTeste {

@@ -270,6 +270,8 @@ details li b{color:var(--ink);font-weight:600}
 .teste-selo{color:var(--muted)}
 .teste-btn{border:0;border-radius:999px;padding:6px 12px;background:var(--brand);color:var(--on-brand);font:700 12px/1.2 var(--body);cursor:pointer}
 .teste-btn:hover{background:var(--brand-hi)}
+.teste-btn[aria-disabled="true"]{background:var(--surface-2);color:var(--muted);cursor:default;font-variant-numeric:tabular-nums}
+body:has(> .teste-barra) .toast{bottom:calc(60px + env(safe-area-inset-bottom, 0px))}
 .teste-modal{position:fixed;inset:0;z-index:2100;display:flex;overflow:auto;padding:16px;background:color-mix(in srgb, var(--bg) 80%, transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .teste-box{margin:auto;width:100%;max-width:480px;padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.6)}
 .teste-box h2{font-family:var(--display);font-weight:800;font-size:1.3rem;line-height:1.15;margin:0 0 4px;text-wrap:balance}

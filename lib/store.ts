@@ -67,6 +67,8 @@ export type Avaliacao = {
   aparelho?: string;
   tela?: string;
   atualizado?: string;
+  /** O admin reativou o teste: o testador pode jogar e avaliar de novo. Sem isso, avaliado = travado. */
+  liberado?: boolean;
 };
 
 /** Testadores (public/shared/conta.js, Salao.conta.testes). */

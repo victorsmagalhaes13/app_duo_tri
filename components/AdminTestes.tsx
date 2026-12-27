@@ -5,6 +5,7 @@ import { GAMES, type Game } from '@/lib/games';
 import {
   adminAprovarTestador,
   adminAvaliacoes,
+  adminReativarTestes,
   adminRecusarTestador,
   adminRevogarTestador,
   adminTestadores,
@@ -228,7 +229,10 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
         <div className="section-head">
           <div>
             <h2>Avaliações por jogo</h2>
-            <p>Os jogos que ainda não foram lançados (os testadores veem só os em homologação) e os já lançados que receberam avaliações.</p>
+            <p>
+              Os jogos que ainda não foram lançados (os testadores veem só os em homologação) e os já lançados que receberam avaliações. Quem já avaliou não joga
+              o teste de novo até você reativar; a avaliação antiga continua aqui até ele enviar outra.
+            </p>
           </div>
         </div>
         {!jogos.length ? (
@@ -237,6 +241,8 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
           <ul className="adm-teste-jogos">
             {jogos.map(({ g, fase, av, r }) => {
               const on = aberto === g.id;
+              const emTeste = fase === 'implantacao';
+              const fechadas = av.filter(a => !a.liberado && ehTestador(a.uid));
               return (
                 <li key={g.id} style={{ '--accent': g.accent } as CSSProperties}>
                   <button type="button" className="adm-teste-jogo" onClick={() => setAberto(on ? null : g.id)} aria-expanded={on} disabled={!av.length}>
@@ -248,6 +254,11 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
                     <ResumoChip r={r} />
                     {av.length > 0 && <ChevronIcon size={16} dir={on ? 'up' : 'down'} />}
                   </button>
+                  {on && emTeste && fechadas.length > 1 && (
+                    <button type="button" className="btn ghost admin-small adm-teste-todos" disabled={!!ocupado} onClick={() => acao('rt' + g.id, () => adminReativarTestes(fechadas))}>
+                      {ocupado === 'rt' + g.id ? 'Reativando…' : `Reativar teste para todos (${fechadas.length})`}
+                    </button>
+                  )}
                   {on && (
                     <ul className="adm-teste-avs">
                       {av.map(a => (
@@ -264,6 +275,20 @@ export default function AdminTestes({ plataforma }: { plataforma: Plataforma }) 
                               {a.apelido || 'Testador'}
                               {!ehTestador(a.uid) && ' (ex-testador)'} · {dataBr(a.atualizado)}
                             </small>
+                            {emTeste &&
+                              ehTestador(a.uid) &&
+                              (a.liberado ? (
+                                <small className="adm-teste-liberado">Teste reativado</small>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn ghost admin-small adm-teste-reativar"
+                                  disabled={!!ocupado}
+                                  onClick={() => acao('rt' + g.id + a.uid, () => adminReativarTestes([a]))}
+                                >
+                                  {ocupado === 'rt' + g.id + a.uid ? 'Reativando…' : 'Reativar teste'}
+                                </button>
+                              ))}
                           </div>
                           {!!a.temas?.length && (
                             <p className="adm-teste-temas">

@@ -2,7 +2,9 @@
    em homologação (fase implantacao). Mostra o selo "Versão de teste" com o
    botão "Avaliar" e o formulário: nota, voto (aprovar / precisa de ajustes / reprovar), temas e comentários.
    Grava por Salao.conta.testes (testes/{jogo}/avaliacoes/{uid}); quem protege é firebase/firestore.rules.
-   Abrir o jogo com #avaliar abre o formulário direto (link "Avaliar" do perfil). Estilos em salao.css (.teste-*). */
+   Só avalia quem jogou: o botão libera depois de MINIMO de jogo ativo (aba visível e jogador mexendo), somado entre
+   aberturas. Enviou a avaliação, o jogo trava para esse testador até o admin reativar o teste (campo liberado).
+   Abrir o jogo com #avaliar abre o formulário direto, se já jogou o mínimo. Estilos em salao.css (.teste-*). */
 (function(){
   'use strict';
   const S = window.Salao;
@@ -18,6 +20,92 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   let barra = null, modal = null, visivel = false;
+
+  /* ---------- Tempo jogado e trava (por testador e jogo, só neste aparelho) ----------
+     { ms: jogado, rodada: "atualizado" da última avaliação ('' = nenhuma), feito: avaliou e não foi reativado }.
+     O servidor é quem vale (conferir()); a cópia local trava na hora ao abrir e também offline. */
+  const MINIMO = 2 * 60000, PARADO = 60000;
+  let reg = null, regUid = '', ultimaAcao = -Infinity, relogio = 0, conferindo = false, trava = null;
+  const uidMarca = () => { try { return (JSON.parse(localStorage.getItem('duotri-testador') || 'null') || {}).uid || ''; } catch(e){ return ''; } };
+  const regChave = () => 'duotri-teste:' + regUid + ':' + jogo();
+  function carregarReg(uid){
+    if (reg && regUid === uid) return;
+    regUid = uid;
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem(regChave()) || 'null'); } catch(e){}
+    reg = { ms: Number(r && r.ms) || 0, rodada: (r && r.rodada) || '', feito: !!(r && r.feito) };
+  }
+  function salvarReg(){ try { localStorage.setItem(regChave(), JSON.stringify(reg)); } catch(e){} }
+  const falta = () => Math.max(0, MINIMO - (reg ? reg.ms : 0));
+  const tempo = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function agiu(e){
+    const t = e.target;
+    if (t && t.closest && t.closest('.teste-barra, .teste-modal, .top, #duotri-adulto, #duotri-testado')) return;
+    ultimaAcao = Date.now();
+  }
+  ['pointerdown', 'pointermove', 'keydown'].forEach(t => window.addEventListener(t, agiu, { capture: true, passive: true }));
+  function controleAtivo(){
+    try { return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).some(g => g && (g.buttons.some(b => b.pressed) || g.axes.some(a => Math.abs(a) > .4 && Math.abs(a) <= 1))); }
+    catch(e){ return false; }
+  }
+  function tique(){
+    if (!visivel || !reg || reg.feito || document.hidden || modal || document.getElementById('duotri-adulto') || !falta()) return;
+    if (controleAtivo()) ultimaAcao = Date.now();
+    if (Date.now() - ultimaAcao > PARADO) return;
+    reg.ms += 1000;
+    if (reg.ms % 5000 === 0 || !falta()) salvarReg();
+    pintaBotao();
+    if (!falta() && S.toast) S.toast('Você já pode avaliar este jogo. Continue jogando se quiser.');
+  }
+  function pintaBotao(){
+    if (!barra) return;
+    const b = barra.querySelector('button'), f = falta();
+    b.textContent = f ? 'Avaliar em ' + tempo(f) : 'Avaliar';
+    b.setAttribute('aria-disabled', String(!!f));
+    b.title = f ? 'Jogue um pouco antes de avaliar' : '';
+  }
+
+  /** Confere no servidor se este testador já avaliou (trava) ou se o admin reativou o teste (libera). */
+  async function conferir(){
+    if (conferindo) return;
+    conferindo = true;
+    try {
+      const c = await contaPronta(), st = c && c.state();
+      // Sem conta de testador conectada: vale a trava do aparelho.
+      if (!c || !c.testes || !st || !st.user || uidMarca() !== st.user.id) return;
+      const a = await c.testes.avaliacao(jogo());
+      carregarReg(st.user.id);
+      const rodada = (a && a.atualizado) || '';
+      if (reg.rodada !== rodada){ reg.rodada = rodada; reg.ms = 0; } // cada rodada de teste pede jogar de novo
+      reg.feito = !!a && !a.liberado;
+      salvarReg();
+      if (visivel) aplicar();
+    } catch(e){ /* offline: vale a cópia do aparelho */ }
+    finally { conferindo = false; }
+  }
+  function travar(){
+    if (barra) barra.remove();
+    if (trava) return;
+    fechar();
+    trava = document.createElement('div');
+    trava.id = 'duotri-testado';
+    trava.className = 'indisponivel';
+    trava.setAttribute('role', 'alertdialog');
+    trava.setAttribute('aria-modal', 'true');
+    trava.setAttribute('aria-labelledby', 'testado-tit');
+    trava.innerHTML = '<div><strong id="testado-tit">Você já avaliou este jogo</strong><p>Obrigado por testar! O teste fica fechado para você até a equipe do Miolim reativar.</p>'
+      + '<a class="btn primary" href="../perfil#testes">Ver meus testes</a><a class="btn" href="../">Ver todos os jogos</a></div>';
+    document.body.appendChild(trava);
+    trava.querySelector('a').focus();
+  }
+  function destravar(){ if (trava){ trava.remove(); trava = null; } }
+  function aplicar(){
+    if (reg && reg.feito){ travar(); return; }
+    destravar();
+    if (!barra.isConnected) document.body.appendChild(barra);
+    pintaBotao();
+  }
 
   /** Espera o conta.js e o login ser restaurado (até ~8 s). */
   async function contaPronta(){
@@ -38,14 +126,18 @@
       barra.innerHTML = '<span class="teste-selo">Versão de teste</span><button type="button" class="teste-btn">Avaliar</button>';
       barra.querySelector('button').addEventListener('click', abrir);
     }
-    if (!barra.isConnected) document.body.appendChild(barra);
+    carregarReg(uidMarca() || S.testadoAqui(jogo()));
+    if (!relogio) relogio = setInterval(tique, 1000);
+    aplicar();
+    conferir();
     if (/(^#|[#&])avaliar\b/.test(location.hash)){
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch(e){}
-      abrir();
+      if (!reg.feito && !falta()) abrir();
     }
   }
   function esconder(){
     visivel = false;
+    destravar();
     if (barra) barra.remove();
     fechar();
   }
@@ -57,7 +149,11 @@
   }
 
   async function abrir(){
-    if (modal) return;
+    if (modal || !reg || reg.feito) return;
+    if (falta()){
+      S.toast && S.toast('Jogue mais ' + tempo(falta()) + ' para poder avaliar.');
+      return;
+    }
     modal = document.createElement('div');
     modal.id = 'duotri-avaliar';
     modal.className = 'teste-modal';
@@ -89,6 +185,7 @@
       }
     }
     if (m !== modal) return;
+    if (atual && !atual.liberado){ reg.feito = true; salvarReg(); travar(); return; }
     formulario(m, c, atual);
   }
 
@@ -110,7 +207,7 @@
       '<form class="teste-form" novalidate>'
       + '<p class="teste-rotulo">Versão de teste</p>'
       + '<h2 id="teste-tit">Avaliar ' + esc(titulo) + '</h2>'
-      + (atual ? '<p class="teste-msg">Você já avaliou este jogo. Pode mudar o que quiser e enviar de novo.</p>' : '<p class="teste-msg">Sua avaliação vai só para a equipe do Miolim.</p>')
+      + (atual ? '<p class="teste-msg">A equipe reativou este teste. Atualize a sua avaliação anterior; depois de enviar, o teste fecha de novo.</p>' : '<p class="teste-msg">Sua avaliação vai só para a equipe do Miolim. Depois de enviar, o teste deste jogo fecha para você.</p>')
       + '<fieldset><legend>Nota</legend><div class="teste-estrelas" role="radiogroup" aria-label="Nota de 1 a 5">'
       + [1, 2, 3, 4, 5].map(n => '<button type="button" role="radio" data-nota="' + n + '" aria-label="' + n + (n === 1 ? ' estrela' : ' estrelas') + '">★</button>').join('')
       + '</div></fieldset>'
@@ -152,9 +249,13 @@
       try {
         await c.testes.enviar(jogo(), { nota, voto, temas: [...temas], funcionou: f.funcionou.value, problemas: f.problemas.value });
         S.sfx && S.sfx('win');
-        fechar();
+        reg.feito = true; reg.ms = 0; salvarReg();
+        travar();
         S.toast && S.toast('Avaliação enviada. Obrigado por testar!');
+        // Sai do jogo, que continuaria rodando atrás do aviso.
+        setTimeout(() => { location.href = '../perfil#testes'; }, 1600);
       } catch(err){
+        if (err && err.code === 'ja-avaliado'){ reg.feito = true; salvarReg(); travar(); return; }
         erro.textContent = (err && err.message) || 'Não foi possível enviar.';
         erro.hidden = false;
         enviar.disabled = false; enviar.textContent = 'Enviar avaliação';
