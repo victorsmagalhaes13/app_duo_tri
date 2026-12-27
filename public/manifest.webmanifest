@@ -1,7 +1,7 @@
 {
   "name": "Miolim — jogos",
   "short_name": "Miolim",
-  "description": "Tabuleiro, cartas e ação num só lugar.",
+  "description": "Abriu, divertiu! Tabuleiro, cartas e ação num só lugar.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

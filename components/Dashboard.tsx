@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { addedTime, CATEGORIES, GAMES, mostPlayed, novidades as novidadesDe, playCounts, searchGames, totalWins, type CategoryId, type Game, type GameRecord, type Lancamentos } from '@/lib/games';
 import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
@@ -10,6 +11,7 @@ import { AvisoCookies } from './Cookies';
 import { LinksLegais } from './Legal';
 import { ContaButton, estaLogado, useConta } from './Conta';
 import { useFavoritos } from '@/lib/favoritos';
+import { SLOGAN } from '@/lib/marca';
 import { jogosParaTestar, useMinhasAvaliacoes } from '@/lib/testes';
 import { GameArt } from './GameArt';
 import { GameCard } from './GameCard';
@@ -218,6 +220,24 @@ export default function Dashboard() {
     gamesTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // Botões do cabeçalho: levam a uma seção da página. As de dentro da lista só existem em "Todos", sem busca e
+  // na 1ª página, então a lista volta para esse estado antes; e param abaixo da barra de busca, que fica fixa.
+  const irPara = (id: string, naLista = false) => {
+    sfx('tick');
+    if (naLista) {
+      flushSync(() => {
+        setQuery('');
+        setFilter('todos');
+        setPage(1);
+      });
+      storeSet('hub:filtro', 'todos');
+    }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const folga = naLista ? (toolbarRef.current?.offsetHeight ?? 0) + 16 : 16;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - folga, behavior: 'smooth' });
+  };
+
   const playRandom = () => {
     const pool = visible.length ? visible : ativos;
     const g = pool[Math.floor(Math.random() * pool.length)];
@@ -282,10 +302,34 @@ export default function Dashboard() {
 
   return (
     <div className="shell">
-      <header className="nav">
+      <header className="nav com-links">
         <Logo />
+        <nav className="nav-links" aria-label="Seções da página">
+          {destaques.length > 0 && (
+            <button className="nav-link ambar" onClick={() => irPara('destaques')}>
+              <StarIcon size={15} /> Destaques
+            </button>
+          )}
+          {logado && (
+            <button className="nav-link coral" onClick={() => irPara('favoritos')}>
+              <StarIcon size={15} filled /> Favoritos
+            </button>
+          )}
+          <button className="nav-link ciano" onClick={() => { sfx('tick'); scrollToGames(); }}>
+            <GridIcon size={15} /> Jogos
+          </button>
+          {newest && (
+            <button className="nav-link ambar" onClick={() => irPara('novidades', true)}>
+              <SparkIcon size={15} /> Novidades
+            </button>
+          )}
+          {recentGames.length > 1 && (
+            <button className="nav-link coral" onClick={() => irPara('recentes', true)}>
+              <ClockIcon size={15} /> Recentes
+            </button>
+          )}
+        </nav>
         <div className="nav-actions">
-          <span className="nav-note">Tudo no navegador · sem instalar</span>
           <button className="pill-btn" onClick={toggleSound} aria-pressed={soundOn} title={soundOn ? 'Desligar som' : 'Ligar som'}>
             <SoundIcon on={soundOn} size={16} />
             <span>{soundOn ? 'Som ligado' : 'Som desligado'}</span>
@@ -296,7 +340,7 @@ export default function Dashboard() {
 
       {/* ---------- Em destaque (novidades da semana + escolhidos em /painel_admin, até 6) ---------- */}
       {destaques.length > 0 && (
-        <section className="destaques" aria-labelledby="destaques-titulo">
+        <section id="destaques" className="destaques" aria-labelledby="destaques-titulo">
           <h2 id="destaques-titulo" className="destaques-titulo">
             <StarIcon size={15} filled /> Em destaque
           </h2>
@@ -330,9 +374,9 @@ export default function Dashboard() {
             <span className="dot" /> {ativos.length} jogos
           </p>
           <h1>
-            Escolha seu jogo.
+            {SLOGAN.inicio}
             <br />
-            <span className="grad">A partida já começou.</span>
+            <span className="grad">{SLOGAN.fim}</span>
           </h1>
           <p className="lead">
             Tabuleiro, cartas, quiz, arcade, corrida, luta, tiro, esporte, simulação e mundo aberto num só lugar. Jogue contra a IA ou chame alguém para dividir a tela — seus recordes ficam salvos neste dispositivo.
@@ -403,7 +447,7 @@ export default function Dashboard() {
 
       {/* ---------- Favoritos do jogador logado (até 6, escolhidos no /perfil), acima das categorias ---------- */}
       {logado && (
-        <section className="favoritos" aria-labelledby="favoritos-titulo">
+        <section id="favoritos" className="favoritos" aria-labelledby="favoritos-titulo">
           <div className="favoritos-head">
             <h2 id="favoritos-titulo" className="destaques-titulo">
               <StarIcon size={15} filled /> Seus favoritos
@@ -557,14 +601,14 @@ export default function Dashboard() {
         ) : (
           <>
             {filter === 'todos' && curPage === 1 && (
-              <section className="section spots" aria-label="Destaques">
+              <section id="novidades" className="section spots" aria-label="Destaques">
                 {top && spotlight(top.game, 'top', 'Mais jogado', `${catOf(top.game.cat).name} · ${top.plays} ${top.plays === 1 ? 'partida aberta' : 'partidas abertas'}`)}
                 {newest && spotlight(newest, 'new', 'Novidade', `${catOf(newest.cat).name} · ${newest.tag} · ${lancadoHa(newest, plataforma.lancamentos)}`)}
               </section>
             )}
 
             {filter === 'todos' && curPage === 1 && recentGames.length > 1 && (
-              <section className="section">
+              <section id="recentes" className="section">
                 <div className="section-head">
                   <div className="section-title">
                     <span className="section-icon" style={{ '--c': 'var(--ink)' } as CSSProperties}>
@@ -633,7 +677,7 @@ export default function Dashboard() {
 
       <footer className="foot">
         <Logo />
-        <span>Tudo roda no navegador, sem instalação. Recordes ficam salvos neste dispositivo.</span>
+        <span><b>{SLOGAN.completo}</b> Tudo roda no navegador, sem instalação. Recordes ficam salvos neste dispositivo.</span>
         <LinksLegais />
       </footer>
 

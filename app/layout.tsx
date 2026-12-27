@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
+import { SLOGAN } from '@/lib/marca';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Miolim — jogos no navegador',
-  description: 'Tabuleiro, cartas e ação num só lugar. Jogue contra a IA ou divida a tela com alguém, sem instalar nada.',
+  title: `Miolim: ${SLOGAN.completo} Jogos grátis no navegador`,
+  description: 'Miolim: abriu, divertiu! Tabuleiro, cartas e ação num só lugar. Jogue contra a IA ou divida a tela com alguém, sem instalar nada.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
