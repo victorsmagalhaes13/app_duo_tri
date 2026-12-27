@@ -256,12 +256,14 @@ export const GAMES: Game[] = [
   { id: 'olha-o-chinelo', name: 'Olha o Chinelo!', cat: 'arcade', tag: 'Pontaria', href: 'olha-o-chinelo/olha-o-chinelo.html', accent: '#ff6fa8', bg: '#3a1650', art: 'olhaochinelo', added: '2026-12-26',
     desc: 'A criançada aprontou! Rabisco na parede, pulo no sofá, mão no pote de biscoito… Jogue o chinelo de pau nos arteiros antes que a casa vire uma bagunça, poupe os bonzinhos e evolua a mãe por 20 fases na sala, cozinha, quintal e festa de aniversário.', players: 'Solo',
     rec: () => { const f = storeGet<number>('olha-o-chinelo:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('olha-o-chinelo'); } },
+  { id: 'todo-mundo-vendo', name: 'Todo Mundo Vendo', cat: 'arcade', tag: 'Reality de provas', href: 'todo-mundo-vendo/todo-mundo-vendo.html', accent: '#ff4d8d', bg: '#3a1c86', art: 'todomundovendo', added: '2026-12-27T11:07', demo: true,
+    desc: 'Reality de provas em 3D: crie o seu personagem, more numa casa vigiada com 11 rivais, faça amizades, forme a sua aliança e vote no confessionário. São 10 semanas de provas: vire Chefe da Casa, escape da berlinda e conquiste o público até a final.', players: 'Solo vs. CPU', rec: () => recScore('todo-mundo-vendo') },
 ];
 
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate', 'olha-o-chinelo']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate', 'olha-o-chinelo', 'todo-mundo-vendo']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
