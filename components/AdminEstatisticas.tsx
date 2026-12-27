@@ -22,7 +22,7 @@ const num = (n: number) => n.toLocaleString('pt-BR');
 const VAZIO: EstatJogo = { aberturas: 0, jogadores: 0, ultima: null, porDia: {} };
 
 /** "há 5 min", "há 3 h", "ontem", "12/12/2026" */
-function quando(iso: string | null, agora: number) {
+export function quando(iso: string | null, agora: number) {
   if (!iso) return 'nunca';
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return 'nunca';

@@ -47,11 +47,12 @@ import {
   type ResumoTeste,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, FlaskIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, FlaskIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon, UsersIcon } from './Icons';
 import { Logo } from './Logo';
 import { GoogleIcon } from './Conta';
 import AdminEstatisticas from './AdminEstatisticas';
 import AdminTestes, { ResumoChip } from './AdminTestes';
+import AdminUsuarios from './AdminUsuarios';
 
 /* Painel admin (/painel_admin): sem link no site; o login é um usuário do Firebase listado em
    admins/ e as regras do Firestore conferem isso a cada gravação, então esconder a página aqui
@@ -108,7 +109,7 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
-  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'testes' | 'estatisticas'>('gerenciar');
+  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'testes' | 'usuarios' | 'estatisticas'>('gerenciar');
   // Data escolhida para agendar cada jogo em implantação (antes de clicar em "Agendar").
   const [agenda, setAgenda] = useState<Record<string, { data: string; destacar: boolean }>>({});
   const [agora, setAgora] = useState(() => Date.now());
@@ -640,6 +641,9 @@ export default function PainelAdmin() {
         <button className="tab" aria-pressed={aba === 'testes'} onClick={() => setAba('testes')} style={{ '--c': '#7ee0c3' } as CSSProperties}>
           <FlaskIcon size={16} /> Testes
         </button>
+        <button className="tab" aria-pressed={aba === 'usuarios'} onClick={() => setAba('usuarios')} style={{ '--c': '#9fe58a' } as CSSProperties}>
+          <UsersIcon size={16} /> Usuários
+        </button>
         <button className="tab" aria-pressed={aba === 'estatisticas'} onClick={() => setAba('estatisticas')} style={{ '--c': '#8fb8ff' } as CSSProperties}>
           <ChartIcon size={16} /> Estatísticas
         </button>
@@ -647,6 +651,8 @@ export default function PainelAdmin() {
 
       {aba === 'estatisticas' ? (
         <AdminEstatisticas />
+      ) : aba === 'usuarios' ? (
+        <AdminUsuarios />
       ) : aba === 'testes' ? (
         <AdminTestes plataforma={salvo} />
       ) : aba === 'lancamentos' ? (

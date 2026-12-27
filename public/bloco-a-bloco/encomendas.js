@@ -1,0 +1,114 @@
+/* Bloco a Bloco — encomendas. Os ids ficam no save (est.feitas): não renomeie.
+   premio = moedas · brinde = peças que vêm junto { id: quantidade } · req = o que a criação precisa ter; em v, e = estatísticas da criação (ver avaliar() em jogo.js) */
+(function(){
+  'use strict';
+  const n = (id, q, txt) => ({ txt, v: e => e.tipo[id] || 0, q, ids: [id] });
+  const soma = (ids, q, txt) => ({ txt, v: e => ids.reduce((s, i) => s + (e.tipo[i] || 0), 0), q, ids });
+  const pecas = q => ({ txt: q + ' peças', v: e => e.n, q });
+  const alto = q => ({ txt: 'Altura de ' + q + ' blocos', v: e => Math.floor(e.alt / 2), q });
+  const cores = q => ({ txt: q + ' cores diferentes', v: e => e.cores, q });
+  const comprido = q => ({ txt: q + ' casas de comprimento', v: e => e.comp, q });
+  const simetrico = q => ({ txt: 'Lados simétricos (%)', v: e => Math.round(e.sim * 100), q });
+  const brilha = q => ({ txt: q + ' peças de vidro ou neon', v: e => e.brilho, q });
+  const metal = q => ({ txt: q + ' peças de metal', v: e => e.metal, q });
+  const formatos = q => ({ txt: q + ' formatos diferentes', v: e => e.formatos, q });
+  const TELHAS = ['r12', 'r22', 'r24'], RODAS = ['rod', 'ro2', 'rgi'], GENTE = ['bon', 'bna', 'rob'], BICHOS = ['cao', 'gat', 'pat', 'din'], ARVORES = ['arv', 'pin', 'pal'], FLORES = ['flo', 'tul'], ARCOS = ['arc', 'ar3', 'ar6'];
+
+  const ENCOMENDAS = [
+    /* ----- Casa ----- */
+    { id: 'casinha', tema: 'Casa', nome: 'Casinha aconchegante', quem: 'Dona Amora', fala: 'Quero uma casinha para morar. Pode ser do jeito que você imaginar!', premio: 200, brinde: { jan: 5 }, req: [n('por', 1, 'Uma porta'), n('jan', 2, 'Duas janelas'), soma(TELHAS, 4, 'Quatro telhas'), pecas(25)] },
+    { id: 'quarto', tema: 'Casa', nome: 'Quarto dos sonhos', quem: 'Bia', fala: 'Um quarto só meu, com uma cama bem fofinha!', premio: 220, brinde: { jre: 5 }, req: [n('cam', 1, 'Uma cama'), n('jan', 1, 'Uma janela'), n('luz', 1, 'Uma luminária'), pecas(20)] },
+    { id: 'sala', tema: 'Casa', nome: 'Sala de visitas', quem: 'Dona Amora', fala: 'As visitas chegam às cinco e eu não tenho onde sentar!', premio: 260, brinde: { luz: 5 }, req: [n('sof', 1, 'Um sofá'), n('mes', 1, 'Uma mesinha'), n('cad', 2, 'Duas cadeiras'), n('luz', 1, 'Uma luminária')] },
+    { id: 'garagem', tema: 'Casa', nome: 'Garagem do Tuca', quem: 'Tuca', fala: 'Meu carro maluco dorme na chuva. Me ajuda!', premio: 300, brinde: { ro2: 5 }, req: [n('gar', 1, 'Um portão de garagem'), soma(RODAS, 4, 'Quatro rodas'), pecas(30)] },
+    { id: 'restaurante', tema: 'Casa', nome: 'Restaurante cheio', quem: 'Chef Pimenta', fala: 'Hoje a casa lota! Preciso de lugar para todo mundo.', premio: 340, brinde: { sve: 5 }, req: [n('mes', 4, 'Quatro mesinhas'), n('cad', 8, 'Oito cadeiras'), pecas(30)] },
+    { id: 'chale', tema: 'Casa', nome: 'Chalé na serra', quem: 'Vovó Neblina', fala: 'Com lareira acesa e cheiro de pinheiro.', premio: 360, brinde: { pin: 5 }, req: [n('cha', 1, 'Uma chaminé'), n('pin', 3, 'Três pinheiros'), soma(TELHAS, 8, 'Oito telhas'), pecas(40)] },
+    { id: 'vitrine', tema: 'Casa', nome: 'Loja de brinquedos', quem: 'Seu Pião', fala: 'A vitrine tem que fazer todo mundo parar na calçada.', premio: 360, brinde: { jgr: 5 }, req: [n('jgr', 2, 'Duas vitrines'), n('por', 1, 'Uma porta'), n('luz', 2, 'Duas luminárias'), pecas(40)] },
+    { id: 'sobrado', tema: 'Casa', nome: 'Sobrado com varanda', quem: 'Dona Amora', fala: 'A família cresceu. Agora eu quero dois andares!', premio: 450, brinde: { var: 5, r24: 5 }, req: [n('esc', 1, 'Uma escada'), n('var', 2, 'Duas varandinhas'), n('jan', 4, 'Quatro janelas'), alto(8), pecas(60)] },
+    { id: 'escola', tema: 'Casa', nome: 'Escola do bairro', quem: 'Professora Lia', fala: 'As aulas começam segunda e falta a escola!', premio: 560, brinde: { cad: 5, jan: 5 }, req: [n('jan', 8, 'Oito janelas'), n('cad', 6, 'Seis cadeiras'), n('mes', 2, 'Duas mesinhas'), n('ban', 1, 'Uma bandeirinha'), pecas(80)] },
+    { id: 'mansao', tema: 'Casa', nome: 'Mansão da colina', quem: 'Duquesa Íris', fala: 'Nada de modéstia, querida pessoa construtora.', premio: 1000, brinde: { l44: 5, jre: 5 }, req: [n('jan', 10, 'Dez janelas'), n('por', 3, 'Três portas'), n('var', 4, 'Quatro varandinhas'), n('esc', 2, 'Duas escadas'), pecas(180)] },
+
+    /* ----- Cidade ----- */
+    { id: 'ponte', tema: 'Cidade', nome: 'Ponte comprida', quem: 'Prefeito Lontra', fala: 'Precisamos atravessar o rio.', premio: 300, brinde: { ar3: 5 }, req: [n('arc', 3, 'Três arcos'), comprido(14), pecas(20)] },
+    { id: 'praca', tema: 'Cidade', nome: 'Praça do laguinho', quem: 'Seu Jacinto', fala: 'Um cantinho de sombra para jogar conversa fora.', premio: 340, brinde: { lag: 5 }, req: [n('lag', 1, 'Um laguinho'), n('arv', 3, 'Três árvores'), n('luz', 3, 'Três luminárias'), pecas(20)] },
+    { id: 'farolmar', tema: 'Cidade', nome: 'Farol do cabo', quem: 'Capitã Brisa', fala: 'Sem ele os barcos não acham o caminho de casa.', premio: 400, brinde: { c2: 5 }, req: [n('c2', 8, 'Oito torres redondas'), n('luz', 1, 'Uma luminária'), alto(12)] },
+    { id: 'feira', tema: 'Cidade', nome: 'Feira de sábado', quem: 'Chef Pimenta', fala: 'Olha o sorvete! Olha a barraca! Chega mais, freguesia!', premio: 440, brinde: { mes: 5, bna: 5 }, req: [n('mes', 4, 'Quatro mesinhas'), n('sve', 3, 'Três sorvetes'), soma(GENTE, 3, 'Três bonecos'), cores(8)] },
+    { id: 'fabrica', tema: 'Cidade', nome: 'Fábrica de blocos', quem: 'Engenheira Rebite', fala: 'De onde você acha que vêm as suas peças?', premio: 580, brinde: { tij: 10 }, req: [n('cha', 3, 'Três chaminés'), n('gar', 1, 'Um portão de garagem'), n('tij', 10, 'Dez blocos de tijolinhos'), pecas(70)] },
+    { id: 'estacao', tema: 'Cidade', nome: 'Estação de trem', quem: 'Maquinista Apito', fala: 'O trem das oito já está chegando!', premio: 700, brinde: { tri: 10 }, req: [n('tri', 6, 'Seis trilhos'), n('jgr', 1, 'Uma vitrine'), n('luz', 2, 'Duas luminárias'), comprido(24), pecas(50)] },
+    { id: 'predio', tema: 'Cidade', nome: 'Arranha-céu', quem: 'Engenheira Rebite', fala: 'O elevador eu instalo depois. Você sobe as paredes.', premio: 850, brinde: { jan: 10 }, req: [n('jan', 12, 'Doze janelas'), alto(20), pecas(120)] },
+    { id: 'cidade', tema: 'Cidade', nome: 'Cidade inteira', quem: 'Prefeito Lontra', fala: 'Casas, ruas, praça… uma cidade completa!', premio: 1200, brinde: { rua: 10, luz: 5 }, req: [pecas(200), n('por', 3, 'Três portas'), n('luz', 4, 'Quatro luminárias'), n('arv', 4, 'Quatro árvores'), cores(8)] },
+    { id: 'avenida', tema: 'Cidade', nome: 'Avenida movimentada', quem: 'Prefeito Lontra', fala: 'A cidade cresceu e precisa de uma avenida!', premio: 1300, brinde: { rua: 10, far: 5 }, req: [n('rua', 8, 'Oito ruas'), soma(RODAS, 8, 'Oito rodas'), comprido(32), pecas(150)] },
+
+    /* ----- Castelo ----- */
+    { id: 'espelho', tema: 'Castelo', nome: 'Palácio simétrico', quem: 'Duquesa Íris', fala: 'Um lado igualzinho ao outro, por favor.', premio: 380, brinde: { c1: 10 }, req: [simetrico(95), pecas(50), n('c1', 4, 'Quatro colunas')] },
+    { id: 'trono', tema: 'Castelo', nome: 'Salão do trono', quem: 'Rei Panqueca', fala: 'Um rei em pé o dia inteiro? Que absurdo!', premio: 420, brinde: { toc: 5 }, req: [n('cad', 1, 'Uma cadeira'), n('toc', 4, 'Quatro tochas'), n('esd', 4, 'Quatro escudos'), n('c1', 6, 'Seis colunas'), pecas(50)] },
+    { id: 'torreao', tema: 'Castelo', nome: 'Torre de vigia', quem: 'Guarda Bocejo', fala: 'De lá eu enxergo tudo. Quando estou acordado.', premio: 520, brinde: { tor: 5 }, req: [n('tor', 1, 'Um topo de torre'), n('sei', 3, 'Três seteiras'), n('toc', 2, 'Duas tochas'), alto(12)] },
+    { id: 'muralha', tema: 'Castelo', nome: 'Grande muralha', quem: 'Guarda Bocejo', fala: 'Comprida o bastante para ninguém querer dar a volta.', premio: 650, brinde: { ame: 10 }, req: [n('mur', 6, 'Seis muralhas'), n('sei', 2, 'Duas seteiras'), n('ame', 4, 'Quatro ameias'), comprido(20)] },
+    { id: 'castelo', tema: 'Castelo', nome: 'Castelo', quem: 'Rei Panqueca', fala: 'O meu reino precisa de um castelo de verdade.', premio: 700, brinde: { mur: 5, esd: 5 }, req: [n('ame', 6, 'Seis ameias'), n('por2', 1, 'Um portal de castelo'), n('ban', 2, 'Duas bandeirinhas'), pecas(70)] },
+    { id: 'palacio', tema: 'Castelo', nome: 'Palácio das cúpulas', quem: 'Sultana Jade', fala: 'Quero cúpulas que apareçam de longe.', premio: 900, brinde: { ceb: 5, dom: 5 }, req: [n('ceb', 4, 'Quatro cúpulas de palácio'), n('do4', 1, 'Uma cúpula gigante'), soma(ARCOS, 3, 'Três arcos'), pecas(90)] },
+    { id: 'fortaleza', tema: 'Castelo', nome: 'Fortaleza do reino', quem: 'Rei Panqueca', fala: 'O castelo ficou lindo. Agora quero um que assuste!', premio: 2000, brinde: { mur: 10, tor: 5 }, req: [n('tor', 4, 'Quatro topos de torre'), n('mur', 10, 'Dez muralhas'), n('por2', 1, 'Um portal de castelo'), n('esd', 6, 'Seis escudos'), comprido(30), pecas(300)] },
+
+    /* ----- Veículos ----- */
+    { id: 'carro', tema: 'Veículos', nome: 'Carro maluco', quem: 'Tuca', fala: 'Vrum! Preciso de um carro que ninguém tem.', premio: 200, brinde: { rod: 5 }, req: [n('rod', 4, 'Quatro rodas'), n('jan', 1, 'Uma janela'), pecas(16)] },
+    { id: 'helicoptero', tema: 'Veículos', nome: 'Helicóptero de resgate', quem: 'Piloto Zeca', fala: 'Tem um gatinho preso no alto da montanha!', premio: 360, brinde: { hel: 5 }, req: [n('hel', 2, 'Duas hélices'), n('pab', 1, 'Um para-brisa'), pecas(25)] },
+    { id: 'trator', tema: 'Veículos', nome: 'Trator da roça', quem: 'Seu Jacinto', fala: 'A terra é dura, a roda tem que ser das grandes.', premio: 380, brinde: { rgi: 5 }, req: [n('rgi', 2, 'Duas rodas de trator'), n('vol', 1, 'Um volante'), n('far', 2, 'Dois faróis'), pecas(20)] },
+    { id: 'onibus', tema: 'Veículos', nome: 'Ônibus da excursão', quem: 'Professora Lia', fala: 'Todo mundo sentado e de cinto!', premio: 400, brinde: { pab: 5 }, req: [soma(RODAS, 4, 'Quatro rodas'), n('jan', 6, 'Seis janelas'), n('far', 2, 'Dois faróis'), n('vol', 1, 'Um volante'), pecas(40)] },
+    { id: 'foguete', tema: 'Veículos', nome: 'Foguete', quem: 'Astronauta Lua', fala: 'Contagem regressiva! Falta só o foguete.', premio: 420, brinde: { tur: 5 }, req: [n('k2', 1, 'Um cone gigante'), n('c2', 4, 'Quatro torres redondas'), alto(9)] },
+    { id: 'aviao', tema: 'Veículos', nome: 'Avião de papelão', quem: 'Piloto Zeca', fala: 'Tem que ter asa e hélice, o resto é com você!', premio: 420, brinde: { asa: 5 }, req: [n('asa', 2, 'Duas asas'), n('hel', 1, 'Uma hélice'), pecas(20)] },
+    { id: 'barco', tema: 'Veículos', nome: 'Barco a vela', quem: 'Capitã Brisa', fala: 'Vento a favor! Só falta o barco.', premio: 460, brinde: { vel: 5 }, req: [n('pro', 1, 'Uma proa de barco'), n('vel', 1, 'Uma vela'), pecas(25)] },
+    { id: 'corrida', tema: 'Veículos', nome: 'Dupla de corrida', quem: 'Tuca', fala: 'Um carro para mim, outro para quem tiver coragem!', premio: 480, brinde: { rod: 5, ban: 5 }, req: [n('rod', 8, 'Oito rodas'), n('pab', 2, 'Dois para-brisas'), n('vol', 2, 'Dois volantes'), n('far', 4, 'Quatro faróis'), cores(6)] },
+    { id: 'submarino', tema: 'Veículos', nome: 'Submarino', quem: 'Capitã Brisa', fala: 'Já vi tudo por cima do mar. Agora quero ver por baixo.', premio: 540, brinde: { jre: 5 }, req: [n('jre', 3, 'Três janelas redondas'), n('hel', 1, 'Uma hélice'), brilha(5), pecas(30)] },
+    { id: 'trem', tema: 'Veículos', nome: 'Maria-fumaça', quem: 'Maquinista Apito', fala: 'Piuí! Quero vagão que não acaba mais.', premio: 640, brinde: { tri: 5, ro2: 5 }, req: [n('tri', 4, 'Quatro trilhos'), soma(RODAS, 8, 'Oito rodas'), n('cha', 1, 'Uma chaminé'), comprido(18), pecas(50)] },
+    { id: 'nave', tema: 'Veículos', nome: 'Nave espacial', quem: 'Astronauta Lua', fala: 'O foguete é para ir até ali. A nave é para ir longe!', premio: 720, brinde: { tur: 5, ant: 5 }, req: [n('tur', 3, 'Três turbinas'), n('ant', 2, 'Duas antenas'), brilha(10), pecas(60)] },
+    { id: 'pirata', tema: 'Veículos', nome: 'Navio pirata', quem: 'Pirata Perna-Curta', fala: 'Içar velas! Ei… cadê o navio?', premio: 1100, brinde: { pro: 5, vel: 5 }, req: [n('pro', 1, 'Uma proa de barco'), n('vel', 3, 'Três velas'), n('ban', 2, 'Duas bandeirinhas'), soma(GENTE, 4, 'Quatro tripulantes'), comprido(20), pecas(120)] },
+
+    /* ----- Natureza ----- */
+    { id: 'jardim', tema: 'Natureza', nome: 'Jardim colorido', quem: 'Seu Jacinto', fala: 'Um jardim bem alegre, cheio de cor!', premio: 170, brinde: { flo: 10 }, req: [n('flo', 6, 'Seis flores'), n('arv', 2, 'Duas árvores'), n('cer', 2, 'Duas cerquinhas'), cores(5)] },
+    { id: 'tulipas', tema: 'Natureza', nome: 'Campo de tulipas', quem: 'Dona Amora', fala: 'Fileiras e mais fileiras, uma de cada cor.', premio: 280, brinde: { tul: 10 }, req: [n('tul', 10, 'Dez tulipas'), n('cer', 6, 'Seis cerquinhas'), cores(6)] },
+    { id: 'oasis', tema: 'Natureza', nome: 'Oásis no deserto', quem: 'Sultana Jade', fala: 'Depois de três dias de camelo, eu mereço uma sombra.', premio: 380, brinde: { pal: 5 }, req: [n('pal', 3, 'Três palmeiras'), n('cac', 4, 'Quatro cactos'), n('lag', 1, 'Um laguinho')] },
+    { id: 'montanha', tema: 'Natureza', nome: 'Montanha de pedra', quem: 'Mineira Safira', fala: 'Quero escalar até sentir frio na barriga.', premio: 420, brinde: { ped: 10 }, req: [n('ped', 10, 'Dez pedras'), n('pin', 4, 'Quatro pinheiros'), alto(10), pecas(50)] },
+    { id: 'floresta', tema: 'Natureza', nome: 'Floresta fechada', quem: 'Vovó Neblina', fala: 'Tão cheia de árvore que o sol pede licença.', premio: 480, brinde: { pin: 5, cog: 5 }, req: [soma(ARVORES, 12, 'Doze árvores'), n('arb', 4, 'Quatro arbustos'), n('cog', 3, 'Três cogumelos')] },
+    { id: 'ilha', tema: 'Natureza', nome: 'Ilha do tesouro', quem: 'Pirata Perna-Curta', fala: 'O X marca o lugar. O lugar é por sua conta.', premio: 500, brinde: { pal: 5, ped: 5 }, req: [n('pal', 4, 'Quatro palmeiras'), n('ped', 3, 'Três pedras'), n('pre', 1, 'Um presente enterrado'), pecas(80)] },
+    { id: 'gruta', tema: 'Natureza', nome: 'Gruta de cristal', quem: 'Mineira Safira', fala: 'Quero uma gruta brilhante e misteriosa.', premio: 520, brinde: { cri: 5 }, req: [n('cri', 5, 'Cinco cristais'), n('arc', 2, 'Dois arcos'), brilha(8)] },
+    { id: 'encantado', tema: 'Natureza', nome: 'Bosque encantado', quem: 'Fada Purpurina', fala: 'À noite tudo acende. É segredo, viu?', premio: 640, brinde: { cog: 5, lua: 5 }, req: [n('cog', 6, 'Seis cogumelos'), n('cri', 3, 'Três cristais'), soma(['lua', 'est'], 3, 'Três luas ou estrelas'), brilha(6)] },
+    { id: 'jardimreal', tema: 'Natureza', nome: 'Jardins reais', quem: 'Duquesa Íris', fala: 'Cada flor com o seu par, do outro lado.', premio: 680, brinde: { lag: 5, tul: 10 }, req: [soma(FLORES, 20, 'Vinte flores'), n('arb', 6, 'Seis arbustos'), n('lag', 2, 'Dois laguinhos'), simetrico(90), pecas(60)] },
+
+    /* ----- Festa ----- */
+    { id: 'namorados', tema: 'Festa', nome: 'Jantar romântico', quem: 'Chef Pimenta', fala: 'O prato é comigo. O clima é com você.', premio: 300, brinde: { cor: 5 }, req: [n('cor', 6, 'Seis corações'), soma(FLORES, 8, 'Oito flores'), n('mes', 1, 'Uma mesinha'), n('cad', 2, 'Duas cadeiras')] },
+    { id: 'sorveteria', tema: 'Festa', nome: 'Sorveteria', quem: 'Nina', fala: 'Um sabor de cada cor, e eu provo todos!', premio: 340, brinde: { sve: 5 }, req: [n('sve', 6, 'Seis sorvetes'), n('mes', 2, 'Duas mesinhas'), cores(7), pecas(25)] },
+    { id: 'baloes', tema: 'Festa', nome: 'Chuva de balões', quem: 'Nina', fala: 'Será que com bastante balão a casa voa?', premio: 380, brinde: { bal: 10 }, req: [n('bal', 15, 'Quinze balões'), cores(9), pecas(30)] },
+    { id: 'aniver', tema: 'Festa', nome: 'Festa surpresa', quem: 'Nina', fala: 'Shhh! A festa é segredo.', premio: 460, brinde: { bol: 5, bal: 5 }, req: [n('bol', 1, 'Um bolo'), n('pre', 3, 'Três presentes'), n('bal', 4, 'Quatro balões'), cores(6)] },
+    { id: 'natal', tema: 'Festa', nome: 'Noite de Natal', quem: 'Vovó Neblina', fala: 'A árvore, os presentes e uma estrela bem no alto.', premio: 460, brinde: { pre: 5, est: 5 }, req: [n('pin', 1, 'Um pinheiro'), n('pre', 5, 'Cinco presentes'), n('est', 3, 'Três estrelas'), n('luz', 2, 'Duas luminárias')] },
+    { id: 'estrelado', tema: 'Festa', nome: 'Céu estrelado', quem: 'Fada Purpurina', fala: 'Traz o céu aqui para baixo, só por uma noite?', premio: 560, brinde: { est: 5, lua: 5 }, req: [n('est', 8, 'Oito estrelas'), n('lua', 1, 'Uma lua'), brilha(8), pecas(30)] },
+    { id: 'casamento', tema: 'Festa', nome: 'Casamento no jardim', quem: 'Dona Amora', fala: 'Minha neta vai casar! Já estou chorando.', premio: 620, brinde: { cor: 5, bol: 5 }, req: [n('bon', 1, 'Um boneco'), n('bna', 1, 'Uma boneca'), n('bol', 1, 'Um bolo'), n('cor', 4, 'Quatro corações'), soma(FLORES, 12, 'Doze flores'), soma(ARCOS, 2, 'Dois arcos')] },
+    { id: 'desfile', tema: 'Festa', nome: 'Desfile de carros alegóricos', quem: 'Prefeito Lontra', fala: 'A banda está pronta e a rua, lotada!', premio: 950, brinde: { ban: 10, bon: 5 }, req: [n('ban', 10, 'Dez bandeirinhas'), soma(GENTE, 6, 'Seis foliões'), soma(RODAS, 8, 'Oito rodas'), cores(10), comprido(24)] },
+
+    /* ----- Turma ----- */
+    { id: 'monstro', tema: 'Turma', nome: 'Monstrinho simpático', quem: 'Bia', fala: 'Um monstro fofo para guardar o meu quarto.', premio: 180, brinde: { olh: 5 }, req: [n('olh', 2, 'Dois olhos'), n('sor', 1, 'Um sorriso'), alto(5), pecas(15)] },
+    { id: 'patos', tema: 'Turma', nome: 'Lagoa dos patos', quem: 'Seu Jacinto', fala: 'Quá, quá! Eles estão pedindo uma lagoa.', premio: 320, brinde: { pat: 5 }, req: [n('pat', 6, 'Seis patinhos'), n('lag', 2, 'Dois laguinhos'), n('arv', 1, 'Uma árvore')] },
+    { id: 'petshop', tema: 'Turma', nome: 'Hotel dos bichinhos', quem: 'Doutora Focinho', fala: 'Cachorro de um lado, gato do outro. Por segurança.', premio: 340, brinde: { gat: 5 }, req: [n('cao', 3, 'Três cachorrinhos'), n('gat', 3, 'Três gatinhos'), n('cer', 4, 'Quatro cerquinhas'), pecas(25)] },
+    { id: 'familia', tema: 'Turma', nome: 'Retrato de família', quem: 'Dona Amora', fala: 'Todo mundo juntinho na frente de casa. Digam xis!', premio: 360, brinde: { bon: 5, bna: 5 }, req: [n('bon', 2, 'Dois bonecos'), n('bna', 2, 'Duas bonecas'), n('cao', 1, 'Um cachorrinho'), n('por', 1, 'Uma porta'), pecas(25)] },
+    { id: 'gatogigante', tema: 'Turma', nome: 'Gato gigante', quem: 'Doutora Focinho', fala: 'Ele é grande, mas só quer carinho.', premio: 420, brinde: { ore: 5, nar: 5 }, req: [n('ore', 2, 'Duas orelhas'), n('olg', 2, 'Dois olhões'), n('nar', 1, 'Um nariz'), alto(8), pecas(40)] },
+    { id: 'passeio', tema: 'Turma', nome: 'Passeio com a turma', quem: 'Tuca', fala: 'Chama todo mundo, até os bichos!', premio: 420, brinde: { cao: 5 }, req: [soma(GENTE, 3, 'Três bonecos'), soma(BICHOS, 3, 'Três bichinhos'), soma([...ARVORES, 'arb'], 3, 'Três plantas'), pecas(25)] },
+    { id: 'robos', tema: 'Turma', nome: 'Batalhão de robôs', quem: 'Engenheira Rebite', fala: 'Bip bop. Um só não dá conta do serviço.', premio: 440, brinde: { rob: 5 }, req: [n('rob', 10, 'Dez robozinhos'), n('ant', 2, 'Duas antenas'), pecas(40)] },
+    { id: 'dragao', tema: 'Turma', nome: 'Dragão bravo', quem: 'Guarda Bocejo', fala: 'Para eu ter do que proteger o castelo, ué.', premio: 500, brinde: { chi: 5, olb: 5 }, req: [n('chi', 2, 'Dois chifres'), n('olb', 2, 'Dois olhos bravos'), n('den', 1, 'Uma boca com dentes'), n('asa', 2, 'Duas asas'), pecas(40)] },
+    { id: 'dinos', tema: 'Turma', nome: 'Vale dos dinossauros', quem: 'Professora Lia', fala: 'A turma vai fazer um trabalho sobre a pré-história.', premio: 560, brinde: { din: 5 }, req: [n('din', 4, 'Quatro dinossauros'), soma(['pal', 'pin'], 4, 'Quatro palmeiras ou pinheiros'), n('ped', 4, 'Quatro pedras'), pecas(40)] },
+    { id: 'robozao', tema: 'Turma', nome: 'Robô gigante', quem: 'Engenheira Rebite', fala: 'Todo de metal e mais alto que a fábrica!', premio: 750, brinde: { rob: 5, ant: 5 }, req: [n('olg', 2, 'Dois olhões'), n('ant', 2, 'Duas antenas'), metal(10), alto(10), pecas(40)] },
+
+    /* ----- Desafios ----- */
+    { id: 'arcoiris', tema: 'Desafios', nome: 'Arco-íris', quem: 'Nina', fala: 'Usa todas as cores que você tiver!', premio: 280, brinde: { b22: 10 }, req: [cores(9), pecas(30)] },
+    { id: 'torre', tema: 'Desafios', nome: 'Torre até as nuvens', quem: 'Capitã Brisa', fala: 'Quero ver tudo lá do alto!', premio: 320, brinde: { a11: 5 }, req: [alto(14), pecas(30)] },
+    { id: 'variedade', tema: 'Desafios', nome: 'Um pouco de tudo', quem: 'Seu Pião', fala: 'Peça repetida é peça sem graça.', premio: 800, brinde: { b13: 10, p14: 10 }, req: [formatos(30), pecas(60)] },
+    { id: 'vidraria', tema: 'Desafios', nome: 'Casa de vidro', quem: 'Fada Purpurina', fala: 'Quem mora em casa de vidro… vê o sol nascer primeiro!', premio: 700, brinde: { cri: 5, jgr: 5 }, req: [brilha(40), alto(8), pecas(60)] },
+    { id: 'tesouro', tema: 'Desafios', nome: 'Monumento de metal', quem: 'Pirata Perna-Curta', fala: 'Se reluz, é meu. Capriche no brilho!', premio: 800, brinde: { c4: 5, c1: 10 }, req: [metal(40), pecas(60), alto(8)] },
+    { id: 'perfeito', tema: 'Desafios', nome: 'Simetria perfeita', quem: 'Duquesa Íris', fala: 'Eu vou conferir com a régua.', premio: 950, brinde: { c2: 5, cum: 5 }, req: [simetrico(100), pecas(150), cores(5)] },
+    { id: 'paleta', tema: 'Desafios', nome: 'Explosão de cores', quem: 'Nina', fala: 'O arco-íris ficou com inveja!', premio: 1000, brinde: { b11: 10, b12: 10 }, req: [cores(16), pecas(80)] },
+    { id: 'espigao', tema: 'Desafios', nome: 'A torre mais alta do mundo', quem: 'Astronauta Lua', fala: 'Se ficar alta o bastante, eu desço por ela.', premio: 1200, brinde: { a22: 10, c4: 5 }, req: [alto(28), pecas(80)] },
+    { id: 'multidao', tema: 'Desafios', nome: 'Obra monumental', quem: 'Engenheira Rebite', fala: 'Meu guindaste já está aquecendo.', premio: 2000, brinde: { b28: 10, b44: 5 }, req: [pecas(400), cores(12)] },
+    { id: 'neoncidade', tema: 'Desafios', nome: 'Metrópole de neon', quem: 'Engenheira Rebite', fala: 'Uma cidade que nunca apaga a luz.', premio: 2600, brinde: { jgr: 10, rua: 10 }, req: [brilha(100), alto(20), pecas(300)] },
+    { id: 'mundo', tema: 'Desafios', nome: 'Um mundo inteiro', quem: 'Astronauta Lua', fala: 'De lá de cima eu quero enxergar tudo isso.', premio: 3500, brinde: { p88: 5, b44: 10 }, req: [pecas(600), formatos(40), comprido(45)] },
+    { id: 'colecao', tema: 'Desafios', nome: 'Museu de todas as peças', quem: 'Seu Pião', fala: 'Oitenta formatos numa obra só. Será que alguém consegue?', premio: 4500, brinde: { xad: 10, do4: 5, pi4: 5 }, req: [formatos(80), pecas(250)] },
+    { id: 'universo', tema: 'Desafios', nome: 'A maior obra de todas', quem: 'Todo mundo', fala: 'A turma inteira se juntou para pedir esta aqui.', premio: 8000, brinde: { p88: 10, b28: 20, b44: 20 }, req: [pecas(1000), formatos(60), comprido(60), cores(15)] }
+  ];
+
+  Object.assign(window.BB, { ENCOMENDAS });
+})();

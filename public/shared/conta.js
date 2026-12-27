@@ -32,6 +32,7 @@
     apelido: null,   // apelido da conta (ranking) ou, sem login, o do convidado
     convidado: null, // apelido do convidado neste navegador (sem login; fora do ranking)
     teste: null,     // testador: { status: nenhum | pendente | aprovado | recusado, inscricao, resposta, desde, pedidos }; null = ainda não lido
+    ban: null,       // conta banida: { motivo, ate (ms; 0 = permanente), desde }
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
@@ -174,7 +175,7 @@
 
   /** Sincroniza agora (no máximo uma por vez; pedidos durante a execução viram mais uma rodada). */
   C.sync = function(){
-    if (!auth || !st.user || excluindo) return Promise.resolve(false);
+    if (!auth || !st.user || excluindo || st.ban) return Promise.resolve(false); // banida: o progresso fica no aparelho
     if (!navigator.onLine){ emit({ status: 'offline' }); return Promise.resolve(false); }
     if (running){ again = true; return running; }
     emit({ status: 'sincronizando' });
@@ -184,6 +185,7 @@
       return true;
     }, err => {
       emit({ status: navigator.onLine ? 'erro' : 'offline', erro: msg(err) });
+      if (err && err.code === 'PERMISSION_DENIED') lerBan(true); // recusado pelas regras: pode ter acabado de ser banida
       return false;
     }).finally(() => {
       running = null;
@@ -214,6 +216,7 @@
     if (code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') return 'Este navegador não permite entrar com Google. Use o link no e-mail.';
     if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') return 'Esse tipo de login está desativado no Firebase (Authentication → Sign-in method).';
     if (code === 'auth/unauthorized-continue-uri' || code === 'auth/unauthorized-domain') return 'Domínio do site não autorizado no Firebase (Authentication → Settings → Authorized domains).';
+    if (code === 'PERMISSION_DENIED' && st.ban) return 'Sua conta está suspensa.';
     if (code === 'PERMISSION_DENIED') return 'Sem permissão no banco: publique as regras de firebase/firestore.rules.';
     return m;
   }
@@ -236,8 +239,9 @@
       criado: Date.parse(meta.creationTime || '') || null,
       ultimoLogin: Date.parse(meta.lastSignInTime || '') || null,
     } : null;
-    emit({ user, apelido: user && prev === user.id ? st.apelido : null, teste: user && prev === user.id ? st.teste : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
-    if (user && prev !== user.id) carregarPerfil(u).then(() => { carregarTeste(u.uid); C.sync(); });
+    emit({ user, apelido: user && prev === user.id ? st.apelido : null, teste: user && prev === user.id ? st.teste : null, ban: user && prev === user.id ? st.ban : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
+    aplicarBan();
+    if (user && prev !== user.id) Promise.all([carregarPerfil(u), lerBan(true)]).then(() => { carregarTeste(u.uid); C.sync(); marcarPresenca(); });
     if (!user) marcarTestador(null);
   }
   /** Antes só havia ranking para convidados anônimos; agora não: tira os placares dele do ranking e sai.
@@ -273,6 +277,121 @@
       await N.gravar([N.escrita('perfis/' + uid, { apelido: nome })], tk);
       if (st.user && st.user.id === uid) emit({ apelido: nome });
     } catch(e){}
+  }
+
+  /* ---------------- Cadastro e presença ----------------
+     cadastros/{uid}: quem tem conta e quando foi visto (aba "Usuários" do painel admin; só o dono e admins leem).
+     Com a página visível, renova "visto" a cada 3 min (uma vez por navegador, não por aba); o painel considera
+     online quem foi visto há menos de 5 min (ONLINE_MS em lib/plataforma.ts). Sair da conta marca offline na hora. */
+  const VISTO = M + 'visto:', VISTO_MS = 3 * 60000;
+  let presenca = null, saindo = false;
+  function marcarPresenca(forcar){
+    if (!auth || !st.user || excluindo || saindo || presenca || document.hidden || !navigator.onLine) return;
+    const u = st.user;
+    if (!forcar && Math.abs(Date.now() - readJ(VISTO + u.id, 0)) < VISTO_MS) return;
+    const dados = { online: true };
+    if (st.apelido) dados.apelido = st.apelido.slice(0, 24);
+    if (u.email) dados.email = u.email;
+    if (u.provedor) dados.provedor = u.provedor;
+    if (u.criado) dados.criado = u.criado;
+    presenca = token()
+      .then(tk => N.gravar([N.escrita('cadastros/' + u.id, dados, { mesclar: true, agora: ['visto'] })], tk))
+      .then(() => writeJ(VISTO + u.id, Date.now()))
+      .catch(() => {}) // sem internet ou regras ainda não publicadas: tenta de novo depois
+      .finally(() => { presenca = null; });
+  }
+  async function marcarSaida(){
+    if (!st.user || !navigator.onLine) return;
+    const uid = st.user.id;
+    if (presenca) await presenca;
+    if (!readJ(VISTO + uid, 0)) return;
+    try {
+      await N.gravar([N.escrita('cadastros/' + uid, { online: false }, { mesclar: true, agora: ['visto'] })], await token());
+      localStorage.removeItem(VISTO + uid);
+    } catch(e){}
+  }
+
+  /* ---------------- Banimento ----------------
+     banidos/{uid} é gravado pelo admin (aba "Usuários" do painel). As regras do Firestore recusam as gravações da conta
+     na hora; aqui fica a tela com o motivo, que cobre toda página (menos o painel admin) até o prazo acabar ou o jogador
+     sair da conta, a única ação que ela oferece. A última situação lida fica no aparelho (vale offline e entre abas) e é
+     conferida de novo a cada página aberta e a cada 5 min. Revisão e exclusão da conta: pelo e-mail mostrado nela. */
+  const BAN = M + 'ban:', BAN_MS = 5 * 60000;
+  const CONTATO = 'contato.miolim@gmail.com'; // o mesmo de lib/legal.ts
+  const semTelaBan = () => /\/painel_admin(\/|\.html|$)/.test(location.pathname);
+  function banLocal(){
+    const c = st.user && readJ(BAN + st.user.id, null), b = c && c.ban;
+    return b && (!b.ate || b.ate > Date.now()) ? b : null;
+  }
+  function aplicarBan(){
+    const b = banLocal(), tinha = !!st.ban;
+    if (JSON.stringify(b) !== JSON.stringify(st.ban)) emit({ ban: b });
+    telaBan(b);
+    if (tinha && !b && st.user) C.sync(); // acabou o prazo (ou foi desbanida): envia o que ficou no aparelho
+  }
+  async function lerBan(forcar){
+    if (!auth || !st.user || excluindo || !navigator.onLine) return;
+    const uid = st.user.id, c = readJ(BAN + uid, null);
+    if (!forcar && c && Math.abs(Date.now() - c.em) < BAN_MS) return;
+    let ban = (c && c.ban) || null;
+    try {
+      const d = await N.ler('banidos/' + uid, await token());
+      ban = d ? { motivo: String(d.motivo || ''), ate: Number(d.ate) || 0, desde: d.desde || null } : null;
+    } catch(e){
+      if (!e || e.code !== 'PERMISSION_DENIED') return; // sem internet: tenta de novo depois
+    }
+    if (excluindo) return;
+    writeJ(BAN + uid, { em: Date.now(), ban });
+    aplicarBan();
+  }
+  let telaB = null;
+  /* Outro aviso da página (boas-vindas, entrar) que abrir depois não pode ficar por cima; só o do bloqueador (acesso.js) */
+  const abrirModal = window.HTMLDialogElement && HTMLDialogElement.prototype.showModal;
+  if (abrirModal) HTMLDialogElement.prototype.showModal = function(){
+    abrirModal.apply(this, arguments);
+    if (telaB && telaB.open && this !== telaB && this.id !== 'duotri-acesso'){ telaB.close(); abrirModal.call(telaB); }
+  };
+  function telaBan(b){
+    if (!b || semTelaBan()){
+      if (telaB){ const t = telaB; telaB = null; t.close(); t.remove(); }
+      return;
+    }
+    const chave = b.ate + '|' + b.motivo;
+    if (telaB && telaB.dataset.chave === chave) return;
+    if (!telaB){
+      const t = telaB = document.createElement('dialog');
+      t.id = 'duotri-banido'; // o salao.js não deixa as teclas chegarem ao jogo enquanto este id existir
+      t.setAttribute('aria-labelledby', 'duotri-banido-tit');
+      t.addEventListener('cancel', e => e.preventDefault());
+      t.addEventListener('close', () => { if (telaB === t && !t.open) t.showModal(); }); // o segundo Esc fecha mesmo com o cancel barrado
+      t.innerHTML = '<style>#duotri-banido{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;box-sizing:border-box;display:flex;overflow:auto;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}'
+        + '#duotri-banido>div{margin:auto;width:100%;max-width:460px;box-sizing:border-box;padding:26px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);text-align:center}'
+        + '#duotri-banido h2{margin:0 0 8px;font-family:var(--display);font-size:1.45rem;line-height:1.2}'
+        + '#duotri-banido p{margin:0 0 14px;color:var(--muted);font-size:.95rem;overflow-wrap:anywhere}'
+        + '#duotri-banido b{color:var(--ink)}'
+        + '#duotri-banido button{width:100%;padding:13px 18px;border:0;border-radius:12px;background:var(--brand);color:var(--on-brand,var(--bg));font:inherit;font-weight:800;cursor:pointer}'
+        + '#duotri-banido button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}'
+        + '#duotri-banido .ban-pe{margin:14px 0 0;font-size:.82rem}'
+        + '</style>'
+        + '<div><h2 id="duotri-banido-tit">Conta suspensa</h2><p data-prazo></p><p>Motivo: <b data-motivo></b></p>'
+        + '<button type="button">Sair da conta</button>'
+        + '<p class="ban-pe" data-erro role="status" hidden></p>'
+        + '<p class="ban-pe">Para pedir uma revisão ou excluir a conta, escreva para <b>' + CONTATO + '</b>.</p></div>';
+      const bt = t.querySelector('button');
+      bt.onclick = () => {
+        bt.disabled = true;
+        C.sair().catch(e => { const p = t.querySelector('[data-erro]'); p.hidden = false; p.textContent = e.message; }).then(() => { bt.disabled = false; });
+      };
+      document.documentElement.appendChild(t);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      t.showModal();
+    }
+    telaB.dataset.chave = chave;
+    // Textos do admin: sempre textContent.
+    telaB.querySelector('[data-prazo]').textContent = b.ate
+      ? 'Sua conta está suspensa até ' + new Date(b.ate).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) + '.'
+      : 'Sua conta foi suspensa por tempo indeterminado.';
+    telaB.querySelector('[data-motivo]').textContent = b.motivo;
   }
 
   /* ---------------- Login por link no e-mail ---------------- */
@@ -377,7 +496,12 @@
   };
   C.sair = async function(){
     exigir();
-    try { await auth.signOut(); } catch(e){ throw new Error(msg(e)); }
+    saindo = true;
+    try {
+      await Promise.race([marcarSaida(), new Promise(ok => setTimeout(ok, 2500))]); // rede lenta não prende o "Sair"
+      await auth.signOut();
+    } catch(e){ throw new Error(msg(e)); }
+    finally { saindo = false; }
   };
   /** Jogar sem conta: guarda o apelido só neste navegador. Convidado não entra no ranking. */
   C.definirConvidado = function(nome){
@@ -397,8 +521,9 @@
     Object.keys(local).forEach(k => { const p = placar(uid, k, parse(local[k]), nome); if (p) escritas.push(p); });
     try { await gravarTudo(escritas, await token()); } catch(e){ throw new Error(msg(e)); }
     emit({ apelido: nome });
+    marcarPresenca(true); // o painel admin mostra o apelido novo
   };
-  /** Exclui a conta e tudo que é dela na nuvem (LGPD): placares, progresso, apelido, dados de testador e o login.
+  /** Exclui a conta e tudo que é dela na nuvem (LGPD): placares, progresso, apelido, cadastro, dados de testador e o login.
       opts: { chaves: chaves de ranking do catálogo, jogos: ids dos jogos, aparelho: true = apaga também o progresso deste aparelho }.
       O Firebase só exclui quem entrou há menos de 5 min: com Google, confirma na janela; pelo e-mail, lança o erro
       de código 'reentrar' (peça um link novo com enviarLink). A confirmação vem antes de apagar qualquer coisa. */
@@ -416,6 +541,7 @@
       excluindo = true; // nada sobe de novo durante a exclusão
       clearTimeout(timer);
       if (running) await running;
+      if (presenca) await presenca;
       const tk = await token();
       const chaves = new Set((opts.chaves || []).concat(Object.keys(snapshot())).filter(RANKEIA));
       const kv = { from: [{ collectionId: 'kv' }], limit: 400 };
@@ -430,9 +556,12 @@
         await gravarTudo(escritas, tk);
       }
       await gravarTudo(Array.from(chaves, k => N.apagar('placares/' + N.id(k) + '/jogadores/' + uid)), tk);
+      // Banimento já vencido sai junto; um ainda valendo fica (as regras não deixam o dono apagar).
+      const ban = await N.ler('banidos/' + uid, tk).catch(() => null);
+      if (ban && ban.ate && ban.ate <= Date.now()) await N.gravar([N.apagar('banidos/' + uid)], tk);
       // Tudo do testador numa gravação só: as regras só liberam avaliações e pedidos se o acesso de testador sai junto.
       const pedidos = await N.consultar('pedidos_teste/' + uid, { from: [{ collectionId: 'pedidos' }] }, tk);
-      await N.gravar([N.apagar('testadores/' + uid), N.apagar('inscricoes_teste/' + uid), N.apagar('perfis/' + uid)]
+      await N.gravar([N.apagar('testadores/' + uid), N.apagar('inscricoes_teste/' + uid), N.apagar('perfis/' + uid), N.apagar('cadastros/' + uid)]
         .concat(pedidos.map(p => N.apagar('pedidos_teste/' + uid + '/pedidos/' + p.id)))
         .concat((opts.jogos || []).map(j => N.apagar('testes/' + j + '/avaliacoes/' + uid))), tk);
       await u.delete();
@@ -669,7 +798,11 @@
   if (enabled){
     window.addEventListener('online', () => { emit({ status: 'ok' }); C.sync(); });
     window.addEventListener('offline', () => emit({ status: 'offline' }));
-    document.addEventListener('visibilitychange', () => { if (st.user) agendar(document.hidden ? 0 : 500); });
+    document.addEventListener('visibilitychange', () => { if (st.user){ agendar(document.hidden ? 0 : 500); marcarPresenca(); } });
+    setInterval(() => {
+      marcarPresenca();
+      if (st.user && !excluindo){ aplicarBan(); if (!document.hidden) lerBan(); }
+    }, 30000);
     init().catch(e => emit({ status: navigator.onLine ? 'erro' : 'offline', erro: msg(e) }));
   }
   try { window.dispatchEvent(new CustomEvent('duotri:conta')); } catch(e){}

@@ -530,6 +530,109 @@ export async function adminEstatisticas(): Promise<Estatisticas> {
   return { jogos, porDia };
 }
 
+/* ---------- Usuários (aba "Usuários" do painel admin) ----------
+   cadastros/{uid} é gravado pelo public/shared/conta.js, que renova "visto" a cada 3 min com a página visível.
+   Contas que não voltaram ao site desde que o registro existe só têm perfis/{uid} (apelido): entram com visto = null. */
+
+/** criado e visto em ms (null = ainda sem registro). */
+export type Usuario = { uid: string; apelido: string; email: string; provedor: string; criado: number | null; visto: number | null; online: boolean };
+/** Visto há menos que isso = online (maior que o intervalo do conta.js, para tolerar atraso). */
+export const ONLINE_MS = 5 * 60_000;
+export const estaOnline = (u: Usuario, agora: number) => u.online && u.visto !== null && agora - u.visto < ONLINE_MS;
+
+function lerUsuario(uid: string, d: Record<string, unknown>): Usuario {
+  return {
+    uid,
+    apelido: txt(d.apelido),
+    email: txt(d.email),
+    provedor: txt(d.provedor),
+    criado: Number(d.criado) || null,
+    visto: Date.parse(txt(d.visto)) || null,
+    online: d.online === true,
+  };
+}
+
+/** Todas as contas com registro ou perfil. */
+export async function adminUsuarios(): Promise<Usuario[]> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const [cadastros, perfis] = await Promise.all([
+      n.consultar('', { from: [{ collectionId: 'cadastros' }] }, s.idToken),
+      n.consultar('', { from: [{ collectionId: 'perfis' }] }, s.idToken),
+    ]);
+    const todos = new Map(perfis.map(p => [p.id, lerUsuario(p.id, { apelido: p.dados.apelido })]));
+    for (const c of cadastros) {
+      const u = lerUsuario(c.id, c.dados);
+      todos.set(c.id, { ...u, apelido: u.apelido || todos.get(c.id)?.apelido || '' });
+    }
+    return [...todos.values()];
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Só quem deu sinal depois de `desde` (ms): atualiza a presença sem reler todas as contas. */
+export async function adminPresenca(desde: number): Promise<Usuario[]> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const docs = await n.consultar(
+      '',
+      {
+        from: [{ collectionId: 'cadastros' }],
+        where: { fieldFilter: { field: { fieldPath: 'visto' }, op: 'GREATER_THAN', value: { timestampValue: new Date(desde).toISOString() } } },
+      },
+      s.idToken,
+    );
+    return docs.map(c => lerUsuario(c.id, c.dados));
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Banimento de uma conta (banidos/{uid}). ate = fim em ms, 0 = permanente. Quem impede a conta de gravar são as regras
+ *  do Firestore; o conta.js mostra o aviso com o motivo e o prazo. Vencido o prazo, deixa de valer sozinho. */
+export type Banimento = { motivo: string; ate: number; desde: string | null };
+export const banValendo = (b: Banimento | undefined, agora: number): b is Banimento => !!b && (!b.ate || b.ate > agora);
+
+export async function adminBanimentos(): Promise<Record<string, Banimento>> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const docs = await n.consultar('', { from: [{ collectionId: 'banidos' }] }, s.idToken);
+    return Object.fromEntries(docs.map(({ id, dados: d }) => [id, { motivo: txt(d.motivo), ate: Number(d.ate) || 0, desde: quandoIso(d.desde) }]));
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Bane a conta até `ate` (ms; 0 = permanente). Banir de novo troca o prazo e o motivo. */
+export async function adminBanir(uid: string, motivo: string, ate: number): Promise<Banimento> {
+  const n = await nuvem();
+  const s = await token(n);
+  if (uid === s.uid) throw new Error('Você não pode banir a própria conta.');
+  const dados = { motivo: motivo.trim().slice(0, 300), ate };
+  try {
+    await n.gravar([n.escrita('banidos/' + uid, dados, { agora: ['desde'] })], s.idToken);
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'PERMISSION_DENIED')
+      throw new Error('O servidor recusou. Contas de admin não podem ser banidas; se não for o caso, publique as regras de firebase/firestore.rules.');
+    throw erroNuvem(e);
+  }
+  return { ...dados, desde: new Date().toISOString() };
+}
+
+export async function adminDesbanir(uid: string): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    await n.gravar([n.apagar('banidos/' + uid)], s.idToken);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
 /* ---------- Testadores (aba "Testes" do painel admin) ----------
    O jogador se inscreve no perfil (inscricoes_teste/{uid}); aprovar cria testadores/{uid}, que libera os jogos
    ainda não lançados e o formulário de avaliação (testes/{jogo}/avaliacoes/{uid}). Testador nunca entra no painel:

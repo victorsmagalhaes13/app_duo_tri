@@ -23,7 +23,7 @@ export default function Page() {
 
       <h2>3. Sua conta</h2>
       <p>
-        Cuide do acesso ao e-mail ou à conta Google que você usa para entrar. Você pode excluir sua conta quando quiser, pelo <a href="perfil">perfil</a>.
+        Cuide do acesso ao e-mail ou à conta Google que você usa para entrar. Você pode excluir sua conta quando quiser, pelo <a href="perfil">perfil</a> ou, se ela estiver suspensa, pelo e-mail <Contato />.
       </p>
 
       <h2>4. Apelido e ranking</h2>
@@ -46,7 +46,7 @@ export default function Page() {
 
       <h2>7. Suspensão</h2>
       <p>
-        Podemos suspender ou encerrar contas que quebrem estes termos ou a lei. Se isso acontecer com a sua e você discordar, escreva para <Contato /> para pedir uma revisão.
+        Podemos suspender, por um prazo ou de forma permanente, ou encerrar contas que quebrem estes termos ou a lei. Com a conta suspensa, o site mostra só uma tela com o motivo e o prazo, e a única opção é sair da conta; ela também não salva progresso na nuvem nem pontua no ranking. Se isso acontecer com a sua e você discordar, escreva para <Contato /> para pedir uma revisão.
       </p>
 
       <h2>8. Disponibilidade</h2>

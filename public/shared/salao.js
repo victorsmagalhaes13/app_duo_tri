@@ -603,11 +603,12 @@
   function travaTeclas(e){
     // Travado pelo bloqueador de anúncios (shared/acesso.js): só a tela de aviso usa o teclado.
     const ac = document.getElementById('duotri-acesso');
-    if (ac){ e.stopImmediatePropagation(); if (e.key === 'Escape' || (e.key !== 'Tab' && !ac.contains(e.target))) e.preventDefault(); return; }
+    const ban = document.getElementById('duotri-banido');
+    if (ac && !(ban && ban.contains(e.target))){ e.stopImmediatePropagation(); if (e.key === 'Escape' || (e.key !== 'Tab' && !ac.contains(e.target))) e.preventDefault(); return; }
     // Digitando na avaliação de teste (shared/testes.js): as teclas não chegam ao jogo.
     const fb = document.getElementById('duotri-avaliar');
     if (fb && fb.contains(e.target)){ e.stopImmediatePropagation(); return; }
-    const g = document.getElementById('duotri-adulto') || document.getElementById('duotri-testado');
+    const g = ban || document.getElementById('duotri-adulto') || document.getElementById('duotri-testado');
     if (!g) return;
     if (!g.contains(e.target)) { e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); }
   }

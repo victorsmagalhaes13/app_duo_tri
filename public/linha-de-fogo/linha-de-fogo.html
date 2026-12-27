@@ -61,6 +61,7 @@
 .hpbox small{display:block;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#c9d3e6}
 #shield{font-family:var(--mono);font-size:1.1rem;color:#8fd0ff}
 #agentTag{font-size:.75rem;color:#dfe6f3}
+#fxSumico{background:radial-gradient(ellipse at center,rgba(255,79,123,.06) 35%,rgba(120,20,80,.6) 100%);opacity:0;transition:opacity .25s}
 .abil{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px}
 .ab{width:92px;background:rgba(8,12,22,.74);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:5px 6px 6px;text-align:center;font-size:.68rem;line-height:1.25}
 .ab kbd{display:inline-block;font-family:var(--mono);font-size:.72rem;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:0 5px;margin-bottom:2px}
@@ -70,6 +71,8 @@
 .ab.ready .st{color:var(--ac)}
 .ab.ult.ready{background:color-mix(in srgb,var(--ac) 22%,rgba(8,12,22,.74))}
 .ammo{position:absolute;right:14px;bottom:12px;text-align:right}
+#warma{display:block;width:190px;height:68px;object-fit:contain;object-position:right;margin:0 0 -4px auto;filter:drop-shadow(0 2px 5px rgba(0,0,0,.7))}
+.stage.toque #warma{display:none}
 .ammo small{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#c9d3e6}
 #mag{font-family:var(--mono);font-size:2.3rem;font-weight:600;line-height:1}
 #res{font-family:var(--mono);color:#c9d3e6}
@@ -82,23 +85,36 @@
 #fxSmoke{background:rgba(120,112,140,.96)}
 #fxEclipse{background:radial-gradient(circle at center,transparent 18%,rgba(5,4,14,.92) 62%)}
 #scope{position:absolute;inset:0;display:none;background:
-  linear-gradient(#000,#000) center/1px 100% no-repeat,
-  linear-gradient(#000,#000) center/100% 1px no-repeat,
-  radial-gradient(circle closest-side at center,transparent 96%,#000 97%)}
+  radial-gradient(circle at center,#ff3b2e 0 1.6px,transparent 2.4px),
+  linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.85)) center/1.2px 100% no-repeat,
+  linear-gradient(rgba(0,0,0,.85),rgba(0,0,0,.85)) center/100% 1.2px no-repeat,
+  repeating-linear-gradient(90deg,transparent 0 23px,rgba(0,0,0,.8) 23px 24.2px) center/240px 9px no-repeat,
+  repeating-linear-gradient(0deg,transparent 0 23px,rgba(0,0,0,.8) 23px 24.2px) center/9px 240px no-repeat,
+  radial-gradient(circle closest-side at center,rgba(120,190,255,.05) 0 60%,rgba(10,20,40,.35) 88%,rgba(0,0,0,.92) 95%,#000 97%)}
 #scope.on{display:block}
 
-#buy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));background:rgba(10,15,26,.9);border:1px solid rgba(233,183,95,.55);border-radius:16px;padding:14px;pointer-events:auto;text-shadow:none}
-#buy .bh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+#buy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(700px,calc(100% - 32px));max-height:calc(100% - 20px);overflow:auto;background:linear-gradient(180deg,rgba(14,19,30,.95),rgba(8,11,18,.97));border:1px solid rgba(233,183,95,.45);border-radius:16px;padding:14px 16px;pointer-events:auto;text-shadow:none;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#buy .bh{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 #buy .bh b{font-family:var(--display);font-size:1.3rem}
-#buyCred{font-family:var(--mono);color:var(--brass-hi)}
-#buyList{display:flex;flex-direction:column;gap:5px}
-#buyList button{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:9px;padding:7px 10px;cursor:pointer;text-align:left;color:#fff}
-#buyList button:hover:not(:disabled){border-color:var(--brass)}
-#buyList button:disabled{opacity:.38;cursor:not-allowed}
-#buyList button.own{border-color:#7fd1a0}
+#buyCred{margin-left:auto;font-family:var(--mono);color:var(--brass-hi)}
+#buyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#buyList button{position:relative;display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 8px;border:1px solid rgba(255,255,255,.12);background:radial-gradient(120% 90% at 50% 35%,rgba(150,175,215,.2),rgba(255,255,255,.03) 70%);border-radius:11px;padding:8px 10px;cursor:pointer;text-align:left;color:#fff;transition:border-color .15s,background .15s}
+#buyList img,#buyList svg{grid-column:1/-1;width:100%;height:74px;object-fit:contain;filter:drop-shadow(0 5px 7px rgba(0,0,0,.6))}
+#buyList svg{padding:9px 0}
+#buyList.par{grid-template-columns:repeat(2,minmax(0,1fr))}
+#buyList button.caro{opacity:.62}
+#buyVolta{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:8px;padding:4px 10px;font:700 .78rem var(--body);cursor:pointer}
+.ficha{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:6px}
+.ficha i{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px;font-style:normal;font-size:.66rem;color:#9fb0c8}
+.ficha b{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--brass-hi) var(--v),rgba(255,255,255,.14) var(--v))}
+#buyList kbd{position:absolute;left:8px;top:8px}
+#buyList button:hover:not(:disabled){border-color:var(--brass);background:radial-gradient(120% 90% at 50% 35%,rgba(233,183,95,.26),rgba(255,255,255,.04) 70%)}
+#buyList button:disabled{opacity:.62;cursor:not-allowed}
+#buyList button.own{border-color:#7fd1a0;opacity:.85}
 #buyList kbd{font-family:var(--mono);font-size:.75rem;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:0 6px}
-#buyList span{flex:1;font-weight:600}
-#buyList small{color:#9fb0c8;font-size:.72rem;margin-left:6px;font-weight:500}
+#buyList span{font-weight:700;font-size:.88rem;line-height:1.2;min-width:0}
+#buyList small{display:block;color:#9fb0c8;font-size:.7rem;font-weight:500}
+@media (max-width:560px){#buyList{grid-template-columns:repeat(2,minmax(0,1fr))}#buyList img,#buyList svg{height:48px}#buyList .ficha{grid-template-columns:1fr}.ficha i:nth-child(n+3){display:none}}
 #buyList em{font-style:normal;font-family:var(--mono);color:var(--brass-hi)}
 #buy p{margin:8px 0 0;font-size:.74rem;color:#9fb0c8}
 
@@ -145,7 +161,7 @@
 .stage.toque .abil{bottom:44px;gap:6px}
 .stage.toque .ab{width:76px;min-height:48px;pointer-events:auto;touch-action:none}
 .stage.toque #spec{bottom:104px}
-@media (orientation:landscape){.stage.toque #buy{width:min(560px,calc(100% - 32px));padding:10px}.stage.toque #buyList{display:grid;grid-template-columns:1fr 1fr}}
+@media (orientation:landscape){.stage.toque #buy{width:min(600px,calc(100% - 32px));padding:8px 10px}.stage.toque #buyList img,.stage.toque #buyList svg{height:50px}.stage.toque #buyList button{padding:5px 8px}.stage.toque #buy p{display:none}.stage.toque .ficha{margin-top:3px;gap:1px 10px}}
 @media (orientation:portrait){
   .stage.toque #mini,.stage.toque #feed{top:58px}
   .stage.toque #toq .topo{top:54px}.stage.toque #feed{top:104px}
@@ -163,7 +179,7 @@
 .recs{display:flex;gap:6px;flex-wrap:wrap}
 .recs .stat{min-width:86px}
 .menu .label{margin:6px 0 2px}
-.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .ag{--c:#fff;border:1px solid var(--line);background:rgba(0,0,0,.25);border-radius:12px;padding:9px 10px;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center;transition:border-color .2s,background .2s}
 .ag:hover{border-color:var(--c)}
 .ag svg{width:30px;height:30px;flex:none}
@@ -220,6 +236,7 @@
       <div class="hud" id="hud" hidden>
         <div class="fx" id="fxEclipse"></div>
         <div class="fx" id="fxSmoke"></div>
+        <div class="fx" id="fxSumico"></div>
         <div id="scope"></div>
         <div class="fx" id="fxHurt"></div>
         <canvas id="mini" width="150" height="150"></canvas>
@@ -240,11 +257,11 @@
           <div><span id="shield"></span><div id="agentTag"></div></div>
         </div>
         <div class="abil" id="abil"></div>
-        <div class="ammo"><small id="wname">Pistola</small><span id="mag">12</span> <span id="res">/ 48</span><small id="cred">¤ 800</small></div>
+        <div class="ammo"><img id="warma" alt="" hidden><small id="wname">Pistola</small><span id="mag">12</span> <span id="res">/ 48</span><small id="cred">¤ 800</small></div>
         <div id="buy" hidden>
-          <div class="bh"><b>Loja</b><span id="buyCred"></span></div>
+          <div class="bh"><button id="buyVolta" hidden>‹ Voltar</button><b id="buyTit">Loja</b><span id="buyCred"></span></div>
           <div id="buyList"></div>
-          <p><span class="so-mouse"><span class="kbd">1</span>–<span class="kbd">6</span> compram · <span class="kbd">B</span> fecha.</span><span class="so-toque">Toque para comprar. O botão Loja fecha.</span> A pistola é sempre sua.</p>
+          <p><span class="so-mouse"><span class="kbd">1</span>–<span class="kbd">6</span> abrem a categoria e compram · <span class="kbd">B</span> volta e fecha.</span><span class="so-toque">Toque na categoria e na arma. O botão Loja fecha.</span> A pistola é sempre sua.</p>
         </div>
         <div id="board" hidden></div>
         <div class="fx" id="fxFlash"></div>
@@ -323,7 +340,8 @@
       <ul>
         <li>Rodadas por <b>eliminação</b>: derrube o time inteiro adversário. Tempo esgotado: vence quem tiver mais gente de pé.</li>
         <li>Cada rodada começa com <b>12 s de compra</b> presos na base. Vitória paga ¤3000, derrota ¤1900 e cada abate ¤200.</li>
-        <li>Quem sobrevive mantém arma e colete. Quem cai volta só com a pistola.</li>
+        <li>A loja tem <b>16 armas</b> em cinco categorias, além dos coletes. O tiro do fuzil <b>silenciado</b> quase não chama atenção; a metralhadora deixa você lento; a compacta e o rifle leve, mais rápido.</li>
+        <li>Quem sobrevive mantém armas e colete. Quem cai volta só com a pistola.</li>
         <li><b>Q</b> recarrega a cada rodada, <b>E</b> volta com o tempo e a suprema <b>X</b> enche com abates e rodadas.</li>
         <li>Tiro na <b>cabeça</b> causa muito mais dano. Correndo ou pulando você erra mais: pare para atirar.</li>
       </ul>
@@ -336,6 +354,10 @@
 <script src="../shared/teclas.js"></script>
 <script>Salao.teclas.definir({ acoes: [['up','Frente','KeyW'],['down','Trás','KeyS'],['left','Esquerda','KeyA'],['right','Direita','KeyD'],['walk','Andar devagar','ShiftLeft','ShiftRight'],['jump','Pular','Space'],['reload','Recarregar','KeyR'],['q','Habilidade Q','KeyQ'],['e','Habilidade E','KeyE'],['x','Habilidade X','KeyX'],['buy','Loja','KeyB'],['board','Placar','Tab'],['w1','Arma principal','Digit1'],['w2','Pistola','Digit2']] });</script>
 <script src="../shared/efeitos.js"></script>
+<script src="visual.js"></script>
+<script src="arsenal.js"></script>
+<script src="armas.js"></script>
+<script src="espaco.js"></script>
 <script>
 (() => {
 'use strict';
@@ -343,6 +365,11 @@ const S = window.Salao;
 const T3 = window.THREE;
 const $ = id => document.getElementById(id);
 const ID = 'linha-de-fogo';
+/* visual.js: materiais, céu, blocos e pós-processamento; armas.js: armas, mãos e soldados.
+   ALTA = aparelho com mouse (materiais físicos, sombras, HDR); no toque fica a versão leve */
+const ALTA = matchMedia('(any-pointer:fine)').matches;
+const V = T3 ? window.LinhaVisual(T3, ALTA) : null;
+const AR = T3 ? window.LinhaArmas(T3, V) : null;
 
 /* ================= Constantes ================= */
 const W = 32, H = 32, CELL = 2.5;
@@ -350,6 +377,7 @@ const EYE = 1.6, R = .35, STEP = .55, GRAV = 20, RUN = 6.2, JUMP = 7.2;
 const ROUND_TIME = 100, BUY_TIME = 12, END_TIME = 4.5, WIN_ROUNDS = 5, HALF = 4;
 const TEAMC = ['#5fe0ff', '#ff5a5a'];
 const HT = {'#': 5, 'H': 2.6, 'b': 1.1, 's': .5, 'p': 1};
+const CORREDOR = 3.4, PEITORIL = .9, ALTURA = 1.8;   // mapas internos: teto do corredor e base da janela; altura do agente
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -362,41 +390,70 @@ const GLYPH = {
   faro: '<path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.6" fill="#0b1020"/>',
   muralha: '<path d="M12 2l8.5 3.2v6.3c0 5.2-3.6 9.2-8.5 10.9-4.9-1.7-8.5-5.7-8.5-10.9V5.2z"/>',
   faisca: '<path d="M13.5 1.5 3.5 14h7l-1.5 8.5L20.5 9.5h-7z"/>',
+  saci: '<rect x="2.5" y="2.5" width="19" height="3.4" rx="1.7"/><rect x="5.5" y="7.4" width="14.5" height="3.2" rx="1.6"/><rect x="5" y="12.1" width="10.5" height="3" rx="1.5"/><rect x="8.5" y="16.6" width="7" height="2.6" rx="1.3"/><rect x="9.5" y="20.6" width="3.4" height="2.2" rx="1.1"/>',
 };
 
+/* Codinomes do folclore brasileiro. O id é interno (fica salvo no aparelho): não mudar junto com o nome */
 const AGENTS = [
-  {id:'brasa', name:'Brasa', role:'Duelista', color:'#ff7a3d',
+  {id:'brasa', name:'Boitatá', role:'Duelista', color:'#ff7a3d',
     q:{name:'Coquetel', charges:1, desc:'Garrafa que incendeia o chão por 5 s.'},
     e:{name:'Impulso', cd:12, desc:'Avanço rápido na direção em que você anda.'},
     x:{name:'Foguete', cost:5, desc:'Míssil que explode no impacto com raio enorme.'}},
-  {id:'nevoa', name:'Névoa', role:'Controladora', color:'#a98bff',
+  {id:'nevoa', name:'Cuca', role:'Controladora', color:'#a98bff',
     q:{name:'Cortina', charges:2, desc:'Esfera de fumaça que bloqueia a visão por 12 s.'},
     e:{name:'Passo Sombrio', cd:24, desc:'Teleporta até o ponto mirado, até 18 m.'},
     x:{name:'Eclipse', cost:6, desc:'Por 8 s os inimigos só enxergam a poucos metros.'}},
-  {id:'faro', name:'Faro', role:'Iniciador', color:'#5fd39a',
+  {id:'faro', name:'Caipora', role:'Iniciador', color:'#5fd39a',
     q:{name:'Clarão', charges:2, desc:'Granada de luz que cega quem estiver olhando.'},
     e:{name:'Dardo Radar', cd:30, desc:'Revela inimigos num raio de 22 m por 4 s.'},
     x:{name:'Caçada', cost:6, desc:'Revela todos os inimigos do mapa, duas vezes.'}},
-  {id:'muralha', name:'Muralha', role:'Sentinela', color:'#4aa8ff',
+  {id:'muralha', name:'Mapinguari', role:'Sentinela', color:'#4aa8ff',
     q:{name:'Barreira', charges:1, desc:'Muro de energia que segura tiros por 12 s.'},
     e:{name:'Remendo', cd:26, desc:'Recupera 70 de vida ao longo de 3 s.'},
     x:{name:'Bastião', cost:6, desc:'Cura todo o time e dá +50 de escudo.'}},
-  {id:'faisca', name:'Faísca', role:'Duelista', color:'#ffd23d',
+  {id:'faisca', name:'Corisco', role:'Duelista', color:'#ffd23d',
     q:{name:'Mina de Choque', charges:2, desc:'Armadilha: 60 de dano e lentidão em quem pisar.'},
     e:{name:'Disparada', cd:20, desc:'+40% de velocidade e passos mudos por 5 s.'},
     x:{name:'Sobrecarga', cost:5, desc:'10 s de tiro rápido, +25% de dano, munição infinita.'}},
+  {id:'saci', name:'Saci', role:'Duelista', color:'#ff4f7b',
+    q:{name:'Sósia', charges:1, desc:'Cópia sua que corre em frente. Quem atirar nela fica cego.'},
+    e:{name:'Redemoinho', cd:22, desc:'Solta um redemoinho que corre pelo chão e dura 20 s. Use de novo para se teleportar até ele. Andando devagar, ele fica parado onde você soltou.'},
+    x:{name:'Sumiço', cost:6, desc:'Por 8 s você fica invisível e imune, sem poder atirar. Atirar encerra antes.'}},
 ];
 const agentById = id => AGENTS.find(a => a.id === id) || AGENTS[0];
 
+/* tipo: família (som, clarão, cápsula, posição na mão) · acao: como a arma se move (padrão: automática)
+   mov: velocidade de quem carrega · rajada/passo: tiros por clique e o intervalo entre eles
+   scoped: tem luneta (abertura com ela) · quieto: raio em que o tiro é ouvido · bot: peso na compra dos bots */
 const WEAPONS = {
-  pistola:  {name:'Pistola', price:0, slot:2, dmg:28, head:3, rate:.2, auto:false, mag:12, reserve:48, reload:1.4, spread:.007, moveSpread:.03, kick:.018, pellets:1, range:70, zoom:1.15, note:'grátis'},
-  smg:      {name:'Submetralhadora', price:1600, slot:1, dmg:22, head:3, rate:.075, auto:true, mag:30, reserve:90, reload:2.0, spread:.012, moveSpread:.016, kick:.008, pellets:1, range:50, zoom:1.15, note:'boa correndo'},
-  escopeta: {name:'Escopeta', price:1800, slot:1, dmg:15, head:2, rate:.85, auto:false, mag:6, reserve:18, reload:2.4, spread:.075, moveSpread:.02, kick:.05, pellets:10, range:24, zoom:1.1, note:'curta distância'},
-  fuzil:    {name:'Fuzil', price:2900, slot:1, dmg:39, head:4, rate:.105, auto:true, mag:25, reserve:75, reload:2.3, spread:.005, moveSpread:.06, kick:.014, pellets:1, range:130, zoom:1.3, note:'cabeça = abate'},
-  precisao: {name:'Precisão', price:4500, slot:1, dmg:150, head:1.7, rate:1.3, auto:false, mag:5, reserve:15, reload:3, spread:.06, scoped:.0012, moveSpread:.12, kick:.06, pellets:1, range:220, zoom:3.6, note:'luneta ao mirar'},
+  pistola:    {name:'Pistola', tipo:'pistola', acao:'pistola', price:0, slot:2, dmg:28, head:3, rate:.2, auto:false, mag:12, reserve:48, reload:1.4, spread:.007, moveSpread:.03, kick:.018, pellets:1, range:70, zoom:1.15, note:'grátis'},
+  automatica: {name:'Pistola automática', tipo:'pistola', acao:'pistola', price:500, slot:2, dmg:19, head:3, rate:.07, auto:true, mag:20, reserve:60, reload:1.6, spread:.014, moveSpread:.024, kick:.013, pellets:1, range:45, zoom:1.15, note:'rajada de perto'},
+  revolver:   {name:'Revólver', tipo:'pistola', acao:'revolver', price:700, slot:2, dmg:52, head:3, rate:.42, auto:false, mag:6, reserve:24, reload:2.2, spread:.005, moveSpread:.045, kick:.045, pellets:1, range:90, zoom:1.25, som:[1, .75], note:'cabeça = abate'},
+  compacta:   {name:'Compacta', tipo:'smg', price:1100, slot:1, dmg:17, head:3, rate:.055, auto:true, mag:28, reserve:112, reload:1.7, spread:.017, moveSpread:.012, kick:.007, pellets:1, range:38, zoom:1.15, mov:1.05, som:[.8, 1.25], bot:1, note:'leve e veloz'},
+  smg:        {name:'Submetralhadora', tipo:'smg', price:1600, slot:1, dmg:22, head:3, rate:.075, auto:true, mag:30, reserve:90, reload:2.0, spread:.012, moveSpread:.016, kick:.008, pellets:1, range:50, zoom:1.15, bot:2, note:'boa correndo'},
+  tambor:     {name:'Sub de tambor', tipo:'smg', price:2100, slot:1, dmg:24, head:3, rate:.085, auto:true, mag:50, reserve:100, reload:2.8, spread:.014, moveSpread:.018, kick:.009, pellets:1, range:50, zoom:1.15, mov:.96, som:[1, .85], bot:1, note:'50 tiros sem parar'},
+  dupla:      {name:'Cano duplo', tipo:'escopeta', acao:'dupla', price:1200, slot:1, dmg:16, head:2, rate:.26, auto:false, mag:2, reserve:20, reload:2, spread:.095, moveSpread:.02, kick:.07, pellets:12, range:18, zoom:1.1, som:[1, .75], bot:.6, note:'dois tiros colados'},
+  escopeta:   {name:'Escopeta', tipo:'escopeta', acao:'bomba', price:1800, slot:1, dmg:15, head:2, rate:.85, auto:false, mag:6, reserve:18, reload:2.4, spread:.075, moveSpread:.02, kick:.05, pellets:10, range:24, zoom:1.1, bot:1.2, note:'curta distância'},
+  autoesc:    {name:'Escopeta automática', tipo:'escopeta', price:3000, slot:1, dmg:10, head:2, rate:.3, auto:true, mag:8, reserve:24, reload:2.6, spread:.085, moveSpread:.025, kick:.042, pellets:9, range:22, zoom:1.15, mov:.95, bot:.8, note:'limpa corredores'},
+  rajada:     {name:'Fuzil de rajada', tipo:'fuzil', price:2300, slot:1, dmg:34, head:3.6, rate:.4, rajada:3, passo:.055, auto:false, mag:24, reserve:72, reload:2.4, spread:.005, moveSpread:.05, kick:.012, pellets:1, range:120, zoom:1.4, bot:1.5, note:'3 tiros por clique'},
+  silenciado: {name:'Fuzil silenciado', tipo:'fuzil', price:2700, slot:1, dmg:33, head:4, rate:.1, auto:true, mag:20, reserve:60, reload:2.2, spread:.0045, moveSpread:.05, kick:.011, pellets:1, range:110, zoom:1.3, quieto:9, som:[.38, 1.7], bot:1.5, note:'quase não faz barulho'},
+  fuzil:      {name:'Fuzil', tipo:'fuzil', price:2900, slot:1, dmg:39, head:4, rate:.105, auto:true, mag:25, reserve:75, reload:2.3, spread:.005, moveSpread:.06, kick:.014, pellets:1, range:130, zoom:1.3, bot:3, note:'cabeça = abate'},
+  pesado:     {name:'Fuzil pesado', tipo:'fuzil', price:3300, slot:1, dmg:47, head:4, rate:.13, auto:true, mag:30, reserve:60, reload:2.6, spread:.007, moveSpread:.07, kick:.021, pellets:1, range:130, zoom:1.25, mov:.97, som:[1, .8], bot:2, note:'forte, coice alto'},
+  batedor:    {name:'Rifle leve', tipo:'precisao', acao:'ferrolho', price:1900, slot:1, dmg:85, head:2.6, rate:1.05, auto:false, mag:8, reserve:24, reload:2.5, spread:.04, scoped:.0014, moveSpread:.05, kick:.04, pellets:1, range:180, zoom:3, mov:1.06, som:[.8, 1.3], bot:.7, note:'luneta, corre rápido'},
+  marcador:   {name:'Fuzil de atirador', tipo:'precisao', price:3800, slot:1, dmg:62, head:2.5, rate:.28, auto:false, mag:10, reserve:30, reload:2.6, spread:.035, scoped:.0018, moveSpread:.09, kick:.034, pellets:1, range:200, zoom:2.6, mov:.95, som:[.8, 1.15], bot:.9, note:'luneta, tiro seguido'},
+  precisao:   {name:'Precisão', tipo:'precisao', acao:'ferrolho', price:4500, slot:1, dmg:150, head:1.7, rate:1.3, auto:false, mag:5, reserve:15, reload:3, spread:.06, scoped:.0012, moveSpread:.12, kick:.06, pellets:1, range:220, zoom:3.6, mov:.92, bot:.9, note:'um tiro, um abate'},
+  metralhadora:{name:'Metralhadora', tipo:'fuzil', price:3600, slot:1, dmg:36, head:3.2, rate:.085, auto:true, mag:90, reserve:90, reload:4.2, spread:.013, moveSpread:.08, kick:.011, pellets:1, range:120, zoom:1.25, mov:.84, som:[1, .9], bot:1, note:'90 tiros, pesada'},
 };
 const ARMOR = {colete25:{name:'Colete leve', price:400, v:25, note:'+25 escudo'}, colete50:{name:'Colete pesado', price:1000, v:50, note:'+50 escudo'}};
-const SHOP = ['smg', 'escopeta', 'fuzil', 'precisao', 'colete25', 'colete50'];
+/* Loja em dois passos: 1–6 abre a categoria, 1–4 compra. capa: item que ilustra a categoria */
+const LOJA = [
+  {nome:'Pistolas', capa:'revolver', itens:['automatica', 'revolver']},
+  {nome:'Submetralhadoras', capa:'smg', itens:['compacta', 'smg', 'tambor']},
+  {nome:'Escopetas', capa:'escopeta', itens:['dupla', 'escopeta', 'autoesc']},
+  {nome:'Fuzis', capa:'fuzil', itens:['rajada', 'silenciado', 'fuzil', 'pesado']},
+  {nome:'Precisão e apoio', capa:'precisao', itens:['batedor', 'marcador', 'precisao', 'metralhadora']},
+  {nome:'Coletes', capa:'colete50', itens:['colete25', 'colete50']},
+];
 
 const DIFF = {
   recruta:  {label:'Recruta', react:[.55, .9], err:.06, settle:3, turn:3.5, head:.08, sight:45, spread:.03, stop:.1},
@@ -634,6 +691,30 @@ const MAPS = [
       '#..HH...tttttt..pppp..ttttt....#',
       '#..HH...........ssss.......b...#',
       '#.....b........................#']},
+  // Mapa interno (teto = pé-direito em metros): 'o' = corredor de teto baixo, 'V' = janela para o espaço, 'R' = reator.
+  {id:'espacial', name:'Zona Espacial', clima:'Em órbita', desc:'Dentro de uma estação espacial: reator no centro, corredores baixos e janelas para o planeta.', teto:7,
+    theme:{ui:'#5ab8ff', sky:['#010207','#050817','#080c1d'], sun:{c:'#eef5ff', i:.7, d:[.22,1,.16]}, hemi:['#dcebff','#7c8ca8',.95], estrelas:true, espaco:true,
+      fog:[45,260], floor:{s:'nave', a:'#8b96a8', b:'#7d889b'}, acc:{s:'grade', c:'#38d6ff'},
+      wall:{s:'painel', c:'#c4cedc', trim:'#38d6ff'}, high:{s:'modulo', c:['#f4f7fb','#ffb35c','#5c9dff','#3fd6c0']},
+      cover:{s:'maleta', c:'#7f9cc0'}, plat:{s:'chapa', c:'#8d9ab0'}, step:'#a2aec2', outer:'#39435a', decor:'espaco', part:'poeira', lamp:'#dff1ff',
+      smoke:'#d4deee', neon:['#38d6ff','#dff4ff','#ff9a3a']},
+    sym:'rot', half:[
+      '####VVVV####VVVVVVVV####VVVVV###',
+      '#.......#..DDDDDDDDDD..#.......#',
+      '#..HH...#..DDDDDDDDDD..#...bb..#',
+      'V..HH......DDDDDDDDDD..........V',
+      'V..............................V',
+      'V....b..#..b........b..#..b....V',
+      '#ooo#####ooo###oo###ooo#####ooo#',
+      '#ooo#####ooo###oo###ooo#####ooo#',
+      'V........#............#........V',
+      'V..HH....#..b......b..#..##.b..V',
+      'V..HH..b.o............o..##....V',
+      '#........o...tttttt...o........#',
+      '#..b..HH.#..tttttttt..#.b..HH..#',
+      '#.....HH.#..ttsssstt..#....HH..#',
+      '#........#.bttpppptt..#........#',
+      '#oo##....o..ttpRRptt..o....##oo#']},
 ];
 const mapById = id => MAPS.find(m => m.id === id) || MAPS[0];
 
@@ -645,22 +726,25 @@ function gridOf(def){
 function parseMap(def){
   const rows = gridOf(def).slice(0, H).map(r => r.padEnd(W, '#').slice(0, W));
   while (rows.length < H) rows.push('#'.repeat(W));
-  const ch = [], h = new Float32Array(W * H), spawns = {A: [], D: []}, walk = new Uint8Array(W * H), walkList = [];
+  const alt = def.teto || HT['#'], TOPO = Object.assign({}, HT, {'#': alt, V: alt, R: alt});
+  const ch = [], h = new Float32Array(W * H), teto = new Float32Array(W * H).fill(def.teto || 1e9), spawns = {A: [], D: []}, walk = new Uint8Array(W * H), walkList = [];
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++){
     let c = rows[z][x];
-    if (x === 0 || z === 0 || x === W - 1 || z === H - 1) c = '#';
-    if (!(c in HT) && !'.ADt'.includes(c)) c = '.';
+    if (x === 0 || z === 0 || x === W - 1 || z === H - 1) c = c === 'V' ? 'V' : '#';
+    if (!(c in TOPO) && !'.ADto'.includes(c)) c = '.';
     const i = z * W + x;
-    ch.push(c); h[i] = HT[c] || 0;
+    ch.push(c); h[i] = TOPO[c] || 0; if (c === 'o') teto[i] = CORREDOR;
     if (c === 'A' || c === 'D') spawns[c].push([x, z]);
     if (h[i] <= 1){ walk[i] = 1; walkList.push(i); }
   }
-  return {def, ch, h, spawns, walk, walkList};
+  // hv = altura desenhada: a janela só tem o peitoril, o reator é montado à parte
+  const hv = h.slice(); ch.forEach((c, i) => { if (c === 'V') hv[i] = PEITORIL; else if (c === 'R') hv[i] = 0; });
+  return {def, ch, h, hv, alt, teto, spawns, walk, walkList};
 }
 
 function cellColor(T, c){
   switch (c){
-    case '#': return T.wall.c; case 'H': return T.high.c[0]; case 'b': return T.cover.c; case 's': return T.step;
+    case '#': return T.wall.c; case 'V': return '#8fd0ff'; case 'R': return T.wall.trim; case 'H': return T.high.c[0]; case 'b': return T.cover.c; case 's': return T.step;
     case 'p': return T.plat.c; case 't': return T.acc.c; case 'A': return '#2f8bff'; case 'D': return '#ff3b3b';
     default: return T.floor.a;
   }
@@ -672,8 +756,10 @@ let renderer = null, camera = null, vmScene = null, vmCamera = null, vmGun = nul
 let muzzleLight = null, boomLight = null, glowTex = null, hemi = null;
 let game = null, paused = false, locked = false;
 let specTarget = null, buyOpen = false, bannerT = 0, hurtFx = 0, hitT = 0, dmgT = 0, shake = 0;
+let vmArma = null, vmRaiz = null, vmSol = null, vmTiro = null, solDir = null, envRT = null, pos = null;
+let vmT = 9, vmEj = true, vmAds = 0, vmYaw = 0, vmPitch = 0, vmLagY = 0, vmLagP = 0, vmAr = 0, vmLuz = 1, vmLuzT = 0;
 let vmKick = 0, vmDraw = 0, menuAng = 0, fogBase = null;
-let sombras = false, ANISO = 4, amb = null, vmHemi = null;
+let sombras = false, ANISO = 4, amb = null, vmHemi = null, tetoVis = null;
 const keys = {}; let mouseDown = false, rightDown = false;
 const sel = {
   agent: S.store.get(ID + ':agente', 'brasa'),
@@ -703,6 +789,9 @@ function movIn(){
 /* ================= Geometria do mundo ================= */
 function hAt(cx, cz){ return (cx < 0 || cz < 0 || cx >= W || cz >= H) ? 99 : M.h[cz * W + cx]; }
 function hAtPos(x, z){ return hAt(Math.floor(x / CELL), Math.floor(z / CELL)); }
+// altura do teto na célula (mapas abertos: sem teto)
+function tetoAt(cx, cz){ return (cx < 0 || cz < 0 || cx >= W || cz >= H) ? 1e9 : M.teto[cz * W + cx]; }
+function tetoAtPos(x, z){ return tetoAt(Math.floor(x / CELL), Math.floor(z / CELL)); }
 function cellCenter(i){ return {x: (i % W + .5) * CELL, z: (((i / W) | 0) + .5) * CELL}; }
 function cellOf(x, z){ return clamp(Math.floor(z / CELL), 0, H - 1) * W + clamp(Math.floor(x / CELL), 0, W - 1); }
 
@@ -715,9 +804,10 @@ function rayWorld(o, d, max){
   let tmz = az > 1e-9 ? (d.z > 0 ? (cz + 1) * CELL - o.z : o.z - cz * CELL) / az : Infinity;
   let t = 0;
   for (let i = 0; i < 300; i++){
-    const h = hAt(cx, cz);
+    const h = hAt(cx, cz), te = tetoAt(cx, cz);
     const tn = Math.min(tmx, tmz, max);
-    if (o.y + d.y * t <= h) return t;
+    if (o.y + d.y * t <= h || o.y + d.y * t >= te) return t;
+    if (o.y + d.y * tn >= te) return Math.max(t, (te - o.y) / d.y);
     if (o.y + d.y * tn <= h) return Math.max(t, (h - o.y) / d.y);
     if (tn >= max) return max;
     t = tn;
@@ -767,7 +857,7 @@ function los(a, b){
   return true;
 }
 function solidPt(x, y, z){
-  if (y <= 0 || y <= hAtPos(x, z)) return true;
+  if (y <= 0 || y <= hAtPos(x, z) || y >= tetoAtPos(x, z)) return true;
   for (const w of game.walls) if (x > w.mn.x && x < w.mx.x && y > w.mn.y && y < w.mx.y && z > w.mn.z && z < w.mx.z) return true;
   return false;
 }
@@ -778,7 +868,7 @@ function solidAt(a, x, z, feetY){
   const x0 = Math.floor((x - R) / CELL), x1 = Math.floor((x + R) / CELL), z0 = Math.floor((z - R) / CELL), z1 = Math.floor((z + R) / CELL);
   const lock = game.phase === 'buy' ? spawnCh(a.team) : null;
   for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++){
-    if (hAt(cx, cz) > feetY + STEP) return true;
+    if (hAt(cx, cz) > feetY + STEP || tetoAt(cx, cz) < feetY + ALTURA) return true;
     if (lock && M.ch[cz * W + cx] !== lock) return true;
   }
   for (const w of game.walls)
@@ -795,6 +885,10 @@ function groundAt(x, z, feetY){
     if (x + R > w.mn.x && x - R < w.mx.x && z + R > w.mn.z && z - R < w.mx.z && w.mx.y <= feetY + STEP && w.mx.y > g) g = w.mx.y;
   return g;
 }
+// menor teto sobre o corpo do agente
+function tetoSobre(x, z){
+  return Math.min(tetoAtPos(x - R, z - R), tetoAtPos(x + R, z - R), tetoAtPos(x - R, z + R), tetoAtPos(x + R, z + R));
+}
 function physics(a, mx, mz, dt){
   if (a.dashT > 0){ a.dashT -= dt; mx = a.dashV.x; mz = a.dashV.z; }
   a.vx = mx; a.vz = mz;
@@ -803,6 +897,7 @@ function physics(a, mx, mz, dt){
   if (!solidAt(a, a.pos.x + sx, a.pos.z, a.pos.y)) a.pos.x += sx; else a.blocked = true;
   if (!solidAt(a, a.pos.x, a.pos.z + sz, a.pos.y)) a.pos.z += sz; else a.blocked = true;
   a.vy -= GRAV * dt; a.pos.y += a.vy * dt;
+  if (M.def.teto){ const te = tetoSobre(a.pos.x, a.pos.z) - ALTURA; if (a.pos.y > te){ a.pos.y = te; a.vy = Math.min(0, a.vy); } }
   const g = groundAt(a.pos.x, a.pos.z, a.pos.y);
   if (a.pos.y <= g){ a.pos.y = g; a.vy = 0; a.onGround = true; }
   else a.onGround = a.pos.y - g < .03;
@@ -810,7 +905,7 @@ function physics(a, mx, mz, dt){
 function separate(){
   const A = game.actors;
   for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++){
-    const a = A[i], b = A[j]; if (!a.alive || !b.alive || Math.abs(a.pos.y - b.pos.y) > 1.6) continue;
+    const a = A[i], b = A[j]; if (!a.alive || !b.alive || a.sumT > 0 || b.sumT > 0 || Math.abs(a.pos.y - b.pos.y) > 1.6) continue;
     const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d > 0 && d < R * 2){
       const push = (R * 2 - d) / 2, nx = dx / d * push, nz = dz / d * push;
@@ -870,9 +965,9 @@ function clearWalk(p, q){
 /* ================= Atores ================= */
 function newActor(team, agent, isPlayer, name){
   return {team, agent, isPlayer, name, pos: new T3.Vector3(), vx: 0, vz: 0, vy: 0, onGround: true, yaw: 0, pitch: 0, recoil: 0, zoom: 1,
-    hp: 100, shield: 0, alive: true, primary: null, cur: 'pistola', mag: {pistola: 12}, res: {pistola: 48}, fireT: 0, reloadT: 0, bloom: 0, queued: 0,
+    hp: 100, shield: 0, alive: true, primary: null, sec: 'pistola', rajN: 0, cur: 'pistola', mag: {pistola: 12}, res: {pistola: 48}, fireT: 0, reloadT: 0, bloom: 0, queued: 0,
     qCharges: agent.q.charges, eCd: 0, ult: 0, kills: 0, deaths: 0, credits: 800,
-    dashT: 0, dashV: null, healT: 0, sprintT: 0, overT: 0, slowT: 0, blindT: 0, revealT: -9, spotT: -9, hurtT: -9, hurtSnd: -9, flashT: 0, stepT: 0, animT: 0, diedT: 0, blocked: false,
+    dashT: 0, dashV: null, portal: null, sumT: 0, healT: 0, sprintT: 0, overT: 0, slowT: 0, blindT: 0, revealT: -9, spotT: -9, hurtT: -9, hurtSnd: -9, flashT: 0, stepT: 0, animT: 0, diedT: 0, blocked: false,
     ai: isPlayer ? null : {}, mesh: null};
 }
 function resetAI(a){
@@ -880,6 +975,8 @@ function resetAI(a){
     aimHead: false, errYaw: 0, errPitch: 0, burst: 0, burstPause: 0, strafe: 1, strafeT: 0, path: null, pi: 0, goal: null, lastKnown: null,
     repath: false, lookAt: null, stuckT: 0, stuckPos: {x: a.pos.x, z: a.pos.z}, waitT: 0, bought: false, buyDelay: rand(.5, 3), lookT: 0, lookYaw: a.yaw};
 }
+// quem pode ser visto e levar tiro: os atores e as sósias do Saci
+const alvos = () => game.sosias.length ? game.actors.concat(game.sosias) : game.actors;
 const eyeOf = a => new T3.Vector3(a.pos.x, a.pos.y + EYE, a.pos.z);
 const aimPoint = (b, head) => new T3.Vector3(b.pos.x, b.pos.y + (head ? 1.62 : 1.15), b.pos.z);
 function dirOf(yaw, pitch){ const c = Math.cos(pitch); return new T3.Vector3(-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c); }
@@ -888,20 +985,20 @@ function speedOf(a){
   let s = RUN;
   if (a.sprintT > 0) s *= 1.4;
   if (a.slowT > 0) s *= .55;
-  if (a.cur === 'precisao') s *= .92;
+  if (WEAPONS[a.cur]) s *= WEAPONS[a.cur].mov || 1;
   if (a.isPlayer && a.zoom > 1.05) s *= .6;
   return s;
 }
-function giveWeapon(a, k){ const w = WEAPONS[k]; a.mag[k] = w.mag; a.res[k] = w.reserve; if (w.slot === 1) a.primary = k; }
+function giveWeapon(a, k){ const w = WEAPONS[k]; a.mag[k] = w.mag; a.res[k] = w.reserve; if (w.slot === 1) a.primary = k; else a.sec = k; }
 function switchTo(a, k){
   if (a.cur === k || !a.alive) return;
-  a.cur = k; a.reloadT = 0; a.fireT = Math.max(a.fireT, .3);
+  a.cur = k; a.reloadT = 0; a.rajN = 0; a.fireT = Math.max(a.fireT, .3);
   if (a.isPlayer){ buildVM(k); vmDraw = 1; S.sfx('tick'); }
 }
 function startReload(a){
   const k = a.cur, w = WEAPONS[k];
   if (a.reloadT > 0 || a.mag[k] >= w.mag || a.res[k] <= 0 || a.overT > 0) return;
-  a.reloadT = w.reload;
+  a.reloadT = w.reload; a.rajN = 0;
   if (a.isPlayer){ S.sfx('reload'); a.zoom = 1; }
 }
 function buyItem(a, key){
@@ -909,9 +1006,10 @@ function buyItem(a, key){
     const it = ARMOR[key]; if (a.shield >= it.v || a.credits < it.price) return false;
     a.credits -= it.price; a.shield = it.v; return true;
   }
-  const w = WEAPONS[key]; if (a.primary === key || a.credits < w.price) return false;
-  a.credits -= w.price; giveWeapon(a, key); a.cur = '';
-  switchTo(a, key); a.fireT = 0;
+  const w = WEAPONS[key]; if (a.primary === key || a.sec === key || a.credits < w.price) return false;
+  const naMao = w.slot === 1 || !a.primary || a.cur === a.sec;   // comprar pistola não tira a arma principal da mão
+  a.credits -= w.price; giveWeapon(a, key);
+  if (naMao){ a.cur = ''; switchTo(a, key); a.fireT = 0; }
   return true;
 }
 
@@ -926,45 +1024,52 @@ function spreadDir(d, sp){
 function currentSpread(a){
   const k = a.cur, w = WEAPONS[k];
   let sp = w.spread;
-  if (k === 'precisao') sp = a.isPlayer ? (a.zoom > 2 ? w.scoped : w.spread) : w.scoped * 3;
+  if (w.scoped) sp = a.isPlayer ? (a.zoom > 2 ? w.scoped : w.spread) : w.scoped * 3;
   sp += w.moveSpread * Math.min(1, Math.hypot(a.vx, a.vz) / RUN) + (a.onGround ? 0 : .09) + a.bloom;
-  if (a.isPlayer && a.zoom > 1.05 && k !== 'precisao') sp *= .75;
+  if (a.isPlayer && a.zoom > 1.05 && !w.scoped) sp *= .75;
   if (!a.isPlayer) sp += DIFF[game.diff].spread;
   return sp;
 }
 function tryFire(a){
   const G = game;
-  if (!a.alive || G.phase !== 'live' || a.fireT > 0 || a.reloadT > 0) return false;
+  if (!a.alive || G.phase !== 'live') return false;
+  if (a.sumT > 0){ a.rajN = 0; if (a.sumT < (a.isPlayer ? 7.5 : 4)) fimSumico(a); return false; }
+  if (a.fireT > 0 || a.reloadT > 0) return false;
   const k = a.cur, w = WEAPONS[k];
-  if (a.mag[k] <= 0){ startReload(a); if (a.isPlayer) S.sfx('tick'); return false; }
+  if (a.mag[k] <= 0){ a.rajN = 0; startReload(a); if (a.isPlayer) S.sfx('tick'); return false; }
   const over = a.overT > 0;
-  a.fireT = w.rate / (over ? 1.5 : 1);
+  if (w.rajada) a.rajN = (a.rajN || w.rajada) - 1;
+  a.fireT = (a.rajN ? w.passo : w.rate) / (over ? 1.5 : 1);
   if (!over) a.mag[k]--;
   const sp = currentSpread(a);
   a.bloom = Math.min(a.bloom + w.kick * .4, .07);
   const o = eyeOf(a), dir = dirOf(a.yaw, a.pitch + a.recoil);
   const right = new T3.Vector3(Math.cos(a.yaw), 0, -Math.sin(a.yaw));
-  const muzzle = o.clone().addScaledVector(dir, .7).addScaledVector(right, a.isPlayer ? .16 : .22).add(new T3.Vector3(0, a.isPlayer ? -.14 : -.42, 0));
+  const muzzle = o.clone().addScaledVector(dir, .9).addScaledVector(right, a.isPlayer ? .13 * (1 - vmAds) : .16).add(new T3.Vector3(0, a.isPlayer ? -.11 + vmAds * .05 : -.36, 0));
   for (let i = 0; i < w.pellets; i++) shootRay(a, o, spreadDir(dir, sp), w, over ? 1.25 : 1, muzzle);
+  const som = w.tipo === 'precisao' ? 'sniper' : 'shot', [vol, tom] = w.som || [w.tipo === 'pistola' ? .7 : 1, 1];
   if (a.isPlayer){
     a.recoil += w.kick * (a.zoom > 2 ? .5 : 1); vmKick = 1;
-    muzzleLight.position.copy(o).addScaledVector(dir, 1); muzzleLight.intensity = 1.6;
-    if (vmFlash){ vmFlash.visible = true; vmFlash.material.rotation = Math.random() * 6; }
-    S.sfx(k === 'precisao' ? 'sniper' : 'shot', k === 'pistola' ? .7 : 1);
+    muzzleLight.position.copy(o).addScaledVector(dir, 1); muzzleLight.intensity = w.quieto ? .5 : 2.6;
+    vmT = 0; vmEj = false;
+    if (vmFlash){ vmFlash.visible = true; vmFlash.material.rotation = Math.random() * 6; vmFlash.scale.setScalar(rand(.8, 1.15) * (w.quieto ? .06 : {smg: .1, pistola: .17, fuzil: .2}[w.tipo] || .32)); }
+    fumacinha(muzzle, dir);
+    S.sfx(som, vol, tom);
   } else {
     a.flashT = .05;
     const d = camera.position.distanceTo(a.pos);
-    if (d < 75) S.sfx(k === 'precisao' ? 'sniper' : 'shot', (1 - d / 75) * .65);
+    const longe = w.quieto ? 25 : 75;
+    if (d < longe) S.sfx(som, (1 - d / longe) * .65 * vol, tom);
   }
-  alertNoise(a, 38);
-  if (a.isPlayer && a.cur === 'precisao') a.zoom = 1;
+  alertNoise(a, w.quieto || 38);
+  if (a.isPlayer && w.acao === 'ferrolho') a.zoom = 1;
   return true;
 }
 function shootRay(a, o, d, w, mul, muzzle){
   let best = rayWorld(o, d, w.range), hit = null, head = false;
   for (const wl of game.walls){ const t = rayBox(o, d, wl.mn, wl.mx, best); if (t < best) best = t; }
-  for (const b of game.actors){
-    if (!b.alive || b.team === a.team) continue;
+  for (const b of alvos()){
+    if (!b.alive || b.team === a.team || b.sumT > 0) continue;
     const th = raySphere(o, d, aimPoint(b, true), .22);
     if (th < best){ best = th; hit = b; head = true; }
     const tb = rayCyl(o, d, b.pos, .34, 1.45);
@@ -972,16 +1077,17 @@ function shootRay(a, o, d, w, mul, muzzle){
   }
   const end = o.clone().addScaledVector(d, best);
   addTracer(muzzle, end, a.isPlayer ? 0xfff27a : a.team === 0 ? 0x6ff6ff : 0xff6a3a);
-  if (hit){
+  if (hit && hit.sosia) estouraSosia(hit);
+  else if (hit){
     let dmg = w.dmg * (head ? w.head : 1) * mul;
     if (w.pellets > 1 && best > 8) dmg *= Math.max(.3, 1 - (best - 8) / 18);
     damage(hit, dmg, a, head, w.name);
-    addPuff(end, 0xff2a4a, head ? .55 : .38);
-  } else if (best < w.range){ addPuff(end, 0xffe2a8, .28); if (w.pellets === 1 || Math.random() < .3) sparks(end, d); }
+    addPuff(end, 0xff2a4a, head ? .5 : .32); nuvem(end, 0x7a1018, .5, .35, .5);
+  } else if (best < w.range) impacto(end, d, w);
 }
 function damage(b, dmg, src, head, wname){
   if (!b.alive || !game || game.phase === 'buy') return;
-  if (src && src !== b && src.team === b.team) return;
+  if (b.sumT > 0 || (src && src !== b && src.team === b.team)) return;
   let d = dmg;
   if (b.shield > 0){ const s = Math.min(b.shield, d); b.shield -= s; d -= s; }
   b.hp -= d; b.hurtT = game.t;
@@ -1000,7 +1106,7 @@ function damage(b, dmg, src, head, wname){
   if (b.hp <= 0) kill(b, src, head, wname);
 }
 function kill(b, src, head, wname){
-  b.alive = false; b.hp = 0; b.deaths++; b.diedT = game.t; b.healT = 0; b.zoom = 1;
+  b.alive = false; b.hp = 0; b.deaths++; b.diedT = game.t; b.healT = 0; b.zoom = 1; b.rajN = 0; tiraPortal(b);
   if (src && src !== b){
     src.kills++; src.ult = Math.min(src.agent.x.cost, src.ult + 1); src.credits = Math.min(9000, src.credits + 200);
     if (src.isPlayer){ game.matchKills++; S.sfx('capture'); S.fx.vibrar([30, 30, 50]); }
@@ -1122,7 +1228,7 @@ const ABIL = {
       const alongX = Math.abs(hd.z) > Math.abs(hd.x);
       const hw = alongX ? 3.2 : .25, hz = alongX ? .25 : 3.2;
       const mn = new T3.Vector3(cx - hw, gy, cz - hz), mx = new T3.Vector3(cx + hw, gy + 3.2, cz + hz);
-      const mesh = new T3.Mesh(new T3.BoxGeometry(hw * 2, 3.2, hz * 2), new T3.MeshLambertMaterial({color: 0x4aa8ff, emissive: 0x1a4f90, transparent: true, opacity: .55, depthWrite: false}));
+      const mesh = new T3.Mesh(new T3.BoxGeometry(hw * 2, 3.2, hz * 2), new T3.MeshLambertMaterial({map: muroTex(), color: 0x4aa8ff, emissive: brilho(0x3f9dff, 1.5), emissiveMap: muroTex(), transparent: true, opacity: .55, depthWrite: false}));
       mesh.position.set(cx, gy + 1.6, cz); dyn.add(mesh);
       const wl = {mn, mx, mesh, until: game.t + 12, born: game.t};
       for (const b of game.actors){
@@ -1158,16 +1264,89 @@ const ABIL = {
     e: (a) => { a.sprintT = 5; ring(a.pos, 0xffd23d, 1.4); return true; },
     x: (a) => { a.overT = 10; a.reloadT = 0; ring(a.pos, 0xffd23d, 2); return true; },
   },
+  saci: {
+    q: (a, tp) => {
+      const s = newActor(a.team, a.agent, false, 'Sósia');
+      s.sosia = true; s.pos.copy(a.pos); s.cur = a.cur; s.animT = a.animT; s.until = game.t + 7;
+      s.yaw = tp ? Math.atan2(-(tp.x - a.pos.x), -(tp.z - a.pos.z)) : a.yaw;
+      makeActorMesh(s); game.sosias.push(s);
+      return true;
+    },
+    // 1º uso solta o redemoinho ('segura' = ainda não gasta a recarga); o 2º teleporta
+    e: (a) => {
+      const p = a.portal;
+      if (!p){
+        const {m} = a.isPlayer ? movIn() : {m: 1};
+        const parado = a.isPlayer && (toque ? m > 0 && m < .55 : keys.ShiftLeft || keys.ShiftRight);
+        const c = {team: a.team, pos: a.pos.clone(), vx: 0, vz: 0, vy: 0, dashT: 0, onGround: true, blocked: false};
+        a.portal = {c, dx: -Math.sin(a.yaw), dz: -Math.cos(a.yaw), anda: parado ? 0 : 5, until: game.t + 20, mesh: redemoinho()};
+        a.portal.mesh.position.copy(c.pos); dyn.add(a.portal.mesh);
+        return 'segura';
+      }
+      const d = p.c.pos;
+      if (solidAt(a, d.x, d.z, d.y)) return false;
+      giro(a.pos); a.pos.copy(d); a.vx = a.vz = a.vy = 0; a.dashT = 0; giro(a.pos);
+      tiraPortal(a); alertNoise(a, 14);
+      if (a.isPlayer) S.fx.vibrar(30); else { a.ai.path = null; a.ai.goal = null; a.ai.repath = true; }
+      return true;
+    },
+    x: (a) => { a.sumT = 8; giro(a.pos); return true; },
+  },
 };
+/* ---- Saci: redemoinho, sósia e sumiço ---- */
+function redemoinho(){
+  const g = new T3.Group();
+  for (let i = 0; i < 5; i++){
+    const r = .16 + i * .11, m = new T3.Mesh(new T3.TorusGeometry(r, .03, 6, 24, 5), new T3.MeshBasicMaterial({color: brilho(i % 2 ? 0xffb3c6 : 0xff4f7b, 1.8), transparent: true, opacity: .85, depthWrite: false}));
+    m.rotation.set(-Math.PI / 2, 0, i * 1.7); m.position.y = .1 + i * .26; g.add(m);
+  }
+  const luz = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: 0xff4f7b, transparent: true, opacity: .45, depthWrite: false, blending: T3.AdditiveBlending}));
+  luz.position.y = .6; luz.scale.setScalar(2); g.add(luz);
+  return g;
+}
+function giro(pos){   // estouro de vento na saída e na chegada
+  const g = redemoinho(); g.position.copy(pos); dyn.add(g);
+  addFx(g, .55, k => { g.rotation.y = k * 14; g.scale.set(1 + k * 1.6, 1 + k * .8, 1 + k * 1.6); g.children.forEach(m => { m.material.opacity = .85 * (1 - k); }); });
+  ring(pos, 0xff4f7b, 1.8);
+}
+function tiraPortal(a){ if (a.portal){ removeObj(a.portal.mesh); a.portal = null; } }
+function fimSumico(a){
+  a.sumT = 0; a.fireT = Math.max(a.fireT, .5); a.queued = 0; giro(a.pos);
+  const d = camera.position.distanceTo(a.pos); if (a.isPlayer || d < 25) S.sfx('whoosh', a.isPlayer ? 1 : 1 - d / 25);
+}
+function tiraSosia(s){ s.alive = false; removeObj(s.mesh); const i = game.sosias.indexOf(s); if (i >= 0) game.sosias.splice(i, 1); }
+function estouraSosia(s){
+  if (!s.alive) return;
+  tiraSosia(s); ring(s.pos, 0xff4f7b, 2.4); flashAt(aimPoint(s, true), s.team);
+  const d = camera.position.distanceTo(s.pos); if (d < 40) S.sfx('zap', 1 - d / 40);
+}
+function updateSaci(dt){
+  const G = game;
+  for (const a of G.actors){
+    if (a.sumT > 0 && (a.sumT -= dt) <= 0) fimSumico(a);
+    const p = a.portal; if (!p) continue;
+    if (G.t >= p.until){ giro(p.c.pos); tiraPortal(a); a.eCd = a.agent.e.cd; continue; }
+    const v = p.anda > 0 ? 7 : 0; p.anda -= dt;
+    physics(p.c, p.dx * v, p.dz * v, dt);
+    p.mesh.position.copy(p.c.pos); p.mesh.rotation.y += dt * 9;
+  }
+  for (const s of G.sosias.slice()){
+    if (G.t >= s.until){ giro(s.pos); tiraSosia(s); continue; }
+    physics(s, -Math.sin(s.yaw) * RUN, -Math.cos(s.yaw) * RUN, dt);
+    // encostada na parede ela para de correr no lugar
+    if (s.blocked) s.vx = s.vz = 0;
+  }
+}
 function useAbility(a, slot, tp){
   if (!a.alive || game.phase !== 'live') return false;
   const ab = a.agent[slot];
   if (slot === 'q' && a.qCharges <= 0) return false;
   if (slot === 'e' && a.eCd > 0) return false;
   if (slot === 'x' && a.ult < ab.cost) return false;
-  if (ABIL[a.agent.id][slot](a, tp) === false) return false;
+  const res = ABIL[a.agent.id][slot](a, tp);
+  if (res === false) return false;
   if (slot === 'q') a.qCharges--;
-  if (slot === 'e') a.eCd = ab.cd;
+  if (slot === 'e' && res !== 'segura') a.eCd = ab.cd;
   if (slot === 'x') a.ult = 0;
   const d = camera.position.distanceTo(a.pos);
   if (a.isPlayer || d < 25) S.sfx(slot === 'x' ? 'zap' : 'whoosh', a.isPlayer ? 1 : 1 - d / 25);
@@ -1194,7 +1373,7 @@ function flashAt(pos, team){
   addFx(sp, .45, k => { sp.scale.setScalar(2 + k * 9); sp.material.opacity = 1 - k; });
   boomLight.position.copy(pos); boomLight.color.set(0xffffff); boomLight.intensity = 3;
   for (const b of game.actors){
-    if (!b.alive || b.team === team) continue;
+    if (!b.alive || b.team === team || b.sumT > 0) continue;
     const e = eyeOf(b), d = e.distanceTo(pos);
     if (d > 40 || !los(e, pos)) continue;
     const f = pos.clone().sub(e).normalize().dot(dirOf(b.yaw, b.pitch));
@@ -1205,16 +1384,15 @@ function flashAt(pos, team){
   }
 }
 function explode(pos, owner, r, dmg){
-  const m = new T3.Mesh(new T3.SphereGeometry(1, 20, 14), new T3.MeshBasicMaterial({color: 0xff8a3a, transparent: true, opacity: .85, depthWrite: false}));
-  m.position.copy(pos); dyn.add(m);
-  addFx(m, .5, k => { m.scale.setScalar(.6 + k * r); m.material.opacity = .85 * (1 - k); m.material.color.setHSL(.1 - k * .08, 1, .6 - k * .3); });
-  const fb = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: 0xffd04a, transparent: true, depthWrite: false, blending: T3.AdditiveBlending}));
-  fb.position.copy(pos); dyn.add(fb);
-  addFx(fb, .7, k => { fb.scale.setScalar(3 + k * r * 3); fb.material.opacity = 1 - k; });
-  const fu = new T3.Mesh(new T3.SphereGeometry(1, 14, 10), new T3.MeshLambertMaterial({color: 0x3a3236, transparent: true, opacity: .6, depthWrite: false}));
-  fu.position.copy(pos); dyn.add(fu);
-  addFx(fu, 1.6, k => { fu.scale.setScalar(1 + k * r * .9); fu.position.y = pos.y + k * 3; fu.material.opacity = .6 * (1 - k); });
-  sparks(pos, new T3.Vector3(0, -1, 0));
+  const luz = spr(V.FX.clarao, brilho(0xffc070, 3), true); luz.position.copy(pos); dyn.add(luz);
+  addFx(luz, .28, k => { luz.scale.setScalar(r * (1.1 + k * 1.6)); luz.material.opacity = 1 - k; });
+  for (let i = 0; i < (toque ? 8 : 18); i++){   // bolas de fogo que viram fumaça
+    const s = spr(V.FX.fumaca, 0xffffff, false, 1), v = new T3.Vector3(rand(-1, 1), rand(-.1, 1.2), rand(-1, 1)).normalize().multiplyScalar(rand(.4, 1) * r * 1.1), q = brilho(i % 2 ? 0xff7a1c : 0xffc452, 4), esc = new T3.Color(0x1c1a1b), t = rand(.4, .7) * r, dur = rand(.9, 1.9);
+    s.position.copy(pos); dyn.add(s);
+    addFx(s, dur, k => { const e = 1 - Math.pow(1 - k, 3); s.position.set(pos.x + v.x * e, Math.max(.2, pos.y + v.y * e + k * 1.6), pos.z + v.z * e); s.scale.setScalar(t * (.4 + e)); s.material.color.copy(q).lerp(esc, Math.min(1, k * 3.2)); s.material.opacity = Math.min(1, (1 - k) * 1.3) * .9; });
+  }
+  ring(pos, 0xffb060, r * 1.1);
+  sparks(pos, new T3.Vector3(0, -1, 0), null, 26);
   boomLight.position.copy(pos); boomLight.color.set(0xff8a3a); boomLight.intensity = 4;
   const dc = camera.position.distanceTo(pos);
   S.sfx('boom', Math.max(.15, 1 - dc / 60));
@@ -1237,15 +1415,23 @@ function detonate(p){
   }
   void G;
 }
+let muroT = null;
+function muroTex(){   // malha de hexágonos da barreira de energia
+  if (muroT) return muroT;
+  const [c, x] = tela(256, 128); x.fillStyle = '#4a6a8a'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#fff'; x.lineWidth = 2.5;
+  for (let j = -1; j < 6; j++) for (let i = -1; i < 11; i++){ const px = i * 25.6 + (j % 2 ? 12.8 : 0), py = j * 25.6; x.beginPath(); for (let k = 0; k < 6; k++){ const a = k * Math.PI / 3 + Math.PI / 6; x.lineTo(px + Math.cos(a) * 14.6, py + Math.sin(a) * 16); } x.closePath(); x.stroke(); }
+  x.lineWidth = 8; x.strokeRect(0, 0, 256, 128); muroT = texDe(c); muroT.isShared = true; return muroT;
+}
 function addFire(pos, owner){
   const g = new T3.Group();
-  const disc = new T3.Mesh(new T3.CircleGeometry(3.2, 28), new T3.MeshBasicMaterial({color: 0xff6a1a, transparent: true, opacity: .45, depthWrite: false}));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = .04; g.add(disc);
-  const flames = [];
-  for (let i = 0; i < 14; i++){
-    const sp = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: i % 2 ? 0xff7a2a : 0xffc04a, transparent: true, depthWrite: false, blending: T3.AdditiveBlending}));
+  const quei = new T3.Mesh(new T3.PlaneGeometry(7.4, 7.4), new T3.MeshBasicMaterial({map: V.FX.fumaca, color: 0x0c0806, transparent: true, opacity: .85, depthWrite: false})); quei.rotation.x = -Math.PI / 2; quei.position.y = .03; g.add(quei);
+  const disc = new T3.Mesh(new T3.PlaneGeometry(6.8, 6.8), new T3.MeshBasicMaterial({map: glowTex, color: brilho(0xff5a14, 1.3), transparent: true, opacity: .55, depthWrite: false, blending: T3.AdditiveBlending}));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = .05; g.add(disc);
+  const flames = [], n = toque ? 14 : 30;
+  for (let i = 0; i < n; i++){
+    const sp = spr(V.FX.chama, brilho(i % 3 ? 0xff9a4a : 0xffd890, 1.9), true, .8); sp.material.rotation = 0; sp.center.set(.5, .06);
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 2.8;
-    sp.position.set(Math.cos(a) * r, .5, Math.sin(a) * r); sp.userData.ph = Math.random() * 6; g.add(sp); flames.push(sp);
+    sp.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); sp.userData.ph = Math.random() * 6; sp.userData.t = rand(.7, 1.35) * (1.25 - r / 5); g.add(sp); flames.push(sp);
   }
   g.position.copy(pos); dyn.add(g);
   game.zones.push({type: 'fire', pos, r: 3.2, until: game.t + 5.5, born: game.t, team: owner.team, owner, dps: 40, obj: g, flames});
@@ -1259,8 +1445,14 @@ function addSmoke(pos, owner){
   const inner = new T3.Mesh(new T3.SphereGeometry(4.2, 24, 16), back); inner.renderOrder = 1;
   const outer = new T3.Mesh(new T3.SphereGeometry(4.2, 24, 16), mat); outer.renderOrder = 2;
   g.add(inner, outer);
+  // rolos de fumaça na superfície: a esfera segue sendo o que bloqueia a visão
+  const puffs = [0, 1, 2, 3].map(i => new T3.SpriteMaterial({map: V.FX.fumaca, color: col.clone().multiplyScalar(.8 + i * .09), transparent: true, depthWrite: false, opacity: .8, rotation: i * 1.6}));
+  for (let i = 0, n = toque ? 26 : 64; i < n; i++){
+    const y = 1 - (i + .5) / n * 1.55, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), s = new T3.Sprite(puffs[i % 4]);
+    s.position.set(Math.cos(a) * q * 3.75, y * 3.75, Math.sin(a) * q * 3.75); s.scale.setScalar(rand(2.6, 4)); s.renderOrder = 3; g.add(s);
+  }
   g.position.copy(pos); g.scale.setScalar(.1); dyn.add(g);
-  game.zones.push({type: 'smoke', pos, r: 4.2, until: game.t + 12, born: game.t, team: owner.team, owner, obj: g, mat, back});
+  game.zones.push({type: 'smoke', pos, r: 4.2, until: game.t + 12, born: game.t, team: owner.team, owner, obj: g, mat, back, puffs});
 }
 function addMineTrigger(m, b){
   damage(b, 60, m.owner, false, 'Mina');
@@ -1274,25 +1466,87 @@ function addFx(obj, life, upd){ game.fx.push({obj, life, t: 0, upd}); }
 function removeObj(o){ if (!o) return; if (o.parent) o.parent.remove(o); disposeObj(o); }
 function disposeObj(o){
   o.traverse(n => {
-    if (n.geometry) n.geometry.dispose();
-    if (n.material){ (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => { if (m.map && !m.map.isShared) m.map.dispose(); m.dispose(); }); }
+    if (n.isLight && n.shadow && n.shadow.map) n.shadow.map.dispose();
+    // a geometria dos sprites é uma só para todos
+    if (!n.isSprite && n.geometry && !n.geometry.userData.isShared) n.geometry.dispose();
+    if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => {
+      if (m.userData.isShared) return;
+      for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k] && !m[k].isShared) m[k].dispose();
+      m.dispose();
+    });
   });
 }
+let geoRastro = null, geoCaps = null, geoMarca = null, matMarca = null;
+const dividida = g => { g.userData.isShared = true; return g; };
+const brilho = (cor, k) => new T3.Color(cor).multiplyScalar(ALTA ? k : 1);   // acima de 1 acende o bloom
+// rastro: um traço de luz que corre do cano até o alvo
 function addTracer(a, b, color){
-  const g = new T3.BufferGeometry().setFromPoints([a, b]);
-  const m = new T3.LineBasicMaterial({color, transparent: true, opacity: .95, blending: T3.AdditiveBlending, depthWrite: false});
-  const l = new T3.Line(g, m); dyn.add(l);
-  addFx(l, .09, k => { m.opacity = .95 * (1 - k); });
+  const L = a.distanceTo(b); if (L < 1.2) return;
+  if (!geoRastro) geoRastro = dividida(new T3.BoxGeometry(1, 1, 1));
+  const m = new T3.Mesh(geoRastro, new T3.MeshBasicMaterial({color: brilho(color, 3), transparent: true, opacity: .85, blending: T3.AdditiveBlending, depthWrite: false}));
+  const d = b.clone().sub(a).divideScalar(L), t = Math.min(L, 9);
+  m.position.copy(a); m.lookAt(b); m.scale.set(.016, .016, .01); dyn.add(m);
+  addFx(m, .05 + L * .0009, k => {
+    const i = Math.max(0, k * (L + t) - t), f = Math.min(L, k * (L + t) + .5), c = Math.max(.01, f - i);
+    m.position.copy(a).addScaledVector(d, i + c / 2); m.scale.set(.016, .016, c);
+  });
+}
+function spr(tex, cor, soma, op){ return new T3.Sprite(new T3.SpriteMaterial({map: tex, color: cor, transparent: true, depthWrite: false, opacity: op == null ? 1 : op, blending: soma ? T3.AdditiveBlending : T3.NormalBlending, rotation: Math.random() * 6})); }
+// fumaça ou poeira que cresce e some
+function nuvem(p, cor, tam, op, dur, v){
+  const s = spr(V.FX.fumaca, cor, false, op); s.position.copy(p); s.scale.setScalar(tam * .35); dyn.add(s); let u = 0;
+  addFx(s, dur, k => { if (v) s.position.addScaledVector(v, (k - u) * dur); u = k; s.scale.setScalar(tam * (.35 + 1.1 * Math.sqrt(k))); s.material.opacity = op * (1 - k); });
+}
+function fumacinha(p, d){ if (toque && Math.random() < .6) return; nuvem(p, 0xb8b4ac, .5, .16, .55, new T3.Vector3(d.x * 1.2, .45, d.z * 1.2)); }
+function normalEm(p){
+  for (const w of game.walls) if (p.x > w.mn.x - .03 && p.x < w.mx.x + .03 && p.y < w.mx.y + .03 && p.z > w.mn.z - .03 && p.z < w.mx.z + .03) return null;   // energia não guarda marca
+  const n = new T3.Vector3(), fx = p.x / CELL, fz = p.z / CELL, dx = Math.abs(fx - Math.round(fx)), dz = Math.abs(fz - Math.round(fz)), e = .03;
+  if (p.y > tetoAtPos(p.x, p.z) - .02 && Math.min(dx, dz) * CELL > .012) return n.set(0, -1, 0);
+  const sol = (x, z) => p.y >= tetoAtPos(x, z) ? 99 : hAtPos(x, z);
+  if (p.y < .02 || Math.min(dx, dz) * CELL > .012) return n.set(0, 1, 0);
+  if (dx < dz) return n.set(sol(p.x - e, p.z) > sol(p.x + e, p.z) ? 1 : -1, 0, 0);
+  return n.set(0, 0, sol(p.x, p.z - e) > sol(p.x, p.z + e) ? 1 : -1);
+}
+function corEm(p, n){
+  const T = M.def.theme; if (p.y < .02) return T.floor.a;
+  const c = M.ch[cellOf(p.x - n.x * .05, p.z - n.z * .05)];
+  return c === 'H' ? '#8a8a90' : cellColor(T, c);
+}
+// bala na parede ou no chão: furo, poeira da cor do material e faíscas
+const marcas = {l: [], i: 0};
+function impacto(p, d, w){
+  const n = normalEm(p); if (!n){ addPuff(p, 0x6fc0ff, .4); return; }
+  if (w.pellets === 1 || Math.random() < .35){
+    nuvem(p.clone().addScaledVector(n, .06), new T3.Color(corEm(p, n)).lerp(new T3.Color(0xffffff), .25), w.pellets > 1 ? .5 : .75, .5, .6, n.clone().multiplyScalar(.9));
+    sparks(p, d, n);
+  }
+  if (!matMarca){ matMarca = new T3.MeshBasicMaterial({map: V.FX.furo, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4}); matMarca.userData.isShared = true; geoMarca = dividida(new T3.PlaneGeometry(1, 1)); }
+  let m = marcas.l[marcas.i]; if (!m || m.parent !== dyn){ m = new T3.Mesh(geoMarca, matMarca); marcas.l[marcas.i] = m; dyn.add(m); }
+  marcas.i = (marcas.i + 1) % (toque ? 30 : 90);
+  m.position.copy(p).addScaledVector(n, .012); m.rotation.set(-n.y * Math.PI / 2, n.y ? 0 : Math.atan2(n.x, n.z), 0); m.rotateZ(Math.random() * 6); m.scale.setScalar(rand(.12, .19));
+}
+// cápsula ejetada
+function capsula(p, dir, dirt, tipo){
+  if (!geoCaps) geoCaps = dividida(new T3.CylinderGeometry(.0055, .0055, .03, 8));
+  const m = new T3.Mesh(geoCaps, tipo === 'escopeta' ? AR.MT.cartu : AR.MT.latao), v = dirt.clone().multiplyScalar(rand(1.6, 2.6)).addScaledVector(dir, rand(-.4, .3)); v.y += rand(1.2, 2.1);
+  m.scale.setScalar(tipo === 'escopeta' ? 1.7 : tipo === 'pistola' || tipo === 'smg' ? .75 : 1.15); m.position.copy(p); m.rotation.set(Math.random() * 6, 0, 1.5); dyn.add(m);
+  let u = 0; const gx = rand(-14, 14), gz = rand(-14, 14);
+  addFx(m, 1.6, k => {
+    const t = (k - u) * 1.6; u = k; v.y -= 11 * t; m.position.addScaledVector(v, t);
+    const g = hAtPos(m.position.x, m.position.z) + .008; if (m.position.y < g && g < 3){ m.position.y = g; v.y *= -.35; v.x *= .5; v.z *= .5; }
+    if (Math.abs(v.y) > .3){ m.rotation.x += gx * t; m.rotation.z += gz * t; }
+  });
 }
 // faíscas quando a bala acerta parede ou chão
-function sparks(p, d){
-  const n = toque ? 3 : 5;
+function sparks(p, d, nor, qtd){
+  const n = (qtd || 6) >> (toque ? 1 : 0);
+  if (!geoRastro) geoRastro = dividida(new T3.BoxGeometry(1, 1, 1));
   for (let i = 0; i < n; i++){
-    const sp = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: i % 2 ? 0xffd060 : 0xffffff, transparent: true, depthWrite: false, blending: T3.AdditiveBlending}));
-    sp.position.copy(p); sp.scale.setScalar(.14); dyn.add(sp);
-    const v = new T3.Vector3(-d.x + rand(-.8, .8), rand(.3, 1.4), -d.z + rand(-.8, .8)).multiplyScalar(rand(2, 5));
-    let last = 0;
-    addFx(sp, rand(.18, .32), k => { const dt = k - last; last = k; v.y -= 9 * dt * .3; sp.position.addScaledVector(v, dt * .3); sp.material.opacity = 1 - k; });
+    const m = new T3.Mesh(geoRastro, new T3.MeshBasicMaterial({color: brilho(i % 2 ? 0xffb040 : 0xffe6b0, 4), transparent: true, blending: T3.AdditiveBlending, depthWrite: false}));
+    const v = new T3.Vector3(rand(-1, 1), rand(-.3, 1.2), rand(-1, 1)); if (nor) v.addScaledVector(nor, 1.1); else v.set(v.x - d.x, v.y + .4, v.z - d.z);
+    v.multiplyScalar(rand(1.6, 4.4)); m.position.copy(p); m.scale.setScalar(.011); dyn.add(m);
+    const dur = rand(.16, .4), alvo = new T3.Vector3(); let u = 0;
+    addFx(m, dur, k => { const t = (k - u) * dur; u = k; v.y -= 10 * t; m.position.addScaledVector(v, t); m.lookAt(alvo.copy(m.position).add(v)); m.scale.set(.011, .011, .03 + v.length() * .028); m.material.opacity = 1 - k * k; });
   }
 }
 function addPuff(p, color, s){
@@ -1324,11 +1578,12 @@ function makeGlow(){
 }
 function tela(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 function texDe(c, rep){
-  const t = new T3.CanvasTexture(c); t.anisotropy = ANISO;
+  const t = new T3.CanvasTexture(c); t.anisotropy = ANISO; t.encoding = T3.sRGBEncoding;
   if (rep){ t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rep, rep); }
   return t;
 }
-function rgba(hex, a){ const c = new T3.Color(hex); return `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${a})`; }
+function hex(c){ return '#' + c.clone().convertLinearToSRGB().getHexString(); }
+function rgba(cor, a){ const c = new T3.Color(cor).convertLinearToSRGB(); return `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${a})`; }
 function cinza(v){ v = clamp(v | 0, 0, 255); return `rgb(${v},${v},${v})`; }
 function ruido(x, w, h, n, a, s){
   for (let i = 0; i < n; i++){
@@ -1336,154 +1591,9 @@ function ruido(x, w, h, n, a, s){
     const r = s * (.4 + Math.random()); x.fillRect(Math.random() * w, Math.random() * h, r, r);
   }
 }
-// escurece o pé e clareia a quina de cima (oclusão falsa nas faces laterais)
-function degradeBase(x, w, h, alto){
-  let g = x.createLinearGradient(0, h, 0, h - alto);
-  g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, h - alto, w, alto);
-  g = x.createLinearGradient(0, 0, 0, 12);
-  g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, w, 12);
-}
-/* As texturas de bloco são claras e neutras: a cor viva vem de cada instância */
-function texParede(st){
-  const w = 128, h = 256, [c, x] = tela(w, h);
-  let gc = null, gx = null;
-  const luz = () => { if (!gx){ [gc, gx] = tela(w, h); gx.fillStyle = '#000'; gx.fillRect(0, 0, w, h); } return gx; };
-  x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, w, h);
-  if (st === 'tijolo'){
-    x.fillStyle = '#a2a2a2'; x.fillRect(0, 0, w, h);
-    for (let r = 0; r * 16 < h; r++) for (let bx = r % 2 ? -16 : 0; bx < w; bx += 32){
-      x.fillStyle = cinza(205 + Math.random() * 45); x.fillRect(bx + 1.5, r * 16 + 1.5, 29, 13);
-      x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(bx + 1.5, r * 16 + 1.5, 29, 2);
-    }
-  } else if (st === 'pedra'){
-    x.fillStyle = '#8e8e8e'; x.fillRect(0, 0, w, h);
-    for (let r = 0; r * 43 < h; r++) for (let bx = r % 2 ? -32 : 0; bx < w; bx += 64){
-      const y = r * 43;
-      x.fillStyle = cinza(195 + Math.random() * 55); x.fillRect(bx + 2, y + 2, 60, 39);
-      x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(bx + 2, y + 2, 60, 3);
-      x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(bx + 2, y + 38, 60, 3);
-    }
-  } else if (st === 'gelo'){
-    for (let r = 0; r * 64 < h; r++) for (let bx = r % 2 ? -32 : 0; bx < w; bx += 64){
-      x.fillStyle = cinza(222 + Math.random() * 33); x.fillRect(bx + 1, r * 64 + 1, 62, 62);
-      const g = x.createLinearGradient(bx, r * 64, bx + 62, r * 64 + 62);
-      g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.5, 'rgba(255,255,255,0)');
-      x.fillStyle = g; x.fillRect(bx + 1, r * 64 + 1, 62, 62);
-    }
-    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 2;
-    for (let i = 0; i < 14; i++){ const sx = Math.random() * w, sy = Math.random() * h; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 18, sy - 26); x.stroke(); }
-  } else if (st === 'basalto'){
-    x.fillStyle = '#6a6a6a'; x.fillRect(0, 0, w, h);
-    for (let bx = 0; bx < w;){
-      const cw = 14 + Math.random() * 14;
-      for (let y = 0; y < h;){ const ch = 30 + Math.random() * 60; x.fillStyle = cinza(150 + Math.random() * 60); x.fillRect(bx + 1.5, y + 1.5, cw - 3, ch - 3); y += ch; }
-      bx += cw;
-    }
-    const g = luz(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.shadowColor = '#fff'; g.shadowBlur = 6;
-    for (let i = 0; i < 5; i++){
-      let px = Math.random() * w, py = h; g.beginPath(); g.moveTo(px, py);
-      for (let k = 0; k < 8; k++){ px += (Math.random() - .5) * 26; py -= Math.random() * 30; g.lineTo(px, py); }
-      g.stroke();
-    }
-  } else if (st === 'painel'){
-    for (let r = 0; r * 64 < h; r++) for (let bx = 0; bx < w; bx += 64){
-      x.fillStyle = '#8a8a8a'; x.fillRect(bx, r * 64, 64, 64);
-      x.fillStyle = cinza(200 + Math.random() * 40); x.fillRect(bx + 3, r * 64 + 3, 58, 58);
-      x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(bx + 10, r * 64 + 10, 44, 44);
-      x.fillStyle = 'rgba(0,0,0,.4)';
-      for (const [a, b] of [[7, 7], [57, 7], [7, 57], [57, 57]]){ x.beginPath(); x.arc(bx + a, r * 64 + b, 2, 0, 7); x.fill(); }
-    }
-    const g = luz(); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8;
-    g.fillRect(0, 150, w, 5); g.fillRect(0, 40, w, 3);
-    x.fillStyle = '#fff'; x.fillRect(0, 150, w, 5); x.fillRect(0, 40, w, 3);
-  } else { // concreto
-    for (let y = 0; y < h; y += 128) for (let bx = 0; bx < w; bx += 64){ x.fillStyle = cinza(212 + Math.random() * 34); x.fillRect(bx, y, 64, 128); }
-    x.fillStyle = 'rgba(0,0,0,.25)';
-    for (let bx = 0; bx <= w; bx += 64) x.fillRect(bx - 1, 0, 2, h);
-    for (let y = 0; y <= h; y += 128) x.fillRect(0, y - 1, w, 2);
-    x.fillStyle = 'rgba(0,0,0,.2)';
-    for (let y = 32; y < h; y += 64) for (let bx = 16; bx < w; bx += 32){ x.beginPath(); x.arc(bx, y, 2, 0, 7); x.fill(); }
-    x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, 140, w, 14);
-  }
-  ruido(x, w, h, 1100, .08, 3);
-  if (st !== 'gelo') for (let i = 0; i < 8; i++){ x.fillStyle = 'rgba(0,0,0,.06)'; x.fillRect(Math.random() * w, Math.random() * h * .4, 2 + Math.random() * 4, 40 + Math.random() * 110); }
-  degradeBase(x, w, h, 80);
-  return {map: texDe(c), glow: gc ? texDe(gc) : null};
-}
-function texAlto(st){
-  const s = 128, [c, x] = tela(s, s);
-  x.fillStyle = '#ececec'; x.fillRect(0, 0, s, s);
-  if (st === 'conteiner'){
-    for (let i = 0; i < s; i += 10){ x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 3, s); x.fillStyle = 'rgba(255,255,255,.4)'; x.fillRect(i + 5, 0, 2, s); }
-    x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = 8; x.strokeRect(4, 4, s - 8, s - 8);
-    x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(54, 14, 4, s - 28); x.fillRect(70, 14, 4, s - 28);
-    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(50, 60, 12, 6); x.fillRect(66, 60, 12, 6);
-    x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(16, 20, 28, 9);
-    for (let i = 0; i < 30; i++){ x.fillStyle = `rgba(90,50,20,${(Math.random() * .12).toFixed(3)})`; x.beginPath(); x.arc(Math.random() * s, Math.random() * s, 2 + Math.random() * 6, 0, 7); x.fill(); }
-  } else if (st === 'bloco'){
-    x.fillStyle = '#d6d6d6'; x.fillRect(0, 0, s, s);
-    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 4; x.strokeRect(12, 12, s - 24, s - 24);
-    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.strokeRect(15, 15, s - 30, s - 30);
-    x.save(); x.translate(64, 64); x.rotate(Math.PI / 4);
-    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 5; x.strokeRect(-24, -24, 48, 48);
-    x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 2; x.strokeRect(-20, -20, 40, 40);
-    x.restore();
-    x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.arc(64, 64, 8, 0, 7); x.fill();
-  } else if (st === 'tenda'){
-    for (let i = 0; i < s; i += 32){ x.fillStyle = '#fff'; x.fillRect(i, 0, 16, s); x.fillStyle = '#9c9c9c'; x.fillRect(i + 16, 0, 16, s); }
-    x.fillStyle = 'rgba(0,0,0,.25)';
-    for (let i = 0; i < s; i += 16){ x.beginPath(); x.arc(i + 8, 14, 8, 0, Math.PI); x.fill(); }
-    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, 0, s, 8);
-  } else { // metal
-    x.fillStyle = '#cfcfcf'; x.fillRect(0, 0, s, s);
-    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(63, 0, 2, s); x.fillRect(0, 63, s, 2);
-    x.fillStyle = 'rgba(0,0,0,.45)';
-    for (let a = 8; a < s; a += 28) for (const b of [6, 58, 70, 122]){ x.beginPath(); x.arc(a, b, 2.2, 0, 7); x.fill(); x.beginPath(); x.arc(b, a, 2.2, 0, 7); x.fill(); }
-    x.save(); x.beginPath(); x.rect(0, s - 22, s, 22); x.clip();
-    x.fillStyle = 'rgba(0,0,0,.65)';
-    for (let i = -22; i < s; i += 20){ x.beginPath(); x.moveTo(i, s); x.lineTo(i + 10, s); x.lineTo(i + 32, s - 22); x.lineTo(i + 22, s - 22); x.fill(); }
-    x.restore();
-  }
-  ruido(x, s, s, 500, .07, 2.5);
-  degradeBase(x, s, s, 40);
-  return texDe(c);
-}
-function texCaixote(){
-  const w = 128, h = 64, [c, x] = tela(w, h);
-  for (let r = 0; r < 4; r++){ x.fillStyle = cinza(200 + Math.random() * 40); x.fillRect(0, r * 16, w, 16); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, r * 16, w, 1.5); }
-  for (let i = 0; i < 40; i++){ x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(Math.random() * w, Math.random() * h, 10 + Math.random() * 30, 1); }
-  x.strokeStyle = 'rgba(0,0,0,.38)'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8);
-  x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 2; x.strokeRect(9, 9, w - 18, h - 18);
-  x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 7;
-  x.beginPath(); x.moveTo(8, 8); x.lineTo(w - 8, h - 8); x.moveTo(w - 8, 8); x.lineTo(8, h - 8); x.stroke();
-  x.fillStyle = 'rgba(0,0,0,.5)';
-  for (const [a, b] of [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]]){ x.beginPath(); x.arc(a, b, 2.5, 0, 7); x.fill(); }
-  degradeBase(x, w, h, 18);
-  return texDe(c);
-}
-function texPiso(st){
-  const s = 128, [c, x] = tela(s, s);
-  x.fillStyle = '#d4d4d4'; x.fillRect(0, 0, s, s);
-  if (st === 'pedra'){
-    for (const [a, b] of [[0, 0], [64, 0], [0, 64], [64, 64]]){ x.fillStyle = cinza(190 + Math.random() * 50); x.fillRect(a + 2, b + 2, 60, 60); }
-  } else {
-    for (let yy = 0; yy < s; yy += 12) for (let xx = (yy / 12 % 2) * 6; xx < s; xx += 12){
-      x.save(); x.translate(xx, yy); x.rotate(.6);
-      x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(-4, -1, 8, 2);
-      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(-4, 1, 8, 1.2);
-      x.restore();
-    }
-  }
-  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 5; x.strokeRect(2.5, 2.5, s - 5, s - 5);
-  ruido(x, s, s, 500, .07, 2.5);
-  degradeBase(x, s, s, 30);
-  return texDe(c);
-}
 const SPAWN_COR = {A: '#2f8bff', D: '#ff3b3b'};
 function floorTexture(lamps){
-  const T = M.def.theme, F = T.floor, A = T.acc, P = toque ? 32 : 64, k = P / 64, Wp = W * P, Hp = H * P;
+  const T = M.def.theme, PISO = {concreto: T.lua ? 1 : .72, areia: .56, neve: .4, pedra: .7, grama: .66, nave: .3}, F = Object.assign({}, T.floor, {a: hex(V.natural(T.floor.a, .75, PISO[T.floor.s] || .85)), b: hex(V.natural(T.floor.b, .75, (PISO[T.floor.s] || .85) * .92))}), A = T.acc, P = toque ? 32 : 64, k = P / 64, Wp = W * P, Hp = H * P;
   const [c, x] = tela(Wp, Hp);
   let gc = null, gx = null;
   const luz = () => { if (!gx){ [gc, gx] = tela(Wp, Hp); gx.fillStyle = '#000'; gx.fillRect(0, 0, Wp, Hp); } return gx; };
@@ -1560,6 +1670,18 @@ function floorTexture(lamps){
       }
       break;
     }
+    case 'nave':   // placas de metal parafusadas, de 2 em 2 células
+      for (let z = 0; z < H; z += 2) for (let cx = 0; cx < W; cx += 2){
+        const px = cx * P, py = z * P, L = 2 * P;
+        x.fillStyle = ((cx + z) / 2) % 2 ? F.a : F.b; x.fillRect(px, py, L, L);
+        x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(px + 9 * k, py + 9 * k, L - 18 * k, L - 18 * k);
+        x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = 3 * k; x.strokeRect(px, py, L, L);
+        x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.2 * k; x.strokeRect(px + 3 * k, py + 3 * k, L - 6 * k, L - 6 * k);
+        x.fillStyle = 'rgba(0,0,0,.4)';
+        for (const a of [13 * k, L - 13 * k]) for (const b of [13 * k, L - 13 * k]){ x.beginPath(); x.arc(px + a, py + b, 2.4 * k, 0, 7); x.fill(); }
+      }
+      manchas('#000000', 60, .4, 1.4, .08); manchas('#ffffff', 40, .5, 1.6, .06);
+      break;
     case 'neon': {
       for (let z = 0; z < H; z++) for (let cx = 0; cx < W; cx++){
         x.fillStyle = (cx + z) % 2 ? F.a : F.b; x.fillRect(cx * P, z * P, P, P);
@@ -1627,15 +1749,18 @@ function floorTexture(lamps){
         }
         break;
       }
+      case 'grade':
       case 'faixa': {
         const g = luz();
-        x.fillStyle = '#1a1030'; x.fillRect(px, py, P, P);
+        x.fillStyle = A.s === 'grade' ? '#262d3a' : '#1a1030'; x.fillRect(px, py, P, P);
+        if (A.s === 'grade'){ x.fillStyle = '#5d6980'; for (let s = 0; s < P; s += 8 * k){ x.fillRect(px + s, py, 2.4 * k, P); x.fillRect(px, py + s, P, 2.4 * k); } }
         for (const [ctx, a] of [[g, .95], [x, .6]]){
           ctx.fillStyle = rgba(A.c, a);
           if (ch(cx - 1, z) !== 't') ctx.fillRect(px, py, 3 * k, P);
           if (ch(cx + 1, z) !== 't') ctx.fillRect(px + P - 3 * k, py, 3 * k, P);
           if (ch(cx, z - 1) !== 't') ctx.fillRect(px, py, P, 3 * k);
           if (ch(cx, z + 1) !== 't') ctx.fillRect(px, py + P - 3 * k, P, 3 * k);
+          if (A.s === 'grade') continue;
           ctx.fillStyle = rgba(A.c, a * .45);
           ctx.beginPath();
           if (hz){ ctx.moveTo(px + P * .3, py + P * .3); ctx.lineTo(px + P * .55, py + P * .5); ctx.lineTo(px + P * .3, py + P * .7); ctx.lineTo(px + P * .4, py + P * .5); }
@@ -1685,12 +1810,6 @@ function floorTexture(lamps){
   }
   return {map: texDe(c), glow: gc ? texDe(gc) : null};
 }
-function skyTexture(T){
-  const [c, x] = tela(4, 512), g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, T.sky[0]); g.addColorStop(.3, T.sky[1]); g.addColorStop(.5, T.sky[2]); g.addColorStop(1, T.sky[2]);
-  x.fillStyle = g; x.fillRect(0, 0, 4, 512);
-  return new T3.CanvasTexture(c);
-}
 function facet(g){ const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; }
 function instancias(geo, mat, itens){
   const m = new T3.InstancedMesh(geo, mat, Math.max(1, itens.length)), m4 = new T3.Matrix4(), q = new T3.Quaternion(), e = new T3.Euler(), p = new T3.Vector3(), s = new T3.Vector3(), c = new T3.Color();
@@ -1705,8 +1824,9 @@ function instancias(geo, mat, itens){
 }
 function ceu(T){
   const R = 420;
-  const sky = new T3.Mesh(new T3.SphereGeometry(R, 32, 20), new T3.MeshBasicMaterial({map: skyTexture(T), side: T3.BackSide, fog: false, depthWrite: false}));
-  sky.position.set(CX, 0, CX); sky.renderOrder = -2; scene.add(sky);
+  const mc = V.materialCeu(T), sky = new T3.Mesh(new T3.SphereGeometry(R, 32, 20), mc);
+  sky.position.set(CX, 0, CX); sky.renderOrder = 50; scene.add(sky);   // por último entre os opacos: só pinta o que sobrou da tela
+  amb.anim.push(() => { mc.uniforms.t.value = amb.t; });
   const sd = new T3.Vector3(...T.sun.d).normalize();
   const astro = (tex, cor, esc, op, add) => {
     const s = new T3.Sprite(new T3.SpriteMaterial({map: tex, color: cor, fog: false, depthWrite: false, transparent: true, opacity: op, blending: add ? T3.AdditiveBlending : T3.NormalBlending}));
@@ -1720,35 +1840,16 @@ function ceu(T){
     for (const [a, b, r] of [[44, 50, 12], [80, 76, 16], [70, 36, 7], [40, 86, 9]]){ x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
     astro(glowTex, T.sun.c, 110, .5, true);
     astro(texDe(c), 0xffffff, 30, 1, false);
-  } else if (!T.estrelas){
-    astro(glowTex, T.sun.c, 190, .85, true);
-    astro(glowTex, 0xffffff, 40, 1, true);
   }
   if (T.estrelas){
-    const n = 900, pos = new Float32Array(n * 3);
+    const n = T.espaco ? 2400 : 900, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++){
-      const a = Math.random() * Math.PI * 2, y = rand(.08, 1), r = Math.sqrt(1 - y * y) * R * .95;
+      const a = Math.random() * Math.PI * 2, y = rand(T.espaco ? -1 : .08, 1), r = Math.sqrt(1 - y * y) * R * .95;
       pos[i * 3] = CX + Math.cos(a) * r; pos[i * 3 + 1] = y * R * .95; pos[i * 3 + 2] = CX + Math.sin(a) * r;
     }
     const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3));
-    const st = new T3.Points(geo, new T3.PointsMaterial({color: 0xffffff, size: 1.7, sizeAttenuation: false, fog: false, transparent: true, opacity: .9, depthWrite: false}));
+    const st = new T3.Points(geo, new T3.PointsMaterial({color: brilho(0xffffff, 1.4), size: 1.7, sizeAttenuation: false, fog: false, transparent: true, opacity: .9, depthWrite: false}));
     st.renderOrder = -1; scene.add(st);
-  }
-  if (T.nuvens){
-    const [c, x] = tela(256, 128);
-    for (let i = 0; i < 9; i++){
-      const px = rand(50, 206), py = rand(55, 85), r = rand(24, 46), g = x.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r);
-    }
-    const tex = texDe(c), grp = new T3.Group(); grp.position.set(CX, 0, CX);
-    for (let i = 0; i < 16; i++){
-      const s = new T3.Sprite(new T3.SpriteMaterial({map: tex, color: T.nuvens, fog: false, depthWrite: false, transparent: true, opacity: rand(.6, .9)}));
-      const a = Math.random() * Math.PI * 2, r = rand(.45, .8) * R;
-      s.position.set(Math.cos(a) * r, rand(80, 150), Math.sin(a) * r); s.scale.set(rand(110, 190), rand(40, 64), 1); s.renderOrder = -1;
-      grp.add(s);
-    }
-    scene.add(grp); amb.nuvens = grp;
   }
   if (T.aurora){
     const [c, x] = tela(256, 128);
@@ -1758,7 +1859,7 @@ function ceu(T){
       g.addColorStop(0, `rgba(90,255,170,${a.toFixed(3)})`); g.addColorStop(.4, `rgba(60,220,230,${(a * .6).toFixed(3)})`); g.addColorStop(1, 'rgba(170,90,255,0)');
       x.fillStyle = g; x.fillRect(i, 0, 1, 128);
     }
-    const tex = new T3.CanvasTexture(c); tex.wrapS = T3.RepeatWrapping;
+    const tex = texDe(c); tex.wrapS = T3.RepeatWrapping;
     const mats = [];
     for (let k = 0; k < 3; k++){
       const geo = new T3.PlaneGeometry(1, 1, 40, 1), pos = geo.attributes.position;
@@ -1768,7 +1869,10 @@ function ceu(T){
         pos.setXYZ(v, CX + Math.cos(ang) * rr, y0 + (top ? hh : 0) + Math.sin(u * 5 + k) * 8, CX + Math.sin(ang) * rr);
       }
       geo.computeBoundingSphere();
-      const mat = new T3.MeshBasicMaterial({map: tex, color: k === 1 ? 0xb4a0ff : 0xffffff, transparent: true, opacity: .55, blending: T3.AdditiveBlending, side: T3.DoubleSide, depthWrite: false, fog: false});
+      const cr = new Float32Array(pos.count * 3), uv = geo.attributes.uv;   // as pontas da aurora somem aos poucos
+      for (let v = 0; v < pos.count; v++) cr.fill(Math.pow(Math.sin(uv.getX(v) * Math.PI), 1.5), v * 3, v * 3 + 3);
+      geo.setAttribute('color', new T3.BufferAttribute(cr, 3));
+      const mat = new T3.MeshBasicMaterial({map: tex, vertexColors: true, color: k === 1 ? 0xb4a0ff : 0xffffff, transparent: true, opacity: .55, blending: T3.AdditiveBlending, side: T3.DoubleSide, depthWrite: false, fog: false});
       const m = new T3.Mesh(geo, mat); m.renderOrder = -1; scene.add(m); mats.push(mat);
     }
     amb.anim.push(() => { tex.offset.x = amb.t * .012; mats.forEach((m, k) => { m.opacity = .42 + Math.sin(amb.t * .7 + k * 2) * .14; }); });
@@ -1777,7 +1881,7 @@ function ceu(T){
 /* Cenário fora da arena: só enfeite, nada aqui colide nem bloqueia tiro */
 function cenario(T){
   const g = new T3.Group(); scene.add(g);
-  const L = c => new T3.MeshLambertMaterial({color: c});
+  const L = c => new T3.MeshLambertMaterial({color: V.natural(c, .7, .72)});
   const fora = (x, z, m) => Math.max(Math.abs(x - CX), Math.abs(z - CX)) > CX + m;
   const anel = (n, r0, r1, m, fn) => {
     for (let i = 0, t = 0; i < n && t < n * 30; t++){
@@ -1795,21 +1899,25 @@ function cenario(T){
       const px = Math.random() * 256, py = Math.random() * 256, l = rand(8, 26);
       x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + l / 2, py - 3, px + l, py); x.stroke();
     }
-    const t = texDe(c, 60);
-    const mat = brilha ? new T3.MeshBasicMaterial({map: t}) : new T3.MeshPhongMaterial({map: t, specular: 0x9fd0ff, shininess: 70});
+    let mat;
+    if (brilha){
+      const t = texDe(c, 60); mat = new T3.MeshBasicMaterial({map: t, color: brilho(0xffffff, 1.5)});
+      amb.anim.push(dt => { t.offset.x += dt * .002; t.offset.y += dt * .002; });
+    } else {   // água: ondas em relevo refletindo o céu
+      mat = V.material({color: V.natural(cor, .8, .42), rough: .16, metal: .1, env: 1.1});
+      const o = V.textura('onda');
+      for (const k of ['map', 'normalMap']) if (o[k]){ const q = o[k].clone(); q.isShared = false; q.repeat.set(110, 110); q.needsUpdate = true; mat[k] = q; amb.anim.push(dt => { q.offset.x += dt * .02; q.offset.y += dt * .012; }); }
+    }
     const m = new T3.Mesh(new T3.PlaneGeometry(1400, 1400), mat); m.rotation.x = -Math.PI / 2; m.position.set(CX, -1.2, CX); g.add(m);
-    amb.anim.push(dt => { t.offset.x += dt * (brilha ? .002 : .004); t.offset.y += dt * .002; });
   };
   const montes = (n, r0, r1, h0, h1, cores, neve) => {
-    const it = [], cap = [];
-    anel(n, r0, r1, 40, (x, z) => {
-      const h = rand(h0, h1), rx = h * rand(.9, 1.5), rz = h * rand(.9, 1.5), ry = Math.random() * 6;
-      it.push({x, y: h / 2 - 1, z, sx: rx, sy: h, sz: rz, ry, c: pick(cores)});
-      if (neve){ const f = .34; cap.push({x, y: h - 1 - h * f / 2 + .3, z, sx: rx * f * 1.05, sy: h * f, sz: rz * f * 1.05, ry, c: neve}); }
+    const it = [[], [], []];
+    anel(n, r0, r1, 40, (x, z, a, i) => {
+      const h = rand(h0, h1);
+      it[i % 3].push({x, y: h / 2 - 1.5, z, sx: h * rand(1, 1.7), sy: h, sz: h * rand(1, 1.7), ry: Math.random() * 6, c: V.natural(pick(cores), .6, .8)});
     });
-    const geo = facet(new T3.ConeGeometry(1, 1, 7, 1));
-    g.add(instancias(geo, new T3.MeshLambertMaterial(), it));
-    if (cap.length) g.add(instancias(geo, new T3.MeshLambertMaterial(), cap));
+    const mat = V.material({tex: 'd-basalto', vertexColors: true, env: .4});
+    it.forEach(l => g.add(instancias(V.montanha(neve), mat, l)));
   };
   // cone com a ponta no lugar certo (copa de pinheiro, neve no topo)
   const cone = (list, x, yb, z, r, h, c) => list.push({x, y: yb + h / 2, z, sx: r, sy: h, sz: r, ry: Math.random() * 6, c});
@@ -1824,14 +1932,14 @@ function cenario(T){
         tron.push({x, y: h * .08, z, sx: 1, sy: h * .16, sz: 1, c: '#4a3020'});
         for (let k = 0; k < 3; k++){
           const r = h * .26 * (1 - k * .24), hh = h * .44, yb = h * (.14 + k * .24);
-          cone(copa, x, yb, z, r, hh, pick(['#1d5a3e', '#22664a', '#185040']));
+          cone(copa, x, yb, z, r, hh, pick(['#1d4a34', '#22543c', '#184434']));
           neve.push({x, y: yb + hh - hh * .22, z, sx: r * .46, sy: hh * .44, sz: r * .46, ry: Math.random() * 6, c: '#ffffff'});
         }
       } else if (tipo === 'tropical'){
         tron.push({x, y: h / 2, z, sx: 1.3, sy: h, sz: 1.3, c: '#6a4a2a'});
         for (let k = 0; k < 3; k++){
           const s = rand(5, 8);
-          copa.push({x: x + rand(-3, 3), y: h + rand(-2, 3), z: z + rand(-3, 3), sx: s * 1.3, sy: s * .85, sz: s * 1.3, ry: Math.random() * 6, c: pick(['#2fbf4a', '#4fd83a', '#1f9e5a', '#7ae04a', '#18a86a'])});
+          copa.push({x: x + rand(-3, 3), y: h + rand(-2, 3), z: z + rand(-3, 3), sx: s * 1.3, sy: s * .9, sz: s * 1.3, ry: Math.random() * 6, c: pick(['#4a8a3a', '#5e9a3c', '#3a7a3c', '#7aa648', '#3c8450'])});
         }
       } else if (tipo === 'palmeira'){
         const rz = rand(-.22, .22), ry0 = Math.random() * 6;
@@ -1839,15 +1947,15 @@ function cenario(T){
         const tx = x - Math.sin(rz) * h, ty = Math.cos(rz) * h;
         for (let k = 0; k < 8; k++){
           const ry = ry0 + k * Math.PI * 2 / 8, d = rand(.3, .65), Lf = rand(6, 8.5);
-          copa.push({x: tx + Math.cos(ry) * Math.cos(d) * Lf / 2, y: ty - Math.sin(d) * Lf / 2, z: z - Math.sin(ry) * Math.cos(d) * Lf / 2, sx: Lf, sy: 1, sz: 1.7, ry, rz: -d, ord: 'YZX', c: pick(['#2fc04a', '#45d43a', '#1fa858'])});
+          copa.push({x: tx + Math.cos(ry) * Math.cos(d) * Lf / 2, y: ty - Math.sin(d) * Lf / 2, z: z - Math.sin(ry) * Math.cos(d) * Lf / 2, sx: Lf, sy: 1.6, sz: 2.1, ry, rz: -d * .55, ord: 'YZX', c: pick(['#4f8a3c', '#64983e', '#3f7c40'])});
         }
       }
     });
     const tg = tipo === 'palmeira' ? new T3.CylinderGeometry(.32, .48, 1, 7) : new T3.CylinderGeometry(.5, .6, 1, 7);
-    g.add(instancias(tg, new T3.MeshLambertMaterial(), tron));
-    const cg = tipo === 'tropical' ? facet(new T3.IcosahedronGeometry(1, 0)) : tipo === 'palmeira' ? new T3.BoxGeometry(1, .14, 1) : facet(new T3.ConeGeometry(1, 1, 8, 1));
-    g.add(instancias(cg, new T3.MeshLambertMaterial(), copa));
-    if (neve.length) g.add(instancias(facet(new T3.ConeGeometry(1, 1, 8, 1)), new T3.MeshLambertMaterial(), neve));
+    g.add(instancias(tg, V.material({tex: 'madeira', env: .3}), tron));
+    const fo = V.material({tex: 'folha', vertexColors: true, env: .35, side: tipo === 'palmeira' ? T3.DoubleSide : T3.FrontSide});
+    g.add(instancias(V.copa(tipo === 'tropical' ? 'copa' : tipo === 'palmeira' ? 'folha' : 'cone'), fo, copa));
+    if (neve.length) g.add(instancias(V.copa('cone'), V.material({tex: 'd-neve', env: .5}), neve));
   };
   const predios = (n, r0, r1, cores, neon) => {
     const [c, x] = tela(128, 256), [gc, gx] = tela(128, 256);
@@ -1858,7 +1966,7 @@ function cenario(T){
       x.fillStyle = '#1a1a22'; x.fillRect(px, py, 4, 4);
       if (Math.random() < .4){ const cor = pick(luzes); gx.fillStyle = cor; gx.fillRect(px, py, 4, 4); x.fillStyle = cor; x.fillRect(px, py, 4, 4); }
     }
-    const mat = new T3.MeshLambertMaterial({map: texDe(c), emissive: 0xffffff, emissiveMap: texDe(gc)});
+    const mat = new T3.MeshLambertMaterial({map: texDe(c), emissive: 0xffffff, emissiveMap: texDe(gc), emissiveIntensity: ALTA ? 1.5 : 1});
     const it = [], tiras = [], placas = [], topo = [];
     anel(n, r0, r1, 18, (x, z) => {
       const w = rand(10, 24), d = rand(10, 24), h = rand(18, 88);
@@ -1871,8 +1979,8 @@ function cenario(T){
     });
     g.add(instancias(new T3.BoxGeometry(1, 1, 1), mat, it));
     g.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshLambertMaterial(), topo));
-    if (tiras.length) g.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial(), tiras));
-    if (placas.length) g.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial(), placas));
+    if (tiras.length) g.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({color: brilho(0xffffff, 2.2)}), tiras));
+    if (placas.length) g.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({color: brilho(0xffffff, 1.5)}), placas));
     // luz vermelha de aviso no alto dos prédios
     const av = new T3.SpriteMaterial({map: glowTex, color: 0xff3030, transparent: true, depthWrite: false, blending: T3.AdditiveBlending});
     it.filter(b => b.sy > 55).forEach(b => { const s = new T3.Sprite(av); s.position.set(b.x, b.sy + 2.2, b.z); s.scale.setScalar(5); g.add(s); });
@@ -1902,7 +2010,7 @@ function cenario(T){
         caixa(s, 3, 7, 3, '#ff3b2e', 0, 18, 31);
         const it = [];
         for (let i = 0; i < 8; i++) for (let j = -1; j <= 1; j++){ const nv = 1 + ((Math.random() * 3) | 0); for (let k = 0; k < nv; k++) it.push({x: j * 4.8, y: 6.8 + k * 2.7, z: -30 + i * 6.4, sx: 4.6, sy: 2.6, sz: 6.1, c: pick(VIVAS)}); }
-        s.add(instancias(new T3.BoxGeometry(1, 1, 1), new T3.MeshLambertMaterial({map: texAlto('conteiner')}), it));
+        s.add(instancias(new T3.BoxGeometry(1, 1, 1), V.material({tex: 'conteiner'}), it));
       };
       navio(CX + 10, -70, Math.PI / 2, '#c62f3a');
       navio(W * CELL + 40, CX - 5, 0, '#1d4fa0');
@@ -1929,12 +2037,12 @@ function cenario(T){
     case 'deserto': {
       chao(T.outer);
       const dun = [];
-      anel(28, 95, 290, 30, (x, z) => dun.push({x, y: 0, z, sx: rand(35, 70), sy: rand(8, 22), sz: rand(30, 60), ry: Math.random() * 3, c: pick(['#f2c070', '#e8b060', '#f6cf86', '#dca458'])}));
-      g.add(instancias(new T3.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshLambertMaterial(), dun));
+      anel(28, 95, 290, 30, (x, z) => dun.push({x, y: 0, z, sx: rand(35, 70), sy: rand(8, 22), sz: rand(30, 60), ry: Math.random() * 3, c: pick(['#d8b070', '#cfa464', '#dcb87c', '#c89a5a'])}));
+      g.add(instancias(new T3.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshLambertMaterial(), dun));
       const pir = [[CX + 150, CX - 170, 70], [CX + 230, CX - 70, 90], [CX + 90, CX - 250, 50]].map(([x, z, h]) => ({x, y: h / 2, z, sx: h * 1.1, sy: h, sz: h * 1.1, ry: Math.PI / 4, c: '#ecb868'}));
       g.add(instancias(facet(new T3.ConeGeometry(1, 1, 4, 1)), new T3.MeshLambertMaterial(), pir));
       arvores('palmeira', 28, 50, 85, 4, 11, 16);
-      const poca = new T3.Mesh(new T3.CircleGeometry(16, 28), new T3.MeshPhongMaterial({color: 0x19c8d0, specular: 0xffffff, shininess: 80}));
+      const poca = new T3.Mesh(new T3.CircleGeometry(16, 28), V.material({color: '#1a7f88', rough: .08, metal: .2, env: 1.2}));
       poca.rotation.x = -Math.PI / 2; poca.position.set(-22, -.01, CX + 18); g.add(poca);
       break;
     }
@@ -2032,26 +2140,86 @@ function ambiente(dt){
   amb.t += dt;
   for (const f of amb.anim) f(dt);
   if (amb.part) updParticulas(amb.part, dt, amb.t);
-  if (amb.nuvens) amb.nuvens.rotation.y += dt * .004;
+}
+/* Divide cada grupo de 'H' em volumes: contêineres de até 3 células com cantoneiras, travessas e portas */
+function volumes(T, cluster, nc){
+  const corH = {}, est = T.high.s, P = new V.Pecas(.6), hh = HT.H;
+  const mat = V.material({tex: 'arma', vertexColors: true, rough: .9, metal: est === 'tenda' ? 0 : .3, env: .6}); let nv = 0;
+  for (let c = 0; c < nc; c++){
+    let x0 = W, x1 = 0, z0 = H, z1 = 0;
+    for (let i = 0; i < W * H; i++) if (cluster[i] === c){ const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const aoX = x1 - x0 >= z1 - z0, n = aoX ? x1 - x0 + 1 : z1 - z0 + 1, faixas = aoX ? z1 - z0 + 1 : x1 - x0 + 1, cor0 = T.high.c[c % T.high.c.length];
+    for (let f = 0; f < faixas; f++) for (let a = 0; a < n;){
+      let L = Math.min(est === 'conteiner' ? 3 : 1, n - a); if (n - a - L === 1 && L === 3) L = 2;
+      const outra = est === 'conteiner' && f + a > 0 && (c + f + a) % 3 === 1, cor = V.natural(outra ? T.high.c[(c + 1 + f) % T.high.c.length] : cor0, .72, .62);
+      cor.multiplyScalar(.88 + (nv++ * 7 % 5) * .05);
+      for (let k = a; k < a + L; k++) corH[aoX ? (z0 + f) * W + x0 + k : (z0 + k) * W + x0 + f] = cor;
+      const X0 = (x0 + (aoX ? a : f)) * CELL, Z0 = (z0 + (aoX ? f : a)) * CELL, X1 = X0 + (aoX ? L : 1) * CELL, Z1 = Z0 + (aoX ? 1 : L) * CELL, mx = (X0 + X1) / 2, mz = (Z0 + Z1) / 2, sx = X1 - X0, sz = Z1 - Z0;
+      a += L;
+      if (est === 'bloco' || est === 'metal' || est === 'modulo') continue;
+      const tenda = est === 'tenda', cE = tenda ? new T3.Color('#7a5636') : cor.clone().multiplyScalar(.72), e = tenda ? .12 : .14, cx = (w, h, d, x, y, z, k) => P.add(new T3.BoxGeometry(w, h, d), mat, x, y, z, 0, 0, 0, 1, 1, 1, k || cE);
+      for (const x of [X0, X1]) for (const z of [Z0, Z1]) cx(e, hh + .02, e, x + Math.sign(mx - x) * (e / 2 - .035), hh / 2, z + Math.sign(mz - z) * (e / 2 - .035));
+      for (const y of tenda ? [hh - .05] : [.09, hh - .05]){ for (const z of [Z0, Z1]) cx(sx, .15, .1, mx, y, z + Math.sign(mz - z) * .02); for (const x of [X0, X1]) cx(.1, .15, sz, x + Math.sign(mx - x) * .02, y, mz); }
+      if (tenda){ for (const z of [Z0, Z1]) cx(sx + .1, .07, .24, mx, 1.0, z); for (const x of [X0, X1]) cx(.24, .07, sz + .1, x, 1.0, mz); continue; }
+      const aco = new T3.Color('#6a6c70'), can = new T3.Color('#2c2d30');
+      for (const x of [X0, X1]) for (const z of [Z0, Z1]) for (const y of [.09, hh - .06]) cx(.19, .13, .19, x + Math.sign(mx - x) * .05, y, z + Math.sign(mz - z) * .05, can);
+      for (const s of [-1, 1]){   // portas nas duas pontas
+        const px = aoX ? (s < 0 ? X0 : X1) + s * .035 : mx, pz = aoX ? mz : (s < 0 ? Z0 : Z1) + s * .035, b = (u, y, w, h, t, k) => aoX ? cx(t, h, w, px, y, pz + u, k) : cx(w, h, t, px + u, y, pz, k);
+        b(0, hh / 2, 2.2, hh - .3, .03, cor); b(0, hh / 2, .035, hh - .3, .05, can);
+        for (const u of [-.78, -.3, .3, .78]){ b(u, hh / 2, .045, hh - .24, .085, aco); for (const y of [.35, hh / 2, hh - .35]) b(u, y, .13, .07, .07, can); }
+        for (const u of [-.54, .54]) b(u, 1.12, .44, .05, .1, aco); b(.62, 1.85, .5, .34, .042, new T3.Color('#d8d6cc'));
+      }
+    }
+  }
+  return {corH, quadros: P.l.size ? P.grupo() : null};
+}
+/* Tufos de capim no chão (só enfeite, baixos: não escondem ninguém) */
+function capim(T){
+  const dens = {grama: toque ? 1500 : 6500, areia: toque ? 120 : 420}[T.floor.s]; if (!dens) return;
+  const seco = T.floor.s === 'areia', g = new T3.BufferGeometry(), P = [], N = [], U = [];
+  for (let k = 0; k < 3; k++){ const a = k * Math.PI / 3, c = Math.cos(a) * .5, s = Math.sin(a) * .5; for (const [u, y] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]){ P.push(u * c, y, u * s); N.push(0, 1, 0); U.push(u * .5 + .5, y); } }
+  g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(U, 2));
+  const mat = new T3.MeshLambertMaterial({map: V.FX.capim, alphaTest: .45, side: T3.DoubleSide}), tempo = {value: 0};
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.tempo = tempo;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float tempo;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n float fz = instanceMatrix[3].x * .5 + instanceMatrix[3].z * .7; transformed.x += position.y * position.y * sin(tempo * 1.7 + fz) * .16; transformed.z += position.y * position.y * cos(tempo * 1.3 + fz) * .1;')
+      // o verso da folha recebe a mesma luz da frente
+      .replace('#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\n vLightBack = vLightFront; vIndirectBack = vIndirectFront;\n#endif');
+  };
+  amb.anim.push(() => { tempo.value = amb.t; });
+  const it = [], cores = seco ? ['#b89a5c', '#a8884a', '#c4a868'] : ['#5e9a34', '#74a83c', '#4c8a34', '#8ab04a'];
+  for (let t = 0; it.length < dens && t < dens * 12; t++){
+    const x = rand(CELL, (W - 1) * CELL), z = rand(CELL, (H - 1) * CELL), i = cellOf(x, z); if (M.h[i] > 0 || M.ch[i] !== '.') continue;
+    let perto = false; for (const [dx, dz] of [[.7, 0], [-.7, 0], [0, .7], [0, -.7]]) if (hAtPos(x + dx, z + dz) > 0) perto = true;
+    if (!perto && Math.random() < .45) continue;
+    const s = rand(.28, .5); it.push({x, y: -.02, z, sx: s * 1.3, sy: s * (perto ? 1.05 : .6), sz: s * 1.3, ry: Math.random() * 6, c: cores[(Math.random() * cores.length) | 0]});
+  }
+  const m = instancias(g, mat, it); m.receiveShadow = sombras; m.frustumCulled = false; scene.add(m);
 }
 function buildWorld(def){
   if (worldId === def.id && scene){ clearDyn(); return; }
-  if (scene) disposeObj(scene);
+  if (scene){ disposeObj(scene); if (envRT) envRT.dispose(); }
   M = parseMap(def); worldId = def.id;
   const T = def.theme;
-  ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  amb = {t: 0, anim: [], part: null, nuvens: null};
+  ANISO = V.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  amb = {t: 0, anim: [], part: null};
   scene = new T3.Scene();
   const fogC = new T3.Color(T.sky[2]);
   scene.background = fogC.clone();
   scene.fog = new T3.Fog(fogC.clone(), T.fog[0], T.fog[1]);
   fogBase = {color: fogC.clone(), near: T.fog[0], far: T.fog[1]};
+  envRT = V.ambiente(renderer, T);
+  if (ALTA) scene.environment = envRT.texture;
+  vmScene.environment = envRT.texture;
   ceu(T);
-  const LUZ = .8;   // as cores dos temas já são vivas: luz demais estoura para o branco
+  // com reflexo do céu a luz ambiente vem dele; sem (celular), a hemisférica faz o papel inteiro
+  const noite = T.lua || T.estrelas, escuro = noite && !T.aurora, LUZ = ALTA ? (escuro ? .8 : T.decor === 'vulcao' ? .95 : .42) : escuro ? 1.15 : .82, SOL = escuro ? 2.4 : T.aurora ? 1.7 : 2.3, corSol = V.natural(T.sun.c, .6);
   hemi = new T3.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * LUZ); scene.add(hemi);
-  if (vmHemi){ vmHemi.color.set(T.hemi[0]); vmHemi.groundColor.set(T.hemi[1]); }
+  vmHemi.color.set(T.hemi[0]); vmHemi.groundColor.set(T.hemi[1]);
   const sd = new T3.Vector3(...T.sun.d).normalize();
-  const sun = new T3.DirectionalLight(T.sun.c, T.sun.i * LUZ);
+  const sun = new T3.DirectionalLight(corSol, T.sun.i * SOL);
+  solDir = sd; vmSol.color.copy(corSol); vmSol.position.copy(sd); vmSol.userData.i = T.sun.i * SOL;
   sun.position.set(CX + sd.x * 100, sd.y * 100, CX + sd.z * 100); sun.target.position.set(CX, 0, CX);
   scene.add(sun, sun.target);
   if (sombras){
@@ -2059,13 +2227,14 @@ function buildWorld(def){
     const sc = sun.shadow.camera; sc.left = sc.bottom = -62; sc.right = sc.top = 62; sc.near = 5; sc.far = 240;
     sun.shadow.bias = -.0006; sun.shadow.normalBias = .05;
   }
-  const fill = new T3.DirectionalLight(T.hemi[0], T.sun.i * .22); fill.position.set(-sd.x, .5, -sd.z); scene.add(fill);
+  const fill = new T3.DirectionalLight(T.hemi[0], T.sun.i * .2); fill.position.set(-sd.x, .5, -sd.z); scene.add(fill);
   muzzleLight = new T3.PointLight(0xffd08a, 0, 9); scene.add(muzzleLight);
   boomLight = new T3.PointLight(0xff8a3a, 0, 22); scene.add(boomLight);
 
   // luminárias nas paredes (mapas noturnos)
   const lamps = [];
-  if (T.lamp) for (let i = 0; i < W * H; i++){
+  const ES = def.teto ? window.LinhaEspaco({T3, V, scene, M, T, W, H, CELL, CX, CORREDOR, PEITORIL, amb, brilho, instancias, glowTex, ALTA, sombras, tela, texDe}) : null;
+  if (T.lamp && !ES) for (let i = 0; i < W * H; i++){
     if (M.ch[i] !== '#') continue;
     const cx = i % W, cz = (i / W) | 0;
     if ((cx * 5 + cz * 11) % 6) continue;
@@ -2074,8 +2243,10 @@ function buildWorld(def){
       if (M.h[nz * W + nx] === 0){ lamps.push({cx, cz, dx, dz}); break; }
     }
   }
-  const ft = floorTexture(lamps);
-  const floor = new T3.Mesh(new T3.PlaneGeometry(W * CELL, H * CELL), new T3.MeshLambertMaterial({map: ft.map, emissive: ft.glow ? 0xffffff : 0x000000, emissiveMap: ft.glow}));
+  const ft = floorTexture(ES ? ES.luminarias : lamps), mPiso = V.material({rough: 1, env: T.floor.s === 'neon' ? 1 : .55});
+  mPiso.map = ft.map; if (ft.glow){ mPiso.emissive.set(0xffffff); mPiso.emissiveMap = ft.glow; mPiso.emissiveIntensity = ALTA ? 1.7 : 1; }
+  V.pisoDetalhado(mPiso, 'd-' + T.floor.s, .4);
+  const floor = new T3.Mesh(new T3.PlaneGeometry(W * CELL, H * CELL), mPiso);
   floor.rotation.x = -Math.PI / 2; floor.position.set(CX, 0, CX); floor.receiveShadow = sombras; scene.add(floor);
 
   // agrupa contêineres para cores coerentes
@@ -2088,52 +2259,51 @@ function buildWorld(def){
     nc++;
   }
   const grupos = {'#': [], H: [], b: [], s: [], p: []};
-  for (let i = 0; i < W * H; i++) if (M.h[i] > 0) grupos[M.ch[i]].push(i);
-  const pw = texParede(T.wall.s), piso = new T3.MeshLambertMaterial({map: texPiso(T.plat.s)});
-  const mats = {
-    '#': new T3.MeshLambertMaterial({map: pw.map, emissive: pw.glow ? T.wall.trim : 0x000000, emissiveMap: pw.glow}),
-    H: new T3.MeshLambertMaterial({map: texAlto(T.high.s)}),
-    b: new T3.MeshLambertMaterial({map: texCaixote()}),
-    s: piso, p: piso,
-  };
+  for (let i = 0; i < W * H; i++) if (M.h[i] > 0 && M.ch[i] !== 'R') grupos[M.ch[i] === 'V' ? '#' : M.ch[i]].push(i);
+  const est = {'#': T.wall.s, H: T.high.s, b: T.cover.s, s: T.plat.s === 'pedra' ? 'laje' : 'chapa', p: T.plat.s === 'pedra' ? 'laje' : 'chapa'};
+  const metalico = {conteiner: .25, metal: .6, chapa: .7, painel: .35, modulo: .35, maleta: .3}, acesa = T.wall.s === 'basalto' || T.wall.s === 'painel', mats = {};
+  for (const k in est) mats[est[k]] = mats[est[k]] || V.material({tex: est[k], vertexColors: true, metal: metalico[est[k]] || 0, env: est[k] === 'gelo' ? .9 : .6, emissive: (k === '#' && acesa) || est[k] === 'modulo' ? T.wall.trim : null, brilho: ALTA ? 2 : 1});
+  // contêineres, tendas e blocos: cada volume tem cor, cantoneiras e portas próprias
+  const {corH, quadros} = volumes(T, cluster, nc);
   const box = new T3.BoxGeometry(1, 1, 1);
   const m4 = new T3.Matrix4(), q = new T3.Quaternion(), sc = new T3.Vector3(), p = new T3.Vector3(), col = new T3.Color();
   for (const k in grupos){
     const L = grupos[k]; if (!L.length) continue;
-    const inst = new T3.InstancedMesh(box, mats[k], L.length);
-    L.forEach((i, n) => {
-      const cx = i % W, cz = (i / W) | 0, h = M.h[i];
-      p.set((cx + .5) * CELL, h / 2, (cz + .5) * CELL); sc.set(CELL, h, CELL);
-      m4.compose(p, q, sc); inst.setMatrixAt(n, m4);
-      col.set(k === 'H' ? T.high.c[cluster[i] % T.high.c.length] : cellColor(T, k));
-      col.offsetHSL(0, 0, (Math.random() - .5) * .06);
-      inst.setColorAt(n, col);
-    });
-    inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    inst.castShadow = inst.receiveShadow = sombras;
-    scene.add(inst);
+    const base = k === 'H' ? null : V.natural(cellColor(T, k), k === '#' ? .62 : .75, T.wall.s === 'basalto' && k === '#' ? 1.2 : k === '#' ? .84 : k === 'b' ? 1.05 : .9);
+    const geo = V.blocos({W, H, CELL, h: M.hv, celulas: L, face: ['caixote', 'bloco', 'tenda', 'metal', 'modulo', 'maleta'].includes(est[k]), topo: k !== '#',
+      cor: i => k === 'H' ? corH[i] : k === 'b' ? base.clone().multiplyScalar(.82 + ((i * 37) % 11) / 11 * .36) : base});
+    const m = new T3.Mesh(geo, mats[est[k]]); m.castShadow = m.receiveShadow = sombras; scene.add(m);
   }
+  if (quadros){ quadros.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = sombras; }); scene.add(quadros); }
+  capim(T);
   // topo das paredes: laje mais escura e friso colorido só nas bordas que dão para a arena
   const tops = grupos['#'];
-  const laje = new T3.InstancedMesh(box, new T3.MeshLambertMaterial({color: new T3.Color(T.wall.c).lerp(new T3.Color(0x000000), .35)}), tops.length);
-  tops.forEach((i, n) => { p.set((i % W + .5) * CELL, 5.04, (((i / W) | 0) + .5) * CELL); sc.set(CELL, .08, CELL); m4.compose(p, q, sc); laje.setMatrixAt(n, m4); });
+  const laje = new T3.InstancedMesh(box, V.material({tex: 'concreto', color: V.natural(T.wall.c, .5, .6), env: .4}), tops.length);
+  tops.forEach((i, n) => { p.set((i % W + .5) * CELL, M.alt + .04, (((i / W) | 0) + .5) * CELL); sc.set(CELL, .08, CELL); m4.compose(p, q, sc); laje.setMatrixAt(n, m4); });
   laje.instanceMatrix.needsUpdate = true; scene.add(laje);
   const friso = [];
   for (const i of tops){
     const cx = i % W, cz = (i / W) | 0;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){
       const nx = cx + dx, nz = cz + dz;
-      if (nx < 0 || nz < 0 || nx >= W || nz >= H || M.ch[nz * W + nx] === '#') continue;
+      if (nx < 0 || nz < 0 || nx >= W || nz >= H || '#V'.includes(M.ch[nz * W + nx])) continue;
       friso.push([cx, cz, dx, dz]);
     }
   }
   const brilhante = T.wall.s === 'painel' || T.wall.s === 'basalto';
-  const cap = new T3.InstancedMesh(box, brilhante ? new T3.MeshBasicMaterial({color: T.wall.trim}) : new T3.MeshLambertMaterial({color: T.wall.trim}), Math.max(1, friso.length));
+  const cap = new T3.InstancedMesh(box, brilhante ? new T3.MeshBasicMaterial({color: brilho(T.wall.trim, 1.5)}) : V.material({tex: T.wall.s === 'pedra' ? 'concreto' : 'arma', color: V.natural(T.wall.trim, .8, .85), rough: .9, env: .6}), Math.max(1, friso.length));
   friso.forEach(([cx, cz, dx, dz], n) => {
-    p.set((cx + .5 + dx * .44) * CELL, 5, (cz + .5 + dz * .44) * CELL);
-    sc.set(dx ? CELL * .16 : CELL + .02, .34, dz ? CELL * .16 : CELL + .02);
+    p.set((cx + .5 + dx * .44) * CELL, ES ? M.alt - .3 : M.alt, (cz + .5 + dz * .44) * CELL);
+    sc.set(dx ? CELL * .16 : CELL + .02, brilhante ? .12 : .3, dz ? CELL * .16 : CELL + .02);
     m4.compose(p, q, sc); cap.setMatrixAt(n, m4);
   });
+  // rodapé: quebra a junção seca entre parede e chão
+  const rod = new T3.InstancedMesh(box, V.material({tex: T.wall.s === 'painel' ? 'arma' : 'concreto', color: V.natural(T.wall.c, .35, .55), env: .5, metal: T.wall.s === 'painel' ? .6 : 0}), Math.max(1, friso.length));
+  friso.forEach(([cx, cz, dx, dz], n) => {
+    p.set((cx + .5 + dx * .5) * CELL, .13, (cz + .5 + dz * .5) * CELL); sc.set(dx ? .12 : CELL + .12, .3, dz ? .12 : CELL + .12);
+    m4.compose(p, q, sc); rod.setMatrixAt(n, m4);
+  });
+  rod.count = friso.length; rod.instanceMatrix.needsUpdate = true; rod.receiveShadow = sombras; scene.add(rod);
   cap.count = friso.length; cap.instanceMatrix.needsUpdate = true; cap.castShadow = sombras;
   scene.add(cap);
 
@@ -2148,7 +2318,7 @@ function buildWorld(def){
         if (M.h[nz * W + nx] < 2){ strips.push([cx, cz, dx, dz]); break; }
       }
     }
-    const ni = new T3.InstancedMesh(box, new T3.MeshBasicMaterial(), Math.max(1, strips.length));
+    const ni = new T3.InstancedMesh(box, new T3.MeshBasicMaterial({color: brilho(0xffffff, 2.4)}), Math.max(1, strips.length));
     strips.forEach(([cx, cz, dx, dz], n) => {
       p.set((cx + .5 + dx * .52) * CELL, 3.3, (cz + .5 + dz * .52) * CELL);
       sc.set(dx ? .08 : CELL * .8, .14, dz ? .08 : CELL * .8);
@@ -2157,16 +2327,18 @@ function buildWorld(def){
     if (strips.length){ ni.instanceMatrix.needsUpdate = true; if (ni.instanceColor) ni.instanceColor.needsUpdate = true; scene.add(ni); }
   }
   if (lamps.length){
-    const fix = new T3.InstancedMesh(box, new T3.MeshBasicMaterial({color: T.lamp}), lamps.length);
-    const lm = new T3.SpriteMaterial({map: glowTex, color: T.lamp, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, opacity: .85});
+    const fix = new T3.InstancedMesh(box, new T3.MeshBasicMaterial({color: brilho(T.lamp, 3)}), lamps.length);
+    const lm = new T3.SpriteMaterial({map: glowTex, color: T.lamp, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, opacity: .3});
     lamps.forEach((l, n) => {
       const x = (l.cx + .5 + l.dx * .52) * CELL, z = (l.cz + .5 + l.dz * .52) * CELL;
       p.set(x, 3.7, z); sc.set(l.dx ? .14 : .8, .2, l.dz ? .14 : .8); m4.compose(p, q, sc); fix.setMatrixAt(n, m4);
-      const sp = new T3.Sprite(lm); sp.position.set(x + l.dx * .25, 3.6, z + l.dz * .25); sp.scale.setScalar(2.6); scene.add(sp);
+      const sp = new T3.Sprite(lm); sp.position.set(x + l.dx * .7, 3.6, z + l.dz * .7); sp.scale.setScalar(2); scene.add(sp);
     });
     fix.instanceMatrix.needsUpdate = true; scene.add(fix);
   }
   cenario(T);
+  if (ES) ES.montar();
+  tetoVis = ES ? ES.teto : null;
   amb.part = particulas(T.part);
   dyn = new T3.Group(); scene.add(dyn);
   miniBase = drawMiniBase();
@@ -2191,7 +2363,7 @@ function textSprite(text, color){
   x.font = '700 30px Manrope, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(text, 128, 32);
   x.fillStyle = color; x.fillText(text, 128, 32);
-  const sp = new T3.Sprite(new T3.SpriteMaterial({map: new T3.CanvasTexture(c), depthTest: false, transparent: true}));
+  const sp = new T3.Sprite(new T3.SpriteMaterial({map: texDe(c), depthTest: false, transparent: true, toneMapped: false}));
   sp.scale.set(1.4, .35, 1); sp.renderOrder = 10; return sp;
 }
 function diamondSprite(){
@@ -2199,37 +2371,14 @@ function diamondSprite(){
   const x = c.getContext('2d');
   x.fillStyle = '#ff3b3b'; x.strokeStyle = '#fff'; x.lineWidth = 4;
   x.beginPath(); x.moveTo(32, 6); x.lineTo(56, 32); x.lineTo(32, 58); x.lineTo(8, 32); x.closePath(); x.fill(); x.stroke();
-  const sp = new T3.Sprite(new T3.SpriteMaterial({map: new T3.CanvasTexture(c), depthTest: false, transparent: true}));
+  const sp = new T3.Sprite(new T3.SpriteMaterial({map: texDe(c), depthTest: false, transparent: true, toneMapped: false}));
   sp.scale.setScalar(.45); sp.renderOrder = 11; return sp;
 }
 let blobTex = null;
 function makeActorMesh(a){
   const g = new T3.Group(); g.rotation.order = 'YXZ';
-  const tc = a.team === 0 ? 0x2fe0ff : 0xff3350;
-  const L = c => new T3.MeshLambertMaterial({color: c});
-  const body = L(a.agent.color), dark = L(0x252a38), mid = L(0x4a5468), skin = L(0xe0a880);
-  const luz = new T3.MeshBasicMaterial({color: tc});
-  const box = (w, h, d, m, x, y, z, parent) => { const o = new T3.Mesh(new T3.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (parent || g).add(o); return o; };
-  const legs = [-.12, .12].map(x => {
-    const piv = new T3.Group(); piv.position.set(x, .82, 0); g.add(piv);
-    box(.2, .7, .24, dark, 0, -.35, 0, piv); box(.22, .16, .32, mid, 0, -.74, -.03, piv); box(.21, .12, .05, body, 0, -.3, -.13, piv);
-    return piv;
-  });
-  box(.56, .62, .32, body, 0, 1.16, 0);               // tronco
-  box(.44, .34, .06, dark, 0, 1.2, -.18);             // colete
-  box(.6, .08, .36, luz, 0, .87, 0);                  // cinto na cor do time
-  box(.38, .44, .16, dark, 0, 1.18, .23);             // mochila
-  box(.06, .3, .02, luz, 0, 1.2, .32);                // luz da mochila
-  box(.2, .14, .32, body, -.37, 1.42, 0); box(.2, .14, .32, body, .37, 1.42, 0);
-  box(.13, .13, .48, mid, .26, 1.22, -.2);
-  const la = box(.13, .13, .44, mid, -.14, 1.2, -.3); la.rotation.y = -.55;
-  const head = new T3.Mesh(new T3.SphereGeometry(.2, 14, 10), skin); head.position.set(0, 1.62, 0); g.add(head);
-  const helm = new T3.Mesh(new T3.SphereGeometry(.235, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), body); helm.position.set(0, 1.64, .01); g.add(helm);
-  box(.34, .08, .1, luz, 0, 1.63, -.17);              // visor
-  box(.1, .14, .54, dark, .22, 1.2, -.44);            // arma
-  box(.06, .06, .3, dark, .22, 1.24, -.82);
-  const flash = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: 0xffd08a, transparent: true, depthWrite: false, blending: T3.AdditiveBlending}));
-  flash.position.set(.22, 1.24, -1.02); flash.scale.setScalar(.75); flash.visible = false; g.add(flash);
+  const B = AR.soldado(a.agent.id, a.agent.color, a.team); g.add(B.g);
+  const flash = spr(V.FX.clarao, brilho(0xffd8a0, 2.2), true); flash.scale.setScalar(.6); flash.visible = false; B.mao.add(flash);
   let plate = null, mark = null, blob = null;
   if (a.team === 0 && !a.isPlayer){ plate = textSprite(a.name, '#9fefff'); plate.position.y = 2.2; g.add(plate); }
   if (a.team === 1){ mark = diamondSprite(); mark.position.y = 2.25; mark.visible = false; g.add(mark); }
@@ -2243,39 +2392,92 @@ function makeActorMesh(a){
     blob = new T3.Mesh(new T3.PlaneGeometry(1.1, 1.1), new T3.MeshBasicMaterial({map: blobTex, transparent: true, depthWrite: false}));
     blob.rotation.x = -Math.PI / 2; blob.position.y = .03; g.add(blob);
   }
-  g.userData = {legs, flash, plate, mark, blob};
+  g.userData = {B, k: null, arma: null, flash, plate, mark, blob, cor: a.agent.color};
   dyn.add(g);
   a.mesh = g;
 }
 
 /* ================= Arma em primeira pessoa ================= */
 function buildVM(k){
-  if (vmGun){ vmScene.remove(vmGun); disposeObj(vmGun); vmGun = null; }
-  const g = new T3.Group();
+  if (vmGun){ vmRaiz.remove(vmGun); disposeObj(vmGun); vmGun = null; }
   const p = game ? game.player : null;
-  const acc = new T3.MeshLambertMaterial({color: new T3.Color(p ? p.agent.color : '#ff6b5a')});
-  const mid = new T3.MeshLambertMaterial({color: 0x3c414e}), dark = new T3.MeshLambertMaterial({color: 0x1f2229}), skin = new T3.MeshLambertMaterial({color: 0xc99a76});
-  const glove = new T3.MeshLambertMaterial({color: 0x2c303a});
-  const box = (w, h, d, m, x, y, z, rx) => { const o = new T3.Mesh(new T3.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
-  let tip = -.3;
-  switch (k){
-    case 'pistola': box(.07, .1, .3, mid, 0, 0, 0); box(.072, .025, .26, acc, 0, .06, -.01); box(.06, .17, .08, dark, 0, -.1, .09, .2); tip = -.17; break;
-    case 'smg': box(.08, .12, .44, mid, 0, 0, 0); box(.04, .04, .16, dark, 0, .01, -.29); box(.05, .2, .07, dark, 0, -.15, -.04); box(.06, .14, .07, dark, 0, -.1, .14, .3); box(.082, .03, .3, acc, 0, .07, 0); box(.05, .07, .2, dark, 0, .0, .3); tip = -.38; break;
-    case 'escopeta': box(.07, .07, .78, mid, 0, .02, -.12); box(.09, .09, .2, acc, 0, -.06, -.28); box(.08, .14, .26, dark, 0, -.04, .3); box(.06, .15, .08, dark, 0, -.13, .14, .3); tip = -.52; break;
-    case 'fuzil': box(.08, .13, .55, mid, 0, 0, 0); box(.04, .04, .32, dark, 0, .02, -.42); box(.06, .22, .09, dark, 0, -.16, -.06, -.25); box(.06, .14, .07, dark, 0, -.11, .16, .3); box(.07, .1, .26, dark, 0, -.01, .38); box(.082, .03, .4, acc, 0, .08, -.04); box(.03, .05, .06, dark, 0, .11, -.2); tip = -.6; break;
-    case 'precisao': box(.08, .12, .7, mid, 0, 0, 0); box(.035, .035, .5, dark, 0, .02, -.58); box(.06, .14, .07, dark, 0, -.11, .16, .3); box(.07, .12, .3, acc, 0, -.01, .42);
-      { const sc = new T3.Mesh(new T3.CylinderGeometry(.04, .04, .34, 12), dark); sc.rotation.x = Math.PI / 2; sc.position.set(0, .11, -.02); g.add(sc); }
-      box(.06, .1, .08, dark, 0, -.13, -.02); tip = -.85; break;
+  vmArma = AR.primeiraPessoa(k, p ? p.agent.color : '#ff6b5a');
+  const g = vmArma.g;
+  vmFlash = spr(V.FX.clarao, brilho(0xffdcb0, 2.6), true); vmFlash.position.set(0, vmArma.tip[1], -vmArma.tip[0] - .02); vmFlash.visible = false; g.add(vmFlash);
+  vmT = 9; vmEj = true;
+  g.position.set(.12, -.4, -.36);
+  vmGun = g; vmRaiz.add(g);
+}
+const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const vai = (a, b, c, d, v) => suave(a, b, v) * (1 - suave(c, d, v));   // sobe entre a e b, desce entre c e d
+const vMao = T3 ? new T3.Vector3() : null;
+const VMPOS = {pistola: [.085, -.1, -.36], smg: [.095, -.115, -.27], escopeta: [.1, -.12, -.25], fuzil: [.098, -.12, -.25], precisao: [.105, -.135, -.24]};
+/* Posição, balanço, recuo, ciclo da arma e recarga */
+function animaVM(dt, p){
+  const A = vmArma, P = A.partes, g = vmGun, k = p.cur, w = WEAPONS[k], ac = w.acao, sp = Math.min(1.3, Math.hypot(p.vx, p.vz) / RUN), pesada = w.kick >= .04;
+  const vf = vmT * 1.3 / w.rate;   // o ciclo do ferrolho acompanha a cadência da arma
+  vmT += dt; vmKick = Math.max(0, vmKick - dt * (pesada ? 4.5 : 9)); vmDraw = Math.max(0, vmDraw - dt * 3.2);
+  vmAds += ((p.zoom > 1.05 ? 1 : 0) - vmAds) * Math.min(1, dt * 15);
+  const ads = vmAds, liv = 1 - ads * .85;
+  // a arma atrasa um pouco em relação ao olhar
+  const gy = clamp(angDiff(p.yaw, vmYaw) / Math.max(dt, .001) * .012, -.075, .075), gp = clamp((p.pitch - vmPitch) / Math.max(dt, .001) * .012, -.06, .06); vmYaw = p.yaw; vmPitch = p.pitch;
+  vmLagY += (gy - vmLagY) * Math.min(1, dt * 9); vmLagP += (gp - vmLagP) * Math.min(1, dt * 9);
+  vmAr += ((p.onGround ? 0 : clamp(-p.vy * .006, -.03, .03)) - vmAr) * Math.min(1, dt * 8);
+  p.animT += dt * Math.hypot(p.vx, p.vz) * 1.7 * (p.onGround ? 1 : 0);
+  const bx = Math.sin(p.animT) * .0075 * sp * liv, by = -Math.abs(Math.cos(p.animT)) * .008 * sp * liv, resp = Math.sin(game.t * 1.6) * .0014 * liv, rec = vmKick * vmKick * (pesada ? 1.9 : 1) * (1 - ads * .45);
+  // recarga
+  const t = p.reloadT > 0 ? 1 - p.reloadT / w.reload : 1, incl = p.reloadT > 0 ? vai(0, .14, .84, 1, t) : 0;
+  const O = A.vm || VMPOS[w.tipo];
+  g.position.set(O[0] * (1 - ads) + bx - vmLagY * .12 * liv - incl * .03, O[1] * (1 - ads) - A.mira * ads + by + resp - vmDraw * .22 + vmAr + incl * .02 - vmLagP * .08 * liv, O[2] * (1 - ads) - A.longe * ads + rec * .042);
+  g.rotation.set(rec * .075 - vmDraw * .75 + incl * .24 - vmLagP * .5 * liv, .03 * (1 - ads) - vmLagY * liv - incl * .12, -incl * .5 + bx * 2.2 - (1 - ads) * .02 + (ac === 'ferrolho' ? vai(.3, .45, .9, 1.1, vf) * .16 : 0));
+  // partes móveis
+  const E = P.maoEsq, casa = E.userData.casa; E.position.copy(casa); E.rotation.set(0, 0, 0); P.maoD.position.set(0, 0, 0);
+  const seco = p.mag[k] <= 0 && !(p.overT > 0), tiro = Math.max(0, 1 - vmT / .1);
+  let mz = 0;
+  if (ac === 'pistola') mz = seco && (p.reloadT <= 0 || t < .8) ? .034 : tiro * .036;
+  else if (!ac) mz = tiro * .032;
+  if (p.reloadT > 0 && ac !== 'bomba') mz = Math.max(mz, vai(.76, .83, .86, .9, t) * .038);
+  if (P.movel){ P.movel.position.z = mz; P.movel.rotation.z = 0; }
+  if (ac === 'ferrolho'){
+    const sobe = Math.max(vai(.28, .4, .88, 1, vf), p.reloadT > 0 ? vai(.72, .77, .9, .95, t) : 0), tras = Math.max(vai(.4, .58, .64, .86, vf), p.reloadT > 0 ? vai(.77, .82, .84, .9, t) : 0);
+    P.movel.rotation.z = sobe * .95; P.movel.position.z = tras * .085; P.maoD.position.set(sobe * .026, sobe * .045, sobe * .03 + tras * .085);
   }
-  box(.1, .1, .14, glove, 0, -.12, .16);
-  box(.1, .1, .3, acc, .02, -.18, .38);
-  box(.095, .095, .06, skin, .02, -.165, .22);
-  if (k !== 'pistola') box(.09, .09, .12, glove, 0, -.08, -.2);
-  vmFlash = new T3.Sprite(new T3.SpriteMaterial({map: glowTex, color: 0xffd08a, transparent: true, depthWrite: false, blending: T3.AdditiveBlending}));
-  vmFlash.scale.setScalar(.35); vmFlash.position.set(0, .02, tip); vmFlash.visible = false; g.add(vmFlash);
-  g.scale.setScalar(.8); g.rotation.y = .05;
-  g.position.set(.22, -.24, -.5);
-  vmGun = g; vmScene.add(g);
+  if (P.bomba){
+    const b = vai(.16, .32, .38, .56, vmT); P.bomba.position.z = b * .088; E.position.z += b * .088;
+    if (p.reloadT > 0){ const f = vai(.02, .1, .9, 1, t), c = Math.sin(t * Math.PI * 9); E.position.lerp(vMao.set(-.012, -.085 + c * .03, -.05 + c * .03), f); E.rotation.z = -f * .2; }
+  }
+  if (P.tambor){   // revólver: gira a cada tiro e abre para a esquerda na recarga
+    const f = p.reloadT > 0 ? vai(.1, .22, .78, .9, t) : 0;
+    P.tambor.rotation.z = (p.mag[k] + tiro) * Math.PI / 3 + (p.reloadT > 0 ? suave(.3, .7, t) * Math.PI * 2 : 0); P.tambor.position.set(-f * .034, P.tambor.userData.y - f * .008, 0);
+    if (f) E.position.lerp(vMao.set(-.05, -.03 - Math.sin(t * Math.PI * 6) * .012, .0), f);
+  }
+  if (P.canos){   // cano duplo: dobra no meio e recebe dois cartuchos
+    const f = p.reloadT > 0 ? vai(.08, .24, .8, .92, t) : 0; P.canos.rotation.x = -f * .62;
+    if (f) E.position.lerp(vMao.set(-.05, -.045 + Math.sin(t * Math.PI * 5) * .02, -.075), f);
+  }
+  if (P.pente){
+    P.pente.visible = true; P.pente.position.set(0, 0, 0); P.pente.rotation.x = 0;
+    if (p.reloadT > 0){
+      const d = suave(.14, .32, t) - suave(.46, .66, t), m = A.maoPente;
+      P.pente.position.set(-d * .03, -d * .27, d * .05); P.pente.rotation.x = d * .35; P.pente.visible = d < .985;
+      E.position.lerp(vMao.set(m[0] - d * .03, m[1] - d * .27, m[2] + d * .05), vai(.02, .13, .68, .84, t));
+    }
+  }
+  if (P.ret) P.ret.material.opacity = ads;
+  // cápsula: na repetição e no ferrolho só sai quando a mão puxa; revólver e cano duplo guardam as deles
+  if (ac === 'revolver' || ac === 'dupla') vmEj = true;
+  if (!vmEj && (ac === 'bomba' ? vmT > .3 : ac === 'ferrolho' ? vf > .56 : vmT > .015)){
+    vmEj = true; const d = dirOf(p.yaw, p.pitch), r = new T3.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+    capsula(camera.position.clone().addScaledVector(d, .42).addScaledVector(r, .15 * (1 - ads) + .03).add(new T3.Vector3(0, -.1 + ads * .05, 0)), d, r, w.tipo);
+  }
+  // a luz do sol na arma some na sombra
+  if ((vmLuzT -= dt) <= 0){
+    vmLuzT = .08; const e = eyeOf(p), l = rayWorld(e, solDir, 90), x = e.x + solDir.x * l, z = e.z + solDir.z * l, m = .12;
+    vmLuz = l < 90 && x > m && z > m && x < W * CELL - m && z < H * CELL - m && e.y + solDir.y * l < M.alt - .05 ? .06 : 1;
+  }
+  vmSol.intensity += (vmSol.userData.i * vmLuz - vmSol.intensity) * Math.min(1, dt * 9);
+  vmTiro.intensity = muzzleLight.intensity * .9;
+  vmRaiz.quaternion.copy(camera.quaternion); vmCamera.quaternion.copy(camera.quaternion);
 }
 
 /* ================= Partida ================= */
@@ -2293,7 +2495,7 @@ function startMatch(){
   pickAgents(pa, n - 1).forEach(ag => actors.push(newActor(0, ag, false, names.pop())));
   pickAgents(null, n).forEach(ag => actors.push(newActor(1, ag, false, names.pop())));
   game = {actors, player, diff: sel.diff, size: n, round: 0, score: [0, 0], phase: 'buy', phaseT: 0, t: 0, swapped: false,
-    zones: [], projs: [], walls: [], mines: [], fx: [], timers: [], eclipse: null, winner: null, over: false, matchKills: 0, specIdx: 0, spotTick: 0};
+    zones: [], projs: [], walls: [], mines: [], fx: [], timers: [], eclipse: null, sosias: [], winner: null, over: false, matchKills: 0, specIdx: 0, spotTick: 0};
   actors.forEach(a => makeActorMesh(a));
   camera.fov = 74; camera.updateProjectionMatrix();
   buildVM('pistola');
@@ -2310,30 +2512,31 @@ function startMatch(){
 }
 function clearRoundObjects(){
   const G = game;
-  [...G.zones.map(z => z.obj), ...G.projs.map(p => p.mesh), ...G.walls.map(w => w.mesh), ...G.mines.map(m => m.mesh), ...G.fx.map(f => f.obj)].forEach(removeObj);
+  [...G.zones.map(z => z.obj), ...G.projs.map(p => p.mesh), ...G.walls.map(w => w.mesh), ...G.mines.map(m => m.mesh), ...G.fx.map(f => f.obj), ...G.sosias.map(s => s.mesh)].forEach(removeObj);
+  G.sosias = []; for (const a of G.actors) tiraPortal(a);
   G.zones = []; G.projs = []; G.walls = []; G.mines = []; G.fx = []; G.timers = []; G.eclipse = null;
 }
 function startRound(){
   const G = game;
   clearRoundObjects();
   G.round++;
-  if (G.round === HALF + 1){ G.swapped = true; for (const a of G.actors) if (a.alive){ a.primary = null; a.shield = 0; } for (const a of G.actors){ a.credits = 800; a.ult = 0; } }
+  if (G.round === HALF + 1){ G.swapped = true; for (const a of G.actors) if (a.alive){ a.primary = null; a.shield = 0; } for (const a of G.actors){ a.credits = 800; a.ult = 0; a.sec = 'pistola'; } }
   G.phase = 'buy'; G.phaseT = BUY_TIME;
   const cx = W * CELL / 2, cz = H * CELL / 2;
   for (const team of [0, 1]){
     const cells = S.shuffle(M.spawns[spawnCh(team)].slice());
     G.actors.filter(a => a.team === team).forEach((a, i) => {
-      if (!a.alive){ a.primary = null; a.shield = 0; }
+      if (!a.alive){ a.primary = null; a.sec = 'pistola'; a.shield = 0; }
       const [x, z] = cells[i % cells.length];
       a.pos.set((x + .5) * CELL + rand(-.4, .4), 0, (z + .5) * CELL + rand(-.4, .4));
       a.vx = a.vz = a.vy = 0; a.onGround = true;
       a.yaw = Math.atan2(-(cx - a.pos.x), -(cz - a.pos.z)); a.pitch = 0; a.recoil = 0; a.zoom = 1;
-      a.alive = true; a.hp = 100; a.bloom = 0; a.fireT = 0; a.reloadT = 0; a.queued = 0;
+      a.alive = true; a.hp = 100; a.bloom = 0; a.fireT = 0; a.reloadT = 0; a.queued = 0; a.rajN = 0;
       a.qCharges = a.agent.q.charges; a.eCd = 0;
-      a.dashT = a.healT = a.sprintT = a.overT = a.slowT = a.blindT = 0; a.revealT = -9; a.hurtT = -9; a.spotT = -9;
-      a.mag = {pistola: WEAPONS.pistola.mag}; a.res = {pistola: WEAPONS.pistola.reserve};
+      a.dashT = a.sumT = a.healT = a.sprintT = a.overT = a.slowT = a.blindT = 0; a.revealT = -9; a.hurtT = -9; a.spotT = -9;
+      a.mag = {}; a.res = {}; giveWeapon(a, a.sec);
       if (a.primary) giveWeapon(a, a.primary);
-      a.cur = a.primary || 'pistola';
+      a.cur = a.primary || a.sec;
       if (a.mesh){ a.mesh.rotation.x = 0; }
       if (!a.isPlayer) resetAI(a);
     });
@@ -2399,12 +2602,11 @@ function quitToMenu(){
 /* ================= Bots ================= */
 function botBuy(a){
   if (!a.primary){
-    const c = a.credits; let pick = null;
-    if (c >= 4900 && Math.random() < .25) pick = 'precisao';
-    else if (c >= 2900) pick = 'fuzil';
-    else if (c >= 1800 && Math.random() < .45) pick = 'escopeta';
-    else if (c >= 1600) pick = 'smg';
+    // sorteia entre as armas que cabem no bolso, sem as baratas demais para o que ele tem
+    const c = a.credits, piso = Math.min(c, 2900) * .6, pode = Object.keys(WEAPONS).filter(k => WEAPONS[k].slot === 1 && WEAPONS[k].price <= c && WEAPONS[k].price >= piso);
+    let r = Math.random() * pode.reduce((s, k) => s + WEAPONS[k].bot, 0); const pick = pode.find(k => (r -= WEAPONS[k].bot) <= 0);
     if (pick) buyItem(a, pick);
+    else if (a.sec === 'pistola' && Math.random() < .45) buyItem(a, Math.random() < .5 ? 'automatica' : 'revolver');
   }
   if (a.shield < 50 && a.credits >= 1000) buyItem(a, 'colete50');
   else if (a.shield < 25 && a.credits >= 400) buyItem(a, 'colete25');
@@ -2457,8 +2659,8 @@ function perceive(a){
   const sight = (G.eclipse && G.eclipse.team !== a.team && G.t < G.eclipse.until) ? 9 : D.sight;
   const e = eyeOf(a), fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
   let best = null, bd = 1e9;
-  for (const b of G.actors){
-    if (!b.alive || b.team === a.team) continue;
+  for (const b of alvos()){
+    if (!b.alive || b.team === a.team || b.sumT > 0) continue;
     const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d > sight) continue;
     const aware = G.t - a.hurtT < 1.5 || d < 4;
@@ -2537,6 +2739,14 @@ function botAbilities(a){
       if (!tgt && a.eCd <= 0 && r < .07) return useAbility(a, 'e');
       if (tgt && a.hp < 45 && a.eCd <= 0 && r < .4) return useAbility(a, 'e');
       break;
+    case 'saci':
+      if (a.portal){   // foge para o redemoinho quando apanha, ou surpreende depois que ele se afastou
+        const longe = dist(a.portal.c.pos) > 8;
+        if (longe && (tgt ? a.hp < 55 && r < .7 : r < .25)) return useAbility(a, 'e');
+      } else if (!tgt && a.eCd <= 0 && !early && r < .16) return useAbility(a, 'e');
+      if (tgt && ult && a.hp < 60 && r < .5) return useAbility(a, 'x');
+      if (!tgt && lk && a.qCharges > 0 && dist(lk) > 6 && dist(lk) < 28 && r > .6) return useAbility(a, 'q', lk);
+      break;
   }
 }
 function botUpdate(a, dt){
@@ -2569,12 +2779,13 @@ function botUpdate(a, dt){
   a.yaw += clamp(angDiff(wantYaw, a.yaw), -turn, turn);
   a.pitch += clamp(wantPitch - a.pitch, -turn, turn);
   // ---- tiro
-  if (tgt && ai.seeT >= ai.react && a.blindT <= 0){
+  if (a.rajN > 0) tryFire(a);
+  else if (tgt && ai.seeT >= ai.react && a.blindT <= 0){
     const err = Math.abs(angDiff(wantYaw - ai.errYaw, a.yaw)) + Math.abs(wantPitch - ai.errPitch - a.pitch);
     if (err < Math.atan(.45 / Math.max(dist, 1)) + .01){
       const w = WEAPONS[a.cur];
       if (a.mag[a.cur] <= 0 && a.overT <= 0){
-        if (a.primary && a.cur !== 'pistola' && a.res[a.cur] <= 0) switchTo(a, 'pistola'); else startReload(a);
+        if (a.primary && a.cur !== a.sec && a.res[a.cur] <= 0) switchTo(a, a.sec); else startReload(a);
       } else if (ai.burstPause > 0) ai.burstPause -= dt;
       else if (tryFire(a)){
         ai.burst++;
@@ -2598,7 +2809,7 @@ function botUpdate(a, dt){
     const dx = tgt.pos.x - a.pos.x, dz = tgt.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
     const w = WEAPONS[a.cur];
     let adv = 0;
-    if (d > w.range * .55 || (a.cur === 'escopeta' && d > 8)) adv = 1; else if (d < 4) adv = -.6;
+    if (d > w.range * .55 || (w.pellets > 1 && d > 8)) adv = 1; else if (d < 4) adv = -.6;
     if (a.blocked) ai.strafe = -ai.strafe || 1;
     mx = -nz * ai.strafe + nx * adv; mz = nx * ai.strafe + nz * adv;
     const l = Math.hypot(mx, mz); if (l > 0){ mx = mx / l * sp * .62; mz = mz / l * sp * .62; }
@@ -2623,7 +2834,7 @@ function botUpdate(a, dt){
   }
   physics(a, mx, mz, dt);
   // passos audíveis
-  if (a.onGround && Math.hypot(a.vx, a.vz) > 3.5 && a.sprintT <= 0){
+  if (a.onGround && Math.hypot(a.vx, a.vz) > 3.5 && a.sprintT <= 0 && a.sumT <= 0){
     a.stepT -= dt;
     if (a.stepT <= 0){
       a.stepT = .38;
@@ -2651,10 +2862,11 @@ function updatePlayer(dt){
   physics(p, vx, vz, dt);
   if (p.onGround && Math.hypot(p.vx, p.vz) > 3.6){
     p.stepT -= dt;
-    if (p.stepT <= 0){ p.stepT = .36; if (p.sprintT <= 0){ S.sfx('step', .45); alertNoise(p, 15); } }
+    if (p.stepT <= 0){ p.stepT = .36; if (p.sprintT <= 0 && p.sumT <= 0){ S.sfx('step', .45); alertNoise(p, 15); } }
   }
   const w = WEAPONS[p.cur];
-  if (locked && (toque ? mouseDown || p.queued > 0 : w.auto ? mouseDown : p.queued > 0)){ if (tryFire(p)) p.queued = 0; }
+  if (p.rajN > 0) tryFire(p);   // o resto da rajada sai sozinho
+  else if (locked && (toque ? mouseDown || p.queued > 0 : w.auto ? mouseDown : p.queued > 0)){ if (tryFire(p)) p.queued = 0; }
   const want = rightDown && locked && p.reloadT <= 0 && game.phase !== 'buy' ? w.zoom : 1;
   p.zoom += (want - p.zoom) * Math.min(1, dt * 14);
   if (Math.abs(want - p.zoom) < .01) p.zoom = want;
@@ -2669,8 +2881,8 @@ function ajudaMira(p, dt){
     if (A.cone && G.phase === 'live' && p.blindT <= .2){
       const e = eyeOf(p), lim = G.eclipse && G.t < G.eclipse.until && G.eclipse.team !== 0 ? 10 : Math.min(60, WEAPONS[p.cur].range);
       let melhor = A.cone;
-      for (const b of G.actors){
-        if (!b.alive || b.team === 0) continue;
+      for (const b of alvos()){
+        if (!b.alive || b.team === 0 || b.sumT > 0) continue;
         const dx = b.pos.x - e.x, dz = b.pos.z - e.z, d = Math.hypot(dx, dz);
         if (d > lim || d < .3) continue;
         const ang = Math.abs(angDiff(Math.atan2(-dx, -dz), p.yaw)), v = Math.abs(Math.atan2(b.pos.y + 1.1 - e.y, d) - p.pitch);
@@ -2753,11 +2965,13 @@ function updateZones(dt){
       for (const b of G.actors)
         if (b.alive && b.team !== z.team && Math.hypot(b.pos.x - z.pos.x, b.pos.z - z.pos.z) < z.r && Math.abs(b.pos.y - z.pos.y) < 1.3) damage(b, z.dps * dt, z.owner, false, 'Coquetel');
       const fade = Math.min(1, left / .6);
-      z.flames.forEach(f => { const ph = G.t * 9 + f.userData.ph; f.scale.setScalar((.9 + Math.sin(ph) * .35) * fade); f.position.y = .45 + Math.sin(ph * .7) * .15; });
+      z.flames.forEach(f => { const ph = G.t * 9 + f.userData.ph, t = f.userData.t * fade; f.scale.set(t * (1 + Math.sin(ph * 1.3) * .14), t * (1.5 + Math.sin(ph) * .4), 1); f.material.rotation = Math.sin(ph * .6) * .12; });
+      if (!toque && Math.random() < dt * 7) nuvem(new T3.Vector3(z.pos.x + rand(-2, 2), z.pos.y + 1.4, z.pos.z + rand(-2, 2)), 0x2a2624, 1.8, .3, 1.8, new T3.Vector3(rand(-.2, .2), 1.3, 0));
     } else if (z.type === 'smoke'){
       const s = Math.min(1, (G.t - z.born) / .35), fade = Math.min(1, left / 1);
       z.obj.scale.setScalar(Math.max(.05, s * (.8 + .2 * fade)));
       z.mat.opacity = z.back.opacity = .97 * fade;
+      z.puffs.forEach((p, i) => { p.opacity = .8 * fade; p.rotation += dt * (i % 2 ? .16 : -.13); });
     }
   }
   for (let i = G.walls.length - 1; i >= 0; i--){
@@ -2770,7 +2984,7 @@ function updateZones(dt){
     m.light.visible = G.t < m.arm ? true : (G.t * 2 % 1) < .5;
     if (G.t < m.arm) continue;
     for (const b of G.actors){
-      if (b.alive && b.team !== m.team && Math.hypot(b.pos.x - m.pos.x, b.pos.z - m.pos.z) < 2.1 && Math.abs(b.pos.y - m.pos.y) < 1.5){
+      if (b.alive && b.team !== m.team && !(b.sumT > 0) && Math.hypot(b.pos.x - m.pos.x, b.pos.z - m.pos.z) < 2.1 && Math.abs(b.pos.y - m.pos.y) < 1.5){
         addMineTrigger(m, b); removeObj(m.mesh); G.mines.splice(i, 1); break;
       }
     }
@@ -2780,8 +2994,8 @@ function spotEnemies(){
   const G = game, p = G.player;
   if (!p.alive) return;
   const e = eyeOf(p), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-  for (const b of G.actors){
-    if (!b.alive || b.team === 0) continue;
+  for (const b of alvos()){
+    if (!b.alive || b.team === 0 || b.sumT > 0) continue;
     const dx = b.pos.x - p.pos.x, dz = b.pos.z - p.pos.z, d = Math.hypot(dx, dz);
     if (d > 90 || (dx * fx + dz * fz) / (d || 1) < .45) continue;
     if (los(e, aimPoint(b, false)) || los(e, aimPoint(b, true))) b.spotT = G.t;
@@ -2799,13 +3013,14 @@ function update(dt){
   updatePlayer(dt);
   for (const a of G.actors) if (!a.isPlayer && a.alive) botUpdate(a, dt);
   separate();
+  updateSaci(dt);
   updateProjs(dt);
   updateZones(dt);
   updateFx(dt);
   if ((G.spotTick -= dt) <= 0){ G.spotTick = .1; spotEnemies(); }
   if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
   hurtFx = Math.max(0, hurtFx - dt * 1.6); hitT = Math.max(0, hitT - dt); dmgT = Math.max(0, dmgT - dt * 1.2); shake = Math.max(0, shake - dt * 1.5);
-  muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 30);
+  muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 46);
   boomLight.intensity = Math.max(0, boomLight.intensity - dt * 9);
   if (vmFlash && muzzleLight.intensity <= 0) vmFlash.visible = false;
   updateMeshes(dt);
@@ -2815,28 +3030,42 @@ function update(dt){
 }
 function updateMeshes(dt){
   const G = game;
-  for (const a of G.actors){
+  for (const a of alvos()){
     const m = a.mesh; if (!m) continue;
-    m.visible = !(a.isPlayer && a.alive) && a !== specTarget;
+    m.visible = !(a.isPlayer && a.alive) && a !== specTarget && !(a.sumT > 0 && a.team === 1);
     m.position.copy(a.pos);
     m.rotation.y = a.yaw;
     const u = m.userData;
     if (a.alive){
       m.rotation.x = 0;
-      const sp = Math.hypot(a.vx, a.vz);
-      a.animT += dt * sp * 1.7;
-      const sw = Math.sin(a.animT) * .7 * Math.min(1, sp / RUN);
-      u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
+      const sp = Math.hypot(a.vx, a.vz), f = Math.min(1, sp / RUN), B = u.B;
+      if (!a.isPlayer) a.animT += dt * sp * 1.7;
+      const fr = (a.vx * -Math.sin(a.yaw) + a.vz * -Math.cos(a.yaw)) < -.5 ? -1 : 1, c = Math.cos(a.animT);
+      B.pernas.forEach((p, i) => {
+        const s = Math.sin(a.animT + i * Math.PI) * fr, alto = Math.max(0, Math.cos(a.animT + i * Math.PI) * fr);
+        p.coxa.rotation.x = a.onGround ? s * .72 * f + .06 : .5 - i * .5; p.canela.rotation.x = a.onGround ? -(alto * 1.15 * f + .1) : -.9;
+      });
+      B.g.position.y = -Math.abs(c) * .035 * f; B.torso.rotation.y = c * .06 * f; B.torso.rotation.z = 0;
+      B.torso.rotation.x += ((a.pitch * .75 - f * .1) - B.torso.rotation.x) * Math.min(1, dt * 12); B.cabeca.rotation.x = a.pitch * .2 + f * .08;
+      B.mao.position.z = B.mao.userData.z + (a.flashT > 0 ? .035 : 0); B.mao.rotation.x = a.reloadT > 0 ? -.55 : 0; B.mao.rotation.z = a.reloadT > 0 ? .3 : 0;
+      if (u.k !== a.cur && WEAPONS[a.cur]){   // a arma na mão é a que ele está usando
+        if (u.arma) B.mao.remove(u.arma);
+        const A = AR.armaSoldado(a.cur, u.cor); u.k = a.cur; u.arma = A.g; B.pose(WEAPONS[a.cur].slot === 2); B.mao.add(A.g); u.flash.position.set(0, A.tip[1], -A.tip[0] - .08);
+        if (sombras) A.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      }
     } else {
-      m.rotation.x += (Math.PI / 2 * .96 - m.rotation.x) * Math.min(1, dt * 8);
-      m.position.y = a.pos.y + .12;
+      m.rotation.x += (Math.PI / 2 * .97 - m.rotation.x) * Math.min(1, dt * 7);
+      m.position.y = a.pos.y + .2 * Math.min(1, m.rotation.x);
+      const B = u.B, e = Math.min(1, dt * 6); B.torso.rotation.x += (-.12 - B.torso.rotation.x) * e; B.torso.rotation.z += (.16 - B.torso.rotation.z) * e; B.cabeca.rotation.x += (.3 - B.cabeca.rotation.x) * e;
+      B.pernas.forEach((p, i) => { p.coxa.rotation.x += ((i ? .5 : .05) - p.coxa.rotation.x) * e; p.canela.rotation.x += ((i ? -.95 : -.15) - p.canela.rotation.x) * e; });
     }
-    u.flash.visible = a.flashT > 0 && a.alive;
+    u.flash.visible = a.flashT > 0 && a.alive; if (u.flash.visible) u.flash.material.rotation = Math.random() * 6;
     if (u.blob) u.blob.visible = a.alive;
     if (u.plate) u.plate.visible = a.alive;
     if (u.mark) u.mark.visible = a.alive && a.revealT > G.t;
   }
 }
+const comLuneta = p => !!WEAPONS[p.cur].scoped && p.zoom > 2;
 function updateCamera(dt){
   const G = game, p = G.player;
   let src = p;
@@ -2864,20 +3093,9 @@ function updateCamera(dt){
   if (Math.abs(camera.fov - fov) > .01){ camera.fov = fov; camera.updateProjectionMatrix(); }
   // arma
   if (vmGun && p.alive){
-    const sniperScoped = p.cur === 'precisao' && p.zoom > 2;
-    vmGun.visible = !sniperScoped;
-    const ads = p.zoom > 1.05 && p.cur !== 'precisao';
-    const sp = Math.hypot(p.vx, p.vz) / RUN;
-    const bob = Math.sin(p.animT * 1.0) * .012 * sp;
-    p.animT += dt * Math.hypot(p.vx, p.vz) * 1.7 * (p.onGround ? 1 : 0);
-    vmKick = Math.max(0, vmKick - dt * 9); vmDraw = Math.max(0, vmDraw - dt * 3.5);
-    const tx = ads ? 0 : .22, ty = ads ? -.17 : -.24;
-    vmGun.position.x += (tx + bob - vmGun.position.x) * Math.min(1, dt * 14);
-    vmGun.position.y += (ty + Math.abs(bob) * .8 - vmDraw * .3 - vmGun.position.y) * Math.min(1, dt * 14);
-    vmGun.position.z = -.56 + vmKick * .07;
-    const w = WEAPONS[p.cur];
-    const rl = p.reloadT > 0 ? Math.sin((1 - p.reloadT / w.reload) * Math.PI) : 0;
-    vmGun.rotation.set(vmKick * .12 - rl * .9, ads ? 0 : .05, rl * .3);
+    const sniperScoped = comLuneta(p);
+    vmGun.visible = !sniperScoped && p.sumT <= 0;
+    animaVM(dt, p);
   }
 }
 function updateFog(dt){
@@ -2890,10 +3108,15 @@ function updateFog(dt){
   scene.fog.color.lerp(ecl ? new T3.Color(0x06050e) : fogBase.color, k);
   $('fxEclipse').style.opacity = ecl ? .85 : 0;
 }
+const tamBuf = T3 ? new T3.Vector2() : null;
 function render(){
+  const arma = game && game.player.alive && vmGun && vmGun.visible;
+  if (pos){ const b = renderer.getDrawingBufferSize(tamBuf); pos.tamanho(b.x, b.y); renderer.setRenderTarget(pos.rt); }
+  if (tetoVis) tetoVis.visible = !!game;   // no menu a câmera olha de cima, para dentro da estação
   renderer.clear();
   renderer.render(scene, camera);
-  if (game && game.player.alive && vmGun && vmGun.visible){ renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
+  if (arma){ renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
+  if (pos) pos.aplica(game && !game.player.alive ? .75 : hurtFx * .5);
 }
 function menuOrbit(dt){
   menuAng += dt * .06;
@@ -2913,10 +3136,21 @@ function frame(now){
   render();
 }
 
+let nivel = 0;
 /* Celular lento: baixa a resolução aos poucos até o jogo ficar fluido */
 function ajustaQualidade(ms){
-  if (!toque || ms > 250) return;
+  if (ms > 250) return;
   quadroMs += (ms - quadroMs) * .05;
+  if (!toque){   // computador lento: menos pixels, depois sem pós-processamento, depois sem sombra em tempo real
+    if (++quadroN > 150 && quadroMs > 27 && nivel < 4){
+      nivel++; quadroN = 0; quadroMs = 16;
+      if (nivel === 1 && renderer.getPixelRatio() > 1) renderer.setPixelRatio(1);
+      if (nivel === 2 && pos){ pos.solta(); pos = null; renderer.toneMapping = T3.ACESFilmicToneMapping; }
+      if (nivel === 3) renderer.setPixelRatio(.8);
+      if (nivel === 4) renderer.shadowMap.autoUpdate = false;
+    }
+    return;
+  }
   if (++quadroN > 120 && quadroMs > 24 && escala > .6){
     escala = Math.max(.6, escala - .2); quadroN = 0;
     renderer.setPixelRatio(escala);
@@ -2951,13 +3185,14 @@ function hud(){
   setT($('mag'), src.overT > 0 ? '∞' : src.mag[k]); setT($('res'), '/ ' + src.res[k]);
   setT($('wname'), src.reloadT > 0 ? 'Recarregando…' : w.name);
   setT($('cred'), '¤ ' + p.credits);
+  if (!toque){ const im = $('warma'), c = k + p.agent.color; if (im._k !== c){ im._k = c; im.src = fotoArma(k); im.hidden = false; } }
   const tm = $('timer'); setT(tm, fmt(Math.max(0, Math.ceil(G.phase === 'end' ? 0 : G.phaseT)))); tm.classList.toggle('buy', G.phase === 'buy');
   setT($('scUs'), G.score[0]); setT($('scThem'), G.score[1]); setT($('roundLbl'), 'Rodada ' + G.round);
   const ag = p.agent;
   const q = abEls.q, e = abEls.e, x = abEls.x;
   setT(q.st, p.qCharges > 0 ? '●'.repeat(p.qCharges) + '○'.repeat(Math.max(0, ag.q.charges - p.qCharges)) : '○'.repeat(ag.q.charges));
   q.el.classList.toggle('ready', p.qCharges > 0 && G.phase === 'live');
-  setT(e.st, p.eCd > 0 ? Math.ceil(p.eCd) + ' s' : 'pronta');
+  setT(e.st, p.portal ? `ir · ${Math.ceil(p.portal.until - G.t)} s` : p.eCd > 0 ? Math.ceil(p.eCd) + ' s' : 'pronta');
   e.el.classList.toggle('ready', p.eCd <= 0 && G.phase === 'live');
   setT(x.st, p.ult >= ag.x.cost ? 'pronta!' : `${p.ult}/${ag.x.cost}`);
   x.el.classList.toggle('ready', p.ult >= ag.x.cost);
@@ -2965,18 +3200,19 @@ function hud(){
   const sp = p.alive ? currentSpread(p) : 0;
   const ph = cv.clientHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
   $('cross').style.setProperty('--g', Math.round(3 + sp * ph) + 'px');
-  $('cross').style.display = p.alive && !(p.cur === 'precisao' && p.zoom > 2) ? '' : 'none';
-  $('scope').classList.toggle('on', p.alive && p.cur === 'precisao' && p.zoom > 2);
+  $('cross').style.display = p.alive && !comLuneta(p) && !(vmAds > .6 && vmArma && vmArma.partes.ret) ? '' : 'none';
+  $('scope').classList.toggle('on', p.alive && comLuneta(p));
   $('hitm').classList.toggle('on', hitT > 0);
   $('dmgDir').style.opacity = dmgT;
   $('fxFlash').style.opacity = p.alive ? clamp(p.blindT * 1.1, 0, 1) : 0;
   $('fxHurt').style.opacity = hurtFx;
+  $('fxSumico').style.opacity = p.alive && p.sumT > 0 ? 1 : 0;
   let inSmoke = 0;
   for (const z of G.zones) if (z.type === 'smoke'){ const d = camera.position.distanceTo(z.pos); if (d < z.r) inSmoke = Math.max(inSmoke, clamp((z.r - d) / 1.2, 0, 1) * z.mat.opacity * Math.min(1, z.obj.scale.x)); }
   $('fxSmoke').style.opacity = inSmoke;
   const dots = (team, el) => { const arr = G.actors.filter(a => a.team === team); [...el.children].forEach((d, i) => d.classList.toggle('dead', !arr[i].alive)); };
   dots(0, $('usDots')); dots(1, $('themDots'));
-  setT($('warn'), p.alive && p.revealT > G.t ? 'Você está revelado' : (p.slowT > 0 ? 'Lento!' : ''));
+  setT($('warn'), p.alive && p.sumT > 0 ? `Invisível · ${Math.ceil(p.sumT)} s` : p.alive && p.revealT > G.t ? 'Você está revelado' : (p.slowT > 0 ? 'Lento!' : ''));
   if (toque){
     bt.mira.classList.toggle('on', rightDown);
     bt.loja.style.display = G.phase === 'buy' && p.alive ? '' : 'none';
@@ -2995,7 +3231,10 @@ function drawMini(){
     x.beginPath(); x.arc(z.pos.x * s, z.pos.z * s, z.r * s, 0, Math.PI * 2); x.fill();
   }
   for (const w of G.walls){ x.fillStyle = '#4aa8ff'; x.fillRect(w.mn.x * s, w.mn.z * s, (w.mx.x - w.mn.x) * s + 1, (w.mx.z - w.mn.z) * s + 1); }
-  for (const a of G.actors){
+  for (const a of G.actors) if (a.portal && a.team === 0){   // redemoinhos do seu time
+    x.strokeStyle = '#ff4f7b'; x.lineWidth = 2; x.beginPath(); x.arc(a.portal.c.pos.x * s, a.portal.c.pos.z * s, 4, G.t * 6, G.t * 6 + 4.6); x.stroke();
+  }
+  for (const a of alvos()){
     if (!a.alive) continue;
     const show = a.team === 0 || G.t - a.spotT < .35 || a.revealT > G.t;
     if (!show) continue;
@@ -3011,27 +3250,49 @@ function drawMini(){
     }
   }
 }
+let buyCat = null;   // categoria aberta na loja
 function showBuy(v){
+  buyCat = null;
   buyOpen = !!v && !!game && game.phase === 'buy' && game.player.alive;
   $('buy').hidden = !buyOpen;
   if (buyOpen) renderBuy();
 }
+/* Fotos dos modelos 3D, tiradas uma vez por arma e cor do agente */
+const fotos = {};
+function fotoArma(k){
+  const cor = game.player.agent.color, c = k + cor;
+  return fotos[c] || (fotos[c] = AR.retrato(renderer, k, cor, envRT && envRT.texture));
+}
+const COLETE = p => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6q2 9 12 9t12-9l9 5q-3 11 3 20v24q-24 9-48 0V31q6-9 3-20z" fill="${p ? '#4d6a8c' : '#59636f'}" stroke="#b9cbe0" stroke-width="1.6"/><path d="M15 34h14v9H15zM35 34h14v9H35zM15 46h14v8H15zM35 46h14v8H35z" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.25)"/>${p ? '<path d="M20 20h24v11H20z" fill="#8fd0ff" opacity=".75"/>' : ''}</svg>`;
 function renderBuy(){
   const p = game.player;
   setT($('buyCred'), '¤ ' + p.credits);
-  const html = SHOP.map((k, i) => {
-    const it = WEAPONS[k] || ARMOR[k];
-    const own = WEAPONS[k] ? p.primary === k : p.shield >= ARMOR[k].v;
-    const dis = own || p.credits < it.price;
-    return `<button data-k="${k}"${dis ? ' disabled' : ''} class="${own ? 'own' : ''}"><kbd>${i + 1}</kbd><span>${it.name}<small>${own ? 'equipado' : it.note}</small></span><em>¤${it.price}</em></button>`;
+  const foto = k => WEAPONS[k] ? `<img src="${fotoArma(k)}" alt="" draggable="false">` : COLETE(k === 'colete50');
+  const tem = k => WEAPONS[k] ? p.primary === k || p.sec === k : p.shield >= ARMOR[k].v, preco = k => (WEAPONS[k] || ARMOR[k]).price;
+  const C = LOJA[buyCat], lista = C ? C.itens : LOJA;
+  const html = C ? C.itens.map((k, i) => {
+    const it = WEAPONS[k] || ARMOR[k], own = tem(k);
+    return `<button data-k="${k}"${own || p.credits < it.price ? ' disabled' : ''} class="${own ? 'own' : ''}"><kbd>${i + 1}</kbd>${foto(k)}<span>${it.name}<small>${own ? 'equipado' : it.note}</small></span><em>¤${it.price}</em>${WEAPONS[k] ? FICHA[k] : ''}</button>`;
+  }).join('') : LOJA.map((c, i) => {
+    const meu = c.itens.find(tem), min = Math.min(...c.itens.map(preco));
+    return `<button data-c="${i}" class="${meu ? 'own' : p.credits < min ? 'caro' : ''}"><kbd>${i + 1}</kbd>${foto(c.capa)}<span>${c.nome}<small>${meu ? (WEAPONS[meu] || ARMOR[meu]).name : c.itens.length + ' opções'}</small></span><em>¤${min}+</em></button>`;
   }).join('');
-  const list = $('buyList');
+  setT($('buyTit'), C ? C.nome : 'Loja'); $('buyVolta').hidden = !C;
+  const list = $('buyList'); list.classList.toggle('par', !!C && lista.length % 2 === 0);
   if (list._h !== html){ list._h = html; list.innerHTML = html; }
 }
+/* Barras de comparação de cada arma: dano (por tiro), cadência e alcance/precisão */
+const FICHA = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => {
+  const tps = w.rajada ? w.rajada / (w.rate + w.passo * (w.rajada - 1)) : 1 / w.rate, b = (n, v) => `<i>${n}<b style="--v:${Math.round(clamp(v, .06, 1) * 100)}%"></b></i>`;
+  return [k, `<div class="ficha">${b('Dano', Math.sqrt(w.dmg * w.pellets / 190))}${b('Cadência', Math.sqrt(tps / 18))}${b('Alcance', w.range / 220)}${b('Pente', Math.sqrt(w.mag / 90))}</div>`];
+}));
+function abreCategoria(i){ if (!LOJA[i]) return; buyCat = i; S.sfx('tick'); renderBuy(); }
+function fechaCategoria(){ buyCat = null; S.sfx('tick'); renderBuy(); }
 function playerBuy(k){
-  const p = game.player;
-  if (buyItem(p, k)){ S.sfx('chip'); renderBuy(); }
-  else S.sfx('error');
+  const p = game.player, it = WEAPONS[k] || ARMOR[k]; if (!it) return;
+  if (buyItem(p, k)){ S.sfx('chip'); buyCat = null; renderBuy(); return; }   // volta às categorias: dá para emendar o colete
+  S.sfx('error');
+  if (p.credits < it.price) S.toast(`${it.name}: faltam ¤${it.price - p.credits}`);
 }
 function showBoard(v){ $('board').hidden = !v || !game; if (v && game) renderBoard(); }
 function renderBoard(){
@@ -3080,11 +3341,11 @@ document.addEventListener('keydown', e => {
   if (e.repeat) return;
   const p = game.player;
   if (c === 'Tab') return showBoard(true);
-  if (c === 'KeyB'){ if (game.phase === 'buy' && p.alive) showBuy(!buyOpen); else S.toast('A loja só abre na fase de compra'); return; }
-  if (buyOpen && /^Digit[1-6]$/.test(c)){ playerBuy(SHOP[+c.slice(5) - 1]); return; }
+  if (c === 'KeyB'){ if (buyOpen && buyCat !== null) fechaCategoria(); else if (game.phase === 'buy' && p.alive) showBuy(!buyOpen); else S.toast('A loja só abre na fase de compra'); return; }
+  if (buyOpen && /^Digit[1-6]$/.test(c)){ const n = +c.slice(5) - 1; if (buyCat === null) abreCategoria(n); else playerBuy(LOJA[buyCat].itens[n]); return; }
   if (!p.alive) return;
   if (c === 'Digit1'){ if (p.primary) switchTo(p, p.primary); else S.toast('Sem arma principal: compre na loja (B)'); }
-  if (c === 'Digit2') switchTo(p, 'pistola');
+  if (c === 'Digit2') switchTo(p, p.sec);
   if (c === 'KeyR') startReload(p);
   if (c === 'KeyQ') playerAbility('q');
   if (c === 'KeyE') playerAbility('e');
@@ -3112,9 +3373,10 @@ document.addEventListener('mousemove', e => {
 });
 document.addEventListener('wheel', e => {
   if (!locked || !game || !game.player.alive) return;
-  const p = game.player; if (p.primary) switchTo(p, p.cur === 'pistola' ? p.primary : 'pistola');
+  const p = game.player; if (p.primary) switchTo(p, p.cur === p.sec ? p.primary : p.sec);
 }, {passive: true});
-$('buyList').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && game) playerBuy(b.dataset.k); });
+$('buyList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !game) return; if (b.dataset.c) abreCategoria(+b.dataset.c); else playerBuy(b.dataset.k); });
+$('buyVolta').addEventListener('click', () => { if (game) fechaCategoria(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.over) soltar(); });
 
 /* ================= Toque ================= */
@@ -3159,7 +3421,7 @@ function botao(b){
   if (b === 'mira') rightDown = !rightDown;
   if (b === 'pular') keys.Space = true;
   if (b === 'recarga') startReload(p);
-  if (b === 'troca'){ if (p.primary) switchTo(p, p.cur === 'pistola' ? p.primary : 'pistola'); else S.toast('Sem arma principal: compre na loja'); }
+  if (b === 'troca'){ if (p.primary) switchTo(p, p.cur === p.sec ? p.primary : p.sec); else S.toast('Sem arma principal: compre na loja'); }
 }
 const toq = $('toq');
 toq.addEventListener('pointerdown', e => {
@@ -3275,13 +3537,18 @@ if (!T3){
   renderer = new T3.WebGLRenderer({canvas: cv, antialias: !toque, powerPreference: 'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.autoClear = false;
+  renderer.outputEncoding = T3.sRGBEncoding; renderer.toneMappingExposure = V.EXPO;
+  if (ALTA && renderer.capabilities.isWebGL2) pos = new V.Pos(renderer); else renderer.toneMapping = T3.ACESFilmicToneMapping;
   // sombras em tempo real só em aparelhos com mouse; no celular fica a sombra simples sob os bonecos
   sombras = !toque;
   renderer.shadowMap.enabled = sombras; renderer.shadowMap.type = T3.PCFSoftShadowMap;
   camera = new T3.PerspectiveCamera(60, 1, .05, 1000); camera.rotation.order = 'YXZ';
   vmScene = new T3.Scene(); vmCamera = new T3.PerspectiveCamera(55, 1, .01, 10);
-  vmHemi = new T3.HemisphereLight(0xdfe6ff, 0x303040, .8); vmScene.add(vmHemi);
-  const vl = new T3.DirectionalLight(0xffffff, .45); vl.position.set(-1, 2, 1); vmScene.add(vl);
+  vmHemi = new T3.HemisphereLight(0xdfe6ff, 0x303040, .4); vmScene.add(vmHemi);
+  // a raiz gira com a câmera: sol e reflexos batem na arma como batem no mundo
+  vmRaiz = new T3.Group(); vmScene.add(vmRaiz);
+  vmSol = new T3.DirectionalLight(0xffffff, 1); vmScene.add(vmSol);
+  vmTiro = new T3.PointLight(0xffb060, 0, 2.5); vmTiro.position.set(.06, .02, -.75); vmRaiz.add(vmTiro);
   const resize = () => {
     const w = cv.clientWidth || 800, h = cv.clientHeight || 500;
     renderer.setSize(w, h, false);

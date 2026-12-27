@@ -643,7 +643,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 }
 
 /* Painel admin: abas e estatísticas (components/AdminEstatisticas.tsx) */
-.admin-abas { align-self: flex-start; }
+.admin-abas { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
 .admin-abas .tab { gap: 7px; }
 .estat-kpis { margin: 0; max-width: none; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .estat-grafico { margin: 0; padding: 12px 14px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
@@ -654,6 +654,26 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .estat-barras i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 1px 1px; background: var(--brand); opacity: 0.85; }
 .estat-barras span:last-child i { opacity: 1; background: var(--brand-hi, var(--brand)); }
 .estat-eixo { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
+/* Aba "Usuários" do painel admin (components/AdminUsuarios.tsx) */
+.adm-usuarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.adm-usuarios li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.adm-usuario-dot { flex: none; width: 10px; height: 10px; border-radius: 999px; background: var(--faint); }
+.on > .adm-usuario-dot { background: #9fe58a; box-shadow: 0 0 0 4px color-mix(in srgb, #9fe58a 20%, transparent); }
+.adm-usuario-quem { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.adm-usuario-quem strong, .adm-usuario-quem small { overflow-wrap: anywhere; }
+.adm-usuario-quem small { color: var(--muted); font-size: 0.78rem; }
+.adm-usuario-estado { flex: none; display: grid; gap: 2px; justify-items: end; font-size: 0.82rem; color: var(--muted); }
+.adm-usuario-estado small { font-size: 0.74rem; color: var(--faint); }
+.on .adm-usuario-estado b { color: #9fe58a; }
+.adm-usuarios { scroll-margin-top: 90px; }
+.adm-usuarios li { flex-wrap: wrap; }
+.adm-usuarios li.banido { border-color: color-mix(in srgb, var(--cards) 45%, var(--line)); }
+.adm-usuario-quem .adm-usuario-ban, .adm-usuario-ban b { color: var(--cards); }
+.adm-usuario-acoes { flex: none; display: flex; gap: 6px; margin-left: auto; }
+@media (max-width: 480px) { .adm-usuario-quem { flex-basis: 55%; } }
+.adm-paginas { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+.adm-paginas span { display: grid; gap: 2px; text-align: center; font-size: 0.86rem; color: var(--ink); }
+.adm-paginas small { font-size: 0.76rem; color: var(--muted); }
 /* Aba "Testes" do painel admin (components/AdminTestes.tsx) */
 .adm-teste-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .adm-teste-cards li { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }

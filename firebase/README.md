@@ -23,6 +23,8 @@ Coleções criadas pelo site:
 | `estatisticas/{jogo}` | `aberturas` (vezes que o jogo foi aberto), `jogadores` (navegadores diferentes) e `ultima`; só admins leem (aba "Estatísticas" do painel) |
 | `estatisticas_dia/{AAAA-MM-DD}_{jogo}` | `jogo`, `dia` e `aberturas` do dia (gráfico e períodos de 7/30 dias do painel) |
 | `perfis/{uid}` | apelido no ranking (página `/perfil`) |
+| `cadastros/{uid}` | cada conta, para a aba "Usuários" do painel: `apelido`, `email`, `provedor`, `criado` (ms), `online` e `visto` (renovado a cada 3 min com o site aberto; online = visto há menos de 5 min); só o dono e admins leem |
+| `banidos/{uid}` | conta banida pelo admin na aba "Usuários": `motivo`, `ate` (fim em ms; 0 = permanente) e `desde`. Enquanto vale, as regras recusam apelido, progresso, placar e dados de testador dessa conta; vencido, deixa de valer sozinho. Só o dono e admins leem; admin não pode ser banido |
 | `usuarios/{uid}/kv/{chave}` | espelho do `Salao.store` de cada jogador |
 | `placares/{chave}/jogadores/{uid}` | ranking público, com apelido e valor |
 | `inscricoes_teste/{uid}` | pedido para ser testador (`motivo`, `aparelhos`, `status` pendente/aprovada/recusada, `resposta` do admin); o jogador cria no perfil, o admin responde na aba "Testes" do painel |

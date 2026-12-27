@@ -31,6 +31,14 @@ export default function Page() {
           também vão para a nuvem. Usamos isso para fazer seu login e continuar seus jogos em outro aparelho (execução do serviço que você pediu).
         </li>
         <li>
+          <b>Lista de contas e presença:</b> a equipe do Miolim vê apelido, e-mail, forma de login, data de cadastro, último acesso e se a conta está online, para administrar a
+          plataforma e dar suporte (legítimo interesse). Outros jogadores não veem isso.
+        </li>
+        <li>
+          <b>Suspensão de conta:</b> se uma conta quebrar os Termos de Uso, guardamos o identificador dela, o motivo, a data e o prazo da suspensão, para aplicar as regras e
+          proteger os outros jogadores (legítimo interesse). Só você e a equipe veem isso.
+        </li>
+        <li>
           <b>Ranking:</b> seu apelido e sua pontuação são <b>públicos</b>. No primeiro acesso, o apelido pode ser criado a partir do seu primeiro nome no Google; você pode
           trocá-lo no perfil. Evite usar nome completo ou outros dados pessoais.
         </li>
@@ -84,13 +92,13 @@ export default function Page() {
       <h2>5. Por quanto tempo guardamos</h2>
       <p>
         Os dados da conta ficam guardados enquanto ela existir. Ao excluí-la, eles são apagados dos nossos bancos; cópias técnicas dos provedores podem levar mais algum
-        tempo para sair. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
+        tempo para sair. Se a conta for excluída durante uma suspensão, o registro dela é mantido, sem e-mail nem apelido. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
       </p>
 
       <h2 id="excluir">6. Como excluir sua conta</h2>
       <p>
-        Entre na sua conta, abra o <a href="perfil">perfil</a> e, no card “Conta”, escolha <b>Excluir minha conta</b>. Isso apaga o login, o apelido, o progresso na nuvem,
-        os placares e os dados de testador. Se não conseguir entrar, peça a exclusão pelo e-mail <Contato />, usando o endereço da conta.
+        Entre na sua conta, abra o <a href="perfil">perfil</a> e, no card “Conta”, escolha <b>Excluir minha conta</b>. Isso apaga o login, o cadastro, o apelido, o progresso na nuvem,
+        os placares e os dados de testador. Se não conseguir entrar ou se a conta estiver suspensa, peça a exclusão pelo e-mail <Contato />, usando o endereço da conta.
       </p>
 
       <h2>7. Seus direitos</h2>
@@ -112,7 +120,7 @@ export default function Page() {
 
       <h2>9. Segurança e mudanças</h2>
       <p>
-        O acesso aos dados é protegido por conexão criptografada e por regras que só deixam cada jogador ver e alterar o que é dele. Nenhum sistema é totalmente imune a falhas; se
+        O acesso aos dados é protegido por conexão criptografada e por regras: cada jogador só altera o que é dele, e só a equipe vê os dados descritos acima, além do ranking, que é público. Nenhum sistema é totalmente imune a falhas; se
         houver um incidente com risco relevante, avisaremos você e a ANPD. Se esta política mudar, a nova versão e a data aparecem nesta página.
       </p>
     </PaginaLegal>

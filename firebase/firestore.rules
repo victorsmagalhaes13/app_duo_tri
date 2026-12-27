@@ -12,6 +12,13 @@ service cloud.firestore {
     // Conta de verdade (Google ou link no e-mail), nunca convidado anônimo.
     function conta() { return logado() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function testador() { return conta() && exists(/databases/$(database)/documents/testadores/$(request.auth.uid)); }
+    // Banimento (banidos/{uid}, aba "Usuários" do painel): ate = fim em ms, 0 = permanente. Livre = sem banimento valendo.
+    // Conta banida não grava apelido, progresso, placar nem nada de testador; ler e excluir os próprios dados continua valendo.
+    function livre(uid) {
+      return !exists(/databases/$(database)/documents/banidos/$(uid))
+        || (get(/databases/$(database)/documents/banidos/$(uid)).data.ate != 0
+          && get(/databases/$(database)/documents/banidos/$(uid)).data.ate <= request.time.toMillis());
+    }
     // Exclusão da conta: o dono pode apagar avaliações e pedidos só se deixa de ser testador na mesma gravação
     // (senão apagar a própria avaliação serviria para avaliar de novo).
     function saindo(uid) { return dono(uid) && !existsAfter(/databases/$(database)/documents/testadores/$(uid)); }
@@ -47,6 +54,22 @@ service cloud.firestore {
       allow read: if dono(uid);
     }
 
+    // Banimentos: só admins gravam, e nunca contra outro admin. O jogador lê o próprio (motivo e prazo aparecem para ele)
+    // e só apaga um já vencido, ao excluir a conta: apagar um valendo seria se desbanir.
+    match /banidos/{uid} {
+      allow read: if dono(uid) || admin();
+      allow create, update: if admin()
+        && !exists(/databases/$(database)/documents/admins/$(uid))
+        && so(['motivo', 'ate', 'desde'])
+        && request.resource.data.motivo is string
+        && request.resource.data.motivo.size() >= 3
+        && request.resource.data.motivo.size() <= 300
+        && request.resource.data.ate is int
+        && (request.resource.data.ate == 0 || request.resource.data.ate > request.time.toMillis())
+        && request.resource.data.desde == request.time;
+      allow delete: if admin() || (dono(uid) && livre(uid));
+    }
+
     // Testadores: o jogador se inscreve pelo perfil (inscricoes_teste/{uid}, sempre "pendente") e o admin
     // aprova (cria testadores/{uid}) ou recusa no painel. Testador não ganha nada de admin.
     function inscricaoValida() {
@@ -62,9 +85,9 @@ service cloud.firestore {
     }
     match /inscricoes_teste/{uid} {
       allow read: if dono(uid) || admin();
-      allow create: if dono(uid) && conta() && inscricaoValida();
+      allow create: if dono(uid) && conta() && livre(uid) && inscricaoValida();
       // Nova inscrição depois de uma recusa (ou de ter o acesso encerrado).
-      allow update: if dono(uid) && conta() && resource.data.status == 'recusada' && inscricaoValida();
+      allow update: if dono(uid) && conta() && livre(uid) && resource.data.status == 'recusada' && inscricaoValida();
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resposta', 'atualizado'])
         && request.resource.data.status in ['pendente', 'aprovada', 'recusada']
@@ -96,10 +119,10 @@ service cloud.firestore {
     }
     match /pedidos_teste/{uid}/pedidos/{jogo} {
       allow read: if dono(uid) || admin();
-      allow create: if dono(uid) && testador() && pedidoValido(uid, jogo);
+      allow create: if dono(uid) && testador() && livre(uid) && pedidoValido(uid, jogo);
       // Pedir de novo, depois de recusado ou já avaliado.
-      allow update: if dono(uid) && testador() && resource.data.status in ['recusado', 'concluido'] && pedidoValido(uid, jogo);
-      allow update: if dono(uid) && testador()
+      allow update: if dono(uid) && testador() && livre(uid) && resource.data.status in ['recusado', 'concluido'] && pedidoValido(uid, jogo);
+      allow update: if dono(uid) && testador() && livre(uid)
         && resource.data.status == 'aprovado'
         && request.resource.data.status == 'concluido'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizado'])
@@ -127,7 +150,7 @@ service cloud.firestore {
       allow read: if dono(uid) || admin();
       // Enviou, travou: o testador só grava de novo se o admin reativou o teste (liberado: true). A gravação dele não
       // pode levar "liberado", então o novo envio trava outra vez. Por isso ele só apaga a própria avaliação ao excluir a conta.
-      allow create, update: if dono(uid) && testador()
+      allow create, update: if dono(uid) && testador() && livre(uid)
         && (resource == null || resource.data.get('liberado', false) == true)
         && jogo.matches('[a-z0-9-]{1,40}')
         && so(['jogo', 'apelido', 'nota', 'voto', 'funcionou', 'problemas', 'temas', 'aparelho', 'tela', 'atualizado'])
@@ -195,10 +218,10 @@ service cloud.firestore {
         && somou('aberturas', 100);
     }
 
-    // Perfil (apelido do ranking): só o dono.
+    // Perfil (apelido do ranking): só o dono grava; admins leem (aba "Usuários" do painel).
     match /perfis/{uid} {
-      allow read: if dono(uid);
-      allow create, update: if dono(uid)
+      allow read: if dono(uid) || admin();
+      allow create, update: if dono(uid) && livre(uid)
         && so(['apelido'])
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 2
@@ -206,10 +229,29 @@ service cloud.firestore {
       allow delete: if dono(uid);
     }
 
+    // Cadastro e presença de cada conta (conta.js; aba "Usuários" do painel admin): o dono grava, só ele e admins leem.
+    // Criar exige o perfil: outro aparelho ainda logado não recria o cadastro de uma conta excluída.
+    match /cadastros/{uid} {
+      function cadastroValido() {
+        return so(['apelido', 'email', 'provedor', 'criado', 'online', 'visto'])
+          && texto('apelido', 24)
+          && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.get('email', ''))
+          && request.resource.data.get('provedor', 'email') in ['google', 'email']
+          && request.resource.data.get('criado', 0) is int
+          && request.resource.data.online is bool
+          && request.resource.data.visto == request.time;
+      }
+      allow read: if dono(uid) || admin();
+      allow create: if dono(uid) && conta() && cadastroValido()
+        && exists(/databases/$(database)/documents/perfis/$(uid));
+      allow update: if dono(uid) && conta() && cadastroValido();
+      allow delete: if dono(uid);
+    }
+
     // Progresso sincronizado (espelho do Salao.store): só o dono; horário sempre do servidor.
     match /usuarios/{uid}/kv/{doc} {
       allow read: if dono(uid);
-      allow create, update: if dono(uid)
+      allow create, update: if dono(uid) && livre(uid)
         && so(['k', 'v', 'atualizado'])
         && request.resource.data.k is string
         && request.resource.data.k.size() >= 1
@@ -225,7 +267,7 @@ service cloud.firestore {
     // Só quem entrou com uma conta (Google ou link no e-mail) pontua; convidado anônimo nunca.
     match /placares/{chave}/jogadores/{uid} {
       allow read: if true;
-      allow create, update: if dono(uid)
+      allow create, update: if dono(uid) && livre(uid)
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && (chave.matches('.+~3A(recorde|vitorias|titulos|melhor)') || chave == '21~3Asaldo')
         && so(['apelido', 'valor', 'atualizado'])

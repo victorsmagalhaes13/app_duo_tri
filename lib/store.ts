@@ -39,6 +39,8 @@ export type ContaState = {
   apelido: string | null;
   /** Sem login: apelido do convidado neste navegador (fora do ranking). */
   convidado?: string | null;
+  /** Conta banida pelo admin: motivo e fim em ms (0 = permanente). */
+  ban?: { motivo: string; ate: number; desde: string | null } | null;
   ultimaSync: number | null;
   erro: string | null;
   pendentes: number;

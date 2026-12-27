@@ -187,7 +187,7 @@ export const GAMES: Game[] = [
     desc: 'Mundo aberto 3D colorido: monte seu personagem e explore seis biomas atrás de 36 mimos fofinhos. Capture, alimente, dê carinho, evolua e batalhe por turnos. Suba de nível para melhorar suas cápsulas, vença os quatro guardiões e encontre o dragão do arco-íris.', players: 'Solo',
     rec: () => { const v = storeGet<number>('vale-dos-mimos:recorde', 0); return v ? ['Mimodex', v + (v === 1 ? ' espécie' : ' espécies')] : null; } },
   { id: 'linha-de-fogo', name: 'Linha de Fogo', cat: 'tiro', tag: 'Tiro tático', href: 'linha-de-fogo/linha-de-fogo.html', accent: '#ff6b5a', bg: '#14203a', art: 'linhadefogo', added: '2026-12-01',
-    desc: 'FPS em rodadas: 5 agentes com habilidades, 8 mapas coloridos (porto, deserto, selva, neve, vulcão, neon...), loja de armas e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
+    desc: 'FPS em rodadas: 6 agentes do folclore com habilidades, 9 mapas coloridos (porto, deserto, selva, neve, vulcão, estação espacial...), loja com 16 armas em 5 categorias e bots no 3 contra 3 ou 5 contra 5.', players: 'Solo vs. bots', rec: () => recWins('linha-de-fogo') },
   { id: 'furia-das-laminas', name: 'Fúria das Lâminas', cat: 'tiro', tag: '18+ · Armas brancas', href: 'furia-das-laminas/furia-das-laminas.html', accent: '#ff2bd6', bg: '#1d1040', art: 'furiadaslaminas', added: '2026-12-17T21:56', adulto: true, demo: true,
     desc: 'Ação 18+ vista de cima: comece com a navalha, junte grana cortando as gangues ao meio e compre facão, katana, adagas, lança, machado, foice, montante e nodachi conforme avança por 3 mapas neon até o chefe. Combos, esquiva, modo Fúria e horda sem fim.', players: 'Solo', rec: () => recScore('furia-das-laminas') },
   { id: 'olho-de-aguia', name: 'Olho de Águia', cat: 'tiro', tag: 'Atirador de elite', href: 'olho-de-aguia/olho-de-aguia.html', accent: '#e9b75f', bg: '#0d1626', art: 'olhodeaguia', added: '2026-12-01',
@@ -256,6 +256,9 @@ export const GAMES: Game[] = [
   { id: 'olha-o-chinelo', name: 'Olha o Chinelo!', cat: 'arcade', tag: 'Pontaria', href: 'olha-o-chinelo/olha-o-chinelo.html', accent: '#ff6fa8', bg: '#3a1650', art: 'olhaochinelo', added: '2026-12-26',
     desc: 'A criançada aprontou! Rabisco na parede, pulo no sofá, mão no pote de biscoito… Jogue o chinelo de pau nos arteiros antes que a casa vire uma bagunça, poupe os bonzinhos e evolua a mãe por 20 fases na sala, cozinha, quintal e festa de aniversário.', players: 'Solo',
     rec: () => { const f = storeGet<number>('olha-o-chinelo:torre', 1); return f > 1 ? ['Fases', f - 1] : recScore('olha-o-chinelo'); } },
+  { id: 'bloco-a-bloco', name: 'Bloco a Bloco', cat: 'simulacao', tag: 'Montar com blocos', href: 'bloco-a-bloco/bloco-a-bloco.html', accent: '#ffcf1f', bg: '#1f3a86', art: 'blocoabloco', added: '2026-12-27T18:10', demo: true,
+    desc: 'Monte o que quiser em 3D com blocos coloridos: casas, carros, monstros, castelos… Apresente a criação, ganhe moedas e escolha peças novas entre 122 formatos, 28 cores com vidro, metal e neon, 19 cenários, 11 mesas de até 64×64 e 78 encomendas com moedas e peças de brinde.', players: 'Solo',
+    rec: () => recScore('bloco-a-bloco', 'Melhor criação') },
   { id: 'todo-mundo-vendo', name: 'Todo Mundo Vendo', cat: 'arcade', tag: 'Reality de provas', href: 'todo-mundo-vendo/todo-mundo-vendo.html', accent: '#ff4d8d', bg: '#3a1c86', art: 'todomundovendo', added: '2026-12-27T11:07', demo: true,
     desc: 'Reality de provas em 3D: crie o seu personagem, more numa casa vigiada com 11 rivais, faça amizades, forme a sua aliança e vote no confessionário. São 10 semanas de provas: vire Chefe da Casa, escape da berlinda e conquiste o público até a final.', players: 'Solo vs. CPU', rec: () => recScore('todo-mundo-vendo') },
 ];
@@ -263,7 +266,7 @@ export const GAMES: Game[] = [
 export type Ranking = { id: string; name: string; key: string; label: string; fmt?: (n: number) => string };
 
 /** Placar online de cada jogo: lido do progresso sincronizado (placares/{chave}/jogadores no Firestore; ver public/shared/conta.js e firebase/firestore.rules). */
-const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate', 'olha-o-chinelo', 'todo-mundo-vendo']);
+const SCORE_GAMES = new Set(['pinball', 'cuca-maluca', 'serpentes', 'parkour', 'pulo-do-gato', 'esquadrao-estelar', 'quem-sou-eu', 'fatia-tropical', 'olho-de-aguia', 'docinhos', 'bolinha-de-papel', 'estudio-glamour', 'jantar-das-amigas', 'doutora-sorriso', 'doutora-coracao', 'resgate-de-natal', 'antes-da-meia-noite', 'role-de-skate', 'olha-o-chinelo', 'todo-mundo-vendo', 'bloco-a-bloco']);
 export const RANKINGS: Ranking[] = GAMES.filter(g => g.rec).map(g => {
   if (g.id === 'paciencia') return { id: g.id, name: g.name, key: 'paciencia:melhor', label: 'Melhor tempo', fmt: fmtTime };
   if (g.id === 'vinte-e-um') return { id: g.id, name: g.name, key: '21:saldo', label: 'Fichas' };
