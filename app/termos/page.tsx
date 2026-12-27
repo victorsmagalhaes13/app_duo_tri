@@ -14,7 +14,7 @@ export default function Page() {
       </p>
 
       <h2>1. O serviço</h2>
-      <p>Os jogos são gratuitos e podem ter anúncios. Dá para jogar sem conta; com conta, seu progresso vai para a nuvem e você participa do ranking.</p>
+      <p>Os jogos são gratuitos e podem ter anúncios. Para usar o site, é preciso pausar ou desativar o bloqueador de anúncios. Dá para jogar sem conta; com conta, seu progresso vai para a nuvem e você participa do ranking.</p>
 
       <h2>2. Idade</h2>
       <p>

@@ -60,6 +60,10 @@ export default function Page() {
         </a>
         .
       </p>
+      <p>
+        O site verifica se há um bloqueador de anúncios ligado e, se houver, pede para pausá-lo antes de continuar. O teste roda no seu navegador e não guardamos o resultado
+        nos nossos servidores. Se você aceitou os anúncios, ele também confere se o servidor de anúncios do Google responde, sem enviar cookies.
+      </p>
       <p>Você pode mudar sua escolha aqui. Para apagar cookies já gravados, use as configurações do navegador.</p>
       <PreferenciaCookies />
 

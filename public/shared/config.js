@@ -18,5 +18,6 @@ window.DUOTRI_CONFIG = {
     adsense: 'ca-pub-8099133137390581',
     banner: '5599508002',
     teste: false,
+    exigirSemBloqueador: true, // trava o site com bloqueador de anúncios ligado (shared/acesso.js); false = desliga
   },
 };

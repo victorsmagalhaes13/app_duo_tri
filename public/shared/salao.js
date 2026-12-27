@@ -482,7 +482,7 @@
 
   /* Nuvem (Firebase: shared/config.js + shared/nuvem.js) e conta (shared/conta.js), sem bloquear o jogo */
   if (!DEMO) S.loadScript('config.js').catch(() => {})
-    .then(() => S.loadScript('nuvem.js').catch(() => {}))
+    .then(() => { exigirSemBloqueador(); return S.loadScript('nuvem.js').catch(() => {}); })
     .then(() => { contarVisita(); enviarEstatisticas(); lerPlataforma(); carregarAnuncios(); return S.loadScript('conta.js'); })
     .catch(() => {});
 
@@ -492,6 +492,15 @@
     const a = (window.DUOTRI_CONFIG || {}).anuncios;
     if (!a || !/^ca-pub-\d+$/.test(String(a.adsense || '').trim()) || window.Capacitor || /painel_admin/.test(location.pathname)) return;
     S.loadScript('anuncios.js').catch(() => {});
+  }
+
+  /* Bloqueador de anúncios ligado = página travada até pausar (shared/acesso.js). Fora do painel admin (para nunca
+     trancar o admin) e das páginas legais, que precisam continuar abertas a todos. */
+  function exigirSemBloqueador(){
+    const a = (window.DUOTRI_CONFIG || {}).anuncios;
+    if (!a || !a.exigirSemBloqueador || !/^ca-pub-\d+$/.test(String(a.adsense || '').trim())) return;
+    if (window.Capacitor || /^\/(painel_admin|privacidade|termos)(\/|\.html|$)/.test(location.pathname)) return;
+    S.loadScript('acesso.js').catch(() => {});
   }
 
   /* Configuração geral editada em /painel_admin (documento plataforma/config no Firestore):
@@ -592,6 +601,9 @@
     return lista ? lista.indexOf(id) >= 0 : b.hasAttribute('data-adulto');
   }
   function travaTeclas(e){
+    // Travado pelo bloqueador de anúncios (shared/acesso.js): só a tela de aviso usa o teclado.
+    const ac = document.getElementById('duotri-acesso');
+    if (ac){ e.stopImmediatePropagation(); if (e.key === 'Escape' || (e.key !== 'Tab' && !ac.contains(e.target))) e.preventDefault(); return; }
     // Digitando na avaliação de teste (shared/testes.js): as teclas não chegam ao jogo.
     const fb = document.getElementById('duotri-avaliar');
     if (fb && fb.contains(e.target)){ e.stopImmediatePropagation(); return; }

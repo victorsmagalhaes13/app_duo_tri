@@ -36,6 +36,7 @@ Estrutura:
 
 - Google AdSense (H5 Games Ads). IDs em `public/shared/config.js` (`anuncios: { adsense: 'ca-pub-…', banner: '<id do bloco>', teste }`; sem `adsense` = nunca há anúncio). Ligar/desligar, faixas, intervalos e frequência ficam no painel admin (`plataforma/config` → `anuncios: { ativo, banners, intervalos, frequencia }`).
 - `public/shared/anuncios.js` (carregado pelo `salao.js`; nunca no app nativo nem no painel admin): só baixa o script do Google com anúncios ligados. `Salao.anuncios.intervalo(nome)` (Promise; chame no fim de partida/"jogar de novo" e siga depois que resolver) e `Salao.anuncios.recompensa(nome)` (Promise<boolean>). Sair de um jogo por `href="../"` já conta como oportunidade de intervalo. Durante o anúncio o áudio do `Salao` é suspenso e sai o evento `duotri:anuncio` (`'inicio'`/`'fim'`).
+- Bloqueador de anúncios: `public/shared/acesso.js` (carregado pelo `salao.js`; `anuncios.exigirSemBloqueador` em `config.js` desliga) trava a página numa tela até o jogador pausar ou desativar o bloqueador. Não vale no painel admin, em `/privacidade`, `/termos`, na demonstração nem no app nativo. Usa a isca `public/shared/ad_manager/ads_controller.js` (não renomear: o caminho bate com a EasyList), um elemento-isca e, só com cookies aceitos, o servidor do Google. Sem internet não trava; endereços com `?acesso=` nunca passam pelo cache do `sw.js`.
 - Faixas só no dashboard (`components/Anuncio.tsx`), nunca sobre a área de jogo. Em localhost os anúncios são sempre de teste.
 
 ## Contas e sincronização (offline-first)

@@ -4,7 +4,7 @@
 const CACHE = 'duotri-v1';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './shared/salao.css', './shared/salao.js', './shared/efeitos.js', './shared/config.js', './shared/nuvem.js', './shared/conta.js', './shared/vendor/firebase-app-compat.js', './shared/vendor/firebase-auth-compat.js', './shared/cartas.js', './shared/teclas.js', './shared/anuncios.js', './shared/palavras.js', './shared/palavras.css', './shared/testes.js', './icon.svg', './favicon.ico']).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './shared/salao.css', './shared/salao.js', './shared/efeitos.js', './shared/config.js', './shared/nuvem.js', './shared/conta.js', './shared/vendor/firebase-app-compat.js', './shared/vendor/firebase-auth-compat.js', './shared/cartas.js', './shared/teclas.js', './shared/anuncios.js', './shared/acesso.js','./shared/palavras.js', './shared/palavras.css', './shared/testes.js', './icon.svg', './favicon.ico']).catch(() => {})));
   self.skipWaiting();
 });
 
@@ -23,6 +23,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/_next/webpack-hmr')) return;
+  if (url.searchParams.has('acesso')) return; // teste de bloqueador (shared/acesso.js): sempre rede, nunca cópia
   e.respondWith(
     fetch(req).then(res => {
       if (res.ok && res.type === 'basic' && !res.redirected){
