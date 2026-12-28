@@ -98,7 +98,8 @@
 .cid-chat li { padding: 4px 10px; border-radius: 10px; background: rgba(18, 15, 42, 0.66); font-size: 0.86rem; line-height: 1.35; overflow-wrap: anywhere; }
 .cid-chat li b { color: #7fe0f0; }
 .cid-chat li.eu b { color: #ffd27a; }
-.cid-chat li.aviso { color: #d4cef5; font-size: 0.8rem; }
+.cid-chat li.aviso { color: #d4cef5; font-size: 0.8rem; animation: cid-some 0.4s 4.6s forwards; }
+@keyframes cid-some { to { opacity: 0; } }
 .cid-chat li.aviso b { color: inherit; }
 .cid-chat form { display: flex; gap: 6px; pointer-events: auto; }
 .cid-chat form .cid-b { flex: none; padding: 0 11px; }

@@ -214,6 +214,7 @@ function Editor({ T, inicial, novo, onPronto, onCancelar }: { T: any; inicial: A
 
 /* ================= Cidade ================= */
 
+const AVISO_MS = 5000; // o sumiço em .cid-chat li.aviso (cidade.css) acompanha este tempo
 type Linha = { n: number; quem: string; texto: string; tipo: 'eu' | 'outro' | 'aviso' };
 
 function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, ban }: {
@@ -237,7 +238,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [som, setSom] = useState(true);
   const [entrada, setEntrada] = useState(0); // muda para reconectar
 
-  const anota = useCallback((quem: string, t: string, tipo: Linha['tipo']) => setLinhas(l => [...l.slice(-39), { n: ++seq.current, quem, texto: t, tipo }]), []);
+  // Avisos (chegou, saiu, foi jogar...) somem sozinhos, na ordem em que entraram; a conversa fica.
+  const anota = useCallback((quem: string, t: string, tipo: Linha['tipo']) => {
+    const n = ++seq.current;
+    setLinhas(l => [...l.slice(-39), { n, quem, texto: t, tipo }]);
+    if (tipo === 'aviso') setTimeout(() => setLinhas(l => l.filter(x => x.n !== n)), AVISO_MS);
+  }, []);
   const avisa = useCallback((quem: string, t: string) => { anota(quem, t, 'aviso'); jan().Salao?.toast?.(quem + ' ' + t, 3500); }, [anota]);
 
   /* ---------- Contato, bloqueio e denúncia ---------- */
