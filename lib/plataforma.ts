@@ -5,6 +5,8 @@
 import { useEffect, useState } from 'react';
 import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
 import type { Avaliacao, PedidoStatus, Voto } from './store';
+import { CIDADE_DOC, validaCidade, type CidadeConfig, type Punicao } from './cidade/config';
+import { MAX_EVENTOS, SUBCOLECOES, docCompetidor, lerPlacar, paiEvento, type Evento, type Placar } from './cidade/eventos';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
  *  intervalos = anúncio de tela cheia entre partidas/ao sair de um jogo, 1 a cada `frequencia` oportunidades. */
@@ -258,6 +260,7 @@ type Nuvem = {
   apagar: (caminho: string) => Escrita;
   gravar: (escritas: Escrita[], token?: string) => Promise<unknown>;
   consultar: (pai: string, q: object, token?: string) => Promise<{ id: string; dados: Record<string, unknown> }[]>;
+  contar: (pai: string, q: object, token?: string) => Promise<number>;
 };
 type Sessao = { idToken: string; refreshToken: string; exp: number; uid: string; email: string };
 
@@ -309,10 +312,29 @@ async function authPost(url: string, body: string, tipo: string): Promise<Record
    confere esta marca). É só conveniência: os arquivos do site são públicos de qualquer forma. */
 const PREVIA = 'duotri-admin-previa';
 const PREVIA_MS = 12 * 3_600_000;
+/* Último controle da Miolim City lido pelo painel, sem as punições. A sessão do painel só existe na aba dele; com esta
+   cópia, a prévia da cidade aberta em outra aba também mostra os eventos. Vale enquanto valer a marca acima. */
+const CIDADE_COPIA = 'duotri-cidade-previa';
+function copiaCidade(c: CidadeConfig): CidadeConfig {
+  try {
+    localStorage.setItem(CIDADE_COPIA, JSON.stringify({ ...c, moderacao: {} }));
+  } catch {
+    /* sem localStorage */
+  }
+  return c;
+}
+function cidadeCopiada(): CidadeConfig | null {
+  try {
+    const v = Number(localStorage.getItem(PREVIA)) > Date.now() ? JSON.parse(localStorage.getItem(CIDADE_COPIA) || 'null') : null;
+    return v ? validaCidade(v) : null;
+  } catch {
+    return null;
+  }
+}
 function marcarPrevia(on: boolean) {
   try {
     if (on) localStorage.setItem(PREVIA, String(Date.now() + PREVIA_MS));
-    else localStorage.removeItem(PREVIA);
+    else [PREVIA, CIDADE_COPIA].forEach(k => localStorage.removeItem(k));
   } catch {
     /* sem localStorage */
   }
@@ -472,6 +494,7 @@ export async function adminCarregar(): Promise<Plataforma> {
   const p = doc ? valida(doc) : PLATAFORMA_VAZIA; // ainda não salvo nenhuma vez
   if (!p) throw new Error('Resposta inesperada do servidor.');
   guardaLocal(p);
+  adminConfigCidade().catch(() => {}); // deixa os eventos prontos para a cidade aberta em outra aba
   return p;
 }
 
@@ -813,6 +836,106 @@ export async function adminResponderPedido(p: PedidoAdmin, aprovar: boolean, res
     const avaliacao = `testes/${p.jogo}/avaliacoes/${p.uid}`;
     if (aprovar && (await n.ler(avaliacao, s.idToken))) escritas.push(n.escrita(avaliacao, { liberado: true }, { mesclar: true }));
     await n.gravar(escritas, s.idToken);
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/* ---------- Miolim City (aba "Miolim City" do painel admin) ----------
+   plataforma/cidade guarda o controle do mundo e as punições; quem está lá relê a cada 25 s (lib/cidade/rede.ts). */
+
+export type Presente = { uid: string; apelido: string; sala: number; visto: number };
+
+export async function adminCidade(): Promise<{ config: CidadeConfig; presentes: Presente[] }> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const [c, l] = await Promise.all([n.ler(CIDADE_DOC, s.idToken), n.consultar('', { from: [{ collectionId: 'cidade_presentes' }] }, s.idToken)]);
+    return {
+      config: copiaCidade(validaCidade(c)),
+      presentes: l.map(({ id, dados: d }) => ({ uid: id, apelido: txt(d.apelido) || 'Jogador', sala: Number(d.sala) || 1, visto: Date.parse(txt(d.visto)) || 0 })),
+    };
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Só o controle do mundo: é o que a cidade usa na prévia, sem conta da equipe no site. Lê pela sessão do painel; em outra
+ *  aba (sem a sessão) ou sem internet, vale a última cópia que o painel deixou neste navegador. */
+export async function adminConfigCidade(): Promise<CidadeConfig> {
+  try {
+    const n = await nuvem();
+    const s = await token(n);
+    return copiaCidade(validaCidade(await n.ler(CIDADE_DOC, s.idToken)));
+  } catch (e) {
+    const c = cidadeCopiada();
+    if (c) return c;
+    throw erroNuvem(e);
+  }
+}
+
+/** Salva o controle. Punições e eventos valem os que estão no banco (são salvos à parte, na hora). */
+export async function adminSalvarCidade(c: CidadeConfig): Promise<CidadeConfig> {
+  return gravarCidade(atual => ({ ...c, moderacao: atual.moderacao, eventos: atual.eventos }));
+}
+/** Expulsa e/ou silencia até a hora dada (ms; 0 = libera). */
+export async function adminPunirCidade(p: Presente | { uid: string; apelido: string }, o: Partial<Pick<Punicao, 'expulso' | 'mudo'>>): Promise<CidadeConfig> {
+  return gravarCidade(atual => ({ ...atual, moderacao: { ...atual.moderacao, [p.uid]: { expulso: 0, mudo: 0, ...atual.moderacao[p.uid], ...o, apelido: p.apelido } } }), o.expulso ? p.uid : null);
+}
+/** Cria ou altera um evento (sala de competição). */
+export async function adminSalvarEvento(e: Evento): Promise<CidadeConfig> {
+  return gravarCidade(atual => {
+    if (!atual.eventos[e.id] && Object.keys(atual.eventos).length >= MAX_EVENTOS) throw new Error(`São no máximo ${MAX_EVENTOS} eventos guardados. Apague um antigo para criar outro.`);
+    return { ...atual, eventos: { ...atual.eventos, [e.id]: e } };
+  });
+}
+/** Apaga o evento, com o placar, a sala de espera e as partidas. Primeiro ele para de receber partidas; se algo falhar no meio, continua na lista para tentar de novo. */
+export async function adminApagarEvento(e: Evento): Promise<CidadeConfig> {
+  await adminSalvarEvento({ ...e, cancelado: true });
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    for (const sub of SUBCOLECOES)
+      for (;;) {
+        const l = await n.consultar(paiEvento(e.id), { from: [{ collectionId: sub }], limit: 400 }, s.idToken);
+        if (!l.length) break;
+        await n.gravar(l.map(x => n.apagar(`${paiEvento(e.id)}/${sub}/${x.id}`)), s.idToken);
+      }
+  } catch (err) {
+    throw erroNuvem(err);
+  }
+  return gravarCidade(atual => ({ ...atual, eventos: Object.fromEntries(Object.entries(atual.eventos).filter(([id]) => id !== e.id)) }));
+}
+export async function adminPlacarEvento(e: Evento): Promise<Placar> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    return await lerPlacar(n, s.idToken, e, '', 100);
+  } catch (err) {
+    throw erroNuvem(err);
+  }
+}
+/** Tira o placar de uma pessoa do evento. */
+export async function adminTirarDoEvento(e: Evento, uid: string): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    await n.gravar([n.apagar(docCompetidor(e.id, uid))], s.idToken);
+  } catch (err) {
+    throw erroNuvem(err);
+  }
+}
+async function gravarCidade(f: (atual: CidadeConfig) => CidadeConfig, tirar: string | null = null): Promise<CidadeConfig> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const novo = validaCidade(f(validaCidade(await n.ler(CIDADE_DOC, s.idToken))));
+    const agora = Date.now();
+    novo.moderacao = Object.fromEntries(Object.entries(novo.moderacao).filter(([, p]) => p.expulso > agora || p.mudo > agora));
+    const escritas = [n.escrita(CIDADE_DOC, novo, { agora: ['atualizado'] })];
+    if (tirar) escritas.push(n.apagar('cidade_presentes/' + tirar));
+    await n.gravar(escritas, s.idToken);
+    return copiaCidade(novo);
   } catch (e) {
     throw erroNuvem(e);
   }

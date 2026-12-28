@@ -94,7 +94,7 @@
               <h2 id="resTitle"></h2>
               <p id="resText"></p>
               <div class="row">
-                <button class="btn primary" id="againBtn">Jogar de novo</button>
+                <button class="btn primary" id="againBtn" data-sem-partida>Jogar de novo</button>
                 <button class="btn" id="closeOverlay">Ver tabuleiro</button>
               </div>
             </div>
@@ -107,14 +107,14 @@
     <aside class="panel">
       <div class="card status" id="status" aria-live="polite"></div>
       <section class="card">
-        <div class="group">
+        <div class="group" data-sem-partida>
           <p class="label">Modo de jogo</p>
           <div class="seg" id="modeSeg">
             <button data-mode="ai">Contra a IA</button>
             <button data-mode="pvp">Dois jogadores</button>
           </div>
         </div>
-        <div class="group" id="levelGroup">
+        <div class="group" id="levelGroup" data-sem-partida>
           <p class="label">Nível da IA</p>
           <div class="seg" id="levelSeg">
             <button data-level="facil">Fácil</button>
@@ -122,7 +122,7 @@
             <button data-level="dificil">Difícil</button>
           </div>
         </div>
-        <div class="group" id="colorGroup">
+        <div class="group" id="colorGroup" data-sem-partida>
           <p class="label">Você joga com</p>
           <div class="seg" id="colorSeg">
             <button data-color="w">Brancas</button>
@@ -130,11 +130,11 @@
           </div>
         </div>
         <div class="actions">
-          <button class="btn primary wide" id="newBtn">Nova partida</button>
-          <button class="btn" id="undoBtn">Desfazer</button>
+          <button class="btn primary wide" id="newBtn" data-sem-partida>Nova partida</button>
+          <button class="btn" id="undoBtn" data-sem-partida>Desfazer</button>
           <button class="btn" id="flipBtn">Girar tabuleiro</button>
         </div>
-        <div class="eval" title="Avaliação da posição (brancas à esquerda)"><i id="evalBar"></i></div>
+        <div class="eval" data-sem-partida title="Avaliação da posição (brancas à esquerda)"><i id="evalBar"></i></div>
       </section>
       <section class="card">
         <div class="hist-head"><p class="label">Lances</p><span id="histCount">0 lances</span></div>
@@ -428,6 +428,9 @@ let pending = {mode:'ai', human:'w'};
 let st, ids, nextId, snaps, log, keys, lastMove, over, flipped = false;
 let selected = null, busy = false, thinking = false, legal = [], overlayClosed = false, gameToken = 0, evalScore = 0;
 let drag = null;
+// Partida de evento contra outro jogador (Salao.evento.partida)
+const online = S.evento.partida(), meu = online && online.primeiro ? 'w' : 'b';
+if (online) pending.mode = 'pvp';
 const els = new Map(), sqEls = new Array(64);
 const boardEl = $('#board'), squaresEl = $('#squares'), piecesEl = $('#pieces');
 
@@ -438,7 +441,7 @@ function newGame(){
   nextId = 1; ids = st.b.map(p => p ? nextId++ : null);
   snaps = []; log = []; keys = [posKey(st)]; lastMove = null; over = null;
   selected = null; busy = false; thinking = false; overlayClosed = false; evalScore = 0;
-  flipped = settings.mode === 'ai' && settings.human === 'b';
+  flipped = online ? meu === 'b' : settings.mode === 'ai' && settings.human === 'b';
   for (const el of els.values()) el.remove();
   els.clear();
   buildSquares(); render(); maybeAI();
@@ -466,7 +469,7 @@ function place(el, sq){
   el.style.setProperty('--c', flipped ? 7 - c : c);
 }
 
-const human = () => !over && !busy && (settings.mode === 'pvp' || st.turn === settings.human);
+const human = () => !over && !busy && (online ? st.turn === meu : settings.mode === 'pvp' || st.turn === settings.human);
 
 function render(){
   legal = over ? [] : legalMoves(st);
@@ -516,6 +519,7 @@ function captured(byColor){
 function playerName(side){
   const col = side === 'w' ? 'Brancas' : 'Pretas';
   if (settings.mode === 'ai') return side === settings.human ? ['Você', col] : ['IA · ' + LEVELS[settings.level].label, col];
+  if (online) return [side === meu ? online.eu : online.rival, col];
   return [side === 'w' ? 'Jogador 1' : 'Jogador 2', col];
 }
 
@@ -541,8 +545,9 @@ function renderStatus(){
   if (over){ big = over.title; small = over.text; }
   else if (settings.mode === 'ai' && st.turn !== settings.human){ big = 'IA pensando…'; small = 'Aguarde o lance das ' + col + '.'; }
   else {
-    big = settings.mode === 'ai' ? 'Sua vez' : 'Vez das ' + col;
-    if (inCheck(st, st.turn)){ small = 'Seu rei está em xeque!'; alert = true; }
+    big = online && st.turn !== meu ? 'Vez de ' + online.rival : settings.mode === 'ai' || online ? 'Sua vez' : 'Vez das ' + col;
+    if (online && st.turn !== meu) small = inCheck(st, st.turn) ? 'Você deu xeque.' : 'Aguarde o lance.';
+    else if (inCheck(st, st.turn)){ small = 'Seu rei está em xeque!'; alert = true; }
     else small = selected != null ? 'Escolha a casa de destino.' : 'Selecione ou arraste uma peça.';
   }
   $('#status').innerHTML = `<p class="big">${big}</p><p class="small${alert ? ' alert' : ''}">${small}</p>`;
@@ -604,8 +609,16 @@ function san(s, m, all){
 }
 
 /* ============ Lances ============ */
-async function doMove(m){
+const codLance = m => m.from + '-' + m.to + (m.promo ? m.promo.toUpperCase() : '');
+if (online) online.receber = async texto => {
+  const m = over ? null : legalMoves(st).find(x => codLance(x) === texto);
+  if (!m) return false;
+  legal = legalMoves(st);
+  await doMove(m, true);
+};
+async function doMove(m, doRival){
   const token = gameToken;
+  if (online && !doRival) online.jogar(codLance(m), true);
   busy = true; selected = null;
   const note = san(st, m, legal);
   snaps.push({st, ids: ids.slice(), logLen: log.length, keysLen: keys.length, lastMove});
@@ -622,6 +635,7 @@ async function doMove(m){
   lastMove = {from: m.from, to: m.to};
   S.sfx(m.cap ? 'capture' : 'move');
   checkEnd();
+  if (online && over) online.acabou(over.winner ? over.winner === meu : null);
   busy = false;
   render();
   if (token !== gameToken) return;
@@ -753,7 +767,7 @@ boardEl.addEventListener('pointercancel', () => { if (drag){ drag.el.classList.r
 
 /* ============ Controles ============ */
 function undo(){
-  if (busy || !snaps.length) return;
+  if (online || busy || !snaps.length) return;
   gameToken++;
   const restore = s => { st = s.st; ids = s.ids; log.length = s.logLen; keys.length = s.keysLen; lastMove = s.lastMove; };
   if (settings.mode === 'ai'){

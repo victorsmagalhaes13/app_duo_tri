@@ -172,6 +172,183 @@ service cloud.firestore {
       allow read: if admin();
     }
 
+    // ---------- Miolim City (/miolim-city; lib/cidade/) ----------
+    // Em desenvolvimento: só admins e testadores entram, e o admin controla tudo pela aba "Miolim City" do painel.
+    // plataforma/cidade: controle do mundo e punições ({ uid: { expulso, mudo, apelido } }, fim em ms).
+    function equipe() { return conta() && (testador() || admin()); }
+    function cidade() { return get(/databases/$(database)/documents/plataforma/cidade).data; }
+    function podeEntrar() {
+      return conta() && livre(request.auth.uid) && (admin() || (testador()
+        && (!exists(/databases/$(database)/documents/plataforma/cidade)
+          || (cidade().ativa == true && cidade().acesso == 'equipe'
+            && cidade().moderacao.get(request.auth.uid, {}).get('expulso', 0) <= request.time.toMillis()))));
+    }
+    match /plataforma/cidade {
+      allow read: if equipe() || admin();
+      allow write: if admin()
+        && so(['ativa', 'acesso', 'chat', 'voz', 'alcance', 'maxSala', 'periodo', 'festa', 'aviso', 'destaque', 'ocultos', 'moderacao', 'eventos', 'atualizado'])
+        && request.resource.data.ativa is bool
+        && request.resource.data.acesso in ['equipe', 'admins']
+        && request.resource.data.chat is bool && request.resource.data.voz is bool && request.resource.data.festa is bool
+        && request.resource.data.alcance is int && request.resource.data.maxSala is int
+        && request.resource.data.aviso is string && request.resource.data.aviso.size() <= 200
+        && request.resource.data.ocultos is list && request.resource.data.ocultos.size() <= 500
+        && request.resource.data.moderacao is map && request.resource.data.moderacao.size() <= 300
+        && request.resource.data.get('eventos', {}) is map && request.resource.data.get('eventos', {}).size() <= 20
+        && request.resource.data.atualizado == request.time;
+    }
+    // Quem está na cidade agora (renovado a cada 40 s; apagado ao sair). O admin tira alguém apagando o registro.
+    match /cidade_presentes/{uid} {
+      allow read: if equipe() || admin();
+      allow create, update: if dono(uid) && podeEntrar()
+        && so(['apelido', 'sala', 's', 'visto'])
+        && texto('apelido', 24)
+        && request.resource.data.sala is int && request.resource.data.sala >= 1 && request.resource.data.sala <= 500
+        && request.resource.data.s is string && request.resource.data.s.size() <= 24
+        && request.resource.data.visto == request.time;
+      allow delete: if dono(uid) || admin();
+    }
+    // Convite/resposta de conexão direta entre dois jogadores (WebRTC): só os dois leem; quem recebe apaga.
+    match /cidade_sinais/{id} {
+      allow read: if logado() && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow create, update: if podeEntrar()
+        && so(['para', 'de', 'apelido', 'tipo', 'o', 'sdp', 'criado'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string
+        && id == request.resource.data.para + '_' + request.auth.uid
+        && texto('apelido', 24)
+        && request.resource.data.tipo in ['oferta', 'resposta']
+        && request.resource.data.o is string && request.resource.data.o.size() <= 24
+        && request.resource.data.sdp is string && request.resource.data.sdp.size() <= 20000
+        && request.resource.data.criado == request.time;
+      allow delete: if logado() && (resource == null || resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+    }
+
+    // Eventos (plataforma/cidade.eventos, criados pelo admin; lib/cidade/eventos.ts e public/shared/evento.js): disputa sempre
+    // entre dois jogadores. Quem procura adversário entra na fila; o par vira uma partida; quem vence soma 1 no placar.
+    // Chave do evento: "<jogo>:direto" = frente a frente (lances pela partida); ":recorde" ou ":melhor" = duelo de pontos.
+    function eventoCidade(id) { return cidade().get('eventos', {}).get(id, {}); }
+    // `folga` (ms): partida começada antes do fim ainda termina e conta.
+    function eventoAberto(id, folga) {
+      return eventoCidade(id).get('cancelado', true) == false
+        && eventoCidade(id).get('pvp', false) == true
+        && request.time.toMillis() >= eventoCidade(id).inicio
+        && request.time.toMillis() < eventoCidade(id).fim + folga;
+    }
+
+    // Placar: valor = vitórias (0 = entrou e ainda não venceu). Só sobe de 1 em 1, com uma partida vencida e ainda não contada,
+    // que é marcada como contada na mesma gravação.
+    match /cidade_eventos/{evento}/competidores/{uid} {
+      function partidaDe(p) { return /databases/$(database)/documents/cidade_eventos/$(evento)/partidas/$(p); }
+      function vitoria(p) {
+        return get(partidaDe(p)).data.creditado == false
+          && getAfter(partidaDe(p)).data.creditado == true
+          && ((get(partidaDe(p)).data.vencedor == 'a' && get(partidaDe(p)).data.a == uid)
+            || (get(partidaDe(p)).data.vencedor == 'b' && get(partidaDe(p)).data.b == uid));
+      }
+      allow read: if equipe() || admin();
+      allow create, update: if dono(uid) && podeEntrar() && eventoAberto(evento, 3600000)
+        && so(['apelido', 'valor', 'partida', 'atualizado'])
+        && request.resource.data.apelido is string && request.resource.data.apelido.size() <= 24
+        && request.resource.data.partida is string && request.resource.data.partida.size() <= 24
+        && request.resource.data.valor is int
+        && request.resource.data.atualizado == request.time
+        && ((resource == null && request.resource.data.valor == 0)
+          || (resource != null && request.resource.data.valor == resource.data.valor && request.resource.data.partida == resource.data.partida)
+          || (request.resource.data.valor == (resource == null ? 0 : resource.data.valor) + 1 && vitoria(request.resource.data.partida)));
+      allow delete: if dono(uid) || admin(); // o dono: ao excluir a conta
+    }
+
+    // Sala de espera: partida = '' enquanto procura. Quem forma o par marca as duas entradas e cria a partida numa gravação só;
+    // se alguém já foi chamado, a gravação inteira é recusada.
+    match /cidade_eventos/{evento}/fila/{uid} {
+      function chamado(p) { return getAfter(/databases/$(database)/documents/cidade_eventos/$(evento)/partidas/$(p)).data; }
+      allow read: if equipe() || admin();
+      allow create, update: if dono(uid) && podeEntrar() && eventoAberto(evento, 0)
+        && so(['apelido', 'partida', 'desde', 'visto'])
+        && request.resource.data.apelido is string && request.resource.data.apelido.size() <= 24
+        && request.resource.data.partida == ''
+        && request.resource.data.desde == request.time && request.resource.data.visto == request.time;
+      allow update: if dono(uid) && podeEntrar()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto'])
+        && request.resource.data.visto == request.time;
+      allow update: if podeEntrar()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['partida'])
+        && resource.data.partida == ''
+        && resource.data.visto > request.time - duration.value(60, 's')
+        && request.resource.data.partida is string && request.resource.data.partida.matches('[a-z0-9]{12,24}')
+        && !exists(/databases/$(database)/documents/cidade_eventos/$(evento)/partidas/$(request.resource.data.partida))
+        && chamado(request.resource.data.partida).a == request.auth.uid
+        && (uid == request.auth.uid || chamado(request.resource.data.partida).b == uid);
+      allow delete: if dono(uid) || admin();
+    }
+
+    // Uma partida entre a e b. Cada um só mexe no que é seu, e o vencedor só é gravado quando dá para conferir aqui: o próprio
+    // perdedor reconheceu ou desistiu, o outro sumiu ou estourou o tempo do lance, ou o duelo acabou e os pontos dizem quem foi.
+    match /cidade_eventos/{evento}/partidas/{id} {
+      function P() { return resource.data; }
+      function N() { return request.resource.data; }
+      function filaDe(u) { return /databases/$(database)/documents/cidade_eventos/$(evento)/fila/$(u); }
+      function meu() { return request.auth.uid == P().a ? 'a' : 'b'; }
+      function outro() { return request.auth.uid == P().a ? 'b' : 'a'; }
+      function joga() { return logado() && (P().a == request.auth.uid || P().b == request.auth.uid); }
+      function muda(campos) { return N().diff(P()).affectedKeys().hasOnly(campos); }
+      function direto() { return eventoCidade(evento).chave.matches('.*:direto'); }
+      function valendo() { return P().vencedor == '' && 'inicio' in P(); }
+      // 5 s de contagem + 8 min de duelo, e 20 s de folga para o último envio.
+      function acabouTempo(folga) { return request.time.toMillis() > P().inicio.toMillis() + 485000 + folga; }
+      function lance() {
+        return direto() && valendo() && P().vez == meu()
+          && muda(['lances', 'vez', 'quando'])
+          && N().vez in ['a', 'b'] && N().quando == request.time
+          && N().lances is list && N().lances.size() == P().lances.size() + 1 && N().lances.size() <= 800
+          && (P().lances.size() == 0 || N().lances[0:P().lances.size()] == P().lances)
+          && N().lances[P().lances.size()] is string && N().lances[P().lances.size()].size() <= 600;
+      }
+      function pontos() {
+        return !direto() && valendo() && !acabouTempo(20000)
+          && muda(meu() == 'a' ? ['pontosA', 'fimA'] : ['pontosB', 'fimB'])
+          && N().pontosA is number && N().pontosA >= 0 && N().pontosB is number && N().pontosB >= 0
+          && N().fimA is bool && N().fimB is bool
+          && (P().fimA == false || N().fimA == true && N().pontosA == P().pontosA)
+          && (P().fimB == false || N().fimB == true && N().pontosB == P().pontosB);
+      }
+      function melhorDe(x, y) { return x > 0 && (y == 0 || (eventoCidade(evento).chave.matches('.*:melhor') ? x < y : x > y)); }
+      function vencedorPontos() { return melhorDe(P().pontosA, P().pontosB) ? 'a' : melhorDe(P().pontosB, P().pontosA) ? 'b' : 'empate'; }
+      function vistoOutro() { return meu() == 'a' ? P().get('vistoB', P().criado) : P().get('vistoA', P().criado); }
+      function resultado() {
+        return P().vencedor == '' && muda(['vencedor', 'motivo'])
+          && N().motivo is string && N().motivo.size() <= 20
+          && ((!('inicio' in P()) && N().vencedor == 'nula')
+            || (valendo() && (
+              N().vencedor == outro()
+              || (direto() && N().vencedor == 'empate' && (meu() == 'a' ? P().empateB : P().empateA) == true)
+              || (N().vencedor == meu() && (direto() || !(meu() == 'a' ? P().fimB : P().fimA)) && vistoOutro() < request.time - duration.value(90, 's'))
+              || (direto() && N().vencedor == meu() && P().vez == outro() && P().get('quando', P().inicio) < request.time - duration.value(120, 's'))
+              || (!direto() && ((P().fimA && P().fimB) || acabouTempo(20000)) && N().vencedor == vencedorPontos()))));
+      }
+      allow read: if equipe() || admin();
+      allow create: if podeEntrar() && eventoAberto(evento, 0)
+        && so(['a', 'b', 'nomeA', 'nomeB', 'semente', 'vez', 'lances', 'pontosA', 'pontosB', 'fimA', 'fimB', 'empateA', 'empateB', 'vencedor', 'motivo', 'creditado', 'criado'])
+        && id.matches('[a-z0-9]{12,24}')
+        && N().a == request.auth.uid && N().b is string && N().b != N().a
+        && N().nomeA == get(filaDe(N().a)).data.apelido && N().nomeB == get(filaDe(N().b)).data.apelido
+        && getAfter(filaDe(N().a)).data.partida == id && getAfter(filaDe(N().b)).data.partida == id
+        && N().semente is int && N().semente >= 0 && N().vez == (N().semente % 2 == 0 ? 'a' : 'b')
+        && N().lances == [] && N().pontosA == 0 && N().pontosB == 0 && N().fimA == false && N().fimB == false
+        && N().empateA == false && N().empateB == false
+        && N().vencedor == '' && N().motivo == '' && N().creditado == false && N().criado == request.time;
+      allow update: if joga() && podeEntrar() && eventoAberto(evento, 3600000) && (
+        (muda([meu() == 'a' ? 'vistoA' : 'vistoB']) && (meu() == 'a' ? N().vistoA : N().vistoB) == request.time)
+        || (muda(['inicio']) && !('inicio' in P()) && P().vencedor == '' && 'vistoA' in P() && 'vistoB' in P() && N().inicio == request.time)
+        || lance() || pontos()
+        || (direto() && valendo() && muda([meu() == 'a' ? 'empateA' : 'empateB']) && (meu() == 'a' ? N().empateA : N().empateB) == true)
+        || resultado()
+        || (muda(['creditado']) && P().creditado == false && N().creditado == true && P().vencedor == meu()
+          && getAfter(/databases/$(database)/documents/cidade_eventos/$(evento)/competidores/$(request.auth.uid)).data.partida == id));
+      // O jogador só apaga ao excluir a conta (o perfil sai antes): senão apagar serviria para fugir da derrota.
+      allow delete: if admin() || (joga() && !existsAfter(/databases/$(database)/documents/perfis/$(request.auth.uid)));
+    }
     // Contador geral de visitas: qualquer um lê e soma no máximo 1 em cada campo.
     match /visitas/geral {
       allow read: if true;

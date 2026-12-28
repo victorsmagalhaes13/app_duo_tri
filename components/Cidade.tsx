@@ -1,0 +1,748 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import ART from '@/lib/art';
+import { CATEGORIES, GAMES, fold } from '@/lib/games';
+import { adminConfigCidade, adminPlacarEvento, jogosNoSite, plataformaLocal, PLATAFORMA_VAZIA } from '@/lib/plataforma';
+import { salao, sfx, storeGet, storeSet } from '@/lib/store';
+import { AVATAR_F, AVATAR_M, CORES, GESTOS, OPCOES, avatarSurpresa, validaAvatar, type Avatar, type CampoCor, type CampoOpcao, type Gesto } from '@/lib/cidade/avatar';
+import { CIDADE_PADRAO, VOLTA, useAcessoCidade, type CidadeConfig } from '@/lib/cidade/config';
+import {
+  NOME_FORMATO, abrirPartida, acertarPartidas, comoVence, dataHora, entrarNaEspera, estadoEvento, eventosNaCidade, fmtVitorias, formatoDoJogo, jogoDoEvento, lerPlacar, procurar, quando, sairDaEspera, sinalNaEspera,
+  type Espera, type EstadoEvento, type Evento, type MarcaEvento, type Placar,
+} from '@/lib/cidade/eventos';
+import { Mundo, Vitrine, type Estande, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
+import { MAX_FALA, Rede, type EstadoRede, type Pessoa, type Pose } from '@/lib/cidade/rede';
+import { GameArt } from './GameArt';
+import { CloseIcon, SearchIcon } from './Icons';
+import { LogoMark } from './Logo';
+
+/* Miolim City: avatar + cidade 3D onde cada jogo é um estande. Fluxo: confere o acesso → monta o avatar → cidade.
+   Quem volta de um jogo aberto por um estande cai direto na frente dele (marca VOLTA na sessão da aba). */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Janela = Window & {
+  THREE?: any; __testeCidade?: any;
+  DUOTRI_CONFIG?: { cidade?: { ice?: RTCIceServer[] } };
+  Salao?: { loadScript: (s: string) => Promise<void>; nuvem?: any; teclas?: any; toast?: (m: string, ms?: number) => void };
+};
+const jan = () => window as unknown as Janela;
+const CHAVE_AVATAR = 'cidade:avatar';
+const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ACOES = [
+  ['frente', 'Andar para frente', 'KeyW', 'ArrowUp'], ['tras', 'Andar para trás', 'KeyS', 'ArrowDown'], ['esquerda', 'Esquerda', 'KeyA', 'ArrowLeft'], ['direita', 'Direita', 'KeyD', 'ArrowRight'],
+  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar no jogo', 'KeyE'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['mapa', 'Mapa', 'KeyM'],
+  ['g1', 'Acenar', 'Digit1'], ['g2', 'Dançar', 'Digit2'], ['g3', 'Festejar', 'Digit3'], ['g4', 'Aplaudir', 'Digit4'],
+];
+
+const P = ({ d, size = 18 }: { d: string; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const IC = {
+  mapa: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  gente: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M18.5 14.5A7 7 0 0 1 22 21',
+  avatar: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 22a8 8 0 0 1 16 0',
+  mic: 'M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zM5 11a7 7 0 0 0 14 0M12 18v4',
+  mudo: 'M9 9v3a3 3 0 0 0 5 2.2M15 10V5a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v4M3 3l18 18',
+  sair: 'M10 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5M16 17l5-5-5-5M21 12H9',
+  teclas: 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
+  som: 'M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
+  semsom: 'M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6',
+  gesto: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
+  fala: 'M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z',
+  enviar: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+};
+
+type Volta = { jogo: string; evento?: MarcaEvento };
+/** Estande (ou sala de evento) de onde o jogador saiu, se está voltando de um jogo. */
+function estandeDeVolta(): Volta | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(VOLTA) || 'null');
+    return v && typeof v.jogo === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+const gravaVolta = (jogo: string | null, evento?: MarcaEvento) => {
+  try {
+    if (jogo) sessionStorage.setItem(VOLTA, JSON.stringify({ jogo, evento }));
+    else sessionStorage.removeItem(VOLTA);
+  } catch { /* sem sessionStorage: volta para a praça */ }
+};
+
+export default function Cidade() {
+  const { acesso, admin, api, conta } = useAcessoCidade();
+  const [three, setThree] = useState<any>(null);
+  const [erro, setErro] = useState(false);
+  const [avatar, setAvatar] = useState<Avatar | null>(null);
+  const [novo, setNovo] = useState(true);
+  const [tela, setTela] = useState<'avatar' | 'cidade'>('avatar');
+  const [volta, setVolta] = useState<Volta | null>(null);
+  // Acesso conferido uma vez basta para a tela; perder a permissão depois é tratado pela rede (regras do banco).
+  const [liberado, setLiberado] = useState<'online' | 'previa' | null>(null);
+
+  useEffect(() => {
+    if (acesso === 'online' || (acesso === 'previa' && !liberado)) setLiberado(acesso);
+    if (acesso === 'nao' && conta?.ban) setLiberado(null);
+  }, [acesso, liberado, conta?.ban]);
+
+  useEffect(() => {
+    if (!liberado || three) return;
+    const salvo = storeGet<unknown>(CHAVE_AVATAR, null), v = estandeDeVolta();
+    setNovo(!salvo);
+    setAvatar(validaAvatar(salvo));
+    setVolta(v);
+    if (v && salvo) setTela('cidade');
+    const S = jan().Salao!;
+    Promise.all([jan().THREE ? null : S.loadScript('vendor/three.min.js'), S.teclas ? null : S.loadScript('teclas.js')])
+      .then(() => {
+        S.teclas.definir({ jogo: 'cidade', acoes: ACOES });
+        setThree(jan().THREE);
+      })
+      .catch(() => setErro(true));
+  }, [liberado, three]);
+
+  // Voltou pelo botão do navegador com a página guardada: abre de novo, já no estande.
+  useEffect(() => {
+    const f = (e: PageTransitionEvent) => e.persisted && location.reload();
+    window.addEventListener('pageshow', f);
+    return () => window.removeEventListener('pageshow', f);
+  }, []);
+
+  if (!liberado) {
+    return acesso === 'nao' ? (
+      <main className="cid-centro">
+        <LogoMark size={54} />
+        <h1>Página não encontrada</h1>
+        <a className="btn primary" href="./">Ver todos os jogos</a>
+      </main>
+    ) : (
+      <main className="cid-centro" aria-busy="true"><span className="cid-gira"><LogoMark size={54} /></span></main>
+    );
+  }
+  if (erro) return (
+    <main className="cid-centro"><h1>Não foi possível abrir a cidade</h1><p>Confira a internet e tente de novo.</p><button className="btn primary" onClick={() => location.reload()}>Tentar de novo</button></main>
+  );
+  if (!three || !avatar) return <main className="cid-centro" aria-busy="true"><span className="cid-gira"><LogoMark size={54} /></span><p>Abrindo a Miolim City…</p></main>;
+
+  return (
+    <>
+      <link rel="stylesheet" href="/shared/salao.css" />
+      {tela === 'avatar' ? (
+        <Editor T={three} inicial={avatar} novo={novo} onPronto={a => { storeGrava(a); setAvatar(a); setNovo(false); setTela('cidade'); sfx('power'); }} />
+      ) : (
+        <Mapa3D T={three} avatar={avatar} onAvatar={a => { storeGrava(a); setAvatar(a); }} online={liberado === 'online'} admin={admin} api={api} uid={conta?.user?.id || ''} apelido={conta?.apelido || conta?.convidado || 'Você'} volta={volta} ban={!!conta?.ban} />
+      )}
+    </>
+  );
+}
+function storeGrava(a: Avatar) {
+  const s = salao()?.store;
+  if (s) s.set(CHAVE_AVATAR, a);
+  else storeSet(CHAVE_AVATAR, a);
+}
+
+/* ================= Editor de avatar ================= */
+
+const ABAS: { id: string; nome: string; rosto?: boolean; partes: { campo?: CampoOpcao; cor?: CampoCor; nome: string; se?: (a: Avatar) => boolean }[] }[] = [
+  { id: 'corpo', nome: 'Corpo', partes: [{ campo: 'corpo', nome: 'Avatar' }, { cor: 'pele', nome: 'Tom de pele' }] },
+  { id: 'cabelo', nome: 'Cabelo', rosto: true, partes: [{ campo: 'cabelo', nome: 'Corte' }, { cor: 'corCabelo', nome: 'Cor do cabelo' }] },
+  { id: 'rosto', nome: 'Rosto', rosto: true, partes: [{ campo: 'olhos', nome: 'Olhos' }, { cor: 'corOlhos', nome: 'Cor dos olhos' }, { campo: 'boca', nome: 'Boca' }, { campo: 'barba', nome: 'Barba' }] },
+  { id: 'roupa', nome: 'Roupa', partes: [
+    { campo: 'topo', nome: 'Parte de cima' }, { cor: 'corTopo', nome: 'Cor de cima' }, { campo: 'baixo', nome: 'Parte de baixo', se: a => a.topo !== 'vestido' }, { cor: 'corBaixo', nome: 'Cor de baixo', se: a => a.topo !== 'vestido' },
+    { campo: 'calcado', nome: 'Calçado' }, { cor: 'corCalcado', nome: 'Cor do calçado' },
+  ] },
+  { id: 'extras', nome: 'Acessórios', partes: [{ campo: 'cabeca', nome: 'Cabeça' }, { campo: 'oculos', nome: 'Óculos' }, { campo: 'costas', nome: 'Costas' }, { cor: 'corExtra', nome: 'Cor dos acessórios' }] },
+];
+
+function Editor({ T, inicial, novo, onPronto, onCancelar }: { T: any; inicial: Avatar; novo?: boolean; onPronto: (a: Avatar) => void; onCancelar?: () => void }) {
+  const [a, setA] = useState(inicial);
+  const [aba, setAba] = useState(ABAS[0]);
+  const palco = useRef<HTMLDivElement>(null);
+  const vitrine = useRef<Vitrine | null>(null);
+  useEffect(() => {
+    const v = (vitrine.current = new Vitrine(T, palco.current!));
+    return () => v.fim();
+  }, [T]);
+  useEffect(() => vitrine.current?.mostrar(a), [a]);
+  useEffect(() => vitrine.current?.foco(!!aba.rosto), [aba]);
+
+  const troca = (k: CampoOpcao | CampoCor, v: string) => {
+    sfx('tick');
+    // Ainda não mexeu em nada: trocar de corpo traz o visual padrão dele.
+    if (k === 'corpo' && [AVATAR_F, AVATAR_M].some(p => JSON.stringify(p) === JSON.stringify(a))) setA(v === 'm' ? AVATAR_M : AVATAR_F);
+    else setA({ ...a, [k]: v });
+  };
+  return (
+    <main className="cid-editor">
+      <div className="cid-vitrine" ref={palco}>
+        <header className="cid-editor-topo">
+          {onCancelar ? <button className="cid-b" onClick={onCancelar}><CloseIcon size={16} /> Cancelar</button> : <a className="cid-b" href="./"><P d={IC.sair} size={16} /> Sair</a>}
+        </header>
+        <p className="cid-dica-giro">Arraste para girar</p>
+      </div>
+      <section className="cid-painel" aria-label="Personalizar avatar">
+        <div className="cid-painel-topo">
+          <h1>{onCancelar ? 'Seu avatar' : <>Miolim <em>City</em></>}</h1>
+          <p>{novo ? 'Crie seu avatar para entrar na cidade.' : 'Mude o que quiser. Fica salvo para a próxima vez.'}</p>
+        </div>
+        <div className="cid-abas" role="tablist">
+          {ABAS.map(x => <button key={x.id} role="tab" aria-selected={aba === x} onClick={() => { setAba(x); sfx('tick'); }}>{x.nome}</button>)}
+        </div>
+        <div className="cid-opcoes" role="tabpanel">
+          {aba.partes.filter(p => !p.se || p.se(a)).map(p => (
+            <fieldset key={p.nome}>
+              <legend>{p.nome}</legend>
+              {p.campo ? (
+                <div className="cid-chips">{(OPCOES[p.campo] as [string, string][]).map(([id, nome]) => <button key={id} aria-pressed={a[p.campo!] === id} onClick={() => troca(p.campo!, id)}>{nome}</button>)}</div>
+              ) : (
+                <div className="cid-cores">{CORES[p.cor!].map((c, i) => <button key={c} style={{ '--c': c } as CSSProperties} aria-pressed={a[p.cor!] === c} aria-label={`${p.nome} ${i + 1}`} onClick={() => troca(p.cor!, c)} />)}</div>
+              )}
+            </fieldset>
+          ))}
+        </div>
+        <div className="cid-painel-pe">
+          <button className="cid-b grande" onClick={() => { sfx('dice'); setA(avatarSurpresa(a.corpo)); vitrine.current?.gesto('festejar'); }}>Surpresa</button>
+          <button className="cid-b grande cheio" onClick={() => onPronto(a)}>{onCancelar ? 'Salvar avatar' : 'Entrar na cidade'}</button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/* ================= Cidade ================= */
+
+type Linha = { n: number; quem: string; texto: string; tipo: 'eu' | 'outro' | 'aviso' };
+
+function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, ban }: {
+  T: any; avatar: Avatar; onAvatar: (a: Avatar) => void; online: boolean; admin: boolean; api: any; uid: string; apelido: string; volta: Volta | null; ban: boolean;
+}) {
+  const palco = useRef<HTMLDivElement>(null), rotulos = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null), log = useRef<HTMLOListElement>(null);
+  const mundo = useRef<Mundo | null>(null), rede = useRef<Rede | null>(null), indo = useRef(false), seq = useRef(0);
+  const [cfg, setCfg] = useState<CidadeConfig>(CIDADE_PADRAO);
+  const [pronta, setPronta] = useState(false);
+  const [semControle, setSemControle] = useState(false); // não deu para ler o controle: eventos não aparecem
+  const [falhou, setFalhou] = useState(false);
+  const [perto, setPerto] = useState<Estande | null>(null);
+  const [estado, setEstado] = useState<{ e: EstadoRede | 'solo'; motivo?: string }>({ e: online ? 'entrando' : 'solo' });
+  const [pessoas, setPessoas] = useState<Pessoa[]>([]);
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [mic, setMic] = useState(false);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [texto, setTexto] = useState('');
+  const [avisoFechado, setAvisoFechado] = useState('');
+  const [som, setSom] = useState(true);
+  const [entrada, setEntrada] = useState(0); // muda para reconectar
+
+  const anota = useCallback((quem: string, t: string, tipo: Linha['tipo']) => setLinhas(l => [...l.slice(-39), { n: ++seq.current, quem, texto: t, tipo }]), []);
+  // Quem está aqui agora: serve para pôr todos de volta quando o mundo é refeito.
+  const gente = useRef(new Map<string, { nome: string; avatar: Avatar; pose: Pose }>());
+
+  /* Ruas = categorias; estandes = jogos no ar. Quem está em desenvolvimento ou homologação não aparece. */
+  const ruasDe = useCallback((ocultos: string[]): RuaCidade[] => {
+    const jogos = jogosNoSite(plataformaLocal() || PLATAFORMA_VAZIA).filter(g => !ocultos.includes(g.id));
+    return CATEGORIES.map(c => ({ id: c.id, nome: c.name, cor: c.color, jogos: jogos.filter(g => g.cat === c.id).map(g => ({ id: g.id, nome: g.name, cor: g.accent, fundo: g.bg, svg: ART[g.art || g.id]?.() || '' })) }));
+  }, []);
+
+  // O controle do admin vem antes do mundo: a planta depende dos jogos ocultos.
+  useEffect(() => {
+    let vivo = true;
+    setSom(storeGet('som', true));
+    (async () => {
+      let c = CIDADE_PADRAO;
+      if (online) try { c = await Rede.lerConfig(jan().Salao!.nuvem, await api.token()); if (vivo) setSemControle(false); } catch { if (vivo) setSemControle(true); /* a entrada na rede mostra o motivo */ }
+      // Prévia: sem conta da equipe no site, vale a sessão do painel admin ou, em outra aba, a cópia que ele deixou.
+      else try { c = await adminConfigCidade(); if (vivo) setSemControle(false); } catch { if (vivo) setSemControle(true); }
+      if (vivo) { setCfg(c); setPronta(true); }
+    })();
+    // Na prévia não há rede para reler o controle: evento criado, mudado ou apagado chega por aqui.
+    const i = online ? 0 : window.setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const c = await adminConfigCidade();
+        if (vivo) { setCfg(a => (JSON.stringify(a) === JSON.stringify(c) ? a : c)); setSemControle(false); }
+      } catch { /* sem sessão ou sem internet: fica o último controle lido */ }
+    }, 25_000);
+    return () => { vivo = false; clearInterval(i); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, api]);
+
+  const ocultos = cfg.ocultos.join();
+  useEffect(() => {
+    if (!pronta) return;
+    let m: Mundo;
+    const antes = mundo.current?.eu;
+    try {
+      m = new Mundo(T, palco.current!, rotulos.current!, ruasDe(ocultos ? ocultos.split(',') : []), avatarRef.current, apelido, {
+        perto: setPerto,
+        sala: setSalaId,
+        mover: (x, z, ry, v, ar) => rede.current?.mover(x, z, ry, v, ar),
+        distancia: (u, d) => rede.current?.distancia(u, d),
+        som: (n, f) => salao()?.sfx(n, f),
+      }, antes ? null : volta?.jogo);
+    } catch { setFalhou(true); return; }
+    // Estande novo ou escondido pelo admin: o mundo é refeito, cada um continua onde estava e as conexões não caem.
+    if (antes) Object.assign(m.eu, { x: antes.x, z: antes.z, ry: antes.ry });
+    gente.current.forEach((g, u) => { m.entrou(u, g.nome, g.avatar, g.pose); m.pose(u, g.pose); });
+    m.micMeu(micRef.current);
+    mundo.current = m;
+    m.configurar(cfgRef.current);
+    if (jan().__testeCidade) Object.assign(jan().__testeCidade, { mundo: m, rede });
+    return () => { m.fim(); };
+    // O apelido e o avatar mudam sem refazer o mundo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [T, pronta, ocultos]);
+  const avatarRef = useRef(avatar); avatarRef.current = avatar;
+  const cfgRef = useRef(cfg); cfgRef.current = cfg;
+  const micRef = useRef(mic); micRef.current = mic;
+  useEffect(() => { mundo.current?.configurar(cfg); }, [cfg]);
+
+  // Rede: entra depois que o mundo existe. Refeita só ao reconectar.
+  useEffect(() => {
+    if (!pronta || !online || !uid || falhou) return;
+    const N = gente.current; N.clear();
+    const r = new Rede(jan().Salao!.nuvem, () => api.token(), { uid, apelido: apelido.slice(0, 24), avatar: avatarRef.current, admin }, jan().DUOTRI_CONFIG?.cidade?.ice || ICE, {
+      entrou: (u, n, a, p) => { N.set(u, { nome: n, avatar: a, pose: p }); mundo.current?.entrou(u, n, a, p); anota(n, 'chegou à cidade', 'aviso'); salao()?.sfx('chip'); },
+      saiu: (u, jogo) => { mundo.current?.saiu(u); anota(N.get(u)?.nome || 'Alguém', jogo ? `foi jogar ${jogo}` : 'saiu', 'aviso'); N.delete(u); },
+      pose: (u, p) => { const g = N.get(u); if (g) g.pose = p; mundo.current?.pose(u, p); },
+      avatar: (u, a) => { const g = N.get(u); if (g) g.avatar = a; mundo.current?.trocaAvatar(u, a); },
+      fala: (u, n, t) => { mundo.current?.fala(u, t); anota(n, t, 'outro'); salao()?.sfx('move', 0.4); },
+      gesto: (u, g) => mundo.current?.gesto(u, g),
+      pessoas: setPessoas,
+      estado: (e, motivo) => { setEstado({ e, motivo }); if (e === 'fora') setMic(false); },
+      config: c => { setSemControle(false); setCfg(a => (JSON.stringify(a) === JSON.stringify(c) ? a : c)); },
+      micCaiu: () => { setMic(false); mundo.current?.micMeu(false); jan().Salao?.toast?.('Seu microfone foi desligado.'); },
+    });
+    rede.current = r;
+    r.entrar();
+    const tchau = () => { r.sair(); };
+    window.addEventListener('pagehide', tchau);
+    return () => { window.removeEventListener('pagehide', tchau); rede.current = null; r.sair(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pronta, online, uid, falhou, entrada]);
+  useEffect(() => { if (ban) rede.current?.sair(); }, [ban]);
+
+  /* ---------- Eventos (salas de competição) ---------- */
+  const agora = useCallback(() => rede.current?.agora() ?? Date.now(), []);
+  const [eventos, setEventos] = useState<{ e: Evento; estado: EstadoEvento }[]>([]);
+  const [placares, setPlacares] = useState<Record<string, Placar>>({});
+  const [salaId, setSalaId] = useState<string | null>(null);
+  const [vendo, setVendo] = useState<string | null>(null);
+  const [dispensado, setDispensado] = useState('');
+  const voltaEvento = useRef(volta?.evento?.id || null);
+  // Começo e fim valem pelo relógio: confere a cada segundo e só redesenha quando algum evento muda de situação.
+  useEffect(() => {
+    const f = () => {
+      const noSite = new Set(jogosNoSite(plataformaLocal() || PLATAFORMA_VAZIA).map(g => g.id)), n = eventosNaCidade(cfg.eventos, noSite, agora());
+      setEventos(a => (JSON.stringify(a) === JSON.stringify(n) ? a : n));
+    };
+    f();
+    const i = setInterval(f, 1000);
+    return () => clearInterval(i);
+  }, [cfg.eventos, agora]);
+
+  const lerPlacares = useCallback(async (l: Evento[]) => {
+    const n = jan().Salao?.nuvem;
+    if (!n || !l.length || document.hidden) return;
+    try {
+      const tk = online ? await api.token() : '', r = await Promise.all(l.map(async e => [e.id, online ? await lerPlacar(n, tk, e, uid, 20, agora()) : await adminPlacarEvento(e)] as const));
+      setPlacares(a => { const b = { ...a, ...Object.fromEntries(r) }; return JSON.stringify(a) === JSON.stringify(b) ? a : b; });
+    } catch { /* sem internet agora: tenta na próxima volta */ }
+  }, [online, api, uid, agora]);
+  // Telões: todos ao mudar um evento e a cada minuto; a sala em que a pessoa está (ou abriu), a cada 10 s.
+  useEffect(() => {
+    if (!pronta) return;
+    lerPlacares(eventos.filter(x => x.estado !== 'futuro').map(x => x.e));
+    const i = setInterval(() => lerPlacares(eventos.filter(x => x.estado === 'vivo').map(x => x.e)), 60_000);
+    return () => clearInterval(i);
+  }, [eventos, lerPlacares, pronta]);
+  const foco = eventos.find(x => x.e.id === (vendo || salaId)), focoVivo = foco?.estado === 'vivo' ? foco.e : null;
+  useEffect(() => {
+    if (!focoVivo) return;
+    lerPlacares([focoVivo]);
+    const i = setInterval(() => lerPlacares([focoVivo]), 10_000);
+    return () => clearInterval(i);
+  }, [focoVivo, lerPlacares]);
+
+  // Salas do mundo 3D: vem depois do efeito que cria o mundo, para valer também quando ele é refeito.
+  useEffect(() => {
+    const m = mundo.current;
+    if (!m || !pronta) return;
+    m.eventos(eventos.flatMap(({ e, estado }): SalaCidade[] => {
+      const g = jogoDoEvento(e), p = placares[e.id];
+      if (!g) return [];
+      return [{
+        id: e.id, nome: e.nome, estado, jogo: { id: g.id, nome: g.name, cor: g.accent, fundo: g.bg, svg: ART[g.art || g.id]?.() || '' },
+        quando: estado === 'futuro' ? `Começa ${dataHora(e.inicio)}` : estado === 'vivo' ? `Ao vivo até ${dataHora(e.fim)}` : 'Evento encerrado',
+        rotulo: p?.esperando ? `${p.esperando} na sala de espera` : p?.total ? quantos(p.total) : e.premio ? `Prêmio: ${e.premio}` : NOME_FORMATO[formatoDoJogo(e.jogo) || 'duelo'], carregou: !!p,
+        linhas: (p?.linhas || []).slice(0, 5).map(l => ({ posicao: l.posicao, nome: l.apelido, valor: fmtVitorias(l.valor), eu: l.uid === uid })),
+      }];
+    }), semControle);
+    if (voltaEvento.current && eventos.length) { m.irParaEvento(voltaEvento.current); voltaEvento.current = null; }
+  }, [eventos, placares, uid, pronta, ocultos, T, semControle]);
+
+  /* Sala de espera: a pessoa continua andando e conversando pela cidade enquanto o adversário não chega. */
+  const [espera, setEspera] = useState<{ e: Evento; desde: number } | null>(null);
+  const [fila, setFila] = useState<Espera['pessoas']>([]);
+  const [achou, setAchou] = useState('');
+  const esperar = useCallback((e: Evento) => {
+    if (indo.current) return;
+    if (!online || !jan().Salao?.nuvem) { jan().Salao?.toast?.('Entre no site com uma conta de admin ou testador para jogar.', 4000); return; }
+    if (estadoEvento(e, agora()) !== 'vivo') return;
+    sfx('power');
+    setFila([]);
+    setEspera(a => (a?.e.id === e.id ? a : { e, desde: Date.now() }));
+  }, [online, agora]);
+  const esperaRef = useRef(espera); esperaRef.current = espera;
+  const deixarEspera = useCallback(async () => {
+    const x = esperaRef.current, n = jan().Salao?.nuvem;
+    setEspera(null);
+    if (x && n) try { await sairDaEspera(n, await api.token(), x.e, uid); } catch { /* sem sinal, a entrada vence sozinha */ }
+  }, [api, uid]);
+
+  const esperaId = espera?.e.id;
+  useEffect(() => {
+    const x = esperaRef.current, n = jan().Salao?.nuvem;
+    if (!x || !n) return;
+    const e = x.e, g = jogoDoEvento(e)!;
+    let vivo = true, dentro = false, sinal = 0, t = 0;
+    const volta = async () => {
+      try {
+        const tk = await api.token();
+        if (!vivo) return;
+        if (!dentro) { await entrarNaEspera(n, tk, e, uid, apelido); dentro = true; sinal = Date.now(); }
+        else if (Date.now() - sinal > 10_000) { await sinalNaEspera(n, tk, e, uid); sinal = Date.now(); }
+        if (!vivo) { sairDaEspera(n, tk, e, uid).catch(() => {}); return; }
+        const r = await procurar(n, tk, e, uid, agora());
+        if (!vivo && !r.partida) return;
+        setFila(r.pessoas);
+        if (r.partida) {
+          const m = await abrirPartida(n, tk, e, r.partida, uid, rede.current?.desvio || 0);
+          if (!m || !vivo) dentro = false; // a partida foi cancelada antes de abrir: volta para a fila
+          else {
+            indo.current = true;
+            setAchou(m.rival); sfx('score');
+            gravaVolta(g.id, m);
+            await new Promise(ok => setTimeout(ok, 1600));
+            document.documentElement.classList.add('cid-saindo');
+            await Promise.all([rede.current?.sair(g.name), new Promise(ok => setTimeout(ok, 260))]);
+            location.href = g.href;
+            return;
+          }
+        }
+      } catch (err) {
+        if ((err as { code?: string }).code === 'PERMISSION_DENIED' && vivo) {
+          setEspera(null);
+          jan().Salao?.toast?.('O servidor não aceitou sua entrada: o evento pode ter acabado ou mudado.', 5000);
+          return;
+        }
+        /* sem internet agora: tenta na próxima volta */
+      }
+      if (vivo) t = window.setTimeout(volta, 2500);
+    };
+    volta();
+    return () => { vivo = false; clearTimeout(t); };
+    // O evento e o apelido são os de quando a pessoa entrou na espera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [esperaId, api, uid]);
+  // O evento acabou (ou foi alterado) enquanto a pessoa esperava.
+  useEffect(() => {
+    if (!espera || achou || eventos.some(x => x.e.id === espera.e.id && x.estado === 'vivo')) return;
+    if (!eventos.length && !cfg.eventos[espera.e.id]?.pvp) return void deixarEspera();
+    if (estadoEvento(cfg.eventos[espera.e.id] || espera.e, agora()) !== 'vivo') { deixarEspera(); jan().Salao?.toast?.('O evento acabou.', 4000); }
+  }, [eventos, espera, achou, cfg.eventos, agora, deixarEspera]);
+
+  // Partidas deixadas para trás: fecha as abandonadas e soma a vitória que faltou.
+  useEffect(() => {
+    if (!pronta || !online || !uid) return;
+    const f = async () => { const n = jan().Salao?.nuvem; if (n && !indo.current && !document.hidden) try { await acertarPartidas(n, await api.token(), uid, agora()); } catch { /* tenta na próxima */ } };
+    f();
+    const i = setInterval(f, 20_000);
+    return () => clearInterval(i);
+  }, [pronta, online, uid, api, agora]);
+  // Voltou da partida pedindo outro adversário.
+  const denovo = useRef(volta?.evento?.denovo ? volta.evento.id : null);
+  useEffect(() => {
+    const x = denovo.current && eventos.find(y => y.e.id === denovo.current);
+    if (!x || !pronta) return;
+    denovo.current = null;
+    esperar(x.e);
+  }, [eventos, pronta, esperar]);
+
+  /* ---------- Ações ---------- */
+  const jogar = useCallback(async (e: Estande | null) => {
+    const g = e && GAMES.find(x => x.id === e.jogo.id);
+    if (!g || indo.current) return;
+    indo.current = true;
+    sfx('power');
+    gravaVolta(g.id);
+    deixarEspera();
+    document.documentElement.classList.add('cid-saindo');
+    await Promise.all([rede.current?.sair(g.name), new Promise(ok => setTimeout(ok, 260))]);
+    location.href = g.href;
+  }, [deixarEspera]);
+  // Voltou por bfcache ou a navegação falhou: destrava.
+  useEffect(() => () => document.documentElement.classList.remove('cid-saindo'), []);
+
+  const sair = async () => { indo.current = true; gravaVolta(null); await Promise.all([deixarEspera(), rede.current?.sair()]); location.href = './'; };
+  const gesto = useCallback((g: Gesto) => { mundo.current?.gesto(null, g); rede.current?.gesto(g); setPainel(null); }, []);
+  const alternaMic = useCallback(async () => {
+    const r = rede.current;
+    if (!r) return;
+    if (mic) { r.desligarMic(); setMic(false); mundo.current?.micMeu(false); return; }
+    try { await r.ligarMic(); setMic(true); mundo.current?.micMeu(true); jan().Salao?.toast?.('Microfone ligado: só quem está perto ouve você.'); }
+    catch (e) { jan().Salao?.toast?.((e as Error).message, 4000); }
+  }, [mic]);
+  const falar = (e: FormEvent) => {
+    e.preventDefault();
+    const t = texto.trim();
+    campo.current?.blur();
+    if (!t) return;
+    setTexto('');
+    const n = rede.current ? rede.current.falar(t) : 0;
+    if (n < 0) { anota('', cfg.chat ? 'Você está silenciado pela equipe.' : 'O chat está desligado agora.', 'aviso'); return; }
+    mundo.current?.fala(null, t);
+    anota(apelido, t, 'eu');
+    if (!n) anota('', 'Ninguém por perto ouviu. Chegue mais perto de alguém.', 'aviso');
+  };
+  useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas]);
+
+  useEffect(() => { if (mundo.current) { mundo.current.pausado = editando || painel === 'mapa'; mundo.current.soltaTeclas(); } }, [editando, painel]);
+  const sala = eventos.find(x => x.e.id === salaId) || null, aberto = painel === 'evento' ? eventos.find(x => x.e.id === vendo) : null;
+  const verSala = (id: string) => { setVendo(id); setPainel('evento'); sfx('tick'); };
+  useEffect(() => { if (painel !== 'evento') setVendo(null); }, [painel]);
+  const anuncio = !espera && eventos.find(x => x.estado === 'vivo' && x.e.id !== salaId && x.e.id !== dispensado);
+  const acoes = useRef<Record<string, () => void>>({});
+  acoes.current = {
+    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : jogar(perto)), KeyV: () => cfg.voz && alternaMic(), KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
+    Digit1: () => gesto(GESTOS[0][0]), Digit2: () => gesto(GESTOS[1][0]), Digit3: () => gesto(GESTOS[2][0]), Digit4: () => gesto(GESTOS[3][0]),
+  };
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (e.key === 'Escape') { if (alvo === campo.current) campo.current?.blur(); setPainel(null); return; }
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || editando || alvo?.closest?.('input,textarea,select') || (e.code === 'Enter' && alvo?.closest?.('button,a'))) return;
+      const g = acoes.current[e.code];
+      if (g) { e.preventDefault(); g(); }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [editando]);
+
+  const ligados = pessoas.filter(p => p.estado === 'ligado'), aoLado = ligados.filter(p => p.perto);
+  const jogo = perto && GAMES.find(g => g.id === perto.jogo.id);
+
+  if (falhou) return <main className="cid-centro"><h1>Este aparelho não conseguiu abrir o 3D</h1><p>Ative a aceleração gráfica do navegador ou tente em outro aparelho.</p><a className="btn primary" href="./">Ver todos os jogos</a></main>;
+
+  return (
+    <main className="cid">
+      <div className="cid-palco" ref={palco}><div className="cid-rotulos" ref={rotulos} /></div>
+
+      <header className="cid-topo">
+        <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span></div>
+        <nav className="cid-botoes" aria-label="Cidade">
+          <button className="cid-b" onClick={() => setPainel(painel === 'gente' ? null : 'gente')} aria-expanded={painel === 'gente'} title="Pessoas na cidade"><P d={IC.gente} /><b>{ligados.length + 1}</b></button>
+          <button className="cid-b" onClick={() => setPainel(painel === 'mapa' ? null : 'mapa')} aria-expanded={painel === 'mapa'} title="Mapa"><P d={IC.mapa} /><span>Mapa</span></button>
+          <button className="cid-b" onClick={() => { setPainel(null); setEditando(true); }} title="Seu avatar"><P d={IC.avatar} /><span>Avatar</span></button>
+          <button className="cid-b so-teclado" data-teclas-btn title="Configurar teclas" aria-label="Configurar teclas"><P d={IC.teclas} /></button>
+          <button className="cid-b" onClick={() => { const v = !som; setSom(v); salao()?.setSound(v); }} aria-pressed={som} title={som ? 'Desligar som' : 'Ligar som'} aria-label={som ? 'Desligar som' : 'Ligar som'}><P d={som ? IC.som : IC.semsom} /></button>
+          <button className="cid-b" onClick={sair} title="Sair da cidade"><P d={IC.sair} /><span>Sair</span></button>
+        </nav>
+      </header>
+
+      <div className="cid-avisos">
+        {cfg.aviso && avisoFechado !== cfg.aviso && <p className="cid-aviso admin" role="status"><b>Aviso</b> {cfg.aviso}<button onClick={() => setAvisoFechado(cfg.aviso)} aria-label="Fechar aviso"><CloseIcon size={14} /></button></p>}
+        {espera && !painel && sala?.e.id !== espera.e.id && (
+          <p className="cid-aviso evento" role="status"><b>{espera.e.nome}:</b> procurando adversário <Decorrido desde={espera.desde} />
+            <button className="texto" onClick={() => verSala(espera.e.id)}>Ver sala de espera</button>
+            <button onClick={deixarEspera} aria-label="Sair da sala de espera"><CloseIcon size={14} /></button>
+          </p>
+        )}
+        {anuncio && !painel && (
+          <p className="cid-aviso evento" role="status"><b>Evento ao vivo:</b> {anuncio.e.nome}
+            <button className="texto" onClick={() => { mundo.current?.irParaEvento(anuncio.e.id); sfx('whoosh'); }}>Ir para a sala</button>
+            <button onClick={() => setDispensado(anuncio.e.id)} aria-label="Fechar aviso do evento"><CloseIcon size={14} /></button>
+          </p>
+        )}
+        {estado.e === 'entrando' && <p className="cid-aviso" role="status">Procurando outras pessoas…</p>}
+        {estado.e === 'solo' && <p className="cid-aviso" role="status">{semControle
+          ? 'Modo prévia: os eventos não puderam ser carregados. Entre no site com uma conta de admin ou testador, ou entre no painel admin neste navegador.'
+          : 'Modo prévia: só você. Para competir e encontrar outras pessoas, entre no site com uma conta de admin ou testador.'}</p>}
+        {estado.e === 'fora' && <p className="cid-aviso" role="status">{estado.motivo || 'Você está sozinho na cidade.'}<button className="texto" onClick={() => setEntrada(n => n + 1)}>Tentar de novo</button></p>}
+      </div>
+
+      {sala && !painel && <CartaoEvento key={sala.e.id} e={sala.e} placar={placares[sala.e.id]} agora={agora} online={online} espera={espera?.e.id === sala.e.id ? espera.desde : 0} onVer={() => verSala(sala.e.id)} onEsperar={() => esperar(sala.e)} onDeixar={deixarEspera} />}
+      {aberto && <SalaEvento e={aberto.e} placar={placares[aberto.e.id]} agora={agora} online={online} uid={uid} espera={espera?.e.id === aberto.e.id ? espera.desde : 0} fila={fila} onFechar={() => setPainel(null)} onEsperar={() => esperar(aberto.e)} onDeixar={deixarEspera} />}
+      {achou && <div className="cid-achou" role="alertdialog" aria-label="Adversário encontrado"><p>Adversário encontrado</p><h2>{apelido} <i>contra</i> {achou}</h2><p>Abrindo o jogo…</p></div>}
+      {jogo && !sala && !painel && (
+        <section className="cid-jogo" style={{ '--accent': jogo.accent } as CSSProperties} aria-live="polite">
+          <GameArt game={jogo} className="cid-jogo-art" />
+          <div><strong>{jogo.name}</strong><small>{jogo.players}</small><p>{jogo.desc}</p></div>
+          <button className="cid-b grande cheio" onClick={() => jogar(perto)}>Jogar <kbd className="kbd">E</kbd></button>
+        </section>
+      )}
+
+      <section className="cid-chat" aria-label="Conversa com quem está perto">
+        <ol ref={log} aria-live="polite">{linhas.map(l => <li key={l.n} className={l.tipo}>{l.quem && <b>{l.quem}</b>} {l.texto}</li>)}</ol>
+        <form onSubmit={falar}>
+          {online && <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem está perto'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>}
+          <input ref={campo} value={texto} maxLength={MAX_FALA} onChange={e => setTexto(e.target.value)} disabled={!cfg.chat} autoComplete="off" enterKeyHint="send" aria-label="Mensagem"
+            placeholder={!cfg.chat ? 'Chat desligado' : aoLado.length ? `Falar com ${aoLado.length === 1 ? aoLado[0].apelido : aoLado.length + ' pessoas'}…` : 'Ninguém perto'} />
+          <button className="cid-b enviar" aria-label="Enviar" disabled={!texto.trim()}><P d={IC.enviar} /></button>
+          <button type="button" className="cid-b" onClick={() => setPainel(painel === 'gestos' ? null : 'gestos')} aria-expanded={painel === 'gestos'} title="Gestos" aria-label="Gestos"><P d={IC.gesto} /></button>
+        </form>
+        {painel === 'gestos' && <div className="cid-gestos">{GESTOS.map(([g, n], i) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n} <kbd className="kbd">{i + 1}</kbd></button>)}</div>}
+      </section>
+
+      <Toque mundo={mundo} />
+
+      {painel === 'gente' && (
+        <aside className="cid-gaveta" aria-label="Pessoas na cidade">
+          <div className="cid-gaveta-topo"><h2>Na cidade</h2><button className="cid-b" onClick={() => setPainel(null)} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+          <ul className="cid-gente">
+            <li><span><b>{apelido}</b><small>Você{mic ? ' · microfone ligado' : ''}</small></span></li>
+            {pessoas.map(p => (
+              <li key={p.uid}>
+                <span><b>{p.apelido}</b><small>{p.estado === 'conectando' ? 'Conectando…' : p.estado === 'falhou' ? 'A rede não permitiu conectar vocês dois' : p.silenciado ? 'Silenciado por você' : p.perto ? 'Perto de você' : 'Longe'}</small></span>
+                {p.estado === 'ligado' && <button className="cid-b" onClick={() => rede.current?.silenciar(p.uid, !p.silenciado)}>{p.silenciado ? 'Ouvir' : 'Silenciar'}</button>}
+              </li>
+            ))}
+          </ul>
+          <p className="cid-nota">Chat e voz chegam só a quem está a até {cfg.alcance} metros. As conversas não são gravadas pelo Miolim.</p>
+        </aside>
+      )}
+      {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
+      {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} onCancelar={() => setEditando(false)} onPronto={a => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); setEditando(false); sfx('score'); }} /></div>}
+    </main>
+  );
+}
+
+/** Joystick e botões, só em tela de toque (CSS). */
+function Toque({ mundo }: { mundo: { current: Mundo | null } }) {
+  const base = useRef<HTMLDivElement>(null), bola = useRef<HTMLSpanElement>(null), dedo = useRef<number | null>(null);
+  const [corre, setCorre] = useState(false);
+  const move = (x: number, y: number) => {
+    const r = base.current!.getBoundingClientRect(), m = r.width / 2;
+    let dx = (x - r.left - m) / m, dy = (y - r.top - m) / m;
+    const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; }
+    bola.current!.style.transform = `translate(${dx * m * 0.6}px,${dy * m * 0.6}px)`;
+    mundo.current?.toque(Math.abs(dx) < 0.12 ? 0 : dx, Math.abs(dy) < 0.12 ? 0 : -dy);
+  };
+  const solta = () => { dedo.current = null; bola.current!.style.transform = ''; mundo.current?.toque(0, 0); };
+  return (
+    <div className="cid-toque">
+      <div className="cid-joy" ref={base} aria-hidden="true"
+        onPointerDown={e => { dedo.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); }}
+        onPointerMove={e => { if (dedo.current === e.pointerId) move(e.clientX, e.clientY); }} onPointerUp={solta} onPointerCancel={solta}><span ref={bola} /></div>
+      <div className="cid-toque-b">
+        <button className="cid-b" aria-pressed={corre} onClick={() => { mundo.current?.correr(!corre); setCorre(!corre); }}>Correr</button>
+        <button className="cid-b" onPointerDown={() => mundo.current?.pular()}>Pular</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================= Salas de evento ================= */
+
+/** Hora do servidor, renovada a cada segundo (para as contagens). */
+function useRelogio(agora: () => number) {
+  const [t, setT] = useState(agora);
+  useEffect(() => { const i = setInterval(() => setT(agora()), 1000); return () => clearInterval(i); }, [agora]);
+  return t;
+}
+const quantos = (n: number) => (n === 1 ? '1 participante' : `${n} participantes`);
+
+/** Tempo de espera, em minutos e segundos. */
+function Decorrido({ desde }: { desde: number }) {
+  const t = useRelogio(Date.now), s = Math.max(0, Math.floor((t - desde) / 1000));
+  return <span className="cid-decorrido" aria-hidden="true">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>;
+}
+
+type PropsEspera = { e: Evento; placar?: Placar; agora: () => number; online: boolean; /** Quando entrou na espera deste evento (0 = não está nela). */ espera: number; onEsperar: () => void; onDeixar: () => void };
+function CartaoEvento({ e, placar, agora, online, espera, onVer, onEsperar, onDeixar }: PropsEspera & { onVer: () => void }) {
+  const t = useRelogio(agora), g = jogoDoEvento(e);
+  if (!g) return null;
+  const vivo = estadoEvento(e, t) === 'vivo';
+  return (
+    <section className="cid-jogo cid-evento" style={{ '--accent': g.accent } as CSSProperties} aria-label={`Sala do evento ${e.nome}`}>
+      <GameArt game={g} className="cid-jogo-art" />
+      <div>
+        <strong>{e.nome}</strong>
+        <small>{g.name} · <span className="cid-tempo">{quando(e, t)}</span></small>
+        <p>{espera ? <>Procurando adversário <Decorrido desde={espera} /></> : placar?.esperando ? (placar.esperando === 1 ? '1 pessoa esperando adversário agora.' : `${placar.esperando} pessoas na sala de espera.`) : placar?.eu ? `Você está em ${placar.eu.posicao}º, com ${fmtVitorias(placar.eu.valor)}.` : comoVence(e)}</p>
+      </div>
+      <span className="cid-evento-b">
+        <button className="cid-b" onClick={onVer}>{espera ? 'Ver sala' : 'Placar'}</button>
+        {vivo && online && (espera ? <button className="cid-b" onClick={onDeixar}>Sair da espera</button> : <button className="cid-b cheio" onClick={onEsperar}>Jogar <kbd className="kbd">E</kbd></button>)}
+      </span>
+    </section>
+  );
+}
+
+function SalaEvento({ e, placar, agora, online, uid, espera, fila, onFechar, onEsperar, onDeixar }: PropsEspera & { uid: string; fila: Espera['pessoas']; onFechar: () => void }) {
+  const t = useRelogio(agora), g = jogoDoEvento(e), estado = estadoEvento(e, t);
+  if (!g) return null;
+  const linhas = placar ? [...placar.linhas, ...(placar.eu && !placar.linhas.some(l => l.uid === placar.eu!.uid) ? [placar.eu] : [])] : [];
+  return (
+    <aside className="cid-gaveta cid-sala" aria-label={`Evento ${e.nome}`}>
+      <div className="cid-gaveta-topo"><h2>{e.nome}</h2><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+      <p className={'cid-sala-tempo ' + estado}>{quando(e, t)}</p>
+      <dl>
+        <div><dt>Jogo</dt><dd>{g.name}</dd></div>
+        <div><dt>Horário</dt><dd>{dataHora(e.inicio)} até {dataHora(e.fim)}</dd></div>
+        <div><dt>{NOME_FORMATO[formatoDoJogo(e.jogo) || 'duelo']}</dt><dd>{comoVence(e)} Cada partida vencida vale 1 no placar, e dá para jogar quantas quiser até o fim.</dd></div>
+        {e.premio && <div><dt>Prêmio</dt><dd>{e.premio}</dd></div>}
+      </dl>
+      {e.descricao && <p className="cid-sala-desc">{e.descricao}</p>}
+      {estado === 'vivo' && online && (espera ? (
+        <section className="cid-espera" aria-label="Sala de espera">
+          <p role="status"><b>{fila.length > 1 ? 'Formando os pares' : 'Esperando um adversário'}</b> <Decorrido desde={espera} /></p>
+          <ul>{(fila.length ? fila : [{ uid, apelido: 'Você' }]).map(p => <li key={p.uid} className={p.uid === uid ? 'eu' : ''}>{p.uid === uid ? 'Você' : p.apelido}</li>)}</ul>
+          <small>O jogo abre sozinho quando alguém chegar. Você pode andar pela cidade enquanto espera.</small>
+          <button className="cid-b" onClick={onDeixar}>Sair da sala de espera</button>
+        </section>
+      ) : (
+        <button className="cid-b grande cheio cid-sala-ir" onClick={onEsperar}>{placar?.esperando ? `Jogar agora: ${placar.esperando} esperando` : 'Entrar na sala de espera'}</button>
+      ))}
+      <h3>{estado === 'fim' ? 'Resultado' : 'Placar'}{placar && placar.total > 0 && <small>{quantos(placar.total)}</small>}</h3>
+      {linhas.length ? (
+        <ol className="cid-placar">{linhas.map(l => <li key={l.uid} className={(l.posicao < 4 ? 'p' + l.posicao : '') + (placar?.eu?.uid === l.uid ? ' eu' : '')}><i>{l.posicao}</i><b>{l.apelido}</b><span>{fmtVitorias(l.valor)}</span></li>)}</ol>
+      ) : (
+        <p className="cid-nota">{estado === 'futuro' ? 'O placar abre quando o evento começar.' : !placar ? 'Carregando o placar…' : estado === 'vivo' ? 'Ninguém venceu ainda. Seja o primeiro!' : 'Ninguém venceu neste evento.'}</p>
+      )}
+    </aside>
+  );
+}
+
+function MapaPainel({ mundo, destaque, onFechar }: { mundo: Mundo; destaque: string; onFechar: () => void }) {
+  const [busca, setBusca] = useState('');
+  const { estandes, ruas, raio } = mundo.planta, eu = mundo.eu, q = fold(busca);
+  const lista = useMemo(() => estandes.filter(e => !q || fold(e.jogo.nome).includes(q)), [estandes, q]);
+  const salas = mundo.ondeEventos(), vistas = salas.filter(s => !q || fold(s.nome).includes(q));
+  const irSala = (id: string) => { mundo.irParaEvento(id); sfx('whoosh'); onFechar(); };
+  const ir = (id: string) => { mundo.irPara(id); sfx('whoosh'); onFechar(); };
+  return (
+    <aside className="cid-gaveta larga" aria-label="Mapa da cidade">
+      <div className="cid-gaveta-topo"><h2>Mapa</h2><button className="cid-b" onClick={() => { mundo.irParaPraca(); sfx('whoosh'); onFechar(); }}>Ir para a praça</button><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+      <div className="cid-mapa">
+        <svg viewBox={`${-raio} ${-raio} ${raio * 2} ${raio * 2}`} role="img" aria-label="Você e os estandes no mapa">
+          <circle r={raio - 1} fill="#15665c" stroke="#ff7f8e" strokeWidth="1.2" />
+          {ruas.map(r => <line key={r.id} x1={Math.sin(r.ang) * 20} y1={Math.cos(r.ang) * 20} x2={Math.sin(r.ang) * r.fim} y2={Math.cos(r.ang) * r.fim} stroke="#4a41a0" strokeWidth="11" />)}
+          <circle r="27" fill="#4b41a5" stroke="#e9b75f" strokeWidth="1.2" /><circle r="5.5" fill="#5ad2e6" />
+          {estandes.map(e => <rect key={e.jogo.id} x={e.x - 2.6} y={e.z - 2.6} width="5.2" height="5.2" rx="1.4" fill={e.cor} opacity={q && !lista.includes(e) ? 0.2 : 1} stroke={e.jogo.id === destaque ? '#fff' : 'none'} strokeWidth="1.2" onClick={() => ir(e.jogo.id)} style={{ cursor: 'pointer' }}><title>{e.jogo.nome}</title></rect>)}
+          {salas.map(s => <circle key={s.id} cx={s.x} cy={s.z} r="5" fill={s.cor} opacity={q && !vistas.includes(s) ? 0.2 : 1} stroke={s.estado === 'vivo' ? '#fff' : 'none'} strokeWidth="1.4" onClick={() => irSala(s.id)} style={{ cursor: 'pointer' }}><title>{s.nome}</title></circle>)}
+          <g transform={`translate(${eu.x} ${eu.z}) rotate(${(-eu.ry * 180) / Math.PI})`}><path d="M0 6 L4.4 -4.4 L0 -2 L-4.4 -4.4Z" fill="#fff" stroke="#171338" strokeWidth="1" /></g>
+        </svg>
+        <div className="cid-mapa-lista">
+          <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo ou evento" aria-label="Buscar jogo ou evento na cidade" /></label>
+          <ul>
+            {vistas.length > 0 && <li><h3 style={{ color: '#f7f2ff' }}>Eventos</h3>{vistas.map(s => <button key={s.id} onClick={() => irSala(s.id)}>{s.nome}{s.estado === 'vivo' ? ' · ao vivo' : s.estado === 'fim' ? ' · encerrado' : ''}</button>)}</li>}
+            {ruas.map(r => { const l = lista.filter(e => e.rua === r.id); return l.length ? <li key={r.id}><h3 style={{ color: r.cor }}>{r.nome}</h3>{l.map(e => <button key={e.jogo.id} onClick={() => ir(e.jogo.id)}>{e.jogo.nome}</button>)}</li> : null; })}
+          </ul>
+          {!lista.length && !vistas.length && <p className="cid-nota">Nenhum estande com esse nome.</p>}
+        </div>
+      </div>
+    </aside>
+  );
+}

@@ -58,6 +58,8 @@ export type TesteState = {
   desde: string | null;
   /** Pedidos para avaliar jogos específicos (ausente em cópia local antiga). */
   pedidos?: PedidoTeste[];
+  /** A conta do site também é de admin (admins/{uid}). */
+  admin?: boolean;
 };
 /** pendente → aprovado (pode avaliar) → concluido (avaliou), ou recusado. */
 export type PedidoStatus = 'pendente' | 'aprovado' | 'recusado' | 'concluido';
@@ -105,6 +107,8 @@ export type ContaAPI = {
   google?: boolean;
   /** Entra com a conta Google; o progresso do aparelho vai junto. false = cancelado ou redirecionando. */
   entrarGoogle?: () => Promise<boolean>;
+  /** Token da conta logada (Miolim City). */
+  token?: () => Promise<string>;
   sair: () => Promise<void>;
   /** Exclui a conta e os dados dela na nuvem. Erro com code 'reentrar' = precisa de um link novo no e-mail antes. */
   excluir?: (o: { chaves: string[]; jogos: string[]; aparelho: boolean }) => Promise<void>;

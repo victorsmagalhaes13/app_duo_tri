@@ -7,6 +7,7 @@ import { jogosNoSite, montarDestaques, usePlataforma } from '@/lib/plataforma';
 import { salao, sfx, storeGet, storeSet, type Visitas } from '@/lib/store';
 import { Anuncio } from './Anuncio';
 import { BoasVindas } from './BoasVindas';
+import { CidadeConvite } from './CidadeConvite';
 import { AvisoCookies } from './Cookies';
 import { LinksLegais } from './Legal';
 import { ContaButton, estaLogado, useConta } from './Conta';
@@ -366,6 +367,9 @@ export default function Dashboard() {
       {/* ---------- Jogo misterioso: contagem até o próximo lançamento, sem revelar o jogo; 24h depois do
            lançamento, mostra o jogo lançado ---------- */}
       <JogoMisterioso plataforma={plataforma} />
+
+      {/* ---------- Miolim City: em desenvolvimento, só admins e testadores veem ---------- */}
+      <CidadeConvite />
 
       {/* ---------- Destaque ---------- */}
       <section className="hero">

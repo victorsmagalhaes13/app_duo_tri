@@ -1,0 +1,683 @@
+/* Miolim City — o mundo 3D (three.js r128 de public/shared/vendor): praça central com a marca do Miolim, uma rua por
+   categoria com um portal e um estande por jogo, câmera, controles, colisão e os outros jogadores.
+   A planta depende só da lista de jogos recebida, então é igual para todos. Peças repetidas são InstancedMesh. */
+
+import { caixa, criarBoneco, desenhaMarca, type Avatar, type Boneco, type Gesto } from './avatar';
+import type { CidadeConfig, Periodo } from './config';
+import { SALAS, type EstadoEvento } from './eventos';
+import type { Pose } from './rede';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type T3 = any;
+
+export type JogoCidade = { id: string; nome: string; cor: string; fundo: string; svg: string };
+export type RuaCidade = { id: string; nome: string; cor: string; jogos: JogoCidade[] };
+export type Estande = { jogo: JogoCidade; rua: string; cor: string; x: number; z: number; ry: number; px: number; pz: number };
+export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number };
+/** Uma sala da rua "Eventos": o evento, o jogo e o que aparece no telão. */
+export type SalaCidade = { id: string; nome: string; estado: EstadoEvento; jogo: JogoCidade; quando: string; rotulo: string; carregou: boolean; linhas: { posicao: number; nome: string; valor: string; eu: boolean }[] };
+
+export type EventosMundo = {
+  /** Estande ao alcance (ou null). */
+  perto: (e: Estande | null) => void;
+  /** Sala de evento em que o jogador está (ou null). */
+  sala: (id: string | null) => void;
+  /** A cada quadro, a posição daqui. */
+  mover: (x: number, z: number, ry: number, vel: number, ar: boolean) => void;
+  distancia: (uid: string, d: number) => void;
+  som: (nome: string, forca?: number) => void;
+};
+
+const PRACA = 27, INICIO = 44, PASSO = 8.2, LADO = 7.7, BASE_L = 6.4, BASE_P = 4.4;
+/* Rua dos eventos: salas grandes, mais longe da praça, onde já há largura entre as ruas vizinhas. */
+const SALA_INICIO = 58, SALA_PASSO = 13, SALA_L = 10, SALA_P = 7.4, SALA_LADO = 9.5;
+
+/** Posição de cada rua e estande. Uma rua por categoria, saindo da praça como raios, mais a dos eventos (sempre existe, para a
+    planta não mudar quando um evento começa ou acaba), do lado oposto ao de quem chega. */
+export function montarPlanta(ruas: RuaCidade[]): Planta {
+  const uteis = ruas.filter(r => r.jogos.length), estandes: Estande[] = [], salas: Planta['salas'] = [];
+  uteis.splice(Math.ceil(uteis.length / 2), 0, { id: 'eventos', nome: 'Eventos', cor: '#f7f2ff', jogos: [] });
+  let raio = 70;
+  const saida = uteis.map((r, i) => {
+    const a = (i / uteis.length) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), nx = dz, nz = -dx;
+    if (r.id === 'eventos') {
+      for (let k = 0; k < SALAS; k++) { const d = SALA_INICIO + Math.floor(k / 2) * SALA_PASSO, s = k % 2 ? 1 : -1; salas.push({ x: dx * d + nx * s * SALA_LADO, z: dz * d + nz * s * SALA_LADO, ry: Math.atan2(-nx * s, -nz * s) }); }
+      const fim = SALA_INICIO + (SALAS / 2 - 1) * SALA_PASSO + 8;
+      raio = Math.max(raio, fim);
+      return { id: r.id, nome: r.nome, cor: r.cor, ang: a, fim };
+    }
+    r.jogos.forEach((jogo, k) => {
+      const dist = INICIO + Math.floor(k / 2) * PASSO, s = k % 2 ? 1 : -1;
+      const x = dx * dist + nx * s * LADO, z = dz * dist + nz * s * LADO, fx = -nx * s, fz = -nz * s;
+      estandes.push({ jogo, rua: r.id, cor: r.cor, x, z, ry: Math.atan2(fx, fz), px: x + fx * 3.7, pz: z + fz * 3.7 });
+    });
+    const fim = INICIO + (Math.ceil(r.jogos.length / 2) - 1) * PASSO + 6;
+    raio = Math.max(raio, fim);
+    return { id: r.id, nome: r.nome, cor: r.cor, ang: a, fim };
+  });
+  return { estandes, ruas: saida, salas, raio: raio + 12 };
+}
+
+const PALETA: Record<Periodo, { topo: string; meio: string; baixo: string; horizonte: string; nevoa: string; ceu: string; chao: string; hemi: number; sol: string; forca: number; estrelas: number }> = {
+  entardecer: { topo: '#1b1446', meio: '#6a2f86', baixo: '#ff6f86', horizonte: '#ffc766', nevoa: '#8a4a86', ceu: '#ffc4c9', chao: '#5a4aa8', hemi: 0.82, sol: '#ffd08a', forca: 0.72, estrelas: 0.55 },
+  noite: { topo: '#070a1c', meio: '#14163f', baixo: '#33256f', horizonte: '#1f6f8f', nevoa: '#1d1c4a', ceu: '#8fa8ff', chao: '#3b2f7a', hemi: 0.72, sol: '#9fc4ff', forca: 0.42, estrelas: 1 },
+  dia: { topo: '#2a86dc', meio: '#62c1ee', baixo: '#bfeaf2', horizonte: '#fff0c9', nevoa: '#bfe3ee', ceu: '#ffffff', chao: '#8fb8c9', hemi: 0.85, sol: '#fff3d6', forca: 0.68, estrelas: 0 },
+};
+
+const sorteio = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+type Remoto = { boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
+type Bloco = { x: number; z: number; w: number; d: number; s: number; c: number };
+type Sala = { k: string; g: any; cv: HTMLCanvasElement; tx: any; blocos: Bloco[]; rolos: { x: number; z: number; r: number }[]; feixe: any; tela: string; dados: SalaCidade | null; img: HTMLImageElement | null };
+
+export class Mundo {
+  readonly planta: Planta;
+  eu = { x: 0, z: 0, y: 0, ry: 0, vy: 0, vel: 0 };
+  yaw = 0; pitch = 0.3; zoom = 6.6;
+  private r: any; private cena: any; private cam: any; private sol: any; private frente: any; private hemi: any; private ceu: any;
+  private boneco: Boneco; private meuRotulo: HTMLElement;
+  private outros = new Map<string, Remoto>();
+  private blocos: Bloco[] = []; private rolos: { x: number; z: number; r: number }[] = [];
+  private teclas = new Set<string>(); private joy = { x: 0, y: 0 }; private correndo = false;
+  private vivo = true; private quadro = 0; private antes = 0; private tempo = 0; private distCam = 6.6; private passo = 0; private arrastou = 0;
+  private perto: Estande | null = null; private salaPerto: string | null = null;
+  private salas: (Sala | null)[] = Array(SALAS).fill(null); private blocosFixos: Bloco[] = []; private rolosFixos: { x: number; z: number; r: number }[] = [];
+  private anima: ((t: number, dt: number) => void)[] = [];
+  private confete: any = null; private feixe: any = null; private destaque = '';
+  private lentos = 0; private pr = 1;
+  private soltar: (() => void)[] = [];
+  private halos: { x: number; y: number; z: number; cor: string; t: number }[] = [];
+  pausado = false;
+
+  constructor(private T: T3, private el: HTMLElement, private rotulos: HTMLElement, ruas: RuaCidade[], avatar: Avatar, apelido: string, private ev: EventosMundo, estande?: string | null) {
+    this.planta = montarPlanta(ruas);
+    const toque = matchMedia('(pointer:coarse)').matches;
+    const r = (this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }));
+    this.pr = Math.min(devicePixelRatio || 1, toque ? 1.4 : 1.75);
+    r.setPixelRatio(this.pr);
+    r.shadowMap.enabled = !toque; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.domElement.className = 'cid-canvas'; r.domElement.setAttribute('aria-label', 'Miolim City, mundo 3D');
+    el.prepend(r.domElement);
+    this.cena = new T.Scene(); this.cam = new T.PerspectiveCamera(58, 1, 0.1, 900);
+    this.cena.fog = new T.Fog('#8a4a86', 60, 260);
+    this.hemi = new T.HemisphereLight('#fff', '#444', 0.9); this.cena.add(this.hemi);
+    this.sol = new T.DirectionalLight('#fff', 0.8); this.cena.add(this.sol, this.sol.target);
+    // luz fraca que acompanha a câmera: os rostos ficam claros mesmo de costas para o sol
+    this.frente = new T.DirectionalLight('#fff1e2', 0.34); this.cena.add(this.frente, this.frente.target, new T.AmbientLight('#ffe9f0', 0.14));
+    this.sol.castShadow = !toque;
+    const s = this.sol.shadow; s.mapSize.set(2048, 2048); s.camera.left = s.camera.bottom = -32; s.camera.right = s.camera.top = 32; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0006; s.normalBias = 0.03;
+
+    this.fazCeu(); this.fazChao(); this.fazPraca(); this.fazRuas(); this.fazEstandes(toque); this.fazVerde(); this.fazHorizonte(); this.fazHalos();
+    this.blocosFixos = this.blocos; this.rolosFixos = this.rolos;
+    this.periodo('entardecer');
+
+    this.boneco = criarBoneco(T, avatar); this.cena.add(this.boneco.grupo);
+    this.meuRotulo = this.fazRotulo(apelido, true);
+    if (!estande || !this.irPara(estande)) this.irParaPraca();
+    this.controles(); this.medir();
+    this.antes = performance.now();
+    const roda = () => { if (!this.vivo) return; this.quadro = requestAnimationFrame(roda); this.passoDe(performance.now()); };
+    roda();
+  }
+
+  /* ================= Cenário ================= */
+  private add(geo: any, mat: any, x = 0, y = 0, z = 0, pai = this.cena) { const m = new this.T.Mesh(geo, mat); m.position.set(x, y, z); pai.add(m); return m; }
+  private lam = (cor: string, o: object = {}) => new this.T.MeshLambertMaterial({ color: cor, ...o });
+  private luz = (cor: string, o: object = {}) => new this.T.MeshBasicMaterial({ color: cor, ...o });
+  private tela(w: number, h: number, f: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d')!, w, h);
+    const t = new this.T.CanvasTexture(cv); t.anisotropy = 8; return t;
+  }
+  private varios(geo: any, mat: any, n: number, sombra = false) {
+    const m = new this.T.InstancedMesh(geo, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = sombra; this.cena.add(m);
+    const o = new this.T.Object3D(), c = new this.T.Color();
+    return (i: number, x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, cor?: string) => {
+      o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (cor) m.setColorAt(i, c.set(cor));
+    };
+  }
+  private halo(x: number, y: number, z: number, cor: string, t = 3) { this.halos.push({ x, y, z, cor, t }); }
+
+  private fazCeu() {
+    const T = this.T, U = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, d: { value: new T.Color() }, e: { value: 1 }, s: { value: new T.Color() }, dir: { value: new T.Vector3(-0.55, 0.16, -0.82).normalize() } };
+    this.ceu = U;
+    const m = new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false, uniforms: U,
+      vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 v; uniform vec3 a, b, c, d, s, dir; uniform float e;
+        float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        void main(){
+          vec3 n = normalize(v); float y = n.y;
+          vec3 k = mix(d, c, smoothstep(-0.02, 0.13, y)); k = mix(k, b, smoothstep(0.1, 0.38, y)); k = mix(k, a, smoothstep(0.34, 0.85, y));
+          vec3 g = n * 170.0; float st = step(0.9975, h(floor(g))) * smoothstep(0.5, 0.0, length(fract(g) - 0.5)); k += st * e * smoothstep(0.08, 0.4, y);
+          float q = dot(n, dir); k += s * pow(max(q, 0.0), 14.0) * 0.38; k = mix(k, s * 1.12, smoothstep(0.9882, 0.9893, q));
+          gl_FragColor = vec4(k, 1.0);
+        }`,
+    });
+    const c = this.add(new T.SphereGeometry(600, 40, 24), m); this.anima.push(() => c.position.set(this.cam.position.x, 0, this.cam.position.z));
+    // nuvens
+    const rnd = sorteio(77), poe = this.varios(new T.IcosahedronGeometry(1, 2), this.luz('#ffffff', { transparent: true, opacity: 0.32, fog: false, depthWrite: false }), 70);
+    let i = 0;
+    for (let n = 0; n < 14; n++) { const a = rnd() * 6.28, d = 230 + rnd() * 130, y = 62 + rnd() * 60; for (let k = 0; k < 5; k++) poe(i++, Math.sin(a) * d + (k - 2) * 11 * Math.cos(a), y + rnd() * 5, Math.cos(a) * d - (k - 2) * 11 * Math.sin(a), 0, 13 - Math.abs(k - 2) * 3, 3.4, 9, ['#ffd9c2', '#ffb3bd', '#ffe9c4'][n % 3]); }
+  }
+  /** Céu, luzes e névoa conforme o ambiente escolhido pelo admin. */
+  private periodo(p: Periodo) {
+    const c = PALETA[p], U = this.ceu;
+    U.a.value.set(c.topo); U.b.value.set(c.meio); U.c.value.set(c.baixo); U.d.value.set(c.horizonte); U.e.value = c.estrelas; U.s.value.set(c.sol);
+    this.cena.fog.color.set(c.nevoa); this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi; this.sol.color.set(c.sol); this.sol.intensity = c.forca;
+  }
+
+  private fazChao() {
+    const T = this.T, R = this.planta.raio, rnd = sorteio(5);
+    const t = this.tela(256, 256, (c, w, h) => {
+      c.fillStyle = '#1f9a80'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { c.fillStyle = ['#25a98c', '#1a8b75', '#36bd97', '#187f70'][i % 4]; c.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(70, 70);
+    const g = this.add(new T.CircleGeometry(R + 130, 80), this.lam('#ffffff', { map: t })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true;
+    // calçadão em volta da cidade
+    const an = this.add(new T.RingGeometry(R - 5, R + 1, 120), this.lam('#4a3f9a'), 0, 0.03); an.rotation.x = -Math.PI / 2; an.receiveShadow = true;
+    const l = this.add(new T.RingGeometry(R + 1, R + 1.35, 120), this.luz('#ff7f8e'), 0, 0.05); l.rotation.x = -Math.PI / 2;
+  }
+
+  private fazPraca() {
+    const T = this.T;
+    const t = this.tela(1024, 1024, (c, w) => {
+      const m = w / 2; c.fillStyle = '#3a3286'; c.fillRect(0, 0, w, w); c.translate(m, m);
+      for (let anel = 0; anel < 13; anel++) {
+        const r0 = anel * 40, n = 6 + anel * 6;
+        for (let i = 0; i < n; i++) { const a = (i + (anel % 2) / 2) / n * 6.2832, b = a + 6.2832 / n; c.beginPath(); c.arc(0, 0, r0 + 38, a + 0.006, b - 0.006); c.arc(0, 0, r0, b - 0.006, a + 0.006, true); c.closePath(); c.fillStyle = ['#4b41a5', '#443a99', '#5349b0', '#3f3690'][(i * 7 + anel * 3) % 4]; c.fill(); }
+      }
+      c.lineWidth = 9; [['#e9b75f', 172], ['#ff7f8e', 300], ['#5ad2e6', 432]].forEach(([k, r]) => { c.strokeStyle = k as string; c.beginPath(); c.arc(0, 0, r as number, 0, 7); c.stroke(); });
+      for (let i = 0; i < 12; i++) { c.save(); c.rotate(i / 12 * 6.2832); c.translate(0, -366); c.fillStyle = ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]; c.beginPath(); if (i % 3 === 0) c.arc(0, 0, 22, 0, 7); else if (i % 3 === 1) { c.moveTo(0, -25); c.lineTo(25, 19); c.lineTo(-25, 19); } else c.rect(-20, -20, 40, 40); c.fill(); c.restore(); }
+    });
+    const p = this.add(new T.CircleGeometry(PRACA, 90), this.lam('#ffffff', { map: t }), 0, 0.06); p.rotation.x = -Math.PI / 2; p.receiveShadow = true;
+    const b = this.add(new T.RingGeometry(PRACA, PRACA + 0.4, 90), this.luz('#e9b75f'), 0, 0.075); b.rotation.x = -Math.PI / 2;
+
+    // fonte com a marca do Miolim
+    const f = new T.Group(); this.cena.add(f);
+    const pedra = this.lam('#6a5fd0'), agua = this.luz('#5ad2e6', { transparent: true, opacity: 0.82 });
+    const borda = this.add(new T.TorusGeometry(5.4, 0.42, 14, 60), pedra, 0, 0.42, 0, f); borda.rotation.x = Math.PI / 2; borda.castShadow = true;
+    this.add(new T.CylinderGeometry(5.6, 5.8, 0.5, 60, 1, true), pedra, 0, 0.25, 0, f);
+    const a = this.add(new T.CircleGeometry(5.3, 60), agua, 0, 0.38, 0, f); a.rotation.x = -Math.PI / 2;
+    this.add(new T.CylinderGeometry(1.4, 1.9, 1.5, 40), pedra, 0, 0.75, 0, f).castShadow = true;
+    const fio = this.add(new T.TorusGeometry(1.5, 0.07, 8, 50), this.luz('#e9b75f'), 0, 1.5, 0, f); fio.rotation.x = Math.PI / 2;
+    this.rolos.push({ x: 0, z: 0, r: 5.9 });
+    const gotas = this.varios(new T.SphereGeometry(0.085, 6, 5), this.luz('#d6f8ff', { transparent: true, opacity: 0.85 }), 90);
+    const nuvem = this.cena.children[this.cena.children.length - 1];
+    this.anima.push(t2 => { for (let i = 0; i < 90; i++) { const an = (i % 15) / 15 * 6.2832, k = (t2 * 0.62 + i * 0.137) % 1, r = 4.7 - k * 2.9; gotas(i, Math.sin(an) * r, 0.4 + Math.sin(k * Math.PI) * 2.3, Math.cos(an) * r, 0, 1 - k * 0.4, 1, 1); } nuvem.instanceMatrix.needsUpdate = true; });
+
+    const br = (cor: string) => new T.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 0.38, roughness: 0.28, metalness: 0.1 });
+    const marca = new T.Group(); marca.position.y = 5.6; f.add(marca);
+    const c1 = this.add(new T.SphereGeometry(1.35, 40, 28), br('#e9b75f'), -1.35, 1.15, 0, marca);
+    const tri = new T.Shape(); tri.moveTo(0, 1.35); tri.lineTo(1.5, -1.2); tri.lineTo(-1.5, -1.2); tri.closePath();
+    const gt = new T.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.14, bevelSegments: 4 }); gt.center();
+    const c2 = this.add(gt, br('#ff7f8e'), 1.5, 1.2, 0, marca), c3 = this.add(caixa(T, 2.4, 2.4, 2.4, 0.4, 6), br('#5ad2e6'), 0.1, -1.55, 0, marca);
+    [c1, c2, c3].forEach(m => (m.castShadow = true));
+    this.anima.push(t2 => { marca.rotation.y = t2 * 0.45; marca.position.y = 5.7 + Math.sin(t2 * 0.9) * 0.28; c2.rotation.z = Math.sin(t2 * 0.8) * 0.12; c3.rotation.x = Math.sin(t2 * 0.6) * 0.15; });
+    this.halo(0, 5.8, 0, '#ff9f8e', 15); this.halo(0, 1.6, 0, '#5ad2e6', 9);
+    const pt = new T.PointLight('#ffb48a', 0.75, 30, 1.6); pt.position.set(0, 6, 0); this.cena.add(pt);
+
+    // bancos
+    const banco = this.varios(caixa(T, 2.6, 0.16, 0.75, 0.07), this.lam('#ffffff'), 10, true), pe = this.varios(new T.BoxGeometry(2.1, 0.42, 0.5), this.lam('#2a2466'), 10, true);
+    for (let i = 0; i < 10; i++) { const an = (i + 0.5) / 10 * 6.2832, x = Math.sin(an) * 11.5, z = Math.cos(an) * 11.5; banco(i, x, 0.55, z, an, 1, 1, 1, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); pe(i, x, 0.25, z, an); this.bloco(x, z, 1.4, 0.45, an); }
+  }
+
+  private bloco(x: number, z: number, w: number, d: number, ry: number) { this.blocos.push({ x, z, w, d, s: Math.sin(ry), c: Math.cos(ry) }); }
+
+  private fazRuas() {
+    const T = this.T, { ruas } = this.planta;
+    const t = this.tela(256, 256, (c, w) => {
+      c.fillStyle = '#3f3790'; c.fillRect(0, 0, w, w);
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { c.fillStyle = ['#4a41a0', '#443b98', '#5148aa'][(i * 5 + k * 3) % 3]; c.fillRect(i * 64 + 2, k * 64 + 2, 60, 60); }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    const postes = this.varios(new T.CylinderGeometry(0.07, 0.11, 4.4, 10), this.lam('#2b2566'), ruas.length * 4, true), bolas = this.varios(new T.SphereGeometry(0.32, 16, 12), this.luz('#ffffff'), ruas.length * 4);
+    let np = 0;
+    ruas.forEach((r, i) => {
+      const dx = Math.sin(r.ang), dz = Math.cos(r.ang), nx = dz, nz = -dx, de = PRACA - 1.2, comp = r.fim - de, meio = de + comp / 2;
+      const tx = t.clone(); tx.needsUpdate = true; tx.repeat.set(2.6, comp / 4.2);
+      const p = this.add(new T.PlaneGeometry(10.8, comp), this.lam('#ffffff', { map: tx }), dx * meio, 0.035 + i * 0.0006, dz * meio); p.rotation.set(-Math.PI / 2, r.ang, 0, 'YXZ'); p.receiveShadow = true;
+      // passarela até o calçadão de fora
+      const R = this.planta.raio, sobra = R - 4 - r.fim;
+      if (sobra > 0.5) { const q = this.add(new T.PlaneGeometry(4, sobra + 1), this.lam('#4a3f9a'), dx * (r.fim + sobra / 2), 0.032, dz * (r.fim + sobra / 2)); q.rotation.set(-Math.PI / 2, r.ang, 0, 'YXZ'); q.receiveShadow = true; }
+      for (const s of [-1, 1]) { const l = this.add(new T.PlaneGeometry(0.16, comp - 2), this.luz(r.cor), dx * (meio + 1) + nx * s * 5.35, 0.07, dz * (meio + 1) + nz * s * 5.35); l.rotation.set(-Math.PI / 2, r.ang, 0, 'YXZ'); }
+      // portal
+      const g = new T.Group(); g.position.set(dx * 32, 0, dz * 32); g.rotation.y = r.ang; this.cena.add(g);
+      const cor = this.lam(r.cor, { emissive: r.cor, emissiveIntensity: 0.35 }), esc = this.lam('#2b2566');
+      for (const s of [-1, 1]) {
+        this.add(caixa(T, 1.1, 5.2, 1.1, 0.2), esc, s * 5.2, 2.6, 0, g).castShadow = true; this.add(caixa(T, 1.5, 0.5, 1.5, 0.14), cor, s * 5.2, 0.25, 0, g); this.add(new T.SphereGeometry(0.62, 22, 16), cor, s * 5.2, 5.65, 0, g);
+        for (const y of [1.5, 3]) this.add(new T.BoxGeometry(1.14, 0.12, 1.14), cor, s * 5.2, y, 0, g);
+        this.rolos.push({ x: dx * 32 + nx * s * 5.2, z: dz * 32 + nz * s * 5.2, r: 0.85 }); this.halo(dx * 32 + nx * s * 5.2, 5.65, dz * 32 + nz * s * 5.2, r.cor, 3.6);
+      }
+      const arco = this.add(new T.TorusGeometry(5.2, 0.2, 12, 50, Math.PI), cor, 0, 5.2, 0, g); arco.scale.y = 0.62;
+      const placa = this.tela(1024, 208, (c, w, h) => {
+        c.fillStyle = '#171338'; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(6, 6, w - 12, h - 12, 60) : c.rect(6, 6, w - 12, h - 12); c.fill(); c.lineWidth = 11; c.strokeStyle = r.cor; c.stroke();
+        c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; let f = 108; do c.font = `800 ${f}px "Bricolage Grotesque", sans-serif`; while (c.measureText(r.nome).width > w - 130 && (f -= 4) > 40); c.fillText(r.nome, w / 2, h / 2 + 6);
+      });
+      for (const s of [0, Math.PI]) { const q = this.add(new T.PlaneGeometry(8.4, 1.7), this.luz('#ffffff', { map: placa, transparent: true }), 0, 5.75, s ? -0.26 : 0.26, g); q.rotation.y = s; }
+      this.add(caixa(T, 8.1, 1.4, 0.44, 0.18), esc, 0, 5.75, 0, g);
+      // postes de luz, na faixa entre os estandes e o portal e no fim da rua
+      for (const [d, s] of [[38.6, -1], [38.6, 1], [r.fim - 0.4, -1], [r.fim - 0.4, 1]]) { const x = dx * d + nx * s * 5.9, z = dz * d + nz * s * 5.9; postes(np, x, 2.2, z); bolas(np++, x, 4.55, z, 0, 1, 1, 1, '#ffe2a6'); this.halo(x, 4.55, z, '#ffc46b', 4.2); this.rolos.push({ x, z, r: 0.25 }); }
+    });
+    // varal de luzes ligando os portais
+    const n = ruas.length;
+    if (n > 2) for (let i = 0; i < n; i++) { const a = ruas[i].ang, b = i + 1 < n ? ruas[i + 1].ang : Math.PI * 2; const p = (ang: number, s: number) => [Math.sin(ang) * 32 + Math.cos(ang) * s, Math.cos(ang) * 32 - Math.sin(ang) * s]; const [x0, z0] = p(a, 5.2), [x1, z1] = p(b, -5.2); for (let k = 1; k < 9; k++) { const u = k / 9; this.halo(x0 + (x1 - x0) * u, 5.4 - Math.sin(u * Math.PI) * 1.1, z0 + (z1 - z0) * u, ['#e9b75f', '#ff7f8e', '#5ad2e6'][k % 3], 0.75); } }
+  }
+
+  private fazEstandes(toque: boolean) {
+    const T = this.T, E = this.planta.estandes, n = E.length;
+    const base = this.varios(caixa(T, BASE_L, 0.34, BASE_P, 0.12), this.lam('#ffffff'), n, true), parede = this.varios(caixa(T, 6, 4.9, 0.4, 0.14), this.lam('#ffffff'), n, true);
+    const col = this.varios(caixa(T, 0.42, 4.2, 0.42, 0.12), this.lam('#ffffff'), n * 2, true), toldo = this.varios(this.geoToldo(), this.lam('#ffffff', { side: T.DoubleSide }), n, true);
+    const fita = this.varios(new T.BoxGeometry(BASE_L - 0.2, 0.09, 0.06), this.luz('#ffffff'), n), balcao = this.varios(caixa(T, 0.95, 1.05, 0.7, 0.14), this.lam('#ffffff'), n * 2, true), tampo = this.varios(caixa(T, 1.1, 0.12, 0.85, 0.05), this.luz('#ffffff'), n * 2);
+    const aneis = this.varios((() => { const g = new T.RingGeometry(1.05, 1.28, 40); g.rotateX(-Math.PI / 2); return g; })(), this.luz('#ffffff', { transparent: true, opacity: 0.95 }), n), mAn = this.cena.children[this.cena.children.length - 1];
+    const disco = this.varios((() => { const g = new T.CircleGeometry(1.05, 36); g.rotateX(-Math.PI / 2); return g; })(), this.luz('#ffffff', { transparent: true, opacity: 0.25, depthWrite: false }), n);
+    // cartaz (arte do jogo) e letreiro (nome) dividem uma textura só
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    [[-2.6, 2.6, 0.62, 3.87, 0, 0.8], [-3.05, 3.05, 4.62, 5.57, 0.8, 1]].forEach(([x0, x1, y0, y1, v0, v1], k) => { const z = k ? 0.5 : 0; pos.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z); uv.push(0, v0, 1, v0, 1, v1, 0, v1); const b = k * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+    const gc = new T.BufferGeometry(); gc.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gc.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); gc.setIndex(idx); gc.computeVertexNormals();
+    const caixaLetreiro = this.varios(caixa(T, 6.4, 1.2, 0.42, 0.18), this.lam('#ffffff'), n, true);
+    const L = (e: Estande, x: number, z: number) => [e.x + x * Math.cos(e.ry) + z * Math.sin(e.ry), e.z - x * Math.sin(e.ry) + z * Math.cos(e.ry)];
+    const faixas: any[] = [];
+    E.forEach((e, i) => {
+      const cor = e.jogo.cor; let [x, z] = [e.x, e.z];
+      base(i, x, 0.17, z, e.ry, 1, 1, 1, '#4d43a6'); [x, z] = L(e, 0, -1.85); parede(i, x, 2.7, z, e.ry, 1, 1, 1, '#2f2875'); this.bloco(x, z, 3.05, 0.3, e.ry);
+      [-1, 1].forEach((s, k) => { [x, z] = L(e, s * 2.88, 1.72); col(i * 2 + k, x, 2.3, z, e.ry, 1, 1, 1, e.cor); this.rolos.push({ x, z, r: 0.3 }); [x, z] = L(e, s * 2.05, 1.5); balcao(i * 2 + k, x, 0.86, z, e.ry, 1, 1, 1, '#3a3286'); tampo(i * 2 + k, x, 1.43, z, e.ry, 1, 1, 1, cor); this.bloco(x, z, 0.52, 0.42, e.ry); });
+      [x, z] = L(e, 0, 0); toldo(i, x, 4.32, z, e.ry, 1, 1, 1, cor); [x, z] = L(e, 0, 2.2); fita(i, x, 0.2, z, e.ry, 1, 1, 1, cor);
+      [x, z] = L(e, 0, 1.98); caixaLetreiro(i, x, 5.1, z, e.ry, 1, 1, 1, e.cor);
+      aneis(i, e.px, 0.085, e.pz, 0, 1, 1, 1, cor); disco(i, e.px, 0.08, e.pz, 0, 1, 1, 1, cor);
+      const m = this.add(gc, this.luz('#171338'), ...([0, 0, 0] as [number, number, number])); [x, z] = L(e, 0, -1.63); m.position.set(x, 0, z); m.rotation.y = e.ry;
+      // o letreiro vai na frente do estande; o cartaz, na parede do fundo
+      faixas.push(m);
+      [x, z] = L(e, 0, 0.4); this.halo(x, 2.4, z, cor, 5);
+    });
+    const pz = gc.attributes.position; for (let k = 4; k < 8; k++) pz.setZ(k, 3.61 + 0.235); pz.needsUpdate = true;
+    gc.computeBoundingSphere();
+    let px = 0; this.anima.push(t => { if (++px % 2) return; const s = 1 + Math.sin(t * 2.6) * 0.07; E.forEach((e, i) => aneis(i, e.px, 0.085, e.pz, 0, s, 1, s)); mAn.instanceMatrix.needsUpdate = true; });
+    // artes: uma por vez, das mais próximas às mais distantes, para não travar a entrada
+    const larg = toque ? 320 : 512;
+    const carrega = async () => {
+      try { await document.fonts.load('800 60px "Bricolage Grotesque"'); } catch { /* fonte do sistema */ }
+      const fila = E.map((e, i) => ({ e, m: faixas[i] }));
+      while (fila.length && this.vivo) {
+        let k = 0, menor = Infinity; fila.forEach(({ e }, i) => { const d = Math.hypot(e.x - this.eu.x, e.z - this.eu.z); if (d < menor) { menor = d; k = i; } });
+        const { e, m } = fila.splice(k, 1)[0];
+        const img = await imagemDoSvg(e.jogo.svg);
+        if (!this.vivo) return;
+        const tx = this.tela(larg, Math.round(larg * 0.78125), (c, w, h) => {
+          const h0 = Math.round(h * 0.2); c.fillStyle = e.jogo.fundo; c.fillRect(0, h0, w, h - h0); if (img) c.drawImage(img, 0, h0, w, h - h0);
+          c.fillStyle = '#171338'; c.fillRect(0, 0, w, h0); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          let f = h0 * 0.62; do c.font = `800 ${f}px "Bricolage Grotesque", sans-serif`; while (c.measureText(e.jogo.nome).width > w * 0.93 && (f -= 2) > 14); c.fillText(e.jogo.nome, w / 2, h0 * 0.54);
+        });
+        m.material.map = tx; m.material.color.set('#ffffff'); m.material.needsUpdate = true;
+        await new Promise(ok => setTimeout(ok, 12));
+      }
+    };
+    carrega();
+  }
+  /** Toldo inclinado em gomos, mais alto atrás. */
+  private geoToldo() {
+    const T = this.T, g = new T.PlaneGeometry(6.3, 4.3, 24, 6), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), v = (y + 2.15) / 4.3; p.setXYZ(i, x, 0.1 + v * 0.62 + Math.abs(Math.sin((x / 6.3) * Math.PI * 6)) * 0.14, -y + 0.25); }
+    g.computeVertexNormals(); return g;
+  }
+
+  private fazVerde() {
+    const T = this.T, rnd = sorteio(2024), { ruas, raio } = this.planta, n = ruas.length, arv: number[][] = [], flo: number[][] = [];
+    const meia = Math.PI / Math.max(1, n);
+    for (let i = 0; i < n; i++) {
+      const a = ruas[i].ang + meia, dx = Math.sin(a), dz = Math.cos(a);
+      for (let d = 38; d < raio - 8; d += 4.6) {
+        const largura = d * Math.tan(Math.min(1.2, meia)) - 11.6;
+        if (largura > 0.6) for (let k = 0; k < Math.min(4, 1 + Math.floor(largura / 4)); k++) { const s = (rnd() * 2 - 1) * largura, dd = d + rnd() * 3; arv.push([dx * dd + dz * s, dz * dd - dx * s, 0.8 + rnd() * 0.65, rnd()]); }
+        if (largura > -1.2) for (let k = 0; k < 5; k++) { const s = (rnd() * 2 - 1) * Math.max(1, largura + 1.4), dd = d + rnd() * 4; flo.push([dx * dd + dz * s, dz * dd - dx * s, 0.6 + rnd() * 0.8, rnd()]); }
+      }
+    }
+    for (let i = 0; i < 90; i++) { const a = rnd() * 6.2832, d = raio + 5 + rnd() * 26; arv.push([Math.sin(a) * d, Math.cos(a) * d, 1 + rnd() * 0.9, rnd()]); }
+    // a rua dos eventos é mais larga: nada de árvore dentro das salas
+    for (const l of [arv, flo]) l.splice(0, l.length, ...l.filter(([x, z]) => !this.planta.salas.some(s => Math.hypot(x - s.x, z - s.z) < 7.6)));
+    const tronco = this.varios(new T.CylinderGeometry(0.16, 0.26, 2, 8), this.lam('#6b3f5a'), arv.length, true), copa = this.varios(new T.IcosahedronGeometry(1, 2), this.lam('#ffffff'), arv.length * 3, true);
+    const cores = [['#ff7f8e', '#ff9aa6', '#f2637a'], ['#e9b75f', '#f7cf7c', '#de9d45'], ['#3cc7b4', '#5ad2e6', '#2aa9a4'], ['#b06be0', '#c78bf0', '#8f55cc'], ['#3fbf83', '#63d69b', '#2d9d70']];
+    arv.forEach(([x, z, s, c], i) => {
+      const p = cores[Math.floor(c * cores.length)]; tronco(i, x, s, z, 0, s, s, s);
+      [[0, 2.7, 0, 1.45], [0.85, 2.25, 0.35, 1.02], [-0.72, 2.35, -0.45, 1.08]].forEach(([ox, oy, oz, r], k) => copa(i * 3 + k, x + ox * s, oy * s, z + oz * s, c * 6, r * s, r * s * 0.9, r * s, p[k]));
+      if (Math.hypot(x, z) < raio) this.rolos.push({ x, z, r: 0.35 * s });
+    });
+    const flor = this.varios(new T.SphereGeometry(0.17, 8, 6), this.lam('#ffffff', { emissive: '#444444' }), flo.length), moita = this.varios(new T.IcosahedronGeometry(0.36, 1), this.lam('#ffffff'), flo.length);
+    flo.forEach(([x, z, s, c], i) => { moita(i, x, 0.16 * s, z, c * 6, s * 1.3, s * 0.8, s * 1.3, c > 0.5 ? '#23a184' : '#1b8a76'); flor(i, x + 0.1, 0.45 * s, z, 0, s, s, s, ['#ffd772', '#ff8fa0', '#8be6f5', '#f4f1ff'][Math.floor(c * 4)]); });
+  }
+
+  private fazHorizonte() {
+    const T = this.T, rnd = sorteio(99), R = this.planta.raio, N = 120;
+    const t = this.tela(128, 256, (c, w, h) => { c.fillStyle = '#5a5a78'; c.fillRect(0, 0, w, h); for (let y = 8; y < h - 8; y += 16) for (let x = 7; x < w - 8; x += 15) { const k = rnd(); c.fillStyle = k < 0.42 ? '#3c3c58' : k < 0.7 ? '#ffe0a0' : k < 0.86 ? '#ffb0b8' : '#b5f2ff'; c.fillRect(x, y, 9, 10); } });
+    const g = new T.BoxGeometry(1, 1, 1), u = g.attributes.uv; for (let i = 8; i < 12; i++) u.setXY(i, 0.01, 0.01); // teto sem janelas
+    const predio = this.varios(g, this.luz('#ffffff', { map: t }), N), topo = this.varios(new T.BoxGeometry(1, 1, 1), this.luz('#ffffff'), N);
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + rnd() * 0.03, d = R + 36 + (i % 3) * 17 + rnd() * 9, h = 14 + rnd() * 26 + (i % 3) * 10, w = 8 + rnd() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d; predio(i, x, h / 2, z, a, w, h, w, ['#8a78ff', '#b46ad8', '#5f7bea', '#e0708f', '#4aa7c4'][i % 5]); topo(i, x, h + 0.25, z, a, w * 1.03, 0.5, w * 1.03, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); }
+    // dirigível
+    const z = new T.Group(); this.cena.add(z); this.add(new T.SphereGeometry(4, 30, 20), this.lam('#e9b75f', { emissive: '#e9b75f', emissiveIntensity: 0.25 }), 0, 0, 0, z).scale.set(2.3, 1, 1); this.add(caixa(T, 4, 1.1, 1.5, 0.35), this.lam('#5ad2e6'), 0, -4.3, 0, z);
+    for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const b = new T.Group(); b.rotation.x = r; z.add(b); this.add(caixa(T, 2.6, 2.4, 0.3, 0.12), this.lam('#ff7f8e'), -7.6, 2.4, 0, b); }
+    const fx = this.tela(1024, 200, (c, w, h) => { c.fillStyle = '#171c24'; c.fillRect(0, 0, w, h); desenhaMarca(c, 30, 5, 190); c.fillStyle = '#fff'; c.font = '800 124px "Bricolage Grotesque", sans-serif'; c.textBaseline = 'middle'; c.fillText('miolim city', 245, h / 2 - 4); });
+    for (const s of [-1, 1]) { const p = this.add(new T.PlaneGeometry(11, 2.15), this.luz('#ffffff', { map: fx, fog: false }), 0, 0, s * 4.12, z); if (s < 0) p.rotation.y = Math.PI; }
+    this.anima.push(t2 => { const a = t2 * 0.028; z.position.set(Math.sin(a) * 52, 25 + Math.sin(t2 * 0.4) * 1.2, Math.cos(a) * 52); z.rotation.y = a; });
+  }
+
+  /** Brilhos de lâmpadas e letreiros: um só desenho com todos. */
+  private fazHalos() {
+    const T = this.T, n = this.halos.length, p = new Float32Array(n * 3), c = new Float32Array(n * 3), s = new Float32Array(n), k = new T.Color();
+    this.halos.forEach((h, i) => { p.set([h.x, h.y, h.z], i * 3); k.set(h.cor); c.set([k.r, k.g, k.b], i * 3); s[i] = h.t; });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('cor', new T.BufferAttribute(c, 3)); g.setAttribute('t', new T.BufferAttribute(s, 1));
+    const m = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { alt: { value: 700 } },
+      vertexShader: 'attribute vec3 cor; attribute float t; varying vec3 v; varying float f; uniform float alt; void main(){ v = cor; vec4 q = modelViewMatrix * vec4(position, 1.0); f = smoothstep(150.0, 40.0, -q.z) * smoothstep(1.0, 5.0, -q.z); gl_PointSize = min(420.0, t * alt / -q.z); gl_Position = projectionMatrix * q; }',
+      fragmentShader: 'varying vec3 v; varying float f; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.4); gl_FragColor = vec4(v * a * f * 0.62, 1.0); }',
+    });
+    const pts = new T.Points(g, m); pts.frustumCulled = false; this.cena.add(pts);
+    this.anima.push(() => { m.uniforms.alt.value = this.r.domElement.height * 0.9; });
+  }
+
+  /** Controle do admin: ambiente, confete e estande em destaque. */
+  configurar(c: CidadeConfig) {
+    const T = this.T; this.periodo(c.periodo);
+    if (c.festa && !this.confete) {
+      const n = 420, m = new T.InstancedMesh(new T.PlaneGeometry(0.15, 0.24), new T.MeshBasicMaterial({ side: T.DoubleSide }), n), o = new T.Object3D(), k = new T.Color(); m.frustumCulled = false;
+      const d = Array.from({ length: n }, () => [Math.random() * 40 - 20, Math.random() * 16, Math.random() * 40 - 20, Math.random() * 6]); d.forEach((_, i) => m.setColorAt(i, k.set(['#e9b75f', '#ff7f8e', '#5ad2e6', '#8a6bff', '#6fdc8c'][i % 5]))); this.cena.add(m);
+      this.confete = { m, passo: (t: number, dt: number) => { d.forEach((p, i) => { p[1] -= dt * (1.3 + (i % 5) * 0.2); if (p[1] < 0) p[1] = 16; const w = (v: number, e: number) => ((v - e + 1e4 * 40 + 20) % 40) - 20 + e; o.position.set(w(p[0], this.eu.x) + Math.sin(t + p[3]) * 0.6, p[1], w(p[2], this.eu.z)); o.rotation.set(t * 2 + p[3], t * 1.4 + p[3], 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; } };
+    } else if (!c.festa && this.confete) { this.cena.remove(this.confete.m); this.confete.m.geometry.dispose(); this.confete.m.material.dispose(); this.confete = null; }
+    if (c.destaque !== this.destaque) {
+      this.destaque = c.destaque;
+      if (this.feixe) { this.cena.remove(this.feixe); this.feixe.geometry.dispose(); this.feixe.material.dispose(); this.feixe = null; }
+      const e = this.planta.estandes.find(x => x.jogo.id === c.destaque);
+      if (e) this.feixe = this.add(new T.CylinderGeometry(2.6, 2.2, 70, 30, 1, true), new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false }), e.x, 35, e.z);
+    }
+  }
+
+  /* ================= Eventos ================= */
+  /** Salas da rua "Eventos", na ordem recebida. Refaz só o que mudou; sem nenhum evento, fica uma sala "Em breve"
+      (ou, com `semDados`, o aviso de que os eventos não puderam ser lidos). */
+  eventos(lista: SalaCidade[], semDados = false) {
+    const l: (SalaCidade | null)[] = lista.length ? lista.slice(0, SALAS) : [null];
+    let mexeu = false;
+    for (let i = 0; i < SALAS; i++) {
+      const s = i < l.length ? l[i] : undefined, k = s === undefined ? '' : s ? [s.id, s.nome, s.jogo.id, s.estado].join('|') : semDados ? 'semdados' : 'vazia', atual = this.salas[i];
+      if ((atual?.k || '') !== k) {
+        if (atual) this.desfaz(atual.g);
+        this.salas[i] = s === undefined ? null : this.fazSala(i, k, s);
+        mexeu = true;
+      }
+      const sala = this.salas[i], tela = JSON.stringify(s && [s.quando, s.rotulo, s.carregou, s.linhas]);
+      if (sala && sala.tela !== tela) { sala.tela = tela; sala.dados = s || null; this.pintaTela(sala); }
+    }
+    if (!mexeu) return;
+    this.blocos = this.blocosFixos.concat(...this.salas.map(s => s?.blocos || []));
+    this.rolos = this.rolosFixos.concat(...this.salas.map(s => s?.rolos || []));
+  }
+  private desfaz(g: any) { this.cena.remove(g); g.traverse((o: any) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+  /** Texto que encolhe até 70% para caber; se ainda sobrar, corta com reticências. */
+  private escreve(c: CanvasRenderingContext2D, texto: string, x: number, y: number, larg: number, f: number, peso = 800) {
+    const min = f * 0.7;
+    do c.font = `${peso} ${f}px "Bricolage Grotesque", sans-serif`; while (c.measureText(texto).width > larg && (f -= 2) > min);
+    let t = texto; while (t.length > 1 && c.measureText(t).width > larg) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…';
+    c.fillText(t, x, y);
+  }
+  private fazSala(i: number, k: string, s: SalaCidade | null): Sala {
+    const T = this.T, v = this.planta.salas[i], g = new T.Group(), cor = s?.jogo.cor || '#8a7fd8', blocos: Bloco[] = [], rolos: { x: number; z: number; r: number }[] = [];
+    g.position.set(v.x, 0, v.z); g.rotation.y = v.ry; this.cena.add(g);
+    const sen = Math.sin(v.ry), cos = Math.cos(v.ry), L = (x: number, z: number) => ({ x: v.x + x * cos + z * sen, z: v.z - x * sen + z * cos });
+    const bloco = (x: number, z: number, w: number, d: number, giro = 0) => blocos.push({ ...L(x, z), w, d, s: Math.sin(v.ry + giro), c: Math.cos(v.ry + giro) });
+    const peca = (geo: any, mat: any, x: number, y: number, z: number, sombra = true) => { const m = this.add(geo, mat, x, y, z, g); m.castShadow = m.receiveShadow = sombra; return m; };
+    const parede = this.lam('#2f2875'), viga = this.lam('#4d43a6'), brilho = this.luz(cor);
+    // piso, fundo e laterais
+    peca(caixa(T, SALA_L, 0.34, SALA_P, 0.12), viga, 0, 0.17, 0);
+    const tapete = peca(new T.PlaneGeometry(SALA_L - 1.4, SALA_P - 1.2), this.lam(cor, { emissive: cor, emissiveIntensity: 0.12 }), 0, 0.352, 0.1); tapete.rotation.x = -Math.PI / 2; tapete.castShadow = false;
+    const marca = peca(new T.RingGeometry(1.25, 1.5, 48), this.luz('#ffffff'), 0, 0.362, 1.3, false); marca.rotation.x = -Math.PI / 2;
+    peca(caixa(T, SALA_L, 5.5, 0.4, 0.14), parede, 0, 3, -SALA_P / 2 + 0.2);
+    for (const l of [-1, 1]) {
+      peca(caixa(T, 0.36, 3.6, 4.6, 0.14), parede, l * (SALA_L / 2 - 0.18), 2.1, -1.3); peca(new T.BoxGeometry(0.42, 0.1, 4.5), brilho, l * (SALA_L / 2 - 0.18), 3.95, -1.3, false);
+      peca(caixa(T, 0.6, 5.4, 0.6, 0.16), viga, l * (SALA_L / 2 - 0.3), 2.95, SALA_P / 2 - 0.35); peca(new T.SphereGeometry(0.46, 20, 14), brilho, l * (SALA_L / 2 - 0.3), 6.95, SALA_P / 2 - 0.35, false);
+      peca(caixa(T, 0.3, 0.3, SALA_P - 0.6, 0.1), viga, l * (SALA_L / 2 - 0.3), 5.6, 0);
+      bloco(l * (SALA_L / 2 - 0.18), -1.3, 2.3, 0.18, Math.PI / 2); bloco(l * SALA_L / 4, -SALA_P / 2 + 0.2, SALA_L / 4, 0.25); rolos.push({ ...L(l * (SALA_L / 2 - 0.3), SALA_P / 2 - 0.35), r: 0.42 });
+    }
+    // letreiro
+    peca(caixa(T, SALA_L, 1.5, 0.5, 0.2), this.lam('#171338'), 0, 5.85, SALA_P / 2 - 0.35);
+    peca(new T.BoxGeometry(SALA_L - 0.3, 0.09, 0.56), brilho, 0, 5.08, SALA_P / 2 - 0.35, false);
+    const nome = this.tela(1024, 150, (c, w, h) => { c.fillStyle = '#171338'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; this.escreve(c, s ? s.nome : k === 'semdados' ? 'Eventos não carregados' : 'Próximo evento em breve', w / 2, h / 2 + 4, w - 60, 100); });
+    peca(new T.PlaneGeometry(SALA_L - 0.6, 1.36), this.luz('#ffffff', { map: nome }), 0, 5.87, SALA_P / 2 - 0.085, false);
+    // telão, com o jogo e o placar
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 460;
+    const tx = new T.CanvasTexture(cv); tx.anisotropy = 8;
+    peca(caixa(T, SALA_L - 0.7, 4.3, 0.12, 0.05), brilho, 0, 3.25, -SALA_P / 2 + 0.42, false);
+    peca(new T.PlaneGeometry(SALA_L - 0.95, 4.05), this.luz('#ffffff', { map: tx }), 0, 3.25, -SALA_P / 2 + 0.5, false);
+    // pódio
+    [[0, 0.62, '#e9b75f'], [-1.15, 0.44, '#5ad2e6'], [1.15, 0.28, '#ff7f8e']].forEach(([x, h, c]) => { peca(caixa(T, 1.1, h as number, 0.95, 0.08), this.lam(c as string), x as number, 0.34 + (h as number) / 2, -2.35); });
+    bloco(0, -2.35, 1.7, 0.48);
+    // evento ao vivo: feixe de luz visto da cidade toda
+    let feixe: any = null;
+    if (s?.estado === 'vivo') { feixe = peca(new T.CylinderGeometry(3.4, 2.6, 70, 30, 1, true), new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false }), 0, 41, 0, false); }
+    return { k, g, cv, tx, blocos, rolos, feixe, tela: '', dados: null, img: null };
+  }
+  private async pintaTela(sala: Sala) {
+    const s = sala.dados;
+    const pinta = () => {
+      const c = sala.cv.getContext('2d')!, W = 1024, H = 460, M = 424;
+      c.fillStyle = '#171338'; c.fillRect(0, 0, W, H); c.textBaseline = 'middle'; c.textAlign = 'left';
+      if (!s) { c.textAlign = 'center'; c.fillStyle = '#fff'; this.escreve(c, sala.k === 'semdados' ? 'Sem acesso aos eventos' : 'Nenhum evento agora', W / 2, H / 2 - 28, W - 100, 72); c.fillStyle = '#c9c3ee'; this.escreve(c, sala.k === 'semdados' ? 'Veja o aviso no topo da tela' : 'Volte logo: as competições aparecem aqui', W / 2, H / 2 + 46, W - 100, 38, 600); sala.tx.needsUpdate = true; return; }
+      c.fillStyle = s.jogo.fundo; c.fillRect(0, 0, M, 265); if (sala.img) c.drawImage(sala.img, 0, 0, M, 265);
+      c.fillStyle = '#fff'; this.escreve(c, s.jogo.nome, 24, 312, M - 48, 46);
+      c.fillStyle = s.estado === 'vivo' ? '#6fdc8c' : '#ffd27a'; this.escreve(c, s.quando, 24, 372, M - 48, 34, 700);
+      c.fillStyle = '#c9c3ee'; this.escreve(c, s.rotulo, 24, 422, M - 48, 28, 600);
+      const x = M + 40, dir = W - 36;
+      c.fillStyle = '#fff'; this.escreve(c, s.estado === 'fim' ? 'Resultado' : 'Placar', x, 48, 400, 46);
+      if (!s.linhas.length) { c.fillStyle = '#c9c3ee'; this.escreve(c, s.estado !== 'futuro' && !s.carregou ? 'O placar ainda não carregou' : s.estado === 'vivo' ? 'Ninguém venceu ainda. Seja o primeiro!' : s.estado === 'fim' ? 'Ninguém venceu neste evento' : 'O placar abre quando começar', x, 130, dir - x, 34, 600); }
+      s.linhas.slice(0, 5).forEach((l, i) => {
+        const y = 92 + i * 71;
+        c.fillStyle = l.eu ? '#4b41a5' : '#241d55'; c.fillRect(x - 14, y, dir - x + 28, 62);
+        c.fillStyle = ['#e9b75f', '#5ad2e6', '#ff7f8e'][l.posicao - 1] || '#8a7fd8'; c.fillRect(x - 14, y, 58, 62);
+        c.fillStyle = '#14110a'; c.textAlign = 'center'; this.escreve(c, String(l.posicao), x + 15, y + 34, 50, 36);
+        c.fillStyle = '#fff'; c.textAlign = 'right'; this.escreve(c, l.valor, dir, y + 34, 190, 34);
+        c.textAlign = 'left'; this.escreve(c, l.nome, x + 62, y + 34, dir - x - 270, 34, 700);
+      });
+      sala.tx.needsUpdate = true;
+    };
+    pinta();
+    if (s && !sala.img) { sala.img = await imagemDoSvg(s.jogo.svg); if (this.vivo && sala.img && this.salas.includes(sala) && sala.dados === s) pinta(); }
+  }
+  /** Coloca o jogador na entrada da sala, de frente para o telão. */
+  irParaEvento(id: string): boolean {
+    const i = this.salas.findIndex(s => s?.dados?.id === id); if (i < 0) return false;
+    const v = this.planta.salas[i];
+    Object.assign(this.eu, { x: v.x + Math.sin(v.ry) * 1.8, z: v.z + Math.cos(v.ry) * 1.8, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.12; return true;
+  }
+  /** Onde fica cada evento, para o mapa. */
+  ondeEventos() { return this.salas.flatMap((s, i) => (s?.dados ? [{ id: s.dados.id, nome: s.dados.nome, cor: s.dados.jogo.cor, estado: s.dados.estado, x: this.planta.salas[i].x, z: this.planta.salas[i].z }] : [])); }
+
+  /* ================= Pessoas ================= */
+  private fazRotulo(nome: string, eu = false) {
+    const d = document.createElement('div'); d.className = 'cid-rotulo' + (eu ? ' eu' : '');
+    const b = document.createElement('p'); b.className = 'cid-balao'; b.hidden = true;
+    const n = document.createElement('span'); n.className = 'cid-nome'; n.textContent = nome;
+    d.append(b, n); this.rotulos.append(d); return d;
+  }
+  entrou(uid: string, apelido: string, avatar: Avatar, p: Pose) {
+    this.saiu(uid);
+    const boneco = criarBoneco(this.T, avatar); this.cena.add(boneco.grupo);
+    this.outros.set(uid, { boneco, x: p[0], z: p[1], ry: p[2], y: 0, vy: 0, alvo: p, rotulo: this.fazRotulo(apelido), altura: boneco.altura });
+  }
+  saiu(uid: string) { const o = this.outros.get(uid); if (o) { o.boneco.soltar(); o.rotulo.remove(); this.outros.delete(uid); } }
+  pose(uid: string, p: Pose) {
+    const o = this.outros.get(uid); if (!o) return;
+    if (p[4] && !o.alvo[4] && o.y <= 0) o.vy = 6.2;
+    o.alvo = p; o.rotulo.classList.toggle('mic', !!p[5]);
+    if (Math.hypot(p[0] - o.x, p[1] - o.z) > 12) { o.x = p[0]; o.z = p[1]; }
+  }
+  trocaAvatar(uid: string | null, a: Avatar) {
+    const b = criarBoneco(this.T, a); this.cena.add(b.grupo);
+    if (uid === null) { this.boneco.soltar(); this.boneco = b; return; }
+    const o = this.outros.get(uid); if (!o) { b.soltar(); return; }
+    o.boneco.soltar(); o.boneco = b; o.altura = b.altura;
+  }
+  gesto(uid: string | null, g: Gesto) { (uid === null ? this.boneco : this.outros.get(uid)?.boneco)?.gesto(g); }
+  /** Balão de fala sobre a cabeça (null = você). */
+  fala(uid: string | null, texto: string) {
+    const r = uid === null ? this.meuRotulo : this.outros.get(uid)?.rotulo; if (!r) return;
+    const b = r.firstElementChild as HTMLElement; b.textContent = texto; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    clearTimeout(Number(r.dataset.t)); r.dataset.t = String(setTimeout(() => (b.hidden = true), 4500 + texto.length * 45));
+  }
+  micMeu(on: boolean) { this.meuRotulo.classList.toggle('mic', on); }
+
+  /* ================= Movimento ================= */
+  irParaPraca() { const a = Math.random() * 1.2 - 0.6; Object.assign(this.eu, { x: Math.sin(a) * 15, z: Math.cos(a) * 15, y: 0, vy: 0, vel: 0, ry: a + Math.PI }); this.yaw = a; this.pitch = 0.2; }
+  /** Coloca o jogador na frente do estande, com a câmera olhando para ele. */
+  irPara(id: string): boolean {
+    const e = this.planta.estandes.find(x => x.jogo.id === id); if (!e) return false;
+    Object.assign(this.eu, { x: e.px, z: e.pz, y: 0, vy: 0, vel: 0, ry: e.ry }); this.yaw = e.ry; this.pitch = 0.16; return true;
+  }
+  /** Joystick na tela: -1 a 1 em cada eixo (y para cima = frente). */
+  toque(x: number, y: number) { this.joy.x = x; this.joy.y = y; }
+  pular() { if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
+  correr(v: boolean) { this.correndo = v; }
+  soltaTeclas() { this.teclas.clear(); this.joy.x = this.joy.y = 0; }
+
+  private controles() {
+    const cv: HTMLCanvasElement = this.r.domElement, liga = (alvo: any, t: string, f: any, o?: any) => { alvo.addEventListener(t, f, o); this.soltar.push(() => alvo.removeEventListener(t, f, o)); };
+    const digitando = (e: KeyboardEvent) => !!(e.target as HTMLElement)?.closest?.('input,textarea,select,dialog');
+    const anda = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/;
+    liga(window, 'keydown', (e: KeyboardEvent) => {
+      if (digitando(e) || this.pausado || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (anda.test(e.code)) { this.teclas.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
+      else if (e.code === 'Space' && !(e.target as HTMLElement)?.closest?.('button,a')) { e.preventDefault(); if (!e.repeat) this.pular(); }
+    });
+    liga(window, 'keyup', (e: KeyboardEvent) => this.teclas.delete(e.code));
+    liga(window, 'blur', () => this.soltaTeclas());
+    const dedos = new Map<number, [number, number]>(); let pinca = 0;
+    liga(cv, 'pointerdown', (e: PointerEvent) => { (document.activeElement as HTMLElement)?.blur?.(); dedos.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ } pinca = 0; });
+    liga(cv, 'pointermove', (e: PointerEvent) => {
+      const a = dedos.get(e.pointerId); if (!a) return;
+      const dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dedos.size === 1) { const k = e.pointerType === 'touch' ? 0.0062 : 0.0046; this.yaw -= dx * k; this.pitch = Math.max(-0.12, Math.min(1.25, this.pitch + dy * k)); this.arrastou = this.tempo; }
+      else { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinca) this.mudaZoom(pinca / d); pinca = d; }
+    });
+    const fim = (e: PointerEvent) => { dedos.delete(e.pointerId); pinca = 0; };
+    liga(cv, 'pointerup', fim); liga(cv, 'pointercancel', fim);
+    liga(cv, 'wheel', (e: WheelEvent) => { e.preventDefault(); this.mudaZoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+    const ro = new ResizeObserver(() => this.medir()); ro.observe(this.el); this.soltar.push(() => ro.disconnect());
+  }
+  private mudaZoom(k: number) { this.zoom = Math.max(2.6, Math.min(15, this.zoom * k)); }
+  private medir() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 68 : 58; this.cam.updateProjectionMatrix(); }
+
+  private colide() {
+    const p = this.eu, R = 0.42;
+    for (const c of this.rolos) { const dx = p.x - c.x, dz = p.z - c.z, m = c.r + R, d2 = dx * dx + dz * dz; if (d2 < m * m) { const d = Math.sqrt(d2) || 0.001; p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
+    for (const b of this.blocos) {
+      const dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue;
+      const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = Math.max(-b.w, Math.min(b.w, lx)), qz = Math.max(-b.d, Math.min(b.d, lz)); let ex = lx - qx, ez = lz - qz; const d = Math.hypot(ex, ez);
+      if (d >= R) continue;
+      if (d > 1e-4) { ex *= R / d; ez *= R / d; } else if (b.w - Math.abs(lx) < b.d - Math.abs(lz)) { ex = Math.sign(lx) * (b.w + R) - qx; ez = 0; } else { ez = Math.sign(lz) * (b.d + R) - qz; ex = 0; }
+      const nx = qx + ex, nz = qz + ez; p.x = b.x + nx * b.c + nz * b.s; p.z = b.z - nx * b.s + nz * b.c;
+    }
+    const d = Math.hypot(p.x, p.z), M = this.planta.raio; if (d > M) { p.x *= M / d; p.z *= M / d; }
+  }
+  /** A câmera encosta em paredes e colunas em vez de atravessá-las. */
+  private livreAte(tx: number, tz: number, dx: number, dz: number, dist: number) {
+    for (let d = 1; d <= dist; d += 0.35) { const x = tx + dx * d, z = tz + dz * d; for (const b of this.blocos) { if (b.w < 2) continue; const ex = x - b.x, ez = z - b.z; if (Math.abs(ex * b.c - ez * b.s) < b.w + 0.25 && Math.abs(ex * b.s + ez * b.c) < b.d + 0.35) return Math.max(1.4, d - 0.5); } }
+    return dist;
+  }
+
+  /** Um passo do mundo (o teste automático chama direto). */
+  passoDe(agora: number, desenha = true) {
+    const bruto = (agora - this.antes) / 1000; this.antes = agora;
+    const dt = Math.min(0.05, Math.max(0, bruto)), p = this.eu; this.tempo += dt;
+    // Aparelho lento: baixa a resolução aos poucos.
+    if (desenha && !document.hidden) { this.lentos = bruto > 0.03 && bruto < 0.5 ? this.lentos + 1 : Math.max(0, this.lentos - 1); if (this.lentos > 90 && this.pr > 0.75) { this.lentos = 0; this.pr = Math.max(0.75, this.pr * 0.82); this.r.setPixelRatio(this.pr); this.medir(); } }
+    const k = this.teclas, t = (a: string, b: string) => (k.has(a) || k.has(b) ? 1 : 0);
+    let mx = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft') + this.joy.x, my = t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown') + this.joy.y;
+    if (this.pausado) mx = my = 0;
+    const forca = Math.min(1, Math.hypot(mx, my)), corre = this.correndo || k.has('ShiftLeft') || k.has('ShiftRight');
+    p.vel += (forca * (corre ? 9.6 : 5.4) - p.vel) * Math.min(1, dt * 10); if (p.vel < 0.05) p.vel = 0;
+    if (forca > 0.05) {
+      const a = this.yaw + Math.PI - Math.atan2(mx, my); let d = a - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); p.ry += d * Math.min(1, dt * 12);
+      if (this.tempo - this.arrastou > 1.2) this.yaw -= mx * dt * 0.75; // a câmera acompanha as curvas
+      this.passo -= dt * p.vel; if (this.passo < 0 && p.y <= 0) { this.passo = 2.1; this.ev.som('step', 0.3); }
+    }
+    if (p.vel) { p.x += Math.sin(p.ry) * p.vel * dt; p.z += Math.cos(p.ry) * p.vel * dt; }
+    if (p.vy || p.y > 0) { p.vy -= 17 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; } }
+    this.colide();
+    const b = this.boneco; b.grupo.position.set(p.x, p.y + this.piso(p.x, p.z), p.z); b.grupo.rotation.y = p.ry; b.animar(dt, p.vel, p.y > 0);
+    this.ev.mover(p.x, p.z, p.ry, p.vel, p.y > 0);
+
+    this.outros.forEach((o, uid) => {
+      const [ax, az, ar, v] = o.alvo, s = Math.min(1, dt * 11); o.x += (ax - o.x) * s; o.z += (az - o.z) * s; let d = ar - o.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); o.ry += d * s;
+      if (o.vy || o.y > 0) { o.vy -= 17 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; } }
+      o.boneco.grupo.position.set(o.x, o.y + this.piso(o.x, o.z), o.z); o.boneco.grupo.rotation.y = o.ry; o.boneco.animar(dt, Math.max(0, Math.min(12, v)), o.y > 0);
+      this.ev.distancia(uid, Math.hypot(o.x - p.x, o.z - p.z));
+    });
+
+    let perto: Estande | null = null, m = 2.7; for (const e of this.planta.estandes) { const d = Math.hypot(e.px - p.x, e.pz - p.z); if (d < m) { m = d; perto = e; } }
+    if (perto !== this.perto) { this.perto = perto; this.ev.perto(perto); }
+    let sala: string | null = null; this.salas.forEach((s, i) => { const v = this.planta.salas[i]; if (s?.dados && Math.hypot(v.x - p.x, v.z - p.z) < 5) sala = s.dados.id; if (s?.feixe) s.feixe.material.opacity = 0.14 + Math.sin(this.tempo * 1.8) * 0.05; });
+    if (sala !== this.salaPerto) { this.salaPerto = sala; this.ev.sala(sala); }
+
+    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), ty = p.y * 0.6 + 1.65, alvo = this.livreAte(p.x, p.z, dx * cp, dz * cp, this.zoom);
+    this.distCam += (alvo - this.distCam) * Math.min(1, dt * (alvo < this.distCam ? 16 : 5));
+    this.cam.position.set(p.x + dx * cp * this.distCam, Math.max(0.35, ty + Math.sin(this.pitch) * this.distCam), p.z + dz * cp * this.distCam); this.cam.lookAt(p.x, ty, p.z);
+    this.frente.position.copy(this.cam.position); this.frente.target.position.set(p.x, 1, p.z);
+    this.sol.target.position.set(p.x, 0, p.z); this.sol.position.set(p.x - 34, 46, p.z - 42);
+    this.anima.forEach(f => f(this.tempo, dt)); this.confete?.passo(this.tempo, dt);
+    if (this.feixe) this.feixe.material.opacity = 0.17 + Math.sin(this.tempo * 2) * 0.05;
+    if (!desenha) return;
+    this.r.render(this.cena, this.cam);
+    this.poeRotulo(this.meuRotulo, p.x, p.y + b.altura, p.z); this.outros.forEach(o => this.poeRotulo(o.rotulo, o.x, o.y + o.altura, o.z));
+  }
+  /** Degrau da base dos estandes. */
+  private piso(x: number, z: number) {
+    for (const e of this.planta.estandes) { const dx = x - e.x, dz = z - e.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const s = Math.sin(e.ry), c = Math.cos(e.ry); if (Math.abs(dx * c - dz * s) < BASE_L / 2 && Math.abs(dx * s + dz * c) < BASE_P / 2) return 0.34; }
+    for (let i = 0; i < SALAS; i++) { const e = this.planta.salas[i], dx = x - e.x, dz = z - e.z; if (!this.salas[i] || Math.hypot(dx, dz) > 7) continue; const s = Math.sin(e.ry), c = Math.cos(e.ry); if (Math.abs(dx * c - dz * s) < SALA_L / 2 && Math.abs(dx * s + dz * c) < SALA_P / 2) return 0.36; }
+    return 0.06;
+  }
+  private v: any = null;
+  private poeRotulo(el: HTMLElement, x: number, y: number, z: number) {
+    const v = this.v || (this.v = new this.T.Vector3()); v.set(x, y, z); const d = v.distanceTo(this.cam.position); v.project(this.cam);
+    const some = v.z > 1 || d > 45; if (some) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+    el.style.display = ''; const e = Math.max(0.62, Math.min(1, 9 / d));
+    el.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * this.el.clientWidth).toFixed(1)}px,${((1 - v.y) / 2 * this.el.clientHeight).toFixed(1)}px) scale(${e.toFixed(3)})`; el.style.zIndex = String(1000 - Math.round(d * 10));
+  }
+
+  fim() {
+    this.vivo = false; cancelAnimationFrame(this.quadro); this.soltar.forEach(f => f());
+    [...this.outros.keys()].forEach(u => this.saiu(u)); this.boneco.soltar(); this.meuRotulo.remove();
+    this.cena.traverse((o: any) => { if (o.material?.map) o.material.map.dispose(); o.material?.dispose?.(); });
+    this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove();
+  }
+}
+
+/** Arte SVG do catálogo → imagem desenhável no canvas (null se o navegador recusar). */
+export function imagemDoSvg(svg: string): Promise<HTMLImageElement | null> {
+  return new Promise(ok => {
+    const d = document.createElement('div'); d.innerHTML = svg;
+    const s = d.querySelector('svg'); if (!s) { ok(null); return; }
+    s.setAttribute('width', '640'); s.setAttribute('height', '400'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null);
+    i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
+  });
+}
+
+/** Vitrine giratória do editor de avatar. */
+export class Vitrine {
+  private r: any; private cena: any; private cam: any; private b: Boneco | null = null; private giro = 0.35; private vivo = true; private antes = 0; private ro: ResizeObserver; private perto = 0; private alvoPerto = 0;
+  constructor(private T: T3, private el: HTMLElement) {
+    const r = (this.r = new T.WebGLRenderer({ antialias: true, alpha: true })); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; el.prepend(r.domElement);
+    this.cena = new T.Scene(); this.cam = new T.PerspectiveCamera(30, 1, 0.1, 50);
+    this.cena.add(new T.HemisphereLight('#ffffff', '#c79ad0', 0.8)); const l = new T.DirectionalLight('#fff0d8', 0.42); l.position.set(1.6, 3.2, 5); l.castShadow = true; l.shadow.camera.left = l.shadow.camera.bottom = -2.5; l.shadow.camera.right = l.shadow.camera.top = 2.5; l.shadow.bias = -0.001; l.shadow.normalBias = 0.02; this.cena.add(l);
+    const c1 = new T.DirectionalLight('#ff7f8e', 0.4); c1.position.set(-4, 2, -2); const c2 = new T.DirectionalLight('#5ad2e6', 0.4); c2.position.set(4, 2, -3); this.cena.add(c1, c2);
+    const base = new T.Mesh(new T.CylinderGeometry(0.95, 1.05, 0.14, 60), new T.MeshLambertMaterial({ color: '#4b41a5' })); base.position.y = -0.08; base.receiveShadow = true; this.cena.add(base);
+    const an = new T.Mesh(new T.TorusGeometry(0.98, 0.025, 10, 70), new T.MeshBasicMaterial({ color: '#e9b75f' })); an.rotation.x = Math.PI / 2; an.position.y = -0.01; this.cena.add(an);
+    let x = 0, on = false; const cv = r.domElement; cv.onpointerdown = (e: PointerEvent) => { on = true; x = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = (e: PointerEvent) => { if (on) { this.giro += (e.clientX - x) * 0.012; x = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => (on = false);
+    this.ro = new ResizeObserver(() => this.medir()); this.ro.observe(el); this.medir();
+    const roda = () => { if (!this.vivo) return; requestAnimationFrame(roda); const t = performance.now(), dt = Math.min(0.05, (t - this.antes) / 1000); this.antes = t; if (this.b) { this.b.animar(dt, 0, false); this.b.grupo.rotation.y = this.giro; } this.perto += (this.alvoPerto - this.perto) * Math.min(1, dt * 6); const k = this.perto; this.cam.position.set(0, 1.35 + k * 0.3, 6.1 - k * 3.3); this.cam.lookAt(0, 1.06 + k * 0.52, 0); r.render(this.cena, this.cam); };
+    roda();
+  }
+  private medir() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  mostrar(a: Avatar) { this.b?.soltar(); this.b = criarBoneco(this.T, a); this.cena.add(this.b.grupo); }
+  /** Aproxima do rosto ao editar cabelo, olhos e boca. */
+  foco(rosto: boolean) { this.alvoPerto = rosto ? 1 : 0; }
+  gesto(g: Gesto) { this.b?.gesto(g); }
+  fim() { this.vivo = false; this.ro.disconnect(); this.b?.soltar(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
+}

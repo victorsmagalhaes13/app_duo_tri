@@ -321,3 +321,7 @@ html.salao-demo .layout{display:block}
 html.salao-demo .stage{position:fixed !important;inset:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg);display:grid;place-items:center}
 html.salao-demo .stage .overlay, html.salao-demo .stage .toque{display:none !important}
 html.salao-demo .stage canvas{width:100% !important;height:100% !important;max-width:none;max-height:none;aspect-ratio:auto !important;border-radius:0;margin:0}
+
+/* Partida de evento da Miolim City (evento.js): some o que não vale contra outro jogador (modo, nova partida, desfazer) */
+html.em-partida [data-sem-partida]{display:none!important}
+html.em-partida [data-sem-partida]~.actions{margin-top:0}

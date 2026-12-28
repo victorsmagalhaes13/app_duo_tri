@@ -494,6 +494,8 @@
     writeJ(M + 'email', email);
     emit({ erro: null });
   };
+  /** Token da conta logada, para módulos que falam com o Firestore em nome dela (Miolim City). */
+  C.token = async () => { exigirConta(); return token(); };
   C.sair = async function(){
     exigir();
     saindo = true;
@@ -545,12 +547,14 @@
       const tk = await token();
       const chaves = new Set((opts.chaves || []).concat(Object.keys(snapshot())).filter(RANKEIA));
       const kv = { from: [{ collectionId: 'kv' }], limit: 400 };
+      const eventos = new Set([].concat(S.store.get('cidade:eventos', []) || []));
       for (;;){
         const docs = await N.consultar('usuarios/' + uid, kv, tk);
         if (!docs.length) break;
         const escritas = docs.map(d => N.apagar('usuarios/' + uid + '/kv/' + d.id));
         docs.forEach(d => {
           const k = d.dados.k;
+          if (k === 'cidade:eventos') [].concat(parse(d.dados.v) || []).forEach(x => eventos.add(x));
           if (typeof k === 'string' && RANKEIA(k)){ chaves.delete(k); escritas.push(N.apagar('placares/' + N.id(k) + '/jogadores/' + uid)); }
         });
         await gravarTudo(escritas, tk);
@@ -559,11 +563,27 @@
       // Banimento já vencido sai junto; um ainda valendo fica (as regras não deixam o dono apagar).
       const ban = await N.ler('banidos/' + uid, tk).catch(() => null);
       if (ban && ban.ate && ban.ate <= Date.now()) await N.gravar([N.apagar('banidos/' + uid)], tk);
+      // Miolim City: presença e convites de conexão que sobraram.
+      const evs = Array.from(eventos).filter(x => /^[a-z0-9]{4,24}$/.test(x));
+      try {
+        const de = campo => N.consultar('', { from: [{ collectionId: 'cidade_sinais' }], where: { fieldFilter: { field: { fieldPath: campo }, op: 'EQUAL', value: N.enc(uid) } } }, tk);
+        const sinais = (await Promise.all([de('de'), de('para')])).flat();
+        await gravarTudo([N.apagar('cidade_presentes/' + uid)].concat(sinais.map(d => N.apagar('cidade_sinais/' + d.id))), tk);
+        // Placar e sala de espera dos eventos de que participou (lista gravada por lib/cidade/eventos.ts).
+        await gravarTudo(evs.flatMap(x => ['competidores', 'fila'].map(c => N.apagar('cidade_eventos/' + x + '/' + c + '/' + uid))), tk);
+      } catch(e){ if (!e || e.code !== 'PERMISSION_DENIED') throw e; } // regras da cidade ainda não publicadas: não há nada lá
       // Tudo do testador numa gravação só: as regras só liberam avaliações e pedidos se o acesso de testador sai junto.
       const pedidos = await N.consultar('pedidos_teste/' + uid, { from: [{ collectionId: 'pedidos' }] }, tk);
       await N.gravar([N.apagar('testadores/' + uid), N.apagar('inscricoes_teste/' + uid), N.apagar('perfis/' + uid), N.apagar('cadastros/' + uid)]
         .concat(pedidos.map(p => N.apagar('pedidos_teste/' + uid + '/pedidos/' + p.id)))
         .concat((opts.jogos || []).map(j => N.apagar('testes/' + j + '/avaliacoes/' + uid))), tk);
+      // Partidas dos eventos: as regras só deixam apagar depois que o perfil saiu (senão serviria para fugir de uma derrota).
+      try {
+        for (const x of evs){
+          const minhas = (await Promise.all(['a', 'b'].map(c => N.consultar('cidade_eventos/' + x, { from: [{ collectionId: 'partidas' }], where: { fieldFilter: { field: { fieldPath: c }, op: 'EQUAL', value: N.enc(uid) } } }, tk)))).flat();
+          await gravarTudo(minhas.map(d => N.apagar('cidade_eventos/' + x + '/partidas/' + d.id)), tk);
+        }
+      } catch(e){ if (!e || e.code !== 'PERMISSION_DENIED') throw e; }
       await u.delete();
     } catch(e){
       excluindo = false;
@@ -667,24 +687,24 @@
   }
   async function carregarTeste(uid, forcar){
     const c = readJ(TESTE_CACHE + uid, null);
-    if (!forcar && c && c.teste && Date.now() - c.em < TESTE_CACHE_MS){
+    if (!forcar && c && c.teste && c.teste.admin !== undefined && Date.now() - c.em < TESTE_CACHE_MS){
       marcarTestador(c.teste.status === 'aprovado' ? uid : null, c.teste.pedidos);
       emit({ teste: c.teste });
       return;
     }
     try {
       const tk = await token();
-      const [t, i] = await Promise.all([N.ler('testadores/' + uid, tk), N.ler('inscricoes_teste/' + uid, tk)]);
+      const [t, i, adm] = await Promise.all([N.ler('testadores/' + uid, tk), N.ler('inscricoes_teste/' + uid, tk), N.ler('admins/' + uid, tk)]);
       const pedidos = t ? await lerPedidos(uid, tk) : [];
       if (!st.user || st.user.id !== uid) return;
       const status = t ? 'aprovado' : i && i.status === 'pendente' ? 'pendente' : i ? 'recusado' : 'nenhum';
-      const teste = { status, inscricao: i || null, resposta: (i && i.resposta) || null, desde: (t && t.desde) || null, pedidos };
+      const teste = { status, inscricao: i || null, resposta: (i && i.resposta) || null, desde: (t && t.desde) || null, pedidos, admin: !!adm };
       writeJ(TESTE_CACHE + uid, { em: Date.now(), teste });
       marcarTestador(t ? uid : null, pedidos);
       emit({ teste });
     } catch(e){
       // Offline: fica a marca do aparelho. Regras ainda não publicadas: sem testadores.
-      if (e && e.code === 'PERMISSION_DENIED'){ marcarTestador(null); emit({ teste: { status: 'nenhum', inscricao: null, resposta: null, desde: null, pedidos: [] } }); }
+      if (e && e.code === 'PERMISSION_DENIED'){ marcarTestador(null); emit({ teste: { status: 'nenhum', inscricao: null, resposta: null, desde: null, pedidos: [], admin: false } }); }
     }
   }
   function exigirConta(){

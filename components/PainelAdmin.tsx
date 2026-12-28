@@ -47,9 +47,10 @@ import {
   type ResumoTeste,
 } from '@/lib/plataforma';
 import { GameArt } from './GameArt';
-import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, FlaskIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon, UsersIcon } from './Icons';
+import { ArrowIcon, CategoryIcon, ChartIcon, ChevronIcon, ClockIcon, CloseIcon, FlagIcon, FlaskIcon, GlobeIcon, GridIcon, LockIcon, MegaphoneIcon, PlayIcon, SearchIcon, SparkIcon, StarIcon, UsersIcon } from './Icons';
 import { Logo } from './Logo';
 import { GoogleIcon } from './Conta';
+import AdminCidade from './AdminCidade';
 import AdminEstatisticas from './AdminEstatisticas';
 import AdminTestes, { ResumoChip } from './AdminTestes';
 import AdminUsuarios from './AdminUsuarios';
@@ -109,7 +110,7 @@ export default function PainelAdmin() {
   const [rascunho, setRascunho] = useState<Plataforma>(PLATAFORMA_VAZIA);
   const [busca, setBusca] = useState('');
   const [visao, setVisao] = useState<Visao>('todos');
-  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'testes' | 'usuarios' | 'estatisticas'>('gerenciar');
+  const [aba, setAba] = useState<'gerenciar' | 'lancamentos' | 'testes' | 'usuarios' | 'estatisticas' | 'cidade'>('gerenciar');
   // Data escolhida para agendar cada jogo em implantação (antes de clicar em "Agendar").
   const [agenda, setAgenda] = useState<Record<string, { data: string; destacar: boolean }>>({});
   const [agora, setAgora] = useState(() => Date.now());
@@ -644,12 +645,17 @@ export default function PainelAdmin() {
         <button className="tab" aria-pressed={aba === 'usuarios'} onClick={() => setAba('usuarios')} style={{ '--c': '#9fe58a' } as CSSProperties}>
           <UsersIcon size={16} /> Usuários
         </button>
+        <button className="tab" aria-pressed={aba === 'cidade'} onClick={() => setAba('cidade')} style={{ '--c': '#ff7f8e' } as CSSProperties}>
+          <GlobeIcon size={15} /> Miolim City
+        </button>
         <button className="tab" aria-pressed={aba === 'estatisticas'} onClick={() => setAba('estatisticas')} style={{ '--c': '#8fb8ff' } as CSSProperties}>
           <ChartIcon size={16} /> Estatísticas
         </button>
       </nav>
 
-      {aba === 'estatisticas' ? (
+      {aba === 'cidade' ? (
+        <AdminCidade plataforma={salvo} />
+      ) : aba === 'estatisticas' ? (
         <AdminEstatisticas />
       ) : aba === 'usuarios' ? (
         <AdminUsuarios />

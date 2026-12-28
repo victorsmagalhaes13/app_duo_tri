@@ -94,7 +94,7 @@
           <div class="eyebrow" id="oEye"></div>
           <h2 id="oTitle"></h2>
           <p id="oText"></p>
-          <div class="row"><button class="btn primary" id="oAgain">Jogar de novo</button><a class="btn" href="../">Miolim</a></div>
+          <div class="row"><button class="btn primary" id="oAgain" data-sem-partida>Jogar de novo</button><a class="btn" href="../">Miolim</a></div>
         </div>
       </div>
     </section>
@@ -105,8 +105,8 @@
         <p class="small" id="stSmall"></p>
       </section>
 
-      <section class="card">
-        <div class="group">
+      <section class="card" data-sem-partida>
+        <div class="group" data-sem-partida>
           <p class="label">Modo</p>
           <div class="seg" id="modes">
             <button data-v="solo">Solo</button>
@@ -114,7 +114,7 @@
             <button data-v="duo">2 jogadores</button>
           </div>
         </div>
-        <div class="group cpuopt" id="cpuGroup">
+        <div class="group cpuopt" id="cpuGroup" data-sem-partida>
           <p class="label">Memória da CPU</p>
           <div class="seg" id="levels">
             <button data-v="0">Distraída</button>
@@ -122,15 +122,15 @@
             <button data-v="2">Elefante</button>
           </div>
         </div>
-        <div class="group">
+        <div class="group" data-sem-partida>
           <p class="label">Tamanho</p>
           <div class="seg" id="sizes"></div>
         </div>
-        <div class="group">
+        <div class="group" data-sem-partida>
           <p class="label">Tema</p>
           <div class="seg wrap" id="themes"></div>
         </div>
-        <div class="actions">
+        <div class="actions" data-sem-partida>
           <button class="btn" id="btnPeek" title="Mostra todas as cartas por um instante. Só uma vez por partida, e soma 5 jogadas.">Espiar</button>
           <button class="btn primary" id="btnNew">Nova partida</button>
         </div>
@@ -191,6 +191,9 @@ let mode = pick('modo', 'solo', v => ['solo', 'cpu', 'duo'].includes(v));
 let size = pick('tamanho', 'medio', v => v in SIZES);
 let theme = pick('tema', 'bichos', v => v in THEMES);
 let level = pick('nivel', 1, v => [0, 1, 2].includes(v));
+// Partida de evento contra outro jogador (Salao.evento.partida): mesmas cartas nos dois aparelhos; quem começa é o jogador 0
+const online = S.evento.partida(), meu = online && online.primeiro ? 0 : 1;
+if (online){ mode = 'duo'; size = 'dificil'; theme = 'bichos'; }
 
 const G = {
   deck: [], open: [], lock: false, over: true, started: false,
@@ -251,15 +254,18 @@ function renderStats(){
 
 /* ---------- Partida ---------- */
 function newGame(){
+  if (online && G.gen) return;
   clearInterval(G.timer);
+  const mistura = online ? online.embaralhar : S.shuffle;
   const sz = SIZES[size], n = sz.c * sz.r / 2;
-  const syms = S.shuffle(THEMES[theme].set.slice()).slice(0, n);
-  G.deck = S.shuffle([...syms, ...syms]).map(k => ({ k, up: false, done: false }));
+  const syms = mistura(THEMES[theme].set.slice()).slice(0, n);
+  G.deck = mistura([...syms, ...syms]).map(k => ({ k, up: false, done: false }));
   Object.assign(G, { open: [], lock: false, over: false, started: false, moves: 0, pairs: 0, elapsed: 0, turn: 0, peeked: false, streak: 0 });
   G.mem = new Map();
   G.gen = (G.gen || 0) + 1;
   G.players = mode === 'solo' ? [{ name: 'Você', score: 0 }]
     : mode === 'cpu' ? [{ name: 'Você', score: 0 }, { name: 'CPU', score: 0, cpu: true }]
+    : online ? [0, 1].map(i => ({ name: i === meu ? online.eu : online.rival, score: 0 }))
     : [{ name: 'Jogador 1', score: 0 }, { name: 'Jogador 2', score: 0 }];
   $('over').hidden = true;
   $('stage').classList.remove('cpu-turn');
@@ -280,7 +286,7 @@ function buildGrid(){
 }
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.mc'); if (!b) return;
-  if (cpuTurn()) return;
+  if (cpuTurn() || (online && G.turn !== meu)) return;
   flip(+b.dataset.i);
 });
 
@@ -307,10 +313,19 @@ function see(i){
   if (Math.random() < RECALL[level]) G.mem.set(i, G.deck[i].k);
 }
 
-function flip(i){
+if (online) online.receber = async (texto, rapido) => {
+  while (G.lock && !G.over) await S.sleep(50);
+  const c = G.deck[+texto];
+  if (G.over || !c || c.up || c.done) return false;
+  flip(+texto, true, rapido);
+};
+
+function flip(i, doRival, rapido){
   const c = G.deck[i];
   if (G.over || G.lock || !c || c.up || c.done) return;
   startClock();
+  // Errou o par: a vez passa. O adversário recebe cada carta virada.
+  if (online && !doRival) online.jogar(i, G.open.length === 1 && G.deck[G.open[0]].k !== c.k);
   c.up = true; G.open.push(i); paint(i); see(i);
   S.sfx('card');
   if (G.open.length < 2) return;
@@ -328,7 +343,9 @@ function flip(i){
     setStatus(G.streak > 1 ? `Sequência de ${G.streak} pares!` : 'Par encontrado!');
     if (cpuTurn()) cpuPlay();
   } else {
-    G.lock = true; G.streak = 0;
+    G.streak = 0;
+    if (rapido){ [a, b].forEach(j => { G.deck[j].up = false; paint(j); }); G.turn = 1 - G.turn; renderHud(); setStatus(); return; }
+    G.lock = true;
     renderHud();
     const gen = G.gen;
     setTimeout(() => { if (gen !== G.gen) return; cardEl(a).classList.add('miss'); cardEl(b).classList.add('miss'); S.sfx('error'); }, 260);
@@ -383,7 +400,7 @@ function cpuPlay(){
 
 /* ---------- Espiar ---------- */
 $('btnPeek').addEventListener('click', () => {
-  if (G.over || G.lock || G.peeked || cpuTurn() || G.open.length) return;
+  if (online || G.over || G.lock || G.peeked || cpuTurn() || G.open.length) return;
   G.peeked = true; G.lock = true; startClock();
   $('btnPeek').disabled = true;
   S.sfx('whoosh');
@@ -440,6 +457,7 @@ function finish(){
     }
   }
   if (win) S.store.set(ID + ':vitorias', S.store.get(ID + ':vitorias', 0) + 1);
+  if (online) online.acabou(G.players[0].score === G.players[1].score ? null : G.players[meu].score > G.players[1 - meu].score);
   S.sfx(mode === 'cpu' && !win && G.players[0].score !== G.players[1].score ? 'lose' : 'win');
   $('oEye').textContent = eye; $('oTitle').textContent = title; $('oText').innerHTML = text;
   $('over').hidden = false;
@@ -464,7 +482,7 @@ function setStatus(extra){
   if (G.over && G.started) big = 'Fim de partida';
   else if (mode === 'solo') big = G.started ? 'Encontre os pares' : 'Vire uma carta';
   else if (cpuTurn()) big = 'Vez da CPU…';
-  else big = mode === 'cpu' ? 'Sua vez' : 'Vez do ' + cur().name;
+  else big = mode === 'cpu' || (online && G.turn === meu) ? 'Sua vez' : online ? 'Vez de ' + online.rival : 'Vez do ' + cur().name;
   if (!small){
     if (!G.started) small = mode === 'solo' ? 'O relógio começa na primeira carta.' : 'Acertou, joga de novo. Errou, passa a vez.';
     else if (G.over) small = 'Toque em Nova partida para jogar de novo.';

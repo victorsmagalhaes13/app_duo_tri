@@ -94,7 +94,7 @@
 
   async function intervalo(nome, tipo){
     const a = opcoes();
-    if (!a || falhou || !a.intervalos) return;
+    if (!a || falhou || !a.intervalos || (S.evento && S.evento.atual())) return; // partida de evento: o relógio não para
     const n = contar() + 1;
     if (n < (a.frequencia || 3)){ guardar(n); return; }
     guardar(n);
@@ -129,7 +129,7 @@
   document.addEventListener('click', e => {
     if (!document.body || !document.body.dataset.game) return;
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const link = e.target.closest && e.target.closest('a[href="../"]');
+    const link = e.target.closest && e.target.closest('a[href="../"], a[data-saida]');
     if (!link || !ligado() || !(opcoes().intervalos)) return;
     e.preventDefault();
     intervalo('saida-' + document.body.dataset.game, 'browse').then(() => { location.href = link.href; });

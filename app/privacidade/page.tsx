@@ -47,6 +47,13 @@ export default function Page() {
           tem acesso, para escolher testadores e melhorar os jogos.
         </li>
         <li>
+          <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos seu avatar no progresso da conta e, enquanto você está na cidade, seu apelido e a sala em que está. O
+          chat e a voz vão direto do seu aparelho para o de quem está perto e o Miolim não os grava. O microfone só liga quando você toca no botão. Para essa conexão direta, os
+          aparelhos dos outros participantes recebem seu endereço IP. Se alguém for retirado ou silenciado pela equipe, guardamos o apelido e o prazo até ele acabar.
+          Se você jogar em um evento, guardamos seu apelido, sua entrada na sala de espera, suas partidas (adversário, lances ou pontos e resultado) e suas vitórias, que os outros
+          participantes da cidade podem ver, até a equipe apagar o evento ou você excluir a conta.
+        </li>
+        <li>
           <b>Estatísticas:</b> contamos visitas e quantas vezes cada jogo é aberto, em números totais, sem ligar à sua conta (legítimo interesse em melhorar o site).
         </li>
         <li>
@@ -78,10 +85,13 @@ export default function Page() {
       <h2>4. Com quem compartilhamos</h2>
       <ul>
         <li>
-          <b>Google:</b> login e banco de dados (Firebase), fontes das páginas (Google Fonts) e, com seu aceite, anúncios (AdSense).
+          <b>Google:</b> login e banco de dados (Firebase), fontes das páginas (Google Fonts), o servidor que ajuda a conectar os participantes da Miolim City (recebe o endereço IP) e, com seu aceite, anúncios (AdSense).
         </li>
         <li>
           <b>Vercel:</b> hospedagem do site.
+        </li>
+        <li>
+          <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser perto deles e o endereço IP da conexão.
         </li>
         <li>
           <b>Autoridades:</b> quando a lei exigir.

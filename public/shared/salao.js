@@ -90,14 +90,72 @@
     }, true);
   })();
 
+  /* Partida de um evento da Miolim City (jogador contra jogador, lib/cidade/eventos.ts): o jogo aberto por ela traz { jogo, evento }
+     em sessionStorage "duotri-cidade". shared/evento.js conduz a partida (espera o adversário, relógio, lances, resultado).
+     Duelo de pontos: a chave do recorde (evento.chave) passa a ter um valor só da partida, que começa do zero para os dois; o
+     recorde de sempre continua sendo gravado.
+     Frente a frente: o jogo usa Salao.evento.partida(). */
+  let evento = null, eventoLido = false, mesa = null;
+  const lerCidade = () => { try { return JSON.parse(sessionStorage.getItem('duotri-cidade') || 'null'); } catch(e){ return null; } };
+  function eventoDe(){
+    if (eventoLido || DEMO || !document.body) return evento;
+    eventoLido = true;
+    const c = lerCidade(), e = c && c.jogo && c.jogo === document.body.dataset.game && c.evento;
+    if (e && typeof e.chave === 'string' && e.partida && !e.acabou) evento = e;
+    return evento;
+  }
+  function guardaEvento(){
+    const c = lerCidade();
+    if (!c || !c.evento || c.evento.partida !== evento.partida) return;
+    c.evento = evento;
+    try { sessionStorage.setItem('duotri-cidade', JSON.stringify(c)); } catch(e){}
+  }
+  /** O jogo gravou "v" na chave do duelo: atualiza os pontos da partida e devolve o valor a gravar no recorde de sempre. */
+  function placarEvento(e, v){
+    const menor = /:melhor$/.test(e.chave), t = Date.now() + (e.desvio || 0);
+    let real = 0; try { real = Number(JSON.parse(localStorage.getItem('salao:' + e.chave) || '0')) || 0; } catch(err){}
+    e.valor = v;
+    if (v > 0 && t >= e.inicio && t < e.fim && (!e.placar || (menor ? v < e.placar : v > e.placar))) e.placar = v;
+    guardaEvento();
+    setTimeout(() => window.dispatchEvent(new CustomEvent('duotri:evento')), 0);
+    return menor ? (real ? Math.min(real, v) : v) : Math.max(real, v);
+  }
+  /** Partida frente a frente, para o jogo (null = jogo normal). Chame ao iniciar:
+      primeiro          true = eu começo
+      eu, rival         nomes, já seguros para innerHTML ("Você" e o apelido do adversário)
+      embaralhar(a)     sorteio igual nos dois aparelhos
+      receber           o jogo põe aqui async (texto, rapido) => false se o lance não vale. Recebe os lances do adversário e, ao
+                        recarregar a página, todos desde o começo (rapido = sem animação, só para chegar à posição atual)
+      jogar(texto, passa)  envia um lance meu (até 600 caracteres); passa = a vez vai para o adversário
+      acabou(r)         fim pelas regras do jogo: true = venci, false = perdi, null = empate
+      Esconda controles de modo, nova partida e desfazer com data-sem-partida. */
+  function partidaDireta(){
+    const e = eventoDe();
+    if (mesa || !e || !e.direto) return mesa;
+    let s = e.semente >>> 0;
+    const sorteio = () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const avisa = () => { if (mesa.mudou) mesa.mudou(); };
+    return mesa = {
+      primeiro: e.lado === (e.semente % 2 ? 'b' : 'a'), eu: 'Você', rival: String(e.rival || '').replace(/[<>&"'`]/g, '').trim() || 'Adversário',
+      embaralhar(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(sorteio() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+      receber: null, saida: [], fim: undefined, mudou: null,
+      jogar(texto, passa){ mesa.saida.push({ texto: String(texto), passa: !!passa }); avisa(); },
+      acabou(r){ if (mesa.fim === undefined){ mesa.fim = r; avisa(); } },
+    };
+  }
+  S.evento = { atual: eventoDe, guardar: guardaEvento, partida: partidaDireta };
   S.store = {
     get(k, d){
+      const ev = eventoDe();
+      if (ev && !ev.direto && k === ev.chave) return ev.valor || d;
       if (DEMO && Object.prototype.hasOwnProperty.call(memDemo, k)) return memDemo[k] === undefined ? d : JSON.parse(memDemo[k]);
       try { const v = localStorage.getItem('salao:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; }
     },
     set(k, v){
       if (DEMO){ memDemo[k] = JSON.stringify(v); return; }
       if (travadas.has(k)) return;
+      const ev = eventoDe();
+      if (ev && !ev.direto && k === ev.chave && typeof v === 'number' && isFinite(v)) v = placarEvento(ev, v);
       try { localStorage.setItem('salao:' + k, JSON.stringify(v)); } catch(e){}
       if (k in vistos) vistos[k] = lerBruto(k);
     }
@@ -339,6 +397,7 @@
     });
     const id = document.body.dataset.game;
     if (id && !DEMO) S.markPlayed(id);
+    if (eventoDe()) S.loadScript('evento.js').catch(() => {});
   });
 
   /* Tela cheia, igual em todos os jogos.
@@ -412,6 +471,19 @@
     raiz.style.setProperty('--topo', Math.round(h.getBoundingClientRect().bottom + window.scrollY + gap + 16) + 'px');
   }
 
+  /* Jogo aberto por um estande da Miolim City (/miolim-city, components/Cidade.tsx): a aba guarda { jogo } em sessionStorage
+     "duotri-cidade" e, só nesse jogo, todo link de volta à plataforma (href="../") leva de novo à cidade, no mesmo estande.
+     O endereço é trocado no clique, antes de qualquer outro ouvinte, para valer também nos links que o jogo cria depois;
+     data-saida mantém a saída como oportunidade de anúncio (anuncios.js). O dashboard apaga a marca ao abrir. */
+  S.daCidade = function(){
+    try { const c = JSON.parse(sessionStorage.getItem('duotri-cidade') || 'null'); return !!c && !!document.body && !!document.body.dataset.game && c.jogo === document.body.dataset.game; } catch(e){ return false; }
+  };
+  window.addEventListener('click', e => {
+    const a = e.target && e.target.closest && e.target.closest('a[href="../"]');
+    if (!a || DEMO || !S.daCidade()) return;
+    a.setAttribute('href', '../miolim-city'); a.setAttribute('data-saida', '');
+  }, true);
+
   /* Cabeçalho padrão: <header data-header data-title="..." data-em="..." data-sub="..."> */
   /* Marca Miolim (mesma de components/Logo.tsx) */
   S.LOGO_MARK = '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#171c24" stroke="#2a323e"/><circle cx="14.5" cy="15" r="6.5" fill="#e9b75f"/><path d="M26 8.5 L33 20.5 H19Z" fill="#ff7f8e" style="mix-blend-mode:screen"/><rect x="16" y="20.5" width="13" height="13" rx="3" fill="#5ad2e6" style="mix-blend-mode:screen"/></svg>';
@@ -434,7 +506,7 @@
           </button>
           <a class="back" href="../">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            <span>Todos os jogos</span>
+            <span>${S.daCidade() ? 'Voltar à cidade' : 'Todos os jogos'}</span>
           </a>
         </div>
       </nav>

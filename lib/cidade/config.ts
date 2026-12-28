@@ -1,0 +1,105 @@
+/* Miolim City — controle do mundo (documento plataforma/cidade no Firestore, editado na aba "Miolim City" do painel admin)
+   e quem pode entrar. Em desenvolvimento: só admins e testadores (as regras em firebase/firestore.rules barram os demais). */
+
+import { useEffect, useState } from 'react';
+import { estaLogado, useConta } from '@/components/Conta';
+import type { ContaAPI, ContaState } from '@/lib/store';
+import { validaEventos, type Eventos } from './eventos';
+
+export type Periodo = 'entardecer' | 'noite' | 'dia';
+export const PERIODOS: [Periodo, string][] = [['entardecer', 'Entardecer'], ['noite', 'Noite'], ['dia', 'Dia']];
+
+/** Fim de cada punição em ms (0 = nenhuma). expulso: não entra; mudo: ninguém recebe o chat nem a voz dele. */
+export type Punicao = { expulso: number; mudo: number; apelido: string };
+
+export type CidadeConfig = {
+  /** Cidade aberta. Fechada, só admins entram. */
+  ativa: boolean;
+  /** equipe = admins e testadores; admins = só admins. */
+  acesso: 'equipe' | 'admins';
+  chat: boolean;
+  voz: boolean;
+  /** Distância (m) em que o chat e a voz chegam. */
+  alcance: number;
+  /** Pessoas por sala; passou disso, abre outra. */
+  maxSala: number;
+  periodo: Periodo;
+  /** Chuva de confete. */
+  festa: boolean;
+  /** Recado do admin mostrado no topo da tela de todos. */
+  aviso: string;
+  /** Jogo com feixe de luz no estande ('' = nenhum). */
+  destaque: string;
+  /** Jogos sem estande na cidade (continuam no dashboard). */
+  ocultos: string[];
+  moderacao: Record<string, Punicao>;
+  /** Salas de competição (lib/cidade/eventos.ts). */
+  eventos: Eventos;
+};
+
+export const CIDADE_PADRAO: CidadeConfig = {
+  ativa: true, acesso: 'equipe', chat: true, voz: true, alcance: 12, maxSala: 12, periodo: 'entardecer', festa: false, aviso: '', destaque: '', ocultos: [], moderacao: {}, eventos: {},
+};
+export const LIMITES = { alcance: [6, 30], maxSala: [2, 16] } as const;
+export const CIDADE_DOC = 'plataforma/cidade';
+
+export function validaCidade(v: unknown): CidadeConfig {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, d = CIDADE_PADRAO;
+  const num = (x: unknown, [a, b]: readonly [number, number], p: number) => (Number.isFinite(Number(x)) && x != null ? Math.max(a, Math.min(b, Math.round(Number(x)))) : p);
+  const moderacao: Record<string, Punicao> = {};
+  if (o.moderacao && typeof o.moderacao === 'object')
+    for (const [uid, x] of Object.entries(o.moderacao as Record<string, Partial<Punicao> | null>))
+      if (x) moderacao[uid] = { expulso: Number(x.expulso) || 0, mudo: Number(x.mudo) || 0, apelido: String(x.apelido || '').slice(0, 24) };
+  return {
+    ativa: o.ativa !== false,
+    acesso: o.acesso === 'admins' ? 'admins' : 'equipe',
+    chat: o.chat !== false,
+    voz: o.voz !== false,
+    alcance: num(o.alcance, LIMITES.alcance, d.alcance),
+    maxSala: num(o.maxSala, LIMITES.maxSala, d.maxSala),
+    periodo: PERIODOS.some(p => p[0] === o.periodo) ? (o.periodo as Periodo) : d.periodo,
+    festa: o.festa === true,
+    aviso: typeof o.aviso === 'string' ? o.aviso.slice(0, 200) : '',
+    destaque: typeof o.destaque === 'string' ? o.destaque : '',
+    ocultos: Array.isArray(o.ocultos) ? o.ocultos.map(String) : [],
+    moderacao,
+    eventos: validaEventos(o.eventos),
+  };
+}
+
+/** Volta à cidade: o jogo aberto por um estande fica marcado na aba e o salao.js troca o "voltar" do jogo (sessionStorage). */
+export const VOLTA = 'duotri-cidade';
+
+/** Painel admin logado neste navegador (marca de lib/plataforma.ts, 12 h). */
+function previaAdmin() {
+  try {
+    return Number(localStorage.getItem('duotri-admin-previa')) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+/** carregando; nao = não existe para esta pessoa; previa = entra sozinho (sem conta da equipe conectada ou sem internet);
+ *  online = conta de admin ou testador conferida no servidor. */
+export type Acesso = 'carregando' | 'nao' | 'previa' | 'online';
+
+export function useAcessoCidade(): { acesso: Acesso; admin: boolean; api: ContaAPI | null; conta: ContaState | null } {
+  const [api, conta] = useConta();
+  const [desistiu, setDesistiu] = useState(false);
+  const [previa, setPrevia] = useState(false);
+  useEffect(() => {
+    setPrevia(previaAdmin());
+    // Sem resposta do servidor: decide com o que há no aparelho.
+    const t = setTimeout(() => setDesistiu(true), 10_000);
+    return () => clearTimeout(t);
+  }, []);
+
+  const teste = conta?.teste, admin = !!teste?.admin;
+  let acesso: Acesso;
+  if (estaLogado(conta) && teste && (admin || teste.status === 'aprovado')) acesso = 'online';
+  else if (!desistiu && (!conta || conta.status === 'iniciando' || (estaLogado(conta) && !teste && conta.online))) acesso = 'carregando';
+  else if (previa || (estaLogado(conta) && !teste && !!api?.testes?.ativo())) acesso = 'previa';
+  else acesso = 'nao';
+  if (conta?.ban) acesso = 'nao';
+  return { acesso, admin: admin || previa, api, conta };
+}

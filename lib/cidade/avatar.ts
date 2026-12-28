@@ -1,0 +1,461 @@
+/* Miolim City — avatar: opções de personalização, validação e o boneco 3D (three.js r128 de public/shared/vendor).
+   O avatar é um objeto pequeno de ids e cores, salvo em Salao.store ("cidade:avatar", vai para a conta) e enviado aos
+   outros jogadores da cidade. Tudo que chega de fora passa por validaAvatar: só valem as opções listadas aqui. */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type T3 = any;
+
+export const PELES = ['#fbe0cd', '#f3c9a5', '#e0aa7e', '#c68a5c', '#a56b41', '#7f4e2f', '#5c3722', '#3d2417'];
+export const CORES_CABELO = ['#1b1720', '#3b2418', '#6b3f22', '#a8642c', '#e2b25a', '#f3dfae', '#c9432f', '#ff7f8e', '#5ad2e6', '#8a6bff', '#6fdc8c', '#e8ebf2'];
+export const CORES_OLHOS = ['#4a2c1a', '#8a5a2b', '#3f8f5a', '#2f7fd6', '#7a8794', '#8a5cff'];
+export const CORES_ROUPA = ['#e9b75f', '#ff7f8e', '#5ad2e6', '#8a6bff', '#6fdc8c', '#ff6b4a', '#2f6bff', '#ff5fd2', '#f4f1ea', '#9aa3b5', '#2b3040', '#14171f'];
+
+type Opcao = readonly [id: string, nome: string];
+export const OPCOES = {
+  corpo: [['f', 'Feminino'], ['m', 'Masculino']],
+  cabelo: [
+    ['curto', 'Curto'], ['topete', 'Topete'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['longo', 'Longo'], ['chanel', 'Chanel'],
+    ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['trancas', 'Tranças'], ['moicano', 'Moicano'], ['raspado', 'Raspado'], ['careca', 'Careca'],
+  ],
+  olhos: [['vivos', 'Vivos'], ['doces', 'Doces'], ['felizes', 'Felizes'], ['serios', 'Tranquilos'], ['estrela', 'Estrela']],
+  boca: [['sorriso', 'Sorriso'], ['aberta', 'Sorrisão'], ['lado', 'De lado'], ['batom', 'Batom'], ['serena', 'Serena']],
+  barba: [['nenhuma', 'Sem barba'], ['bigode', 'Bigode'], ['cavanhaque', 'Cavanhaque'], ['cheia', 'Barba cheia']],
+  topo: [['miolim', 'Camiseta Miolim'], ['camiseta', 'Camiseta'], ['regata', 'Regata'], ['moletom', 'Moletom'], ['jaqueta', 'Jaqueta'], ['vestido', 'Vestido']],
+  baixo: [['calca', 'Calça'], ['jogger', 'Jogger'], ['short', 'Short'], ['saia', 'Saia']],
+  calcado: [['tenis', 'Tênis'], ['bota', 'Bota']],
+  cabeca: [
+    ['nada', 'Nada'], ['bone', 'Boné'], ['gorro', 'Gorro'], ['headset', 'Headset'], ['coroa', 'Coroa'], ['orelhas', 'Orelhas de gato'], ['laco', 'Laço'],
+  ],
+  oculos: [['nada', 'Nada'], ['redondo', 'Redondo'], ['escuro', 'Escuro'], ['visor', 'Visor neon']],
+  costas: [['nada', 'Nada'], ['mochila', 'Mochila'], ['asas', 'Asas'], ['capa', 'Capa']],
+} satisfies Record<string, Opcao[]>;
+
+export const CORES = {
+  pele: PELES,
+  corCabelo: CORES_CABELO,
+  corOlhos: CORES_OLHOS,
+  corTopo: CORES_ROUPA,
+  corBaixo: CORES_ROUPA,
+  corCalcado: CORES_ROUPA,
+  corExtra: CORES_ROUPA,
+};
+
+export type CampoOpcao = keyof typeof OPCOES;
+export type CampoCor = keyof typeof CORES;
+export type Avatar = Record<CampoOpcao | CampoCor, string>;
+
+export const AVATAR_F: Avatar = {
+  corpo: 'f', cabelo: 'longo', olhos: 'vivos', boca: 'sorriso', barba: 'nenhuma', topo: 'miolim', baixo: 'saia', calcado: 'tenis', cabeca: 'nada', oculos: 'nada', costas: 'nada',
+  pele: PELES[2], corCabelo: CORES_CABELO[2], corOlhos: CORES_OLHOS[0], corTopo: '#ff7f8e', corBaixo: '#5ad2e6', corCalcado: '#f4f1ea', corExtra: '#e9b75f',
+};
+export const AVATAR_M: Avatar = {
+  ...AVATAR_F, corpo: 'm', cabelo: 'curto', baixo: 'jogger', corCabelo: CORES_CABELO[1], corTopo: '#5ad2e6', corBaixo: '#2b3040', corCalcado: '#e9b75f', corExtra: '#ff7f8e',
+};
+
+/** Devolve um avatar completo e válido (campo ausente ou desconhecido = padrão). */
+export function validaAvatar(v: unknown): Avatar {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const base = o.corpo === 'm' ? AVATAR_M : AVATAR_F;
+  const out = { ...base };
+  (Object.keys(OPCOES) as CampoOpcao[]).forEach(k => {
+    if ((OPCOES[k] as Opcao[]).some(x => x[0] === o[k])) out[k] = o[k] as string;
+  });
+  (Object.keys(CORES) as CampoCor[]).forEach(k => {
+    if (CORES[k].includes(o[k] as string)) out[k] = o[k] as string;
+  });
+  return out;
+}
+
+export function avatarSurpresa(corpo?: string): Avatar {
+  const um = <X,>(l: readonly X[]) => l[Math.floor(Math.random() * l.length)];
+  const a = {} as Avatar;
+  (Object.keys(OPCOES) as CampoOpcao[]).forEach(k => (a[k] = um(OPCOES[k] as Opcao[])[0]));
+  (Object.keys(CORES) as CampoCor[]).forEach(k => (a[k] = um(CORES[k])));
+  if (corpo) a.corpo = corpo;
+  if (a.corpo === 'f' || Math.random() < 0.5) a.barba = 'nenhuma';
+  return a;
+}
+
+/* ---------- Geometrias (compartilhadas entre todos os avatares da página) ---------- */
+
+const geos = new Map<string, any>();
+const g = (chave: string, cria: () => any) => {
+  let x = geos.get(chave);
+  if (!x) geos.set(chave, (x = cria()));
+  return x;
+};
+const esfera = (T: T3, r: number) => g('e' + r, () => new T.SphereGeometry(r, 24, 18));
+/** Cápsula de pé, do topo (y = 0) para baixo: comprimento total `h`. */
+const capsula = (T: T3, r: number, h: number, r2 = r) =>
+  g(`c${r}|${h}|${r2}`, () => {
+    const p: any[] = [];
+    for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; p.push(new T.Vector2(Math.cos(Math.PI / 2 - a) * r2, -h + r2 - Math.cos(a) * r2)); }
+    for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; p.push(new T.Vector2(Math.cos(a) * r, -r + Math.sin(a) * r)); }
+    p[0].x = 0; p[p.length - 1].x = 0;
+    return new T.LatheGeometry(p, 18);
+  });
+export const caixa = (T: T3, w: number, h: number, d: number, r: number, s = 4) =>
+  g(`b${w}|${h}|${d}|${r}|${s}`, () => {
+    const b = new T.BoxGeometry(w, h, d, s, s, s), pos = b.attributes.position, nor = b.attributes.normal;
+    const v = new T.Vector3(), c = new T.Vector3();
+    // Vértices igualmente espaçados deixam o canto grosso: empurra-os para perto das bordas antes de arredondar.
+    const perto = (x: number, m: number) => Math.sign(x) * Math.min(m, m * Math.pow(Math.abs(x) / m, 0.45));
+    for (let i = 0; i < pos.count; i++) {
+      v.set(perto(pos.getX(i), w / 2), perto(pos.getY(i), h / 2), perto(pos.getZ(i), d / 2));
+      c.set(Math.max(-w / 2 + r, Math.min(w / 2 - r, v.x)), Math.max(-h / 2 + r, Math.min(h / 2 - r, v.y)), Math.max(-d / 2 + r, Math.min(d / 2 - r, v.z)));
+      v.sub(c);
+      if (v.lengthSq() > 1e-9) { v.normalize(); nor.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(r); }
+      v.add(c);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    return b;
+  });
+const torno = (T: T3, chave: string, pts: number[][], seg = 28) => g('t' + chave, () => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg));
+
+const escurece = (hex: string, k: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.max(0, Math.min(255, Math.round(x * k))));
+  return `rgb(${c.join(',')})`;
+};
+
+/* ---------- Rosto (textura) ---------- */
+
+function desenhaRosto(c: CanvasRenderingContext2D, a: Avatar, fechado: boolean) {
+  c.clearRect(0, 0, 320, 256);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const f = a.corpo === 'f', X = 160, Y = 122, D = 62, tinta = '#241a1f';
+  // bochechas
+  for (const s of [-1, 1]) {
+    const gr = c.createRadialGradient(X + s * 88, 162, 2, X + s * 88, 162, 24);
+    gr.addColorStop(0, 'rgba(255,96,110,.42)'); gr.addColorStop(1, 'rgba(255,96,110,0)');
+    c.fillStyle = gr; c.fillRect(X + s * 88 - 26, 134, 52, 56);
+  }
+  // sobrancelhas
+  c.strokeStyle = a.cabelo === 'careca' ? escurece(a.pele, 0.5) : escurece(a.corCabelo, 0.7);
+  c.lineWidth = f ? 5.5 : 9;
+  for (const s of [-1, 1]) {
+    c.beginPath();
+    if (a.olhos === 'serios') { c.moveTo(X + s * (D - 22), 84); c.lineTo(X + s * (D + 22), 82); }
+    else { c.moveTo(X + s * (D - 22), 86); c.quadraticCurveTo(X + s * (D + 4), 70, X + s * (D + 26), 84); }
+    c.stroke();
+  }
+  // olhos
+  for (const s of [-1, 1]) {
+    const x = X + s * D;
+    c.strokeStyle = tinta;
+    if (fechado || a.olhos === 'felizes') {
+      const cima = a.olhos === 'felizes';
+      c.lineWidth = 7; c.beginPath();
+      c.moveTo(x - 20, Y + (cima ? 8 : 2)); c.quadraticCurveTo(x, Y + (cima ? -20 : 16), x + 20, Y + (cima ? 8 : 2)); c.stroke();
+    } else {
+      const alto = a.olhos === 'doces' ? 29 : 26, larg = a.olhos === 'doces' ? 24 : 21;
+      c.save();
+      c.beginPath(); c.ellipse(x, Y, larg, alto, 0, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.clip();
+      const ri = a.olhos === 'doces' ? 20 : 16;
+      const gr = c.createLinearGradient(0, Y - ri, 0, Y + ri);
+      gr.addColorStop(0, escurece(a.corOlhos, 0.65)); gr.addColorStop(1, escurece(a.corOlhos, 1.5));
+      c.beginPath(); c.ellipse(x, Y + 2, ri, ri * 1.18, 0, 0, Math.PI * 2); c.fillStyle = gr; c.fill();
+      if (a.olhos === 'estrela') {
+        c.fillStyle = '#ffd772'; c.beginPath();
+        for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, an = -Math.PI / 2 + (i * Math.PI) / 5; c.lineTo(x + Math.cos(an) * r, Y + 2 + Math.sin(an) * r); }
+        c.closePath(); c.fill();
+      } else { c.beginPath(); c.ellipse(x, Y + 3, ri * 0.52, ri * 0.62, 0, 0, Math.PI * 2); c.fillStyle = '#120c12'; c.fill(); }
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(x - 6, Y - 7, 5.5, 0, 7); c.fill();
+      c.beginPath(); c.arc(x + 7, Y + 9, 2.8, 0, 7); c.fill();
+      if (a.olhos === 'serios') { c.fillStyle = a.pele; c.fillRect(x - 30, Y - 34, 60, 22); }
+      c.restore();
+      c.lineWidth = f ? 7 : 5; c.beginPath();
+      if (a.olhos === 'serios') { c.moveTo(x - larg, Y - 11); c.lineTo(x + larg, Y - 11); }
+      else c.ellipse(x, Y, larg, alto, 0, Math.PI * 1.1, Math.PI * 1.9);
+      c.stroke();
+    }
+    if (f) {
+      c.lineWidth = 5; c.beginPath();
+      c.moveTo(x + s * 19, Y - 12); c.lineTo(x + s * 30, Y - 20);
+      c.moveTo(x + s * 21, Y - 3); c.lineTo(x + s * 32, Y - 7); c.stroke();
+    }
+  }
+  // nariz
+  c.strokeStyle = escurece(a.pele, 0.72); c.lineWidth = 5;
+  c.beginPath(); c.moveTo(X - 6, 156); c.quadraticCurveTo(X, 161, X + 6, 156); c.stroke();
+  // pelos do rosto (a barba cheia tem ainda o volume 3D, abaixo da boca)
+  const pelo = escurece(a.cabelo === 'careca' ? '#3b2418' : a.corCabelo, 0.85);
+  if (a.barba !== 'nenhuma') {
+    c.fillStyle = pelo; c.beginPath();
+    c.moveTo(X, 167); c.quadraticCurveTo(X + 20, 160, X + 36, 180); c.quadraticCurveTo(X + 14, 178, X, 175);
+    c.quadraticCurveTo(X - 14, 178, X - 36, 180); c.quadraticCurveTo(X - 20, 160, X, 167); c.fill();
+  }
+  if (a.barba === 'cavanhaque') { c.beginPath(); c.ellipse(X, 224, 20, 20, 0, 0, 7); c.fill(); }
+  // boca
+  const by = a.barba === 'nenhuma' ? 180 : 188;
+  c.strokeStyle = tinta; c.lineWidth = 6; c.beginPath();
+  if (a.boca === 'sorriso') { c.moveTo(X - 24, by); c.quadraticCurveTo(X, by + 22, X + 24, by); c.stroke(); }
+  else if (a.boca === 'aberta') {
+    c.moveTo(X - 27, by - 3); c.quadraticCurveTo(X, by + 3, X + 27, by - 3); c.quadraticCurveTo(X + 20, by + 28, X, by + 28); c.quadraticCurveTo(X - 20, by + 28, X - 27, by - 3); c.closePath();
+    c.fillStyle = '#7a1f2e'; c.fill(); c.save(); c.clip();
+    c.fillStyle = '#fff'; c.fillRect(X - 30, by - 8, 60, 14); c.fillStyle = '#ff7f8e'; c.beginPath(); c.ellipse(X, by + 28, 15, 9, 0, 0, 7); c.fill(); c.restore();
+    c.lineWidth = 4; c.stroke();
+  } else if (a.boca === 'lado') { c.moveTo(X - 16, by + 6); c.quadraticCurveTo(X + 10, by + 12, X + 26, by - 4); c.stroke(); }
+  else if (a.boca === 'batom') {
+    c.fillStyle = '#e2425c'; c.moveTo(X - 25, by + 4); c.quadraticCurveTo(X - 10, by - 10, X, by - 2); c.quadraticCurveTo(X + 10, by - 10, X + 25, by + 4);
+    c.quadraticCurveTo(X, by + 28, X - 25, by + 4); c.fill();
+    c.strokeStyle = '#8f1f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(X - 22, by + 4); c.quadraticCurveTo(X, by + 11, X + 22, by + 4); c.stroke();
+  } else { c.moveTo(X - 13, by + 4); c.lineTo(X + 13, by + 4); c.stroke(); }
+}
+
+/** Círculo, triângulo e quadrado da marca, com a mistura de luz do logo. */
+export function desenhaMarca(c: CanvasRenderingContext2D, x: number, y: number, lado: number) {
+  const k = lado / 40;
+  c.save(); c.translate(x, y); c.scale(k, k);
+  c.fillStyle = '#e9b75f'; c.beginPath(); c.arc(14.5, 15, 6.5, 0, 7); c.fill();
+  c.globalCompositeOperation = 'screen';
+  c.fillStyle = '#ff7f8e'; c.beginPath(); c.moveTo(26, 8.5); c.lineTo(33, 20.5); c.lineTo(19, 20.5); c.closePath(); c.fill();
+  c.fillStyle = '#5ad2e6'; c.beginPath(); c.moveTo(16, 20.5); c.lineTo(29, 20.5); c.lineTo(29, 33.5); c.lineTo(16, 33.5); c.closePath(); c.fill();
+  c.restore();
+}
+let texMarca: any = null;
+function marca(T: T3) {
+  if (texMarca) return texMarca;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#171c24'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill();
+  desenhaMarca(c, 4, 0, 120);
+  return (texMarca = new T.CanvasTexture(cv));
+}
+
+/* ---------- Boneco ---------- */
+
+export type Gesto = 'acenar' | 'dancar' | 'festejar' | 'aplaudir';
+export const GESTOS: [Gesto, string][] = [['acenar', 'Acenar'], ['dancar', 'Dançar'], ['festejar', 'Festejar'], ['aplaudir', 'Aplaudir']];
+const DURA: Record<Gesto, number> = { acenar: 2.2, dancar: 6, festejar: 2.6, aplaudir: 2.4 };
+
+export type Boneco = {
+  grupo: any;
+  /** Altura do rótulo com o nome. */
+  altura: number;
+  gesto: (g: Gesto) => void;
+  /** vel em m/s; noAr = pulando. */
+  animar: (dt: number, vel: number, noAr: boolean) => void;
+  soltar: () => void;
+};
+
+/** Monta o boneco com os pés em y = 0, olhando para +z. */
+export function criarBoneco(T: T3, av: Avatar, sombra = true): Boneco {
+  const mats: any[] = [], texs: any[] = [];
+  const mat = (cor: string, o: object = {}) => { const m = new T.MeshStandardMaterial({ color: cor, roughness: 0.72, metalness: 0, ...o }); mats.push(m); return m; };
+  const f = av.corpo === 'f';
+  const mPele = mat(av.pele), mCab = mat(av.corCabelo, { roughness: 0.55 }), mTopo = mat(av.corTopo), mBaixo = mat(av.corBaixo);
+  const mPe = mat(av.corCalcado), mExtra = mat(av.corExtra, { roughness: 0.5 }), mSola = mat('#f4f1ea'), mEsc = mat('#1b1f29', { roughness: 0.4 });
+  const grupo = new T.Group(), corpo = new T.Group();
+  grupo.add(corpo);
+  const poe = (pai: any, geo: any, m: any, x = 0, y = 0, z = 0) => {
+    const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = sombra; pai.add(o); return o;
+  };
+
+  /* --- pernas --- */
+  const vestido = av.topo === 'vestido', saia = vestido || av.baixo === 'saia';
+  const pernas = [-1, 1].map(s => {
+    const p = new T.Group(); p.position.set(s * (f ? 0.1 : 0.11), 0.82, 0); corpo.add(p);
+    const nua = saia || av.baixo === 'short';
+    poe(p, capsula(T, f ? 0.088 : 0.094, 0.76, 0.066), nua ? mPele : mBaixo);
+    if (!saia && av.baixo === 'short') poe(p, torno(T, 'short', [[0.115, -0.36], [0.108, -0.18], [0.1, 0.02]]), mBaixo).material.side = T.DoubleSide;
+    if (!saia && av.baixo === 'jogger') { poe(p, capsula(T, 0.105, 0.62, 0.094), mBaixo); poe(p, g('punho', () => new T.TorusGeometry(0.075, 0.022, 8, 20)), mBaixo, 0, -0.62, 0).rotation.x = Math.PI / 2; }
+    if (av.calcado === 'bota') { poe(p, torno(T, 'bota', [[0.07, -0.74], [0.092, -0.62], [0.1, -0.44], [0.104, -0.42]]), mPe).material.side = T.DoubleSide; }
+    poe(p, caixa(T, 0.16, 0.13, 0.29, 0.06), mPe, 0, -0.735, 0.045);
+    poe(p, caixa(T, 0.17, 0.05, 0.31, 0.024), av.calcado === 'bota' ? mEsc : mSola, 0, -0.795, 0.045);
+    return p;
+  });
+
+  /* --- tronco --- */
+  const tronco = new T.Group(); tronco.position.y = 0.76; corpo.add(tronco);
+  const perfil = f
+    ? [[0, -0.02], [0.13, -0.015], [0.168, 0.03], [0.166, 0.1], [0.132, 0.21], [0.15, 0.33], [0.166, 0.41], [0.14, 0.49], [0.06, 0.54], [0, 0.545]]
+    : [[0, -0.02], [0.13, -0.015], [0.158, 0.03], [0.16, 0.12], [0.168, 0.24], [0.196, 0.39], [0.196, 0.46], [0.15, 0.525], [0.07, 0.56], [0, 0.565]];
+  const larg = f ? 1.08 : 1.16, fundo = 0.78, folga = av.topo === 'moletom' || av.topo === 'jaqueta' ? 1.09 : 1;
+  const t = poe(tronco, torno(T, 'tronco' + av.corpo, perfil), mTopo); t.scale.set(larg * folga, 1, fundo * folga);
+  if (!vestido) { const q = poe(tronco, torno(T, 'quadril', [[0, -0.06], [0.12, -0.05], [0.172, 0], [0.172, 0.05], [0.16, 0.08]]), mBaixo); q.scale.set(larg, 1, fundo + 0.04); }
+  if (saia) {
+    const s = poe(tronco, vestido
+      ? torno(T, 'vest', [[0.138, 0.2], [0.172, 0.08], [0.22, -0.1], [0.3, -0.36], [0.31, -0.375]])
+      : torno(T, 'saia', [[0.165, 0.09], [0.19, 0], [0.25, -0.16], [0.285, -0.25], [0.292, -0.265]]), vestido ? mTopo : mBaixo);
+    s.scale.set(1.04, 1, 0.88); s.material.side = T.DoubleSide;
+    if (vestido) { const cinto = poe(tronco, g('cinto', () => new T.TorusGeometry(0.146, 0.018, 8, 28)), mExtra, 0, 0.19, 0); cinto.rotation.x = Math.PI / 2; cinto.scale.set(1.06, 0.82, 1); }
+  }
+  if (av.topo === 'miolim') {
+    const m = new T.MeshStandardMaterial({ map: marca(T), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }); mats.push(m);
+    poe(tronco, g('logo', () => new T.CircleGeometry(0.088, 28)), m, 0, 0.36, (f ? 0.166 : 0.197) * fundo + 0.007).castShadow = false;
+  }
+  if (av.topo === 'moletom') {
+    const h = poe(tronco, g('capuz', () => new T.TorusGeometry(0.125, 0.052, 10, 24)), mTopo, 0, 0.53, -0.025); h.rotation.x = Math.PI / 2 - 0.25;
+    poe(tronco, caixa(T, 0.21, 0.12, 0.05, 0.022), mat(escurece(av.corTopo, 0.82)), 0, 0.13, 0.135);
+    for (const s of [-1, 1]) poe(tronco, capsula(T, 0.007, 0.13), mSola, s * 0.045, 0.5, 0.165);
+  }
+  if (av.topo === 'jaqueta') {
+    poe(tronco, caixa(T, 0.11, 0.42, 0.05, 0.02), mSola, 0, 0.27, f ? 0.12 : 0.138);
+    for (const s of [-1, 1]) { const l = poe(tronco, caixa(T, 0.05, 0.17, 0.05, 0.018), mExtra, s * 0.075, 0.42, f ? 0.133 : 0.152); l.rotation.z = s * 0.32; }
+  }
+
+  /* --- braços --- */
+  const manga = av.topo === 'moletom' || av.topo === 'jaqueta' ? 'longa' : av.topo === 'regata' || vestido ? 'nada' : 'curta';
+  const bracos = [-1, 1].map(s => {
+    const b = new T.Group(); b.position.set(s * (f ? 0.192 : 0.243), 1.21, 0); corpo.add(b);
+    poe(b, capsula(T, f ? 0.05 : 0.06, 0.52, f ? 0.04 : 0.047), mPele, 0, 0.05, 0);
+    if (manga === 'curta') poe(b, capsula(T, f ? 0.066 : 0.079, 0.23), mTopo, 0, 0.066, 0);
+    if (manga === 'longa') { poe(b, capsula(T, f ? 0.07 : 0.08, 0.46, 0.062), mTopo, 0, 0.066, 0); }
+    poe(b, esfera(T, 0.062), mPele, 0, -0.47, 0).scale.set(0.9, 1.1, 0.9);
+    return b;
+  });
+
+  /* --- cabeça --- */
+  poe(corpo, g('pescoco', () => new T.CylinderGeometry(0.058, 0.068, 0.14, 16)), mPele, 0, 1.335, 0);
+  const R = 0.29, cab = new T.Group(); cab.position.y = 1.6; corpo.add(cab);
+  const cranio = poe(cab, g('cranio', () => new T.SphereGeometry(R, 32, 24)), mPele); cranio.scale.set(1, 1.02, 0.96);
+  for (const s of [-1, 1]) poe(cab, esfera(T, 0.055), mPele, s * 0.283, -0.02, 0).scale.set(0.55, 1, 0.8);
+  const telas = [false, true].map(fechado => {
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 256;
+    desenhaRosto(cv.getContext('2d')!, av, fechado);
+    const x = new T.CanvasTexture(cv); x.anisotropy = 4; texs.push(x); return x;
+  });
+  const mRosto = new T.MeshStandardMaterial({ map: telas[0], transparent: true, roughness: 0.6, depthWrite: false }); mats.push(mRosto);
+  const rosto = poe(cab, g('rosto', () => new T.SphereGeometry(R * 1.006, 28, 20, Math.PI / 2 - 0.95, 1.9, 0.9, 1.5)), mRosto); rosto.scale.copy(cranio.scale); rosto.castShadow = false;
+  if (av.barba === 'cheia') {
+    const b = poe(cab, g('barba', () => new T.SphereGeometry(R * 1.05, 26, 10, Math.PI / 2 - 1.35, 2.7, Math.PI * 0.675, Math.PI * 0.27)), mCab); b.scale.set(1, 1.06, 1);
+  }
+
+  /* --- cabelo --- */
+  const chapeu = av.cabeca === 'bone' || av.cabeca === 'gorro';
+  const balanca: any[] = [];
+  const calota = (r = 0.312, tilt = -0.62, len = 0.53) => { const c = poe(cab, g(`calota${r}|${len}`, () => new T.SphereGeometry(r, 30, 18, 0, Math.PI * 2, 0, Math.PI * len)), mCab); c.rotation.x = tilt; mCab.side = T.DoubleSide; return c; };
+  const mecha = (x: number, y: number, z: number, sx: number, sy: number, sz: number, rz = 0, rx = 0, pai = cab) => { const m = poe(pai, esfera(T, 0.1), mCab, x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, 0, rz); return m; };
+  const franja = () => { mecha(-0.15, 0.2, 0.2, 1.05, 0.62, 0.62, 0.7, -0.5); mecha(0.0, 0.245, 0.2, 1.25, 0.6, 0.65, 0.25, -0.6); mecha(0.15, 0.2, 0.2, 1.05, 0.62, 0.62, -0.7, -0.5); };
+  switch (av.cabelo) {
+    case 'curto': calota(); if (!chapeu) { mecha(-0.12, 0.25, 0.17, 1.2, 0.62, 0.8, 0.5, -0.5); mecha(0.05, 0.27, 0.19, 1.4, 0.62, 0.8, -0.1, -0.5); mecha(0.17, 0.2, 0.17, 0.95, 0.6, 0.7, -0.75, -0.4); } break;
+    case 'topete': calota(); if (!chapeu) { mecha(0, 0.31, 0.14, 1.9, 0.95, 1.1, 0, -0.35); mecha(-0.05, 0.38, 0.1, 1.4, 0.75, 1, 0.2, -0.3); mecha(0.08, 0.35, 0.02, 1.3, 0.8, 1.1, -0.2); } break;
+    case 'cacheado':
+      calota();
+      for (let i = 0; i < (chapeu ? 0 : 34); i++) {
+        const th = Math.acos(1 - (i + 0.5) / 34 * 1.02), ph = i * 2.39996, v = new T.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).applyAxisAngle(new T.Vector3(1, 0, 0), -0.6).multiplyScalar(0.315);
+        mecha(v.x, v.y, v.z, 0.82, 0.82, 0.82);
+      }
+      if (chapeu) for (let i = 0; i < 12; i++) { const an = Math.PI * (1.02 + i / 11 * 0.96); mecha(Math.cos(an) * 0.29, -0.05, Math.sin(an) * 0.28, 0.75, 0.75, 0.75); }
+      break;
+    case 'black': { calota(); const b = poe(cab, g('black', () => new T.IcosahedronGeometry(0.42, 4)), mCab, 0, chapeu ? 0.02 : 0.12, -0.14); if (chapeu) b.scale.set(1, 0.72, 0.8); break; }
+    case 'longo': {
+      calota(); if (!chapeu) franja();
+      const c = new T.Group(); c.position.set(0, 0.02, -0.15); cab.add(c); balanca.push(c);
+      mecha(0, -0.2, -0.05, 2.9, 3.9, 1.35, 0, 0, c); for (const s of [-1, 1]) { mecha(s * 0.24, -0.18, 0.1, 0.72, 3, 0.95, s * 0.06, 0, c); mecha(s * 0.13, -0.44, -0.04, 1.3, 1.7, 1, 0, 0, c); }
+      break;
+    }
+    case 'chanel': {
+      calota(); if (!chapeu) franja();
+      const c = poe(cab, g('chanel', () => new T.SphereGeometry(0.335, 30, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.2, Math.PI * 0.53)), mCab, 0, -0.02, 0); c.scale.set(1, 1.04, 1); break;
+    }
+    case 'rabo': {
+      calota(); if (!chapeu) franja();
+      const c = new T.Group(); c.position.set(0, 0.16, -0.29); c.rotation.x = 0.5; cab.add(c); balanca.push(c);
+      const el = poe(c, g('elastico', () => new T.TorusGeometry(0.055, 0.024, 8, 18)), mExtra); el.rotation.x = 1.1; mecha(0, -0.07, -0.08, 0.95, 1.3, 0.95, 0, 0.6, c); mecha(0, -0.25, -0.1, 1.05, 2.1, 0.95, 0, 0, c); mecha(0, -0.42, -0.07, 0.6, 1.2, 0.6, 0, -0.2, c); break;
+    }
+    case 'coque': calota(); if (!chapeu) { franja(); mecha(0, 0.38, -0.1, 1.35, 1.2, 1.35); const el = poe(cab, g('elastico2', () => new T.TorusGeometry(0.09, 0.025, 8, 20)), mExtra, 0, 0.3, -0.08); el.rotation.x = 1.4; } else mecha(0, -0.12, -0.32, 1, 1, 1); break;
+    case 'trancas':
+      calota(); if (!chapeu) franja();
+      for (const s of [-1, 1]) {
+        const c = new T.Group(); c.position.set(s * 0.27, -0.1, 0.03); c.rotation.z = s * 0.12; cab.add(c); balanca.push(c);
+        for (let i = 0; i < 6; i++) mecha(0, -i * 0.085, i * 0.006, 0.72 - i * 0.04, 0.62, 0.66 - i * 0.04, 0, 0, c);
+        poe(c, esfera(T, 0.04), mExtra, 0, -0.5, 0.03); mecha(0, -0.57, 0.03, 0.42, 0.6, 0.42, 0, 0, c);
+      }
+      break;
+    case 'moicano': calota(0.298, -0.62, 0.5).material = mat(escurece(av.corCabelo, 0.55)); if (!chapeu) for (let i = 0; i < 8; i++) { const an = -0.75 + i * 0.32; mecha(0, Math.cos(an) * 0.35, -Math.sin(an) * 0.34, 0.48, 1.5 - Math.abs(i - 3) * 0.13, 0.85, 0, -an); } break;
+    case 'raspado': calota(0.298, -0.62, 0.51).material = mat(escurece(av.corCabelo, 0.8), { roughness: 1 }); break;
+  }
+
+  /* --- cabeça: acessórios --- */
+  if (av.cabeca === 'bone') {
+    const c = new T.Group(); c.rotation.x = -0.1; cab.add(c);
+    const b = poe(c, g('bone', () => new T.SphereGeometry(0.335, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.44)), mExtra, 0, 0.035, -0.01); b.material.side = T.DoubleSide;
+    const v = poe(c, g('aba', () => new T.CylinderGeometry(0.2, 0.2, 0.022, 28)), mExtra, 0, 0.115, 0.3); v.scale.set(1.18, 1, 1.05); v.rotation.x = 0.16; poe(c, esfera(T, 0.024), mSola, 0, 0.37, -0.01);
+  } else if (av.cabeca === 'gorro') {
+    const b = poe(cab, g('gorro', () => new T.SphereGeometry(0.34, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42)), mExtra, 0, 0.045, -0.03); b.scale.y = 1.12; b.rotation.x = -0.18;
+    const a = poe(cab, g('gorroaba', () => new T.TorusGeometry(0.31, 0.048, 12, 34)), mSola, 0, 0.13, -0.045); a.rotation.x = Math.PI / 2 - 0.18; poe(cab, esfera(T, 0.082), mSola, 0, 0.46, -0.1);
+  } else if (av.cabeca === 'headset') {
+    poe(cab, g('arco', () => new T.TorusGeometry(0.345, 0.026, 10, 34, Math.PI)), mEsc);
+    for (const s of [-1, 1]) { const c = poe(cab, g('fone', () => new T.CylinderGeometry(0.1, 0.1, 0.075, 24)), mEsc, s * 0.335, -0.01, 0); c.rotation.z = Math.PI / 2; const l = poe(cab, g('fonel', () => new T.TorusGeometry(0.072, 0.014, 8, 24)), mat(av.corExtra, { emissive: av.corExtra, emissiveIntensity: 0.8 }), s * 0.376, -0.01, 0); l.rotation.y = Math.PI / 2; }
+    const m = poe(cab, capsula(T, 0.012, 0.24), mEsc, -0.33, -0.06, 0.04); m.rotation.x = -1.05; m.rotation.z = 0.3;
+  } else if (av.cabeca === 'coroa') {
+    const ouro = mat('#f2c14e', { metalness: 0.55, roughness: 0.28, side: T.DoubleSide }), alto = av.cabelo === 'black' ? 0.5 : av.cabelo === 'topete' || av.cabelo === 'moicano' ? 0.38 : 0.31;
+    const c = new T.Group(); c.position.set(0, alto, -0.06); c.rotation.x = -0.15; cab.add(c); poe(c, g('coroa', () => new T.CylinderGeometry(0.2, 0.185, 0.09, 30, 1, true)), ouro);
+    for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; poe(c, g('ponta', () => new T.ConeGeometry(0.055, 0.12, 4)), ouro, Math.cos(an) * 0.187, 0.09, Math.sin(an) * 0.187); poe(c, esfera(T, 0.02), mExtra, Math.cos(an) * 0.187, 0.16, Math.sin(an) * 0.187); }
+  } else if (av.cabeca === 'orelhas') {
+    const y = av.cabelo === 'black' ? 0.44 : 0.29;
+    for (const s of [-1, 1]) { const c = new T.Group(); c.position.set(s * 0.17, y, -0.02); c.rotation.z = -s * 0.38; cab.add(c); poe(c, g('orelha', () => new T.ConeGeometry(0.095, 0.2, 20)), mCab).scale.z = 0.55; const i = poe(c, g('orelhai', () => new T.ConeGeometry(0.058, 0.13, 20)), mat('#ff9fb0'), 0, -0.012, 0.028); i.scale.z = 0.5; }
+  } else if (av.cabeca === 'laco') {
+    const c = new T.Group(); c.position.set(0.17, av.cabelo === 'black' ? 0.44 : 0.29, 0.05); c.rotation.z = -0.45; cab.add(c);
+    for (const s of [-1, 1]) { const l = poe(c, g('laco', () => new T.ConeGeometry(0.085, 0.16, 18)), mExtra, s * 0.075, 0, 0); l.rotation.z = s * Math.PI / 2; l.scale.z = 0.5; } poe(c, esfera(T, 0.036), mExtra);
+  }
+  if (av.oculos !== 'nada') {
+    const c = new T.Group(); c.position.set(0, 0, 0.285); cab.add(c);
+    if (av.oculos === 'visor') {
+      const v = poe(cab, g('visor', () => new T.CylinderGeometry(0.318, 0.318, 0.12, 34, 1, true, -1.15, 2.3)), mat(av.corExtra, { emissive: av.corExtra, emissiveIntensity: 0.75, transparent: true, opacity: 0.78, side: T.DoubleSide, roughness: 0.15 }), 0, 0, -0.005); v.castShadow = false;
+    } else {
+      for (const s of [-1, 1]) {
+        const a = poe(c, g('aro', () => new T.TorusGeometry(0.083, 0.011, 10, 32)), av.oculos === 'escuro' ? mEsc : mExtra, s * 0.103, -0.005, 0.005); a.rotation.y = s * 0.34;
+        if (av.oculos === 'escuro') { const l = poe(c, g('lente', () => new T.CircleGeometry(0.08, 28)), mat('#10131a', { roughness: 0.12, metalness: 0.3 }), s * 0.103, -0.005, 0.007); l.rotation.y = s * 0.34; }
+        const h = poe(cab, capsula(T, 0.009, 0.27), av.oculos === 'escuro' ? mEsc : mExtra, s * 0.285, 0.005, 0.23); h.rotation.x = Math.PI / 2; h.rotation.z = -s * 0.03;
+      }
+      const p = poe(c, capsula(T, 0.01, 0.05), av.oculos === 'escuro' ? mEsc : mExtra, 0.025, 0.005, 0.02); p.rotation.z = -Math.PI / 2;
+    }
+  }
+
+  /* --- costas --- */
+  let asas: any[] = [], capa: any = null;
+  if (av.costas === 'mochila') {
+    poe(tronco, caixa(T, 0.32, 0.38, 0.17, 0.07), mExtra, 0, 0.29, -0.24); poe(tronco, caixa(T, 0.23, 0.17, 0.08, 0.035), mat(escurece(av.corExtra, 0.75)), 0, 0.2, -0.34);
+    for (const s of [-1, 1]) { const a = poe(tronco, g('alca', () => new T.TorusGeometry(0.17, 0.02, 8, 20, Math.PI)), mat(escurece(av.corExtra, 0.75)), s * 0.12, 0.35, 0); a.rotation.y = Math.PI / 2; a.scale.y = 0.92; }
+  } else if (av.costas === 'asas') {
+    const geo = g('asa', () => { const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.12, 0.32, 0.4, 0.52, 0.72, 0.5); s.bezierCurveTo(0.68, 0.32, 0.62, 0.24, 0.54, 0.18); s.bezierCurveTo(0.56, 0.06, 0.48, -0.03, 0.4, -0.06); s.bezierCurveTo(0.38, -0.18, 0.26, -0.24, 0.16, -0.22); s.bezierCurveTo(0.08, -0.18, 0.03, -0.1, 0, 0); return new T.ShapeGeometry(s, 14); });
+    const m = mat(av.corExtra, { side: T.DoubleSide, emissive: av.corExtra, emissiveIntensity: 0.4 });
+    asas = [-1, 1].map(s => { const c = new T.Group(); c.position.set(s * 0.05, 0.34, -0.17); tronco.add(c); const a = poe(c, geo, m); a.scale.x = s; const b = poe(c, geo, mSola, 0, 0, -0.012); b.scale.set(s * 0.6, 0.6, 1); return c; });
+  } else if (av.costas === 'capa') {
+    capa = new T.Group(); capa.position.set(0, 0.48, -0.13); tronco.add(capa);
+    const c = poe(capa, g('capa', () => { const x = new T.CylinderGeometry(0.2, 0.36, 0.95, 20, 6, true, Math.PI - 1.05, 2.1); x.translate(0, -0.475, 0.13); return x; }), mExtra); mExtra.side = T.DoubleSide; c.scale.z = 0.85;
+  }
+
+  let fase = 0, tempo = Math.random() * 10, pisca = 2 + Math.random() * 3, g0: Gesto | null = null, gt = 0, mv = 0, ar = 0;
+  const alvo = { bx: [0, 0], bz: [0, 0], px: [0, 0] };
+  return {
+    grupo,
+    altura: av.cabelo === 'black' || av.cabeca === 'coroa' ? 2.35 : 2.2,
+    gesto(x) { g0 = x; gt = 0; },
+    animar(dt, vel, noAr) {
+      tempo += dt; mv += (Math.min(1.35, vel / 4.6) - mv) * Math.min(1, dt * 12); ar += ((noAr ? 1 : 0) - ar) * Math.min(1, dt * 14);
+      fase += dt * (4.5 + vel * 1.15) * (vel > 0.1 ? 1 : 0.0);
+      pisca -= dt; if (pisca < 0) pisca = 2.4 + Math.random() * 3.2; mRosto.map = pisca < 0.13 ? telas[1] : telas[0];
+      if (vel > 0.4 && g0) g0 = null;
+      const s = Math.sin(fase), resp = Math.sin(tempo * 1.9);
+      let y = Math.abs(Math.cos(fase)) * 0.055 * mv, giro = 0, incl = 0.1 * mv * mv, lado = 0, cabX = 0, cabZ = 0;
+      alvo.px = [s * 0.75 * mv, -s * 0.75 * mv]; alvo.bx = [-s * 0.72 * mv, s * 0.72 * mv]; alvo.bz = [-0.13 - resp * 0.02, 0.13 + resp * 0.02];
+      if (g0) {
+        gt += dt; const k = Math.min(1, gt * 6, (DURA[g0] - gt) * 6), w = Math.sin(gt * 11);
+        if (g0 === 'acenar') { alvo.bz[1] = 0.13 + k * (2.45 + w * 0.32); alvo.bx[1] = -0.15 * k; cabZ = 0.12 * k; }
+        else if (g0 === 'festejar') { alvo.bz = [-0.13 - k * (2.7 + w * 0.12), 0.13 + k * (2.7 + w * 0.12)]; y += Math.abs(Math.sin(gt * 7)) * 0.24 * k; cabX = -0.12 * k; }
+        else if (g0 === 'aplaudir') { const p = Math.max(0, Math.sin(gt * 15)) * 0.22; alvo.bx = [-1.25 * k, -1.25 * k]; alvo.bz = [k * (0.42 - p), -k * (0.42 - p)]; }
+        else { const b = gt * 7.4; lado = Math.sin(b / 2) * 0.13 * k; giro = Math.sin(b / 2) * 0.45 * k; y += Math.abs(Math.sin(b)) * 0.06 * k; alvo.bz = [-0.13 - k * (1.15 + Math.sin(b) * 0.95), 0.13 + k * (1.15 - Math.sin(b) * 0.95)]; alvo.bx = [-0.5 * k, -0.5 * k]; alvo.px = [Math.max(0, Math.sin(b / 2)) * -0.5 * k, Math.max(0, -Math.sin(b / 2)) * -0.5 * k]; cabZ = Math.sin(b) * 0.1 * k; }
+        if (gt >= DURA[g0]) g0 = null;
+      }
+      for (let i = 0; i < 2; i++) {
+        const l = i ? 1 : -1;
+        bracos[i].rotation.x = alvo.bx[i] * (1 - ar) - 0.5 * ar; bracos[i].rotation.z = alvo.bz[i] + l * 0.9 * ar;
+        pernas[i].rotation.x = alvo.px[i] * (1 - ar) + (i ? -0.55 : 0.35) * ar;
+      }
+      corpo.position.set(lado, y, 0); corpo.rotation.set(incl, giro, 0);
+      tronco.scale.y = 1 + resp * 0.008; cab.rotation.set(cabX - incl * 0.6 + resp * 0.012, 0, cabZ);
+      balanca.forEach((c, i) => { c.rotation.x = (av.cabelo === 'rabo' ? 0.5 : 0) + Math.sin(fase * 2 + i) * 0.09 * mv + 0.16 * mv + resp * 0.012; });
+      asas.forEach((c, i) => { c.rotation.y = (i ? 1 : -1) * (0.35 + Math.sin(tempo * (noAr ? 16 : 3.2)) * (noAr ? 0.5 : 0.16)); });
+      if (capa) capa.rotation.x = 0.06 + mv * 0.42 + Math.sin(tempo * 2.4 + fase) * 0.035;
+    },
+    soltar() {
+      mats.forEach(m => m.dispose()); texs.forEach(x => x.dispose());
+      if (grupo.parent) grupo.parent.remove(grupo);
+    },
+  };
+}

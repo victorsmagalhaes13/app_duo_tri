@@ -55,7 +55,7 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
         <div class="eyebrow">Fim de partida</div>
         <h2 id="resTitle"></h2>
         <p id="resText"></p>
-        <div class="row"><button class="btn primary" id="againBtn">Jogar de novo</button></div>
+        <div class="row"><button class="btn primary" id="againBtn" data-sem-partida>Jogar de novo</button></div>
       </div>
     </div>
   </div>
@@ -71,7 +71,7 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
       <svg id="spin" viewBox="-50 -50 100 100" role="img" aria-label="Onde o taco acerta a bola branca"><circle r="48" fill="#fbf6ea"/><path d="M-34 0H34M0-34V34" stroke="#00000022" stroke-width="2"/><circle r="34" fill="none" stroke="#00000022" stroke-width="2"/><circle id="spinDot" r="9" fill="#c0392b"/></svg>
       <div><span class="lbl">Efeito</span><b id="spinTxt">Sem efeito</b></div>
     </div>
-    <div class="cfg">
+    <div class="cfg" data-sem-partida>
       <div class="seg" id="modeSeg"><button data-m="ai">Contra a IA</button><button data-m="pvp">2 jogadores</button></div>
       <div class="seg" id="lvlSeg"><button data-l="facil">Fácil</button><button data-l="medio">Médio</button><button data-l="dificil">Difícil</button></div>
       <button class="btn primary" id="newBtn">Nova partida</button>
@@ -112,15 +112,20 @@ const LEVELS = {facil: 3.2, medio: 1.3, dificil: .35};
 
 let cfg = S.store.get('sinuca:cfg', {mode: 'ai', level: 'medio'});
 let balls, players, turn, phase, ballInHand, handZone, aim = 0, power = 0, charging = null, shot, over, breakShot, token = 0;
+// Partida de evento contra outro jogador (Salao.evento.partida). Cada tacada vai em dois recados: a tacada, que o outro aparelho
+// repete na tela, e o resultado de quem tacou, que vale para os dois (a física pode divergir entre navegadores).
+const online = S.evento.partida(), meu = online && online.primeiro ? 0 : 1;
+if (online) cfg = {mode: 'pvp', level: 'medio'};
 let efX = 0, efY = 0; // efeito escolhido: lado (-1..1) e altura (-1 embaixo, 1 em cima)
 
 function rack(){
   const list = [];
-  const order = S.shuffle([1,2,3,4,5,6,7,9,10,11,12,13,14,15]);
+  const mistura = online ? online.embaralhar : S.shuffle;
+  const order = mistura([1,2,3,4,5,6,7,9,10,11,12,13,14,15]);
   // garante uma lisa e uma listrada nos cantos de trás
   const solids = order.filter(n => n < 8), stripes = order.filter(n => n > 8);
   const cornerA = solids.pop(), cornerB = stripes.pop();
-  const rest = S.shuffle(solids.concat(stripes));
+  const rest = mistura(solids.concat(stripes));
   const slots = [];
   for (let row = 0; row < 5; row++) for (let k = 0; k <= row; k++) slots.push([row, k]);
   slots.forEach(([row, k], i) => {
@@ -158,14 +163,15 @@ function newGame(){
   balls = rack();
   players = cfg.mode === 'ai'
     ? [{name: 'Você', human: true, group: null}, {name: 'IA', human: false, group: null}]
+    : online ? [0, 1].map(i => ({name: i === meu ? online.eu : online.rival, human: i === meu, group: null}))
     : [{name: 'Jogador 1', human: true, group: null}, {name: 'Jogador 2', human: true, group: null}];
   turn = 0; over = null; breakShot = true; setEfeito(0, 0);
   ballInHand = true; handZone = 'kitchen';
   phase = 'aim'; power = 0; charging = null; aim = 0;
   $('#overlay').hidden = true;
-  setMsg(`${cur().name}: posicione a branca atrás da linha e dê a saída.`);
+  setMsg(online && turn !== meu ? `${cur().name} dá a saída.` : `${cur().name}: posicione a branca atrás da linha e dê a saída.`);
   renderPlayers(); renderCfg();
-  if (!cur().human) aiTurn();
+  if (!cur().human && !online) aiTurn();
 }
 const cur = () => players[turn];
 const opp = () => players[1 - turn];
@@ -246,9 +252,10 @@ function physicsFrame(){
 }
 
 /* ===== Regras ===== */
-function shoot(pw){
+function shoot(pw, repetida){
   if (phase !== 'aim' || over) return;
   pw = Math.max(.04, Math.min(1, pw));
+  if (online && !repetida) online.jogar(JSON.stringify({t: [cue().x, cue().y, aim, pw, efX, efY]}), false);
   const v = 3 + pw * 35;
   cue().vx = Math.cos(aim) * v; cue().vy = Math.sin(aim) * v;
   cue().lado = efX; cue().ex = Math.cos(aim) * v * efY * .5; cue().ey = Math.sin(aim) * v * efY * .5; cue().fx = cue().fy = 0;
@@ -259,6 +266,38 @@ function shoot(pw){
   setMsg('');
   updateBar(0);
 }
+
+/* Resultado da tacada: primeira bola tocada, encaçapadas e onde cada bola parou */
+const resumo = () => ({f: shot.firstHit || 0, p: shot.pocketed, b: balls.map(b => b.on ? [+b.x.toFixed(2), +b.y.toFixed(2)] : 0)});
+function valeResumo(r){
+  shot = {firstHit: r.f || null, pocketed: r.p, rails: 0};
+  balls.forEach((b, i) => { b.on = !!r.b[i]; b.sink = 0; b.vx = b.vy = b.fx = b.fy = b.ex = b.ey = b.lado = 0; if (b.on){ b.x = r.b[i][0]; b.y = r.b[i][1]; } });
+  resolveShot();
+}
+function parou(){
+  if (!online) return resolveShot();
+  if (turn !== meu){ phase = 'espera'; return; } // o resultado vem de quem tacou
+  const r = resumo();
+  valeResumo(r);
+  online.jogar(JSON.stringify(r), turn !== meu);
+}
+if (online) online.receber = async (texto, rapido) => {
+  const r = JSON.parse(texto);
+  if (over) return false;
+  if (r.t){
+    if (rapido) return;
+    const [x, y, a, pw, ex, ey] = r.t;
+    if (![x, y, a, pw, ex, ey].every(Number.isFinite)) return false;
+    cue().x = x; cue().y = y; aim = a; setEfeito(ex, ey); ballInHand = false;
+    phase = 'ai'; power = pw; // mostra a mira e o taco antes da batida
+    await S.sleep(700);
+    phase = 'aim'; shoot(pw, true);
+    return;
+  }
+  if (!Array.isArray(r.p) || !Array.isArray(r.b) || r.b.length !== balls.length) return false;
+  while (phase === 'moving') await S.sleep(50);
+  valeResumo(r);
+};
 
 function groupLeft(g){ return balls.filter(b => b.on && kind(b.n) === g).length; }
 function legalTarget(p){
@@ -310,11 +349,11 @@ function resolveShot(){
     setMsg(`${p.name} continua jogando.`);
   } else {
     turn = 1 - turn;
-    setMsg(`Vez de ${cur().name}.`);
+    setMsg(online && turn === meu ? 'Sua vez.' : `Vez de ${cur().name}.`);
   }
   phase = 'aim';
   renderPlayers();
-  if (!cur().human) aiTurn();
+  if (!cur().human && !online) aiTurn();
 }
 
 function placeCueSafely(){
@@ -332,6 +371,7 @@ function freeSpot(x, y){
 function endGame(winner, why){
   over = {winner};
   phase = 'over';
+  if (online) online.acabou(winner === meu);
   const w = players[winner];
   const humanWon = cfg.mode === 'ai' && winner === 0;
   if (humanWon) S.store.set('sinuca:vitorias', S.store.get('sinuca:vitorias', 0) + 1);
@@ -627,7 +667,7 @@ function loop(now){
     acc -= 1000 / 60;
     if (phase === 'moving'){
       physicsFrame();
-      if (!moving()) resolveShot();
+      if (!moving()) parou();
     }
     if (charging && charging.key){
       charging.t += 1 / 60;

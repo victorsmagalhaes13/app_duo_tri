@@ -31,7 +31,12 @@ Coleções criadas pelo site:
 | `testadores/{uid}` | testadores aprovados (criado pelo painel ao aprovar; apagado ao encerrar o acesso) |
 | `pedidos_teste/{uid}/pedidos/{jogo}` | pedido de um testador para avaliar um jogo específico, mesmo já lançado (`motivo`, `status` pendente/aprovado/recusado/concluido, `resposta` do admin); o admin responde na aba "Testes" do painel e o envio da avaliação conclui o pedido |
 | `testes/{jogo}/avaliacoes/{uid}` | avaliação de um testador para um jogo em homologação ou com pedido aprovado (`nota`, `voto` aprovar/ajustes/reprovar, `temas`, `funcionou`, `problemas`, `aparelho`, `tela`); cada testador lê só a sua, admins leem todas. Enviada, trava: só dá para enviar de novo se o admin reativar o teste (`liberado: true`, botão "Reativar teste" no painel) |
-
+| `plataforma/cidade` | controle da Miolim City, editado na aba "Miolim City" do painel: aberta/fechada, quem entra, chat, voz, alcance, pessoas por sala, ambiente, festa, recado, destaque, estandes escondidos, `moderacao` (`{ uid: { expulso, mudo, apelido } }`, fim em ms) e `eventos` (salas de competição: `{ id: { nome, jogo, chave, descricao, premio, inicio, fim, cancelado, pvp } }`, horários em ms). Só admins e testadores leem |
+| `cidade_presentes/{uid}` | quem está na cidade agora: `apelido`, `sala`, `s` (sessão) e `visto` (renovado a cada 40 s; apagado ao sair). Só admins e testadores leem |
+| `cidade_eventos/{evento}/competidores/{uid}` | placar de cada evento: `apelido`, `valor` (vitórias; 0 = ainda não venceu), `partida` (última vencida) e `atualizado`. Só sobe de 1 em 1, com uma partida vencida ainda não contada; admins e testadores leem. Apagado com o evento ou com a conta |
+| `cidade_eventos/{evento}/fila/{uid}` | sala de espera: `apelido`, `partida` ('' = procurando), `desde` e `visto` (renovado a cada 10 s) |
+| `cidade_eventos/{evento}/partidas/{id}` | partida entre dois jogadores (`a` e `b`): `nomeA/B`, `semente`, `vistoA/B`, `inicio`, `lances`, `vez` e `quando` (frente a frente), `pontosA/B` e `fimA/B` (duelo), `vencedor`, `motivo` e `creditado`. O vencedor só é gravado quando as regras conseguem conferir. Apagada com o evento ou com a conta |
+| `cidade_sinais/{para}_{de}` | recado de conexão entre dois navegadores (WebRTC), apagado depois de usado; só os dois envolvidos leem. Chat e voz não passam pelo banco |
 ## 3. Login (Authentication)
 
 **Authentication → Começar → Sign-in method**, ative:
