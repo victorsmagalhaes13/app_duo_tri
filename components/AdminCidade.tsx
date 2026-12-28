@@ -3,18 +3,20 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CATEGORIES, fold } from '@/lib/games';
 import { adminCidade, adminPunirCidade, adminSalvarCidade, jogosNoSite, type Plataforma, type Presente } from '@/lib/plataforma';
-import { CIDADE_PADRAO, LIMITES, PERIODOS, type CidadeConfig, type Periodo } from '@/lib/cidade/config';
+import { estadoEvento } from '@/lib/cidade/eventos';
+import { CIDADE_PADRAO, LIMITES, PERIODOS, PERMANENTE, type CidadeConfig, type Periodo } from '@/lib/cidade/config';
 import AdminDenuncias from './AdminDenuncias';
 import AdminEventos from './AdminEventos';
 import { GameArt } from './GameArt';
-import { GlobeIcon, SearchIcon, UsersIcon } from './Icons';
+import { FlagIcon, GlobeIcon, GridIcon, SearchIcon, SparkIcon, TrophyIcon, UsersIcon } from './Icons';
 
 /* Aba "Miolim City" do painel admin: eventos (AdminEventos), abre e fecha a cidade, quem entra, chat, voz, ambiente, recado, estandes e quem está
-   lá agora (expulsar e silenciar). Fica em plataforma/cidade; quem está na cidade recebe a mudança em até 25 s. */
+   lá agora (expulsar e silenciar), cada assunto numa subaba. Fica em plataforma/cidade; quem está na cidade recebe a mudança em até 25 s. */
 
 const RENOVA_MS = 30_000, SUMIU_MS = 100_000;
-const PRAZOS: [string, number][] = [['15 minutos', 15 * 60_000], ['1 hora', 3_600_000], ['1 dia', 86_400_000], ['7 dias', 7 * 86_400_000], ['30 dias', 30 * 86_400_000]];
-const ate = (t: number) => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const PRAZOS: [string, number][] = [['15 minutos', 15 * 60_000], ['1 hora', 3_600_000], ['1 dia', 86_400_000], ['7 dias', 7 * 86_400_000], ['30 dias', 30 * 86_400_000], ['Permanente', Infinity]];
+const ate = (t: number) => (t >= PERMANENTE ? 'permanentemente' : 'até ' + new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+type Parte = 'pessoas' | 'denuncias' | 'eventos' | 'mundo' | 'estandes';
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível concluir.');
 
 export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) {
@@ -27,6 +29,8 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
   const [ocupado, setOcupado] = useState(false);
   const [prazo, setPrazo] = useState(1);
   const [busca, setBusca] = useState('');
+  const [parte, setParte] = useState<Parte>('pessoas');
+  const [abertas, setAbertas] = useState(0);
 
   const ler = useCallback(async (inicio: boolean) => {
     try {
@@ -67,8 +71,9 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
     }
   };
   const salvar = async () => { if (await faz(() => adminSalvarCidade(c), true)) { setOk(true); setTimeout(() => setOk(false), 2500); } };
+  const duracao = PRAZOS[prazo][1] === Infinity ? 'permanentemente' : 'por ' + PRAZOS[prazo][0];
   const punir = async (p: { uid: string; apelido: string }, o: { expulso?: number; mudo?: number }) => {
-    if (o.expulso && !window.confirm(`Retirar ${p.apelido} da cidade por ${PRAZOS[prazo][0]}?`)) return false;
+    if (o.expulso && !window.confirm(`Retirar ${p.apelido} da cidade ${duracao}?`)) return false;
     const foi = await faz(() => adminPunirCidade(p, o));
     if (foi && o.expulso) setPresentes(l => l.filter(x => x.uid !== p.uid));
     return foi;
@@ -78,7 +83,16 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
   const punidos = Object.entries(c.moderacao).filter(([, p]) => p.expulso > agora || p.mudo > agora);
   const jogos = useMemo(() => jogosNoSite(plataforma), [plataforma]);
   const lista = jogos.filter(g => !busca || fold(g.name).includes(fold(busca)));
-  const fim = () => Date.now() + PRAZOS[prazo][1];
+  const fim = () => Math.min(PERMANENTE, Date.now() + PRAZOS[prazo][1]);
+  const naCidade = jogos.filter(g => !c.ocultos.includes(g.id)).length;
+  const eventos = Object.values(c.eventos).filter(e => estadoEvento(e, agora) !== 'fim').length;
+  const partes = [
+    { id: 'pessoas', nome: 'Pessoas', Icone: UsersIcon, cor: '#9fe58a', n: dentro.length },
+    { id: 'denuncias', nome: 'Denúncias', Icone: FlagIcon, cor: '#ff7f8e', n: abertas },
+    { id: 'eventos', nome: 'Eventos', Icone: TrophyIcon, cor: '#e9b75f', n: eventos },
+    { id: 'mundo', nome: 'Controle do mundo', Icone: SparkIcon, cor: '#8fb8ff', n: 0 },
+    { id: 'estandes', nome: 'Estandes', Icone: GridIcon, cor: '#b99cff', n: 0 },
+  ] as const;
 
   const chave = (nome: string, sub: string, v: boolean, on: (v: boolean) => void, sim = 'Ligado', nao = 'Desligado') => (
     <li>
@@ -116,100 +130,122 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
       {erro && <p className="admin-alerta" role="alert">{erro}</p>}
       {!salvo ? (!erro && <p className="admin-muted">Carregando…</p>) : (
         <>
-          <h3 className="adm-cid-t">Agora na cidade <span className="admin-muted">{dentro.length}</span></h3>
-          <label className="adm-cid-prazo">
-            Retirar ou silenciar por
-            <select className="admin-select" value={prazo} onChange={e => setPrazo(Number(e.target.value))}>{PRAZOS.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select>
-          </label>
-          {dentro.length ? (
-            <ul className="adm-usuarios">
-              {dentro.map(p => {
-                const mudo = (c.moderacao[p.uid]?.mudo || 0) > agora;
+          <nav className="tabs admin-tabs admin-abas" aria-label="Seções da Miolim City">
+            {partes.map(({ id, nome, Icone, cor, n }) => (
+              <button key={id} className="tab" aria-pressed={parte === id} onClick={() => setParte(id)} style={{ '--c': cor } as CSSProperties}>
+                <Icone size={16} /> {nome} {n > 0 && <span className="n">{n}</span>}
+              </button>
+            ))}
+          </nav>
+
+          {(parte === 'pessoas' || parte === 'denuncias') && (
+            <label className="adm-cid-prazo">
+              Retirar ou silenciar por
+              <select className="admin-select" value={prazo} onChange={e => setPrazo(Number(e.target.value))}>{PRAZOS.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select>
+            </label>
+          )}
+
+          {/* As partes ficam montadas (só escondidas): trocar de subaba não perde o evento que está sendo escrito nem a contagem de denúncias. */}
+          <div className="adm-cid-parte" hidden={parte !== 'pessoas'}>
+            <h3 className="adm-cid-t">Agora na cidade <span className="admin-muted">{dentro.length}</span></h3>
+            {dentro.length ? (
+              <ul className="adm-usuarios">
+                {dentro.map(p => {
+                  const mudo = (c.moderacao[p.uid]?.mudo || 0) > agora;
+                  return (
+                    <li key={p.uid} className="on">
+                      <span className="adm-usuario-dot" aria-hidden />
+                      <span className="adm-usuario-quem"><strong>{p.apelido}</strong><small>Sala {p.sala}{mudo ? ' · silenciado' : ''}</small></span>
+                      <span className="adm-usuario-acoes">
+                        <button className="btn ghost admin-small" disabled={ocupado} onClick={() => punir(p, { mudo: mudo ? 0 : fim() })}>{mudo ? 'Devolver a voz' : 'Silenciar'}</button>
+                        <button className="btn ghost admin-small perigo" disabled={ocupado} onClick={() => punir(p, { expulso: fim() })}>Retirar</button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="empty admin-empty"><UsersIcon size={24} /><strong>Ninguém na cidade agora</strong></div>
+            )}
+
+            {punidos.length > 0 && (
+              <>
+                <h3 className="adm-cid-t">Punições valendo</h3>
+                <ul className="adm-usuarios">
+                  {punidos.map(([uid, p]) => (
+                    <li key={uid}>
+                      <span className="adm-usuario-quem">
+                        <strong>{p.apelido || uid}</strong>
+                        {p.expulso > agora && <small>Fora da cidade {ate(p.expulso)}</small>}
+                        {p.mudo > agora && <small>Silenciado {ate(p.mudo)}</small>}
+                      </span>
+                      <span className="adm-usuario-acoes"><button className="btn ghost admin-small" disabled={ocupado} onClick={() => punir({ uid, apelido: p.apelido }, { expulso: 0, mudo: 0 })}>Liberar</button></span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+
+          <div className="adm-cid-parte" hidden={parte !== 'denuncias'}>
+            <AdminDenuncias onAbertas={setAbertas} config={c} agora={agora} duracao={duracao} ocupado={ocupado} onSilenciar={p => punir(p, { mudo: fim() })} onRetirar={p => punir(p, { expulso: fim() })} />
+          </div>
+
+          <div className="adm-cid-parte" hidden={parte !== 'eventos'}>
+            <AdminEventos config={c} jogos={jogos} ocupado={ocupado} faz={f => faz(f)} />
+          </div>
+
+          <div className="adm-cid-parte" hidden={parte !== 'mundo'}>
+            <h3 className="adm-cid-t">Controle do mundo</h3>
+            <ul className="admin-anuncios">
+              {chave('Cidade', 'Fechada, todos saem e só admins entram.', c.ativa, ativa => muda({ ativa }), 'Aberta', 'Fechada')}
+              {chave('Testadores', 'Desligado, a cidade fica só para admins.', c.acesso === 'equipe', v => muda({ acesso: v ? 'equipe' : 'admins' }), 'Entram', 'Não entram')}
+              {chave('Chat', 'Mensagens de texto entre pessoas próximas que aceitaram o contato.', c.chat, chat => muda({ chat }))}
+              {chave('Voz', 'Microfone entre pessoas próximas que aceitaram o contato. Desligar corta quem está falando.', c.voz, voz => muda({ voz }))}
+              {numero('Alcance da conversa', 'Distância em que o chat e a voz chegam.', 'alcance', 'm')}
+              {numero('Pessoas por sala', 'Encheu, a próxima pessoa abre outra sala. Muita gente junta pesa em celulares.', 'maxSala', 'pessoas')}
+              <li>
+                <span className="admin-nome"><strong>Ambiente</strong><small>Céu e luz da cidade para todos.</small></span>
+                <select className="admin-select" value={c.periodo} onChange={e => muda({ periodo: e.target.value as Periodo })} aria-label="Ambiente">{PERIODOS.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+              </li>
+              {chave('Festa', 'Chuva de confete nas cores do Miolim.', c.festa, festa => muda({ festa }))}
+              <li>
+                <span className="admin-nome"><strong>Estande em destaque</strong><small>Um feixe de luz mostra o estande de longe.</small></span>
+                <select className="admin-select" value={c.destaque} onChange={e => muda({ destaque: e.target.value })} aria-label="Estande em destaque">
+                  <option value="">Nenhum</option>
+                  {jogos.filter(g => !c.ocultos.includes(g.id)).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </li>
+            </ul>
+            <label className="adm-cid-aviso">
+              <strong>Recado para quem está na cidade</strong>
+              <input value={c.aviso} maxLength={200} onChange={e => muda({ aviso: e.target.value })} placeholder="Ex.: hoje às 20h tem campeonato na rua dos arcades" />
+            </label>
+          </div>
+
+          <div className="adm-cid-parte" hidden={parte !== 'estandes'}>
+            <h3 className="adm-cid-t">Estandes <span className="admin-muted">{naCidade} de {jogos.length}</span></h3>
+            <p className="admin-muted">Todo jogo lançado e ativo ganha um estande. Desligar aqui tira só da cidade; o jogo continua no dashboard.</p>
+            <div className="admin-filtros">
+              <label className="search admin-busca"><SearchIcon size={17} /><input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar estande…" aria-label="Buscar estande" /></label>
+            </div>
+            <ul className="admin-lista">
+              {lista.map(g => {
+                const on = !c.ocultos.includes(g.id);
                 return (
-                  <li key={p.uid} className="on">
-                    <span className="adm-usuario-dot" aria-hidden />
-                    <span className="adm-usuario-quem"><strong>{p.apelido}</strong><small>Sala {p.sala}{mudo ? ' · silenciado' : ''}</small></span>
-                    <span className="adm-usuario-acoes">
-                      <button className="btn ghost admin-small" disabled={ocupado} onClick={() => punir(p, { mudo: mudo ? 0 : fim() })}>{mudo ? 'Devolver a voz' : 'Silenciar'}</button>
-                      <button className="btn ghost admin-small perigo" disabled={ocupado} onClick={() => punir(p, { expulso: fim() })}>Retirar</button>
-                    </span>
+                  <li key={g.id} className={on ? '' : 'off'} style={{ '--accent': g.accent } as CSSProperties}>
+                    <GameArt game={g} className="admin-art" />
+                    <span className="admin-nome"><strong>{g.name}</strong><small>{CATEGORIES.find(x => x.id === g.cat)?.name}</small></span>
+                    <label className="admin-switch">
+                      <input type="checkbox" checked={on} onChange={() => muda({ ocultos: on ? [...c.ocultos, g.id] : c.ocultos.filter(x => x !== g.id), destaque: on && c.destaque === g.id ? '' : c.destaque })} aria-label={`Estande de ${g.name}`} />
+                      <span className="admin-switch-ui" aria-hidden />
+                      <span className="admin-switch-txt">{on ? 'Na cidade' : 'Escondido'}</span>
+                    </label>
                   </li>
                 );
               })}
             </ul>
-          ) : (
-            <div className="empty admin-empty"><UsersIcon size={24} /><strong>Ninguém na cidade agora</strong></div>
-          )}
-
-          {punidos.length > 0 && (
-            <>
-              <h3 className="adm-cid-t">Punições valendo</h3>
-              <ul className="adm-usuarios">
-                {punidos.map(([uid, p]) => (
-                  <li key={uid}>
-                    <span className="adm-usuario-quem">
-                      <strong>{p.apelido || uid}</strong>
-                      {p.expulso > agora && <small>Fora da cidade até {ate(p.expulso)}</small>}
-                      {p.mudo > agora && <small>Silenciado até {ate(p.mudo)}</small>}
-                    </span>
-                    <span className="adm-usuario-acoes"><button className="btn ghost admin-small" disabled={ocupado} onClick={() => punir({ uid, apelido: p.apelido }, { expulso: 0, mudo: 0 })}>Liberar</button></span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-
-          <AdminDenuncias config={c} agora={agora} prazo={PRAZOS[prazo][0]} ocupado={ocupado} onSilenciar={p => punir(p, { mudo: fim() })} onRetirar={p => punir(p, { expulso: fim() })} />
-
-          <AdminEventos config={c} jogos={jogos} ocupado={ocupado} faz={f => faz(f)} />
-
-          <h3 className="adm-cid-t">Controle do mundo</h3>
-          <ul className="admin-anuncios">
-            {chave('Cidade', 'Fechada, todos saem e só admins entram.', c.ativa, ativa => muda({ ativa }), 'Aberta', 'Fechada')}
-            {chave('Testadores', 'Desligado, a cidade fica só para admins.', c.acesso === 'equipe', v => muda({ acesso: v ? 'equipe' : 'admins' }), 'Entram', 'Não entram')}
-            {chave('Chat', 'Mensagens de texto entre pessoas próximas que aceitaram o contato.', c.chat, chat => muda({ chat }))}
-            {chave('Voz', 'Microfone entre pessoas próximas que aceitaram o contato. Desligar corta quem está falando.', c.voz, voz => muda({ voz }))}
-            {numero('Alcance da conversa', 'Distância em que o chat e a voz chegam.', 'alcance', 'm')}
-            {numero('Pessoas por sala', 'Encheu, a próxima pessoa abre outra sala. Muita gente junta pesa em celulares.', 'maxSala', 'pessoas')}
-            <li>
-              <span className="admin-nome"><strong>Ambiente</strong><small>Céu e luz da cidade para todos.</small></span>
-              <select className="admin-select" value={c.periodo} onChange={e => muda({ periodo: e.target.value as Periodo })} aria-label="Ambiente">{PERIODOS.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
-            </li>
-            {chave('Festa', 'Chuva de confete nas cores do Miolim.', c.festa, festa => muda({ festa }))}
-            <li>
-              <span className="admin-nome"><strong>Estande em destaque</strong><small>Um feixe de luz mostra o estande de longe.</small></span>
-              <select className="admin-select" value={c.destaque} onChange={e => muda({ destaque: e.target.value })} aria-label="Estande em destaque">
-                <option value="">Nenhum</option>
-                {jogos.filter(g => !c.ocultos.includes(g.id)).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
-            </li>
-          </ul>
-          <label className="adm-cid-aviso">
-            <strong>Recado para quem está na cidade</strong>
-            <input value={c.aviso} maxLength={200} onChange={e => muda({ aviso: e.target.value })} placeholder="Ex.: hoje às 20h tem campeonato na rua dos arcades" />
-          </label>
-
-          <h3 className="adm-cid-t">Estandes <span className="admin-muted">{jogos.length - jogos.filter(g => c.ocultos.includes(g.id)).length} de {jogos.length}</span></h3>
-          <p className="admin-muted">Todo jogo lançado e ativo ganha um estande. Desligar aqui tira só da cidade; o jogo continua no dashboard.</p>
-          <div className="admin-filtros">
-            <label className="search admin-busca"><SearchIcon size={17} /><input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar estande…" aria-label="Buscar estande" /></label>
           </div>
-          <ul className="admin-lista">
-            {lista.map(g => {
-              const on = !c.ocultos.includes(g.id);
-              return (
-                <li key={g.id} className={on ? '' : 'off'} style={{ '--accent': g.accent } as CSSProperties}>
-                  <GameArt game={g} className="admin-art" />
-                  <span className="admin-nome"><strong>{g.name}</strong><small>{CATEGORIES.find(x => x.id === g.cat)?.name}</small></span>
-                  <label className="admin-switch">
-                    <input type="checkbox" checked={on} onChange={() => muda({ ocultos: on ? [...c.ocultos, g.id] : c.ocultos.filter(x => x !== g.id), destaque: on && c.destaque === g.id ? '' : c.destaque })} aria-label={`Estande de ${g.name}`} />
-                    <span className="admin-switch-ui" aria-hidden />
-                    <span className="admin-switch-txt">{on ? 'Na cidade' : 'Escondido'}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
 
           <div className={'admin-bar' + (sujo || ok ? ' show' : '')} role="status">
             {sujo ? <span>Alterações na Miolim City <small>ainda não salvas</small></span> : <span className="admin-ok">Salvo</span>}

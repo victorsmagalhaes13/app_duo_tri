@@ -11,6 +11,8 @@ export const PERIODOS: [Periodo, string][] = [['entardecer', 'Entardecer'], ['no
 
 /** Fim de cada punição em ms (0 = nenhuma). expulso: não entra; mudo: ninguém recebe o chat nem a voz dele. */
 export type Punicao = { expulso: number; mudo: number; apelido: string };
+/** Fim de uma punição permanente (31/12/9999): segue sendo uma hora em ms, como as regras do Firestore conferem. */
+export const PERMANENTE = 253_402_214_400_000;
 
 export type CidadeConfig = {
   /** Cidade aberta. Fechada, só admins entram. */

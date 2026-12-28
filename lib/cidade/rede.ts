@@ -9,7 +9,7 @@
    cada um dos outros, não só pelo aparelho do próprio punido. */
 
 import { validaAvatar, GESTOS, type Avatar, type Gesto } from './avatar';
-import { CIDADE_DOC, CIDADE_PADRAO, validaCidade, type CidadeConfig } from './config';
+import { CIDADE_DOC, CIDADE_PADRAO, PERMANENTE, validaCidade, type CidadeConfig } from './config';
 import { gravarContatos, lerContatos, type Bloqueios, type Canais } from './contato';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -113,6 +113,7 @@ export class Rede {
     if (!c.ativa) return 'A cidade está fechada no momento.';
     if (c.acesso === 'admins') return 'A cidade está aberta só para a equipe agora.';
     const p = c.moderacao[this.eu.uid];
+    if (p && p.expulso >= PERMANENTE) return 'Você foi banido permanentemente da cidade.';
     if (p && p.expulso > this.agora()) return 'Você foi retirado da cidade até ' + new Date(p.expulso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.';
     return null;
   }

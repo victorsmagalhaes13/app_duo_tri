@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { adminDenuncias, adminResponderDenuncia, type DenunciaAdmin, type DenunciaStatus } from '@/lib/plataforma';
-import type { CidadeConfig } from '@/lib/cidade/config';
+import { PERMANENTE, type CidadeConfig } from '@/lib/cidade/config';
 import { nomeDenuncia } from '@/lib/cidade/contato';
 
 /* Denúncias da Miolim City (cidade_denuncias), na aba "Miolim City" do painel admin. Silenciar e retirar usam o prazo escolhido na aba. */
@@ -11,8 +11,8 @@ const RENOVA_MS = 60_000;
 const quando = (s: string | null) => (s ? new Date(s).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 type Pessoa = { uid: string; apelido: string };
 
-export default function AdminDenuncias({ config, agora, prazo, ocupado, onSilenciar, onRetirar }: {
-  config: CidadeConfig; agora: number; prazo: string; ocupado: boolean; onSilenciar: (p: Pessoa) => Promise<boolean>; onRetirar: (p: Pessoa) => Promise<boolean>;
+export default function AdminDenuncias({ config, agora, duracao, ocupado, onSilenciar, onRetirar, onAbertas }: {
+  config: CidadeConfig; agora: number; duracao: string; ocupado: boolean; onSilenciar: (p: Pessoa) => Promise<boolean>; onRetirar: (p: Pessoa) => Promise<boolean>; onAbertas: (n: number) => void;
 }) {
   const [lista, setLista] = useState<DenunciaAdmin[] | null>(null);
   const [todas, setTodas] = useState(false);
@@ -40,6 +40,8 @@ export default function AdminDenuncias({ config, agora, prazo, ocupado, onSilenc
   };
 
   const abertas = (lista || []).filter(d => d.status === 'aberta'), fechadas = (lista || []).length - abertas.length;
+  const nAbertas = abertas.length;
+  useEffect(() => onAbertas(nAbertas), [onAbertas, nAbertas]);
   const vistas = todas ? lista || [] : abertas;
   /** Quantas pessoas diferentes já denunciaram esta. */
   const autores = (alvo: string) => new Set((lista || []).filter(d => d.alvo === alvo && d.status !== 'descartada').map(d => d.de)).size;
@@ -59,15 +61,15 @@ export default function AdminDenuncias({ config, agora, prazo, ocupado, onSilenc
                 <span className="adm-usuario-quem">
                   <strong>{d.apelidoAlvo}: {nomeDenuncia(d.tipo)}</strong>
                   <small>Por {d.apelidoDe}, {quando(d.criado)}{n > 1 ? ` · denunciado por ${n} pessoas` : ''}{d.status !== 'aberta' ? ` · ${d.status}` : ''}</small>
-                  {(m?.mudo || 0) > agora && <small>Silenciado agora</small>}
-                  {(m?.expulso || 0) > agora && <small>Fora da cidade agora</small>}
+                  {(m?.mudo || 0) > agora && <small>{m!.mudo >= PERMANENTE ? 'Silenciado permanentemente' : 'Silenciado agora'}</small>}
+                  {(m?.expulso || 0) > agora && <small>{m!.expulso >= PERMANENTE ? 'Fora da cidade permanentemente' : 'Fora da cidade agora'}</small>}
                   {d.detalhe && <p>{d.detalhe}</p>}
                 </span>
                 <span className="adm-usuario-acoes">
                   {d.status === 'aberta' ? (
                     <>
-                      <button className="btn ghost admin-small" disabled={trava} title={`Por ${prazo}`} onClick={() => onSilenciar(p)}>Silenciar</button>
-                      <button className="btn ghost admin-small perigo" disabled={trava} title={`Por ${prazo}`} onClick={() => onRetirar(p)}>Retirar</button>
+                      <button className="btn ghost admin-small" disabled={trava} title={`Silenciar ${duracao}`} onClick={() => onSilenciar(p)}>Silenciar</button>
+                      <button className="btn ghost admin-small perigo" disabled={trava} title={`Retirar ${duracao}`} onClick={() => onRetirar(p)}>Retirar</button>
                       <button className="btn ghost admin-small" disabled={trava} onClick={() => responder(d, 'descartada')}>Descartar</button>
                       <button className="btn primary admin-small" disabled={trava} onClick={() => responder(d, 'resolvida')}>Resolvida</button>
                     </>
