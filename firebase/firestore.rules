@@ -224,6 +224,27 @@ service cloud.firestore {
       allow delete: if logado() && (resource == null || resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
     }
 
+    // Denúncia de um participante contra outro (lib/cidade/contato.ts): uma por pessoa e motivo; enviar de novo substitui e reabre.
+    // Só a equipe e quem denunciou leem; o denunciado nunca. Quem foi retirado da cidade ainda pode denunciar.
+    match /cidade_denuncias/{id} {
+      allow read: if admin() || (logado() && resource.data.de == request.auth.uid);
+      allow create, update: if equipe() && livre(request.auth.uid)
+        && (resource == null || resource.data.de == request.auth.uid)
+        && so(['alvo', 'apelidoAlvo', 'de', 'apelidoDe', 'tipo', 'detalhe', 'status', 'criado'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.alvo is string && request.resource.data.alvo.matches('[A-Za-z0-9]{1,128}')
+        && request.resource.data.alvo != request.auth.uid
+        && request.resource.data.tipo in ['ofensa', 'odio', 'assedio', 'ameaca', 'menor', 'dados', 'golpe', 'apelido', 'outro']
+        && id == request.resource.data.alvo + '_' + request.auth.uid + '_' + request.resource.data.tipo
+        && texto('apelidoAlvo', 24) && texto('apelidoDe', 24) && texto('detalhe', 500)
+        && request.resource.data.status == 'aberta'
+        && request.resource.data.criado == request.time;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['aberta', 'resolvida', 'descartada'];
+      allow delete: if admin() || (logado() && resource.data.de == request.auth.uid); // quem denunciou: ao excluir a conta
+    }
+
     // Eventos (plataforma/cidade.eventos, criados pelo admin; lib/cidade/eventos.ts e public/shared/evento.js): disputa sempre
     // entre dois jogadores. Quem procura adversário entra na fila; o par vira uma partida; quem vence soma 1 no placar.
     // Chave do evento: "<jogo>:direto" = frente a frente (lances pela partida); ":recorde" ou ":melhor" = duelo de pontos.

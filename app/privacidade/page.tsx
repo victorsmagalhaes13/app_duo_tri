@@ -48,10 +48,15 @@ export default function Page() {
         </li>
         <li>
           <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos seu avatar no progresso da conta e, enquanto você está na cidade, seu apelido e a sala em que está. O
-          chat e a voz vão direto do seu aparelho para o de quem está perto e o Miolim não os grava. O microfone só liga quando você toca no botão. Para essa conexão direta, os
+          chat e a voz só funcionam com quem aceitou o contato, vão direto do seu aparelho para o de quem está perto, e o Miolim não os grava. O microfone só liga quando você toca no botão. Para essa conexão direta, os
           aparelhos dos outros participantes recebem seu endereço IP. Se alguém for retirado ou silenciado pela equipe, guardamos o apelido e o prazo até ele acabar.
           Se você jogar em um evento, guardamos seu apelido, sua entrada na sala de espera, suas partidas (adversário, lances ou pontos e resultado) e suas vitórias, que os outros
-          participantes da cidade podem ver, até a equipe apagar o evento ou você excluir a conta.
+          participantes da cidade podem ver, até a equipe apagar o evento ou você excluir a conta. As pessoas que você bloquear ficam salvas no progresso da sua conta.
+        </li>
+        <li>
+          <b>Denúncias na Miolim City:</b> se você denunciar alguém, guardamos o apelido e o identificador dos dois, o motivo, o que você escrever e a data, para analisar o caso e
+          proteger os participantes (legítimo interesse). Só a equipe vê; a pessoa denunciada não é avisada. As denúncias que você fez são apagadas com a sua conta; as que você
+          recebeu podem ser mantidas para a segurança dos outros.
         </li>
         <li>
           <b>Estatísticas:</b> contamos visitas e quantas vezes cada jogo é aberto, em números totais, sem ligar à sua conta (legítimo interesse em melhorar o site).
@@ -91,7 +96,7 @@ export default function Page() {
           <b>Vercel:</b> hospedagem do site.
         </li>
         <li>
-          <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser perto deles e o endereço IP da conexão.
+          <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser a quem aceitou o contato e o endereço IP da conexão.
         </li>
         <li>
           <b>Autoridades:</b> quando a lei exigir.
@@ -102,7 +107,7 @@ export default function Page() {
       <h2>5. Por quanto tempo guardamos</h2>
       <p>
         Os dados da conta ficam guardados enquanto ela existir. Ao excluí-la, eles são apagados dos nossos bancos; cópias técnicas dos provedores podem levar mais algum
-        tempo para sair. Se a conta for excluída durante uma suspensão, o registro dela é mantido, sem e-mail nem apelido. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
+        tempo para sair. Se a conta for excluída durante uma suspensão, o registro dela é mantido, sem e-mail nem apelido. Denúncias recebidas na Miolim City também podem ser mantidas. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
       </p>
 
       <h2 id="excluir">6. Como excluir sua conta</h2>

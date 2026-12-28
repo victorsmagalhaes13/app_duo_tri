@@ -569,6 +569,10 @@
         const de = campo => N.consultar('', { from: [{ collectionId: 'cidade_sinais' }], where: { fieldFilter: { field: { fieldPath: campo }, op: 'EQUAL', value: N.enc(uid) } } }, tk);
         const sinais = (await Promise.all([de('de'), de('para')])).flat();
         await gravarTudo([N.apagar('cidade_presentes/' + uid)].concat(sinais.map(d => N.apagar('cidade_sinais/' + d.id))), tk);
+        // Denúncias que a pessoa fez (as recebidas ficam com a equipe).
+        const denuncias = await N.consultar('', { from: [{ collectionId: 'cidade_denuncias' }], where: { fieldFilter: { field: { fieldPath: 'de' }, op: 'EQUAL', value: N.enc(uid) } } }, tk)
+          .catch(e => { if (e && e.code === 'PERMISSION_DENIED') return []; throw e; });
+        await gravarTudo(denuncias.map(d => N.apagar('cidade_denuncias/' + d.id)), tk);
         // Placar e sala de espera dos eventos de que participou (lista gravada por lib/cidade/eventos.ts).
         await gravarTudo(evs.flatMap(x => ['competidores', 'fila'].map(c => N.apagar('cidade_eventos/' + x + '/' + c + '/' + uid))), tk);
       } catch(e){ if (!e || e.code !== 'PERMISSION_DENIED') throw e; } // regras da cidade ainda não publicadas: não há nada lá

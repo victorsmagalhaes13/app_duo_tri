@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
 import type { Avaliacao, PedidoStatus, Voto } from './store';
+import { DENUNCIAS } from './cidade/contato';
 import { CIDADE_DOC, validaCidade, type CidadeConfig, type Punicao } from './cidade/config';
 import { MAX_EVENTOS, SUBCOLECOES, docCompetidor, lerPlacar, paiEvento, type Evento, type Placar } from './cidade/eventos';
 
@@ -855,6 +856,34 @@ export async function adminCidade(): Promise<{ config: CidadeConfig; presentes: 
       config: copiaCidade(validaCidade(c)),
       presentes: l.map(({ id, dados: d }) => ({ uid: id, apelido: txt(d.apelido) || 'Jogador', sala: Number(d.sala) || 1, visto: Date.parse(txt(d.visto)) || 0 })),
     };
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+
+/** Denúncia entre jogadores da cidade (cidade_denuncias; enviada por lib/cidade/contato.ts). */
+export type DenunciaStatus = 'aberta' | 'resolvida' | 'descartada';
+export type DenunciaAdmin = { id: string; alvo: string; apelidoAlvo: string; de: string; apelidoDe: string; tipo: string; detalhe: string; status: DenunciaStatus; criado: string | null };
+
+/** As mais recentes primeiro (até 300). */
+export async function adminDenuncias(): Promise<DenunciaAdmin[]> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    const l = await n.consultar('', { from: [{ collectionId: DENUNCIAS }], orderBy: [{ field: { fieldPath: 'criado' }, direction: 'DESCENDING' }], limit: 300 }, s.idToken);
+    return l.map(({ id, dados: d }) => ({
+      id, alvo: txt(d.alvo), apelidoAlvo: txt(d.apelidoAlvo) || 'Jogador', de: txt(d.de), apelidoDe: txt(d.apelidoDe) || 'Jogador', tipo: txt(d.tipo), detalhe: txt(d.detalhe),
+      status: d.status === 'resolvida' || d.status === 'descartada' ? d.status : 'aberta', criado: quandoIso(d.criado),
+    }));
+  } catch (e) {
+    throw erroNuvem(e);
+  }
+}
+export async function adminResponderDenuncia(id: string, status: DenunciaStatus): Promise<void> {
+  const n = await nuvem();
+  const s = await token(n);
+  try {
+    await n.gravar([n.escrita(`${DENUNCIAS}/${id}`, { status }, { mesclar: true })], s.idToken);
   } catch (e) {
     throw erroNuvem(e);
   }

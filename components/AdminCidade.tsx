@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { CATEGORIES, fold } from '@/lib/games';
 import { adminCidade, adminPunirCidade, adminSalvarCidade, jogosNoSite, type Plataforma, type Presente } from '@/lib/plataforma';
 import { CIDADE_PADRAO, LIMITES, PERIODOS, type CidadeConfig, type Periodo } from '@/lib/cidade/config';
+import AdminDenuncias from './AdminDenuncias';
 import AdminEventos from './AdminEventos';
 import { GameArt } from './GameArt';
 import { GlobeIcon, SearchIcon, UsersIcon } from './Icons';
@@ -67,8 +68,10 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
   };
   const salvar = async () => { if (await faz(() => adminSalvarCidade(c), true)) { setOk(true); setTimeout(() => setOk(false), 2500); } };
   const punir = async (p: { uid: string; apelido: string }, o: { expulso?: number; mudo?: number }) => {
-    if (o.expulso && !window.confirm(`Retirar ${p.apelido} da cidade por ${PRAZOS[prazo][0]}?`)) return;
-    if (await faz(() => adminPunirCidade(p, o)) && o.expulso) setPresentes(l => l.filter(x => x.uid !== p.uid));
+    if (o.expulso && !window.confirm(`Retirar ${p.apelido} da cidade por ${PRAZOS[prazo][0]}?`)) return false;
+    const foi = await faz(() => adminPunirCidade(p, o));
+    if (foi && o.expulso) setPresentes(l => l.filter(x => x.uid !== p.uid));
+    return foi;
   };
 
   const dentro = presentes.filter(p => agora - p.visto < SUMIU_MS).sort((a, b) => a.sala - b.sala || a.apelido.localeCompare(b.apelido, 'pt-BR'));
@@ -156,14 +159,16 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
             </>
           )}
 
+          <AdminDenuncias config={c} agora={agora} prazo={PRAZOS[prazo][0]} ocupado={ocupado} onSilenciar={p => punir(p, { mudo: fim() })} onRetirar={p => punir(p, { expulso: fim() })} />
+
           <AdminEventos config={c} jogos={jogos} ocupado={ocupado} faz={f => faz(f)} />
 
           <h3 className="adm-cid-t">Controle do mundo</h3>
           <ul className="admin-anuncios">
             {chave('Cidade', 'Fechada, todos saem e só admins entram.', c.ativa, ativa => muda({ ativa }), 'Aberta', 'Fechada')}
             {chave('Testadores', 'Desligado, a cidade fica só para admins.', c.acesso === 'equipe', v => muda({ acesso: v ? 'equipe' : 'admins' }), 'Entram', 'Não entram')}
-            {chave('Chat', 'Mensagens de texto para quem está perto.', c.chat, chat => muda({ chat }))}
-            {chave('Voz', 'Microfone para quem está perto. Desligar corta quem está falando.', c.voz, voz => muda({ voz }))}
+            {chave('Chat', 'Mensagens de texto entre pessoas próximas que aceitaram o contato.', c.chat, chat => muda({ chat }))}
+            {chave('Voz', 'Microfone entre pessoas próximas que aceitaram o contato. Desligar corta quem está falando.', c.voz, voz => muda({ voz }))}
             {numero('Alcance da conversa', 'Distância em que o chat e a voz chegam.', 'alcance', 'm')}
             {numero('Pessoas por sala', 'Encheu, a próxima pessoa abre outra sala. Muita gente junta pesa em celulares.', 'maxSala', 'pessoas')}
             <li>

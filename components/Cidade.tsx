@@ -11,8 +11,10 @@ import {
   NOME_FORMATO, abrirPartida, acertarPartidas, comoVence, dataHora, entrarNaEspera, estadoEvento, eventosNaCidade, fmtVitorias, formatoDoJogo, jogoDoEvento, lerPlacar, procurar, quando, sairDaEspera, sinalNaEspera,
   type Espera, type EstadoEvento, type Evento, type MarcaEvento, type Placar,
 } from '@/lib/cidade/eventos';
+import { CHAVE_BLOQUEIOS, denunciar, gravarContatos, nomeCanais, validaBloqueios, type Bloqueios, type Canais, type TipoDenuncia } from '@/lib/cidade/contato';
 import { Mundo, Vitrine, type Estande, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
 import { MAX_FALA, Rede, type EstadoRede, type Pessoa, type Pose } from '@/lib/cidade/rede';
+import { AvisoPessoa, BotaoPedir, FichaPessoa, situacao } from './CidadePessoa';
 import { GameArt } from './GameArt';
 import { CloseIcon, SearchIcon } from './Icons';
 import { LogoMark } from './Logo';
@@ -31,7 +33,7 @@ const CHAVE_AVATAR = 'cidade:avatar';
 const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ACOES = [
   ['frente', 'Andar para frente', 'KeyW', 'ArrowUp'], ['tras', 'Andar para trás', 'KeyS', 'ArrowDown'], ['esquerda', 'Esquerda', 'KeyA', 'ArrowLeft'], ['direita', 'Direita', 'KeyD', 'ArrowRight'],
-  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar no jogo', 'KeyE'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['mapa', 'Mapa', 'KeyM'],
+  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar no jogo', 'KeyE'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['contato', 'Pedir contato', 'KeyC'], ['mapa', 'Mapa', 'KeyM'],
   ['g1', 'Acenar', 'Digit1'], ['g2', 'Dançar', 'Digit2'], ['g3', 'Festejar', 'Digit3'], ['g4', 'Aplaudir', 'Digit4'],
 ];
 
@@ -228,7 +230,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [mic, setMic] = useState(false);
-  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | null>(null);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | null>(null);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState('');
   const [avisoFechado, setAvisoFechado] = useState('');
@@ -236,6 +238,40 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [entrada, setEntrada] = useState(0); // muda para reconectar
 
   const anota = useCallback((quem: string, t: string, tipo: Linha['tipo']) => setLinhas(l => [...l.slice(-39), { n: ++seq.current, quem, texto: t, tipo }]), []);
+  const avisa = useCallback((quem: string, t: string) => { anota(quem, t, 'aviso'); jan().Salao?.toast?.(quem + ' ' + t, 3500); }, [anota]);
+
+  /* ---------- Contato, bloqueio e denúncia ---------- */
+  const [alvo, setAlvo] = useState<{ uid: string; apelido: string } | null>(null);
+  const [sairam, setSairam] = useState<{ uid: string; apelido: string }[]>([]); // ainda dá para bloquear ou denunciar quem acabou de sair
+  const [bloqueios, setBloqueios] = useState<Bloqueios>(() => validaBloqueios(storeGet(CHAVE_BLOQUEIOS, null)));
+  const bloqueiosRef = useRef(bloqueios); bloqueiosRef.current = bloqueios;
+  useEffect(() => { rede.current?.definirBloqueios(bloqueios); }, [bloqueios]);
+  // Bloqueios feitos em outro aparelho chegam com a sincronização da conta.
+  useEffect(() => api?.onChange?.(() => {
+    const n = validaBloqueios(storeGet(CHAVE_BLOQUEIOS, null));
+    setBloqueios(a => (JSON.stringify(a) === JSON.stringify(n) ? a : n));
+  }), [api]);
+  const bloquear = useCallback((p: { uid: string; apelido: string }, c: Canais) => {
+    const n = validaBloqueios({ ...validaBloqueios(storeGet(CHAVE_BLOQUEIOS, null)), [p.uid]: { ...c, apelido: p.apelido } }), s = salao()?.store;
+    if (s) s.set(CHAVE_BLOQUEIOS, n); else storeSet(CHAVE_BLOQUEIOS, n);
+    setBloqueios(n);
+  }, []);
+  const enviarDenuncia = useCallback(async (p: { uid: string; apelido: string }, tipo: TipoDenuncia, detalhe: string) => {
+    try { await denunciar(jan().Salao!.nuvem, await api.token(), { uid, apelido }, p, tipo, detalhe); }
+    catch (e) {
+      const c = (e as { code?: string }).code;
+      throw new Error(c === 'PERMISSION_DENIED' ? 'O servidor não aceitou a denúncia. Tente de novo mais tarde.' : 'Não foi possível enviar. Confira a internet e tente de novo.');
+    }
+  }, [api, uid, apelido]);
+  const acoesPessoa = useMemo(() => ({
+    pedir: (u: string) => { rede.current?.pedir(u); sfx('tick'); },
+    responder: (u: string, c: Canais) => {
+      rede.current?.responderContato(u, c); sfx('tick');
+      if (c.voz && !micRef.current) jan().Salao?.toast?.('Para falar por voz, ligue o microfone.', 3500);
+    },
+    abrir: (p: { uid: string; apelido: string }) => { setAlvo({ uid: p.uid, apelido: p.apelido }); setPainel('pessoa'); sfx('tick'); },
+  }), []);
+
   // Quem está aqui agora: serve para pôr todos de volta quando o mundo é refeito.
   const gente = useRef(new Map<string, { nome: string; avatar: Avatar; pose: Pose }>());
 
@@ -302,9 +338,9 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   useEffect(() => {
     if (!pronta || !online || !uid || falhou) return;
     const N = gente.current; N.clear();
-    const r = new Rede(jan().Salao!.nuvem, () => api.token(), { uid, apelido: apelido.slice(0, 24), avatar: avatarRef.current, admin }, jan().DUOTRI_CONFIG?.cidade?.ice || ICE, {
+    const r = new Rede(jan().Salao!.nuvem, () => api.token(), { uid, apelido: apelido.slice(0, 24), avatar: avatarRef.current, admin }, jan().DUOTRI_CONFIG?.cidade?.ice || ICE, bloqueiosRef.current, {
       entrou: (u, n, a, p) => { N.set(u, { nome: n, avatar: a, pose: p }); mundo.current?.entrou(u, n, a, p); anota(n, 'chegou à cidade', 'aviso'); salao()?.sfx('chip'); },
-      saiu: (u, jogo) => { mundo.current?.saiu(u); anota(N.get(u)?.nome || 'Alguém', jogo ? `foi jogar ${jogo}` : 'saiu', 'aviso'); N.delete(u); },
+      saiu: (u, jogo) => { mundo.current?.saiu(u); const q = { uid: u, apelido: N.get(u)?.nome || 'Jogador' }; setSairam(l => [q, ...l.filter(x => x.uid !== u)].slice(0, 5)); anota(N.get(u)?.nome || 'Alguém', jogo ? `foi jogar ${jogo}` : 'saiu', 'aviso'); N.delete(u); },
       pose: (u, p) => { const g = N.get(u); if (g) g.pose = p; mundo.current?.pose(u, p); },
       avatar: (u, a) => { const g = N.get(u); if (g) g.avatar = a; mundo.current?.trocaAvatar(u, a); },
       fala: (u, n, t) => { mundo.current?.fala(u, t); anota(n, t, 'outro'); salao()?.sfx('move', 0.4); },
@@ -312,6 +348,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       pessoas: setPessoas,
       estado: (e, motivo) => { setEstado({ e, motivo }); if (e === 'fora') setMic(false); },
       config: c => { setSemControle(false); setCfg(a => (JSON.stringify(a) === JSON.stringify(c) ? a : c)); },
+      contato: (u, n, o, c) => {
+        if (o === 'pediu') { anota(n, 'quer conversar por ' + nomeCanais(c), 'aviso'); salao()?.sfx('score'); return; }
+        avisa(n, o === 'aceitou' ? `aceitou conversar por ${nomeCanais(c)}.${c.voz && !micRef.current ? ' Ligue o microfone para falar.' : ''}`
+          : o === 'recusou' ? 'não aceitou conversar agora.' : o === 'semResposta' ? 'não respondeu ao pedido.' : `encerrou a conversa por ${nomeCanais(c)}.`);
+        if (o === 'aceitou') salao()?.sfx('chip');
+      },
       micCaiu: () => { setMic(false); mundo.current?.micMeu(false); jan().Salao?.toast?.('Seu microfone foi desligado.'); },
     });
     rede.current = r;
@@ -485,13 +527,13 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   // Voltou por bfcache ou a navegação falhou: destrava.
   useEffect(() => () => document.documentElement.classList.remove('cid-saindo'), []);
 
-  const sair = async () => { indo.current = true; gravaVolta(null); await Promise.all([deixarEspera(), rede.current?.sair()]); location.href = './'; };
+  const sair = async () => { indo.current = true; gravaVolta(null); gravarContatos(uid, null); await Promise.all([deixarEspera(), rede.current?.sair()]); location.href = './'; };
   const gesto = useCallback((g: Gesto) => { mundo.current?.gesto(null, g); rede.current?.gesto(g); setPainel(null); }, []);
   const alternaMic = useCallback(async () => {
     const r = rede.current;
     if (!r) return;
     if (mic) { r.desligarMic(); setMic(false); mundo.current?.micMeu(false); return; }
-    try { await r.ligarMic(); setMic(true); mundo.current?.micMeu(true); jan().Salao?.toast?.('Microfone ligado: só quem está perto ouve você.'); }
+    try { await r.ligarMic(); setMic(true); mundo.current?.micMeu(true); jan().Salao?.toast?.('Microfone ligado: só ouve você quem está perto e aceitou falar por voz.'); }
     catch (e) { jan().Salao?.toast?.((e as Error).message, 4000); }
   }, [mic]);
   const falar = (e: FormEvent) => {
@@ -504,7 +546,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (n < 0) { anota('', cfg.chat ? 'Você está silenciado pela equipe.' : 'O chat está desligado agora.', 'aviso'); return; }
     mundo.current?.fala(null, t);
     anota(apelido, t, 'eu');
-    if (!n) anota('', 'Ninguém por perto ouviu. Chegue mais perto de alguém.', 'aviso');
+    if (!n) anota('', aoLado.length ? 'Ninguém recebeu. Peça contato a quem está perto para conversar.' : 'Ninguém por perto. Chegue perto de alguém e peça contato.', 'aviso');
   };
   useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas]);
 
@@ -515,7 +557,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const anuncio = !espera && eventos.find(x => x.estado === 'vivo' && x.e.id !== salaId && x.e.id !== dispensado);
   const acoes = useRef<Record<string, () => void>>({});
   acoes.current = {
-    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : jogar(perto)), KeyV: () => cfg.voz && alternaMic(), KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
+    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : jogar(perto)), KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
     Digit1: () => gesto(GESTOS[0][0]), Digit2: () => gesto(GESTOS[1][0]), Digit3: () => gesto(GESTOS[2][0]), Digit4: () => gesto(GESTOS[3][0]),
   };
   useEffect(() => {
@@ -530,7 +572,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     return () => window.removeEventListener('keydown', f);
   }, [editando]);
 
-  const ligados = pessoas.filter(p => p.estado === 'ligado'), aoLado = ligados.filter(p => p.perto);
+  const ligados = pessoas.filter(p => p.estado === 'ligado'), aoLado = ligados.filter(p => p.perto), comChat = aoLado.filter(p => p.contato.chat);
+  const aqui = new Set(pessoas.map(p => p.uid)), foraSaiu = sairam.filter(p => !aqui.has(p.uid)), foraBloq = Object.entries(bloqueios).filter(([u]) => !aqui.has(u) && !foraSaiu.some(p => p.uid === u));
   const jogo = perto && GAMES.find(g => g.id === perto.jogo.id);
 
   if (falhou) return <main className="cid-centro"><h1>Este aparelho não conseguiu abrir o 3D</h1><p>Ative a aceleração gráfica do navegador ou tente em outro aparelho.</p><a className="btn primary" href="./">Ver todos os jogos</a></main>;
@@ -552,6 +595,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       </header>
 
       <div className="cid-avisos">
+        <AvisoPessoa pessoas={pessoas} bloqueios={bloqueios} soPedidos={!!painel} acoes={acoesPessoa} />
         {cfg.aviso && avisoFechado !== cfg.aviso && <p className="cid-aviso admin" role="status"><b>Aviso</b> {cfg.aviso}<button onClick={() => setAvisoFechado(cfg.aviso)} aria-label="Fechar aviso"><CloseIcon size={14} /></button></p>}
         {espera && !painel && sala?.e.id !== espera.e.id && (
           <p className="cid-aviso evento" role="status"><b>{espera.e.nome}:</b> procurando adversário <Decorrido desde={espera.desde} />
@@ -586,9 +630,9 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       <section className="cid-chat" aria-label="Conversa com quem está perto">
         <ol ref={log} aria-live="polite">{linhas.map(l => <li key={l.n} className={l.tipo}>{l.quem && <b>{l.quem}</b>} {l.texto}</li>)}</ol>
         <form onSubmit={falar}>
-          {online && <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem está perto'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>}
+          {online && <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem aceitou o contato'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>}
           <input ref={campo} value={texto} maxLength={MAX_FALA} onChange={e => setTexto(e.target.value)} disabled={!cfg.chat} autoComplete="off" enterKeyHint="send" aria-label="Mensagem"
-            placeholder={!cfg.chat ? 'Chat desligado' : aoLado.length ? `Falar com ${aoLado.length === 1 ? aoLado[0].apelido : aoLado.length + ' pessoas'}…` : 'Ninguém perto'} />
+            placeholder={!cfg.chat ? 'Chat desligado' : comChat.length ? `Falar com ${comChat.length === 1 ? comChat[0].apelido : comChat.length + ' pessoas'}…` : aoLado.length ? 'Sem contato ainda' : 'Ninguém perto'} />
           <button className="cid-b enviar" aria-label="Enviar" disabled={!texto.trim()}><P d={IC.enviar} /></button>
           <button type="button" className="cid-b" onClick={() => setPainel(painel === 'gestos' ? null : 'gestos')} aria-expanded={painel === 'gestos'} title="Gestos" aria-label="Gestos"><P d={IC.gesto} /></button>
         </form>
@@ -604,14 +648,18 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
             <li><span><b>{apelido}</b><small>Você{mic ? ' · microfone ligado' : ''}</small></span></li>
             {pessoas.map(p => (
               <li key={p.uid}>
-                <span><b>{p.apelido}</b><small>{p.estado === 'conectando' ? 'Conectando…' : p.estado === 'falhou' ? 'A rede não permitiu conectar vocês dois' : p.silenciado ? 'Silenciado por você' : p.perto ? 'Perto de você' : 'Longe'}</small></span>
-                {p.estado === 'ligado' && <button className="cid-b" onClick={() => rede.current?.silenciar(p.uid, !p.silenciado)}>{p.silenciado ? 'Ouvir' : 'Silenciar'}</button>}
+                <span><b>{p.apelido}</b><small>{situacao(p, bloqueios[p.uid])}</small></span>
+                <span className="cid-gente-b">{p.perto && <BotaoPedir p={p} pedir={acoesPessoa.pedir} />}<button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></span>
               </li>
             ))}
           </ul>
-          <p className="cid-nota">Chat e voz chegam só a quem está a até {cfg.alcance} metros. As conversas não são gravadas pelo Miolim.</p>
+          {foraSaiu.length > 0 && <><h3>Saíram há pouco</h3><ul className="cid-gente">{foraSaiu.map(p => <li key={p.uid}><span><b>{p.apelido}</b></span><button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></li>)}</ul></>}
+          {foraBloq.length > 0 && <><h3>Bloqueados</h3><ul className="cid-gente">{foraBloq.map(([u, b]) => <li key={u}><span><b>{b.apelido}</b><small>{nomeCanais(b)}</small></span><button className="cid-b" onClick={() => acoesPessoa.abrir({ uid: u, apelido: b.apelido })}>Opções</button></li>)}</ul></>}
+          <p className="cid-nota">Chat e voz só funcionam com quem aceitou o contato e está a até {cfg.alcance} metros. As conversas não são gravadas pelo Miolim.</p>
         </aside>
       )}
+      {painel === 'pessoa' && alvo && <FichaPessoa key={alvo.uid} alvo={alvo} p={pessoas.find(p => p.uid === alvo.uid)} bloqueio={bloqueios[alvo.uid]} online={online} acoes={acoesPessoa}
+        onEncerrar={() => rede.current?.encerrarContato(alvo.uid)} onBloquear={c => bloquear(alvo, c)} onDenunciar={(t, d) => enviarDenuncia(alvo, t, d)} onFechar={() => setPainel(null)} />}
       {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
       {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} onCancelar={() => setEditando(false)} onPronto={a => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); setEditando(false); sfx('score'); }} /></div>}
     </main>

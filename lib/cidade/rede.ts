@@ -3,12 +3,14 @@
    O Firestore só apresenta uns aos outros:
      cidade_presentes/{uid}      quem está na cidade: { apelido, sala, s (sessão), visto }
      cidade_sinais/{para}_{de}   convite ou resposta de conexão, apagado por quem recebe
-   Chat e voz só saem do aparelho para quem está perto, e nada da conversa passa pelo servidor nem é guardado.
+   Chat e voz só saem do aparelho para quem está perto e aceitou o contato naquele canal (pedir → responder), e só são
+   recebidos nas mesmas condições: cada lado confere por conta própria. Gestos e posição não dependem de contato. Nada da conversa passa pelo servidor nem é guardado.
    O controle do admin (plataforma/cidade) é relido a cada RELER_MS por todos: expulsos e silenciados são barrados por
    cada um dos outros, não só pelo aparelho do próprio punido. */
 
 import { validaAvatar, GESTOS, type Avatar, type Gesto } from './avatar';
 import { CIDADE_DOC, CIDADE_PADRAO, validaCidade, type CidadeConfig } from './config';
+import { gravarContatos, lerContatos, type Bloqueios, type Canais } from './contato';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Nuvem = {
@@ -22,7 +24,22 @@ type Nuvem = {
 
 /** x, z, direção, velocidade, pulo (0/1), microfone (0/1) */
 export type Pose = [x: number, z: number, ry: number, vel: number, ar: number, mic: number];
-export type Pessoa = { uid: string; apelido: string; estado: 'conectando' | 'ligado' | 'falhou'; silenciado: boolean; perto: boolean };
+export type Pessoa = {
+  uid: string; apelido: string; estado: 'conectando' | 'ligado' | 'falhou'; perto: boolean;
+  /** A mais próxima de você (só uma, e só se estiver perto). */
+  foco: boolean;
+  /** Canais em que vocês dois aceitaram conversar. */
+  contato: Canais;
+  /** Canais que ainda dá para pedir a ela agora. */
+  pedivel: Canais;
+  /** Você pediu e ela ainda não respondeu. */
+  pedi: boolean;
+  /** Ela pediu e espera a sua resposta: os canais que você pode aceitar. */
+  pediu: Canais | null;
+  /** Ela não aceitou há pouco: espere para pedir de novo. */
+  espera: boolean;
+};
+export type AvisoContato = 'pediu' | 'aceitou' | 'recusou' | 'semResposta' | 'acabou';
 export type EstadoRede = 'entrando' | 'online' | 'fora';
 
 export type Eventos = {
@@ -35,6 +52,8 @@ export type Eventos = {
   pessoas: (l: Pessoa[]) => void;
   estado: (e: EstadoRede, motivo?: string) => void;
   config: (c: CidadeConfig) => void;
+  /** Novidade num contato; `c` = os canais de que se trata. */
+  contato: (uid: string, apelido: string, o: AvisoContato, c: Canais) => void;
   /** Microfone desligado pelo sistema, pelo admin ou por erro. */
   micCaiu: () => void;
 };
@@ -42,12 +61,20 @@ export type Eventos = {
 type Par = {
   uid: string; apelido: string; estado: Pessoa['estado']; pc: RTCPeerConnection | null; rapido: RTCDataChannel | null; certo: RTCDataChannel | null;
   envio: RTCRtpSender | null; audio: HTMLAudioElement | null; oferta: string; ofertei: boolean; conhecido: boolean; tentativas: number;
-  prazo: number; dist: number; perto: boolean; silenciado: boolean; falas: number[];
+  prazo: number; dist: number; perto: boolean; falas: number[];
 };
+/** Contato com uma pessoa. Sobrevive à queda da conexão; os horários são de Date.now() (0 = nada). */
+type Laco = Canais & { pedi: number; quer: Canais; pediu: Canais | null; pediuAte: number; espera: number; ignora: number };
 
 const BATIDA_MS = 40_000, SUMIU_MS = 100_000, LISTA_MS = 60_000, RELER_MS = 25_000, PRAZO_MS = 15_000;
+/** Tempo para responder um pedido de contato, e para pedir de novo a quem não aceitou. */
+const PEDIDO_MS = 30_000, RECUSA_MS = 60_000;
 export const MAX_FALA = 140;
 const nada = () => {};
+const algum = (c: Canais) => c.chat || c.voz;
+const e2 = (a: Canais, b: Canais): Canais => ({ chat: a.chat && b.chat, voz: a.voz && b.voz });
+const canais = (m: any): Canais => ({ chat: m?.c === 1, voz: m?.v === 1 });
+const nums = (c: Canais) => ({ c: c.chat ? 1 : 0, v: c.voz ? 1 : 0 });
 const limpo = (s: unknown, n: number) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
 const poseOk = (p: any): p is Pose => Array.isArray(p) && p.length === 6 && p.every(x => typeof x === 'number' && Number.isFinite(x)) && Math.abs(p[0]) < 1000 && Math.abs(p[1]) < 1000;
@@ -65,8 +92,12 @@ export class Rede {
   private ultimaPose = '';
   private ultimoEnvio = 0;
   private lendo = false;
+  private lacos = new Map<string, Laco>();
+  private foco = '';
 
-  constructor(private n: Nuvem, private token: () => Promise<string>, private eu: { uid: string; apelido: string; avatar: Avatar; admin: boolean }, private ice: RTCIceServer[], private ev: Eventos) {}
+  constructor(private n: Nuvem, private token: () => Promise<string>, private eu: { uid: string; apelido: string; avatar: Avatar; admin: boolean }, private ice: RTCIceServer[], private bloqueios: Bloqueios, private ev: Eventos) {
+    for (const [uid, c] of Object.entries(lerContatos(eu.uid))) Object.assign(this.laco(uid), e2({ chat: c.chat === true, voz: c.voz === true }, this.livre(uid)));
+  }
 
   /** Hora do servidor. */
   agora = () => Date.now() + this.desvio;
@@ -216,10 +247,10 @@ export class Rede {
       uid, apelido, pc, oferta, ofertei, estado: 'conectando', envio: null, audio: null, conhecido: antes?.conhecido || false, tentativas: (antes?.tentativas || 0) + 1,
       rapido: pc.createDataChannel('pose', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 }),
       certo: pc.createDataChannel('conversa', { negotiated: true, id: 1 }),
-      prazo: Date.now() + PRAZO_MS, dist: antes?.dist ?? Infinity, perto: false, silenciado: antes?.silenciado || false, falas: [],
+      prazo: Date.now() + PRAZO_MS, dist: antes?.dist ?? Infinity, perto: false, falas: [],
     };
     this.pares.set(uid, p);
-    p.certo!.onopen = () => { p.estado = 'ligado'; p.tentativas = 0; this.manda(p, { t: 'oi', n: this.eu.apelido, a: this.eu.avatar, p: this.pose }); this.avisar(); };
+    p.certo!.onopen = () => { p.estado = 'ligado'; p.tentativas = 0; this.manda(p, { t: 'oi', n: this.eu.apelido, a: this.eu.avatar, p: this.pose, ...nums(this.laco(uid)) }); this.avisar(); };
     p.certo!.onmessage = e => { if (this.pares.get(uid) === p) this.recebe(p, e.data); };
     p.certo!.onclose = () => { if (this.pares.get(uid) === p && p.estado === 'ligado') this.remover(p, null); };
     p.rapido!.onmessage = e => {
@@ -277,19 +308,141 @@ export class Rede {
     if (pc) { pc.onconnectionstatechange = pc.ontrack = null; pc.close(); }
   }
   private falhou(p: Par) {
-    this.fechar(p); p.estado = 'falhou';
+    this.fechar(p); p.estado = 'falhou'; this.largar(p.uid);
     if (p.conhecido) { p.conhecido = false; this.ev.saiu(p.uid, null); }
     this.avisar();
     // Um convite pode se perder (o outro acabou de recarregar): tenta de novo logo, sem esperar LISTA_MS.
     if (p.tentativas < 3) setTimeout(() => { if (this.vivo && this.pares.get(p.uid) === p) this.conferir().catch(nada); }, 1000 + Math.random() * 2000);
   }
   private remover(p: Par, jogo: string | null) {
-    this.fechar(p); this.pares.delete(p.uid);
+    this.fechar(p); this.pares.delete(p.uid); this.largar(p.uid);
     if (p.conhecido) this.ev.saiu(p.uid, jogo);
     this.avisar();
   }
-  private vigiar() { this.pares.forEach(p => { if (p.estado === 'conectando' && Date.now() > p.prazo) this.falhou(p); }); }
-  private avisar() { this.ev.pessoas([...this.pares.values()].map(p => ({ uid: p.uid, apelido: p.apelido, estado: p.estado, silenciado: p.silenciado, perto: p.perto }))); }
+  private vigiar() {
+    const t = Date.now();
+    this.pares.forEach(p => { if (p.estado === 'conectando' && t > p.prazo) this.falhou(p); });
+    let mudou = this.focar();
+    this.lacos.forEach((l, uid) => {
+      if (l.espera && t > l.espera) { l.espera = 0; mudou = true; }
+      if (l.pediu && t > l.pediuAte) { l.pediu = null; mudou = true; }
+      // A folga cobre a resposta dada no último segundo.
+      if (l.pedi && t > l.pedi + 3000) { l.pedi = 0; mudou = true; const p = this.pares.get(uid); if (p) this.ev.contato(uid, p.apelido, 'semResposta', l.quer); }
+    });
+    if (mudou) this.avisar();
+  }
+  /** Quem está mais perto. Só troca por alguém claramente mais próximo, para o aviso não ficar pulando. */
+  private focar() {
+    let m: Par | null = null;
+    this.pares.forEach(p => { if (p.perto && p.estado === 'ligado' && (!m || p.dist < m.dist)) m = p; });
+    const novo = m as Par | null, atual = this.pares.get(this.foco);
+    if (novo && atual?.perto && atual.estado === 'ligado' && atual.dist < novo.dist + 1.5) return false;
+    const uid = novo?.uid || '', mudou = uid !== this.foco;
+    this.foco = uid;
+    return mudou;
+  }
+  private avisar() {
+    this.ev.pessoas([...this.pares.values()].map(p => {
+      const l = this.laco(p.uid);
+      return {
+        uid: p.uid, apelido: p.apelido, estado: p.estado, perto: p.perto, foco: p.uid === this.foco, contato: { chat: l.chat, voz: l.voz }, pedivel: this.falta(p.uid),
+        pedi: !!l.pedi, pediu: l.pediu && e2(l.pediu, this.falta(p.uid)), espera: !!l.espera,
+      };
+    }));
+  }
+
+  /* ---------- Contato: ninguém ouve nem lê ninguém sem os dois aceitarem ---------- */
+  private laco(uid: string): Laco {
+    let l = this.lacos.get(uid);
+    if (!l) this.lacos.set(uid, (l = { chat: false, voz: false, pedi: 0, quer: { chat: false, voz: false }, pediu: null, pediuAte: 0, espera: 0, ignora: 0 }));
+    return l;
+  }
+  /** Canais que você não bloqueou para esta pessoa. */
+  private livre(uid: string): Canais { const b = this.bloqueios[uid]; return { chat: !b?.chat, voz: !b?.voz }; }
+  /** Canais abertos na cidade, não bloqueados e ainda sem contato. */
+  private falta(uid: string): Canais {
+    const l = this.laco(uid);
+    return e2(this.livre(uid), { chat: this.config.chat && !l.chat, voz: this.config.voz && !l.voz });
+  }
+  /** Muda os canais aceitos e avisa a tela. */
+  private acertar(uid: string, c: Canais) {
+    const l = this.laco(uid), p = this.pares.get(uid);
+    l.chat = c.chat; l.voz = c.voz;
+    gravarContatos(this.eu.uid, Object.fromEntries([...this.lacos].filter(([, x]) => algum(x)).map(([u, x]) => [u, { chat: x.chat, voz: x.voz }])));
+    if (p) this.ajustarVoz(p);
+    this.avisar();
+  }
+  /** Conexão perdida: pedidos em aberto acabam; o que já foi aceito é conferido de novo no próximo "oi". */
+  private largar(uid: string) { const l = this.lacos.get(uid); if (l) { l.pedi = 0; l.pediu = null; } }
+
+  /** Pede contato nos canais que faltam. O outro escolhe quais aceita. */
+  pedir(uid: string) {
+    const p = this.pares.get(uid), l = this.laco(uid), quer = this.falta(uid);
+    if (!p || p.estado !== 'ligado' || !p.perto || !algum(quer) || l.pedi || l.pediu || l.espera) return;
+    l.pedi = Date.now() + PEDIDO_MS; l.quer = quer;
+    this.manda(p, { t: 'pedir', ...nums(quer) });
+    this.avisar();
+  }
+  /** Sua resposta ao pedido: os canais aceitos (nenhum = recusar). */
+  responderContato(uid: string, aceita: Canais) {
+    const p = this.pares.get(uid), l = this.laco(uid);
+    if (!p || !l.pediu) return;
+    const c = e2(aceita, e2(l.pediu, this.falta(uid)));
+    l.pediu = null;
+    if (!algum(c)) l.ignora = Date.now() + RECUSA_MS - 5000;
+    this.manda(p, { t: 'resp', ...nums(c) });
+    this.acertar(uid, { chat: l.chat || c.chat, voz: l.voz || c.voz });
+  }
+  /** Encerra o contato nos dois canais. */
+  encerrarContato(uid: string) { this.reduzir(uid, { chat: false, voz: false }); }
+  private reduzir(uid: string, fica: Canais) {
+    const l = this.laco(uid), p = this.pares.get(uid), c = e2(l, fica);
+    if (c.chat === l.chat && c.voz === l.voz) return;
+    if (p) this.manda(p, { t: 'acordo', ...nums(c) });
+    this.acertar(uid, c);
+  }
+  /** Bloqueou: o contato naquele canal acaba e pedidos novos nem aparecem. Desbloquear não religa: é preciso pedir de novo. */
+  definirBloqueios(b: Bloqueios) {
+    this.bloqueios = b;
+    [...this.lacos].forEach(([uid, l]) => {
+      this.reduzir(uid, this.livre(uid));
+      if (l.pediu && !algum(e2(l.pediu, this.falta(uid)))) l.pediu = null;
+    });
+    this.avisar();
+  }
+  private recebeContato(p: Par, m: any) {
+    const l = this.laco(p.uid), veio = canais(m);
+    if (m.t === 'pedir') {
+      const c = e2(veio, this.falta(p.uid));
+      if (!algum(c) || l.pediu || Date.now() < l.ignora || p.dist > this.config.alcance * 1.4) return;
+      const juntos = e2(c, l.quer);
+      if (l.pedi && algum(juntos)) { // os dois pediram ao mesmo tempo: já é um sim dos dois
+        this.manda(p, { t: 'resp', ...nums(juntos) });
+        l.pedi = 0;
+        this.acertar(p.uid, { chat: l.chat || juntos.chat, voz: l.voz || juntos.voz });
+        this.ev.contato(p.uid, p.apelido, 'aceitou', juntos);
+        return;
+      }
+      l.pediu = c; l.pediuAte = Date.now() + PEDIDO_MS;
+      this.avisar();
+      this.ev.contato(p.uid, p.apelido, 'pediu', c);
+    } else if (m.t === 'resp') {
+      if (l.pedi) {
+        const c = e2(veio, e2(l.quer, this.falta(p.uid)));
+        l.pedi = 0;
+        if (!algum(c)) l.espera = Date.now() + RECUSA_MS;
+        this.acertar(p.uid, { chat: l.chat || c.chat, voz: l.voz || c.voz });
+        this.ev.contato(p.uid, p.apelido, algum(c) ? 'aceitou' : 'recusou', c);
+      }
+      // Resposta atrasada, ou canal bloqueado enquanto ela respondia: o outro lado precisa saber que não vale.
+      if ((veio.chat && !l.chat) || (veio.voz && !l.voz)) this.manda(p, { t: 'acordo', ...nums(l) });
+    } else {
+      const fim = { chat: l.chat && !veio.chat, voz: l.voz && !veio.voz };
+      if (!algum(fim)) return;
+      this.acertar(p.uid, e2(l, veio));
+      this.ev.contato(p.uid, p.apelido, 'acabou', fim);
+    }
+  }
 
   /* ---------- Mensagens ---------- */
   private manda(p: Par, m: object) { if (p.certo?.readyState === 'open') try { p.certo.send(JSON.stringify(m)); } catch { /* canal fechando */ } }
@@ -299,10 +452,14 @@ export class Rede {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'oi' && poseOk(m.p)) {
       const antes = p.conhecido; p.conhecido = true;
+      // Só continua o que os dois lados ainda guardam.
+      this.acertar(p.uid, e2(this.laco(p.uid), canais(m)));
       if (antes) { this.ev.avatar(p.uid, validaAvatar(m.a)); this.ev.pose(p.uid, m.p); }
       else this.ev.entrou(p.uid, p.apelido, validaAvatar(m.a), m.p);
     } else if (!p.conhecido) return;
     else if (m.t === 'tchau') this.remover(p, typeof m.j === 'string' ? limpo(m.j, 40) : null);
+    // Fora do freio: perder uma destas deixaria cada lado achando uma coisa.
+    else if (m.t === 'resp' || m.t === 'acordo') this.recebeContato(p, m);
     else {
       // Freio: no máximo 6 mensagens a cada 5 s por pessoa.
       const t = Date.now(); p.falas = p.falas.filter(x => t - x < 5000);
@@ -310,9 +467,10 @@ export class Rede {
       p.falas.push(t);
       if (m.t === 'av') this.ev.avatar(p.uid, validaAvatar(m.a));
       else if (m.t === 'gesto' && GESTOS.some(g => g[0] === m.g)) this.ev.gesto(p.uid, m.g);
+      else if (m.t === 'pedir') this.recebeContato(p, m);
       else if (m.t === 'fala') {
         const texto = limpo(m.x, MAX_FALA);
-        if (texto && this.config.chat && !p.silenciado && !this.mudo(p.uid) && p.dist < this.config.alcance * 1.4) this.ev.fala(p.uid, p.apelido, texto);
+        if (texto && this.config.chat && this.laco(p.uid).chat && !this.mudo(p.uid) && p.dist < this.config.alcance * 1.4) this.ev.fala(p.uid, p.apelido, texto);
       }
     }
   }
@@ -332,11 +490,11 @@ export class Rede {
     if (!p) return;
     p.dist = d;
     const perto = d < this.config.alcance + (p.perto ? 1.5 : 0);
-    if (perto !== p.perto) { p.perto = perto; this.avisar(); }
+    if (perto !== p.perto) { p.perto = perto; this.focar(); this.avisar(); }
     this.ajustarVoz(p);
   }
   private ajustarVoz(p: Par) {
-    const pode = p.perto && !p.silenciado && this.config.voz;
+    const pode = p.perto && this.laco(p.uid).voz && this.config.voz;
     const trilha = pode && !this.mudo(this.eu.uid) ? this.mic : null;
     if (p.envio && p.envio.track !== trilha) p.envio.replaceTrack(trilha).catch(nada);
     if (p.audio) {
@@ -345,17 +503,16 @@ export class Rede {
       p.audio.volume = ouve ? Math.max(0.05, Math.min(1, 1.15 - p.dist / this.config.alcance)) : 0;
     }
   }
-  /** Envia aos que estão perto; devolve quantos receberam (-1 = chat fechado para você). */
+  /** Envia aos que estão perto e aceitaram o chat; devolve quantos receberam (-1 = chat fechado para você). */
   falar(texto: string): number {
     if (!this.config.chat || this.mudo(this.eu.uid)) return -1;
     const x = limpo(texto, MAX_FALA);
     let n = 0;
-    if (x) this.pares.forEach(p => { if (p.perto && p.estado === 'ligado' && !p.silenciado) { this.manda(p, { t: 'fala', x }); n++; } });
+    if (x) this.pares.forEach(p => { if (p.perto && p.estado === 'ligado' && this.laco(p.uid).chat) { this.manda(p, { t: 'fala', x }); n++; } });
     return n;
   }
   gesto(g: Gesto) { this.pares.forEach(p => this.manda(p, { t: 'gesto', g })); }
   trocarAvatar(a: Avatar) { this.eu.avatar = a; this.pares.forEach(p => this.manda(p, { t: 'av', a })); }
-  silenciar(uid: string, v: boolean) { const p = this.pares.get(uid); if (p) { p.silenciado = v; this.ajustarVoz(p); this.avisar(); } }
 
   async ligarMic() {
     if (!this.config.voz) throw new Error('A voz está desligada na cidade.');
