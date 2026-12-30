@@ -32,7 +32,7 @@ export type CidadeConfig = {
   aviso: string;
   /** Jogo com feixe de luz no estande ('' = nenhum). */
   destaque: string;
-  /** Patinetes elétricos: `ativo` = nas estações; `cobrar` = pedágio de `preco` moedas da cidade a cada patinete (desligado = gratuito). */
+  /** Patinetes elétricos: `ativo` = nas estações; `cobrar` = pedágio de `preco` moedas da cidade, uma vez por dia (desligado = gratuito). */
   patinete: { ativo: boolean; cobrar: boolean; preco: number };
   /** Jogos sem estande na cidade (continuam no dashboard). */
   ocultos: string[];

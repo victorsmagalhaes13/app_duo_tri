@@ -97,7 +97,7 @@ export function FichaPessoa({ alvo, p, bloqueio, online, acoes, onEncerrar, onBl
   return (
     <aside className="cid-gaveta cid-ficha" aria-label={`Opções de ${alvo.apelido}`}>
       <div className="cid-gaveta-topo"><h2>{alvo.apelido}</h2><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
-      <p className="cid-ficha-sit" role="status">{p ? situacao(p, bloqueio) : 'Não está mais na sua sala'}</p>
+      <p className="cid-ficha-sit" role="status">{p ? situacao(p, bloqueio) : 'Não está na sua sala agora'}</p>
       {p && (p.pediu && algum(p.pediu) ? (
         <><p>Pediu para conversar por {nomeCanais(p.pediu)}. O que você aceita?</p><div className="cid-ficha-b"><Respostas p={p} responder={acoes.responder} /></div></>
       ) : (
@@ -110,7 +110,7 @@ export function FichaPessoa({ alvo, p, bloqueio, online, acoes, onEncerrar, onBl
       <h3>Bloquear</h3>
       <ul className="cid-gente">{linha('chat', 'Chat')}{linha('voz', 'Voz')}</ul>
       {!b.chat && !b.voz && <button className="cid-b cid-ficha-larga" onClick={() => onBloquear({ chat: true, voz: true })}>Bloquear chat e voz</button>}
-      <p className="cid-nota">Com o bloqueio, a conversa acaba e os pedidos dessa pessoa não aparecem mais. Ela não é avisada do bloqueio.</p>
+      <p className="cid-nota">Com o bloqueio, a conversa acaba e os pedidos dessa pessoa não aparecem mais. No celular, bloquear o chat esconde as mensagens dela, e bloquear a voz, as ligações. Ela não é avisada do bloqueio.</p>
 
       <h3>Denunciar</h3>
       {envio === 'ok' ? <p className="cid-ficha-ok" role="status">Denúncia enviada. A equipe do Miolim vai analisar.</p>

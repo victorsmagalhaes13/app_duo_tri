@@ -36,6 +36,7 @@ export function criarItem(T: T3, id: ItemId): any {
       for (const s of [-1, 1]) { p(bola(0.034), m, s * 0.068, 0.285); p(bola(0.012), '#1b1720', s * 0.034, 0.235, 0.08); p(bola(0.042), m, s * 0.11, 0.09, 0.03); p(bola(0.048), m, s * 0.062, -0.05, 0.05); }
       break;
     }
+    case 'celular': p(bx(0.105, 0.21, 0.018), '#20263f', 0, 0.09); p(bx(0.09, 0.185, 0.004), '#7fa8ff', 0, 0.09, 0.011, { emissive: '#5a86f0', emissiveIntensity: 0.9 }); for (let i = 0; i < 6; i++) p(bx(0.02, 0.02, 0.003), ['#ffd45c', '#ff7f8e', '#6fdc8c'][i % 3], -0.026 + (i % 3) * 0.026, 0.1 - Math.floor(i / 3) * 0.032, 0.014); p(bola(0.011), '#0d1020', 0.032, 0.17, -0.009); break;
     case 'varinha': p(cil(0.018, 0.018, 0.16, 10), '#2b3040', 0, 0.02); p(cil(0.022, 0.022, 0.42, 12), '#7ff0ff', 0, 0.31, 0, { emissive: '#5ad2e6', emissiveIntensity: 1 }); break;
     case 'bandeira':
       p(cil(0.012, 0.012, 0.75, 8), '#f4f1ea', 0, 0.28); ['#e9b75f', '#ff7f8e', '#5ad2e6'].forEach((c, i) => p(bx(0.38, 0.082, 0.012), c, 0.2, 0.6 - i * 0.082)); break;

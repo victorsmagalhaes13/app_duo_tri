@@ -3,6 +3,7 @@
    O Firestore só apresenta uns aos outros:
      cidade_presentes/{uid}      quem está na cidade: { apelido, sala, s (sessão), visto }
      cidade_sinais/{para}_{de}   convite ou resposta de conexão, apagado por quem recebe
+     cidade_sinais/{para}_{de}_l  ligação pelo celular (ligacao.ts): ligar, atende ou desliga
    Chat e voz só saem do aparelho para quem está perto e aceitou o contato naquele canal (pedir → responder), e só são
    recebidos nas mesmas condições: cada lado confere por conta própria. Gestos e posição não dependem de contato. Nada da conversa passa pelo servidor nem é guardado.
    O controle do admin (plataforma/cidade) é relido a cada RELER_MS por todos: expulsos e silenciados são barrados por
@@ -12,6 +13,7 @@ import { validaAvatar, gestoOk, type Avatar, type Gesto } from './avatar';
 import { CIDADE_DOC, CIDADE_PADRAO, PERMANENTE, validaCidade, type CidadeConfig } from './config';
 import { MODO_NENHUM, itemOk, type Modo } from './convivencia';
 import { gravarContatos, lerContatos, type Bloqueios, type Canais } from './contato';
+import type { SinalLigacao, TipoLigacao } from './ligacao';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Nuvem = {
@@ -59,6 +61,10 @@ export type Eventos = {
   contato: (uid: string, apelido: string, o: AvisoContato, c: Canais) => void;
   /** Microfone desligado pelo sistema, pelo admin ou por erro. */
   micCaiu: () => void;
+  /** Chegou um recado de ligação pelo celular. */
+  ligacao: (s: SinalLigacao) => void;
+  /** Está saindo da cidade: hora de desligar o celular. */
+  saindo: () => void;
 };
 
 type Par = {
@@ -84,11 +90,28 @@ const limpo = (s: unknown, n: number) => String(s == null ? '' : s).replace(/[\u
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
 const poseOk = (p: any): p is Pose => Array.isArray(p) && p.length === 6 && p.every(x => typeof x === 'number' && Number.isFinite(x)) && Math.abs(p[0]) < 1000 && Math.abs(p[1]) < 1000;
 
+/** Espera os endereços de conexão (ou 2,5 s) para mandar tudo num recado só. */
+export function juntar(pc: RTCPeerConnection) {
+  return new Promise<string>(ok => {
+    const fim = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', ver); ok(pc.localDescription?.sdp || ''); };
+    const ver = () => { if (pc.iceGatheringState === 'complete') fim(); };
+    const t = setTimeout(fim, 2500);
+    pc.addEventListener('icegatheringstatechange', ver); ver();
+  });
+}
+/** Abre o microfone, ou explica por que não deu. */
+export async function abrirMic(): Promise<MediaStream> {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e: any) { throw new Error(e?.name === 'NotFoundError' ? 'Nenhum microfone encontrado.' : 'Libere o microfone para este site nas permissões do navegador.'); }
+}
+
 export class Rede {
   config: CidadeConfig = CIDADE_PADRAO;
   private s = codigo();
   private pares = new Map<string, Par>();
   private sala = 0;
+  /** Ligação em andamento de conexão: os recados são lidos mais depressa. */
+  pressa = false;
   desvio = 0; // relógio do servidor - relógio daqui
   private vivo = false;
   private relogios: ReturnType<typeof setTimeout>[] = [];
@@ -151,7 +174,7 @@ export class Rede {
       if (!this.vivo) { this.sairDoBanco(); return; }
       this.ev.estado('online');
       todos.filter(p => p.sala === sala).forEach(p => this.ofertar(p.uid, p.apelido));
-      this.ciclo(() => this.lerSinais(), () => (document.hidden ? 15_000 : [...this.pares.values()].some(p => p.estado === 'conectando') ? 1200 : 5000));
+      this.ciclo(() => this.lerSinais(), () => (this.pressa ? 1200 : document.hidden ? 15_000 : [...this.pares.values()].some(p => p.estado === 'conectando') ? 1200 : 5000));
       this.ciclo(async () => { await this.bater(this.sala, await this.token()); }, () => BATIDA_MS);
       this.ciclo(() => this.conferir(), () => LISTA_MS);
       this.ciclo(() => this.relerConfig(), () => RELER_MS);
@@ -203,6 +226,15 @@ export class Rede {
   private async sinal(par: Par, tipo: 'oferta' | 'resposta', sdp: string) {
     await this.n.gravar([this.n.escrita(`cidade_sinais/${par.uid}_${this.eu.uid}`, { para: par.uid, de: this.eu.uid, apelido: this.eu.apelido, tipo, o: par.oferta, sdp }, { agora: ['criado'] })], await this.token());
   }
+  /** Recado de ligação. Vale entre salas diferentes: não depende da conexão da sala. */
+  async sinalLigacao(para: string, tipo: TipoLigacao, o: string, sdp: string, nome: string, numeros?: { num: string; numPara: string }) {
+    await this.n.gravar([this.n.escrita(`cidade_sinais/${para}_${this.eu.uid}_l`, { para, de: this.eu.uid, apelido: nome, tipo, o, sdp, ...numeros }, { agora: ['criado'] })], await this.token());
+  }
+  /** A pessoa está na cidade agora (em qualquer sala). */
+  async presente(uid: string) {
+    const p = await this.n.ler('cidade_presentes/' + uid, await this.token());
+    return !!p && this.agora() - Date.parse(String(p.visto)) < SUMIU_MS;
+  }
   private async lerSinais() {
     if (this.lendo) return;
     this.lendo = true;
@@ -213,7 +245,8 @@ export class Rede {
       for (const { dados: d } of l) {
         const de = String(d.de || '');
         if (!this.vivo || !de || this.expulso(de) || this.agora() - Date.parse(String(d.criado)) > 45_000) continue;
-        if (d.tipo === 'oferta') this.responder(de, limpo(d.apelido, 24) || 'Jogador', String(d.o), String(d.sdp)).catch(nada);
+        if (d.tipo === 'ligar' || d.tipo === 'atende' || d.tipo === 'desliga') this.ev.ligacao({ de, nome: limpo(d.apelido, 24) || 'Jogador', tipo: d.tipo, o: String(d.o), sdp: String(d.sdp), num: String(d.num || '') });
+        else if (d.tipo === 'oferta') this.responder(de, limpo(d.apelido, 24) || 'Jogador', String(d.o), String(d.sdp)).catch(nada);
         else {
           const p = this.pares.get(de);
           if (p?.pc && p.ofertei && p.oferta === d.o && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp: String(d.sdp) }).catch(() => this.falhou(p));
@@ -275,21 +308,12 @@ export class Rede {
     this.avisar();
     return p;
   }
-  /** Espera os endereços de conexão (ou 2,5 s) para mandar tudo num recado só. */
-  private juntar(pc: RTCPeerConnection) {
-    return new Promise<string>(ok => {
-      const fim = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', ver); ok(pc.localDescription?.sdp || ''); };
-      const ver = () => { if (pc.iceGatheringState === 'complete') fim(); };
-      const t = setTimeout(fim, 2500);
-      pc.addEventListener('icegatheringstatechange', ver); ver();
-    });
-  }
   private async ofertar(uid: string, apelido: string) {
     const p = this.novoPar(uid, apelido, codigo(), true), pc = p.pc!;
     try {
       p.envio = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
       await pc.setLocalDescription(await pc.createOffer());
-      const sdp = await this.juntar(pc);
+      const sdp = await juntar(pc);
       if (this.pares.get(uid) === p) await this.sinal(p, 'oferta', sdp);
     } catch { if (this.pares.get(uid) === p) this.falhou(p); }
   }
@@ -304,7 +328,7 @@ export class Rede {
       const tr = pc.getTransceivers().find(t => t.receiver.track.kind === 'audio');
       if (tr) { tr.direction = 'sendrecv'; p.envio = tr.sender; }
       await pc.setLocalDescription(await pc.createAnswer());
-      const s = await this.juntar(pc);
+      const s = await juntar(pc);
       if (this.pares.get(uid) === p) await this.sinal(p, 'resposta', s);
     } catch { if (this.pares.get(uid) === p) this.falhou(p); }
   }
@@ -533,9 +557,7 @@ export class Rede {
   async ligarMic() {
     if (!this.config.voz) throw new Error('A voz está desligada na cidade.');
     if (this.mudo(this.eu.uid)) throw new Error('Você está silenciado pela equipe.');
-    let st: MediaStream;
-    try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e: any) { throw new Error(e?.name === 'NotFoundError' ? 'Nenhum microfone encontrado.' : 'Libere o microfone para este site nas permissões do navegador.'); }
+    const st = await abrirMic();
     if (!this.vivo) { st.getTracks().forEach(t => t.stop()); return; }
     this.mic = st.getAudioTracks()[0];
     this.mic.onended = () => { this.desligarMic(); this.ev.micCaiu(); };
@@ -563,6 +585,7 @@ export class Rede {
   async sair(jogo: string | null = null, apagar = true) {
     if (!this.vivo) return;
     this.vivo = false;
+    this.ev.saindo();
     this.relogios.forEach(clearTimeout);
     this.desligarMic();
     this.pares.forEach(p => this.manda(p, { t: 'tchau', j: jogo }));

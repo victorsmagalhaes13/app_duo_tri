@@ -46,6 +46,7 @@ export function lojasDaVila(v: VilaPlanta): LojaMundo[] {
 }
 
 const VENDEDORES: Partial<Avatar>[] = [
+  { cabelo: 'curto', corTopo: '#7fa8ff', oculos: 'redondo' },
   { cabelo: 'cacheado', corTopo: '#5ad2e6', oculos: 'redondo' }, { cabelo: 'chanel', corTopo: '#8a6bff', cabeca: 'laco' }, { cabelo: 'coque', topo: 'vestido', corTopo: '#ff7f8e' },
   { cabelo: 'curto', cabeca: 'bone', corTopo: '#e9b75f', corExtra: '#ff6b4a' }, { cabelo: 'black', topo: 'camiseta', corTopo: '#2b3040', barba: 'cavanhaque' }, { cabelo: 'trancas', corTopo: '#6fdc8c', cabeca: 'gorro' },
 ];
@@ -170,7 +171,7 @@ export function fazEstacao(o: Obra, e: Estacao): EstacaoViva {
       if (preco === antes) return; antes = preco;
       const c = cv.getContext('2d')!; c.fillStyle = '#171338'; c.fillRect(0, 0, 512, 220); c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#fff'; o.escreve(c, 'Patinete elétrico', 256, 70, 470, 56); c.fillStyle = preco === null ? '#ff9aa6' : preco ? '#ffd27a' : '#6fdc8c';
-      o.escreve(c, preco === null ? 'Fora de serviço' : preco ? `Pedágio: ${fmtMoedas(preco)}` : 'Gratuito', 256, 150, 470, 60); tx.needsUpdate = true;
+      o.escreve(c, preco === null ? 'Fora de serviço' : preco ? `Pedágio: ${fmtMoedas(preco)} por dia` : 'Gratuito', 256, 150, 470, 60); tx.needsUpdate = true;
       patinetes.forEach(p => (p.visible = preco !== null)); m.visible = preco !== null;
     },
   };

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { CATEGORIES, GAMES, RANKINGS, searchGames, type Game, type GameRecord } from '@/lib/games';
+import { fmtNumero } from '@/lib/cidade/celular';
+import { CHAVE_CARTEIRA, fmtMoedas, lerCarteira, pedagioPago } from '@/lib/cidade/convivencia';
 import { MAX_FAVORITOS, useFavoritos, type Favoritos } from '@/lib/favoritos';
 import { faseDe, jogosNoSite, usePlataforma, type Fase } from '@/lib/plataforma';
 import { jogosParaTestar, useMinhasAvaliacoes } from '@/lib/testes';
@@ -303,6 +305,7 @@ function PerfilLogado({ api, st }: { api: ContaAPI; st: ContaState }) {
             {!st.online ? <p className="conta-hint">O ranking aparece quando houver internet.</p> : <RankingJogo api={api} idx={rankIdx} setIdx={setRankIdx} />}
           </section>
 
+          {api.passaporte && <Passaporte api={api} st={st} />}
           <Conta api={api} st={st} />
           {!testador && <SejaTestador api={api} st={st} />}
         </div>
@@ -747,6 +750,76 @@ function Stat({ v, l }: { v: string; l: string }) {
   );
 }
 
+/** Número do passaporte: gerado sozinho no login; aqui dá para gerar (se faltou) ou trocar por outro. */
+function Passaporte({ api, st }: { api: ContaAPI; st: ContaState }) {
+  const [certeza, setCerteza] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => {
+    api.passaporte!.atualizar().catch(() => {});
+  }, [api]);
+  const numero = st.passaporte;
+  const daCidade = st.teste?.status === 'aprovado' || !!st.teste?.admin;
+  const pedagio = daCidade ? pedagioPago(lerCarteira(storeGet(CHAVE_CARTEIRA, null))) : null;
+
+  const gerar = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const n = await api.passaporte!.gerar();
+      setMsg({ ok: true, t: `Número gerado: ${fmtNumero(n)}.` });
+      sfx('score');
+    } catch (e) {
+      setMsg({ ok: false, t: (e as Error).message });
+      sfx('error');
+    } finally {
+      setBusy(false);
+      setCerteza(false);
+    }
+  };
+
+  return (
+    <section className="perfil-card conta" aria-labelledby="perfil-pass-t">
+      <div className="perfil-sec-head">
+        <h2 id="perfil-pass-t">Passaporte</h2>
+      </div>
+      {numero ? (
+        <p className="perfil-passaporte">{fmtNumero(numero)}</p>
+      ) : (
+        <p className="conta-hint">{numero === null ? 'Sua conta ainda não tem um número de passaporte.' : st.online ? 'Carregando o número…' : 'Sem internet: o número aparece quando a conexão voltar.'}</p>
+      )}
+      <p className="conta-hint">
+        É o número da sua conta no Miolim. {daCidade ? 'Na Miolim City, é com ele que outra pessoa salva seu contato no celular, manda mensagem e liga para você.' : 'Quem tiver o número pode encontrar o seu apelido.'}
+      </p>
+      {pedagio && <p className="conta-ok">Pedágio do patinete pago hoje: {fmtMoedas(pedagio.valor)}.</p>}
+      {certeza ? (
+        <>
+          <p className="conta-hint">
+            <b>Trocar de número?</b> O {fmtNumero(numero || '')} deixa de funcionar, e quem salvou você vai precisar do novo.
+          </p>
+          <div className="conta-row">
+            <button type="button" className="btn primary" disabled={busy || !st.online} onClick={gerar}>
+              {busy ? 'Gerando…' : 'Trocar número'}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setCerteza(false)}>
+              Cancelar
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className={numero ? 'btn ghost' : 'btn primary'} disabled={busy || !st.online || numero === undefined} onClick={numero ? () => setCerteza(true) : gerar}>
+          {busy ? 'Gerando…' : numero ? 'Gerar outro número' : 'Gerar número do passaporte'}
+        </button>
+      )}
+      {msg && (
+        <p className={msg.ok ? 'conta-ok' : 'conta-err'} role="status">
+          {msg.t}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Dados da conta: apelido do ranking, e-mail, datas e sincronização. */
 function Conta({ api, st }: { api: ContaAPI; st: ContaState }) {
   const [nome, setNome] = useState(st.apelido || '');
@@ -864,7 +937,7 @@ function ExcluirConta({ api, st }: { api: ContaAPI; st: ContaState }) {
   return (
     <div className="conta-sec" role="group" aria-label="Excluir conta">
       <p className="conta-hint">
-        <b>Excluir sua conta?</b> Apaga de vez o login, o apelido, o progresso na nuvem, seus placares no ranking e os dados de testador. Não dá para desfazer.
+        <b>Excluir sua conta?</b> Apaga de vez o login, o apelido, o progresso na nuvem, seus placares no ranking, o número do passaporte, as mensagens do celular da Miolim City e os dados de testador. Não dá para desfazer.
       </p>
       <label className="conta-check">
         <input type="checkbox" checked={aparelho} onChange={e => setAparelho(e.target.checked)} disabled={busy} />

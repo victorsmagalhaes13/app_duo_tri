@@ -12,11 +12,16 @@ import {
   type Espera, type EstadoEvento, type Evento, type MarcaEvento, type Placar,
 } from '@/lib/cidade/eventos';
 import { CHAVE_BLOQUEIOS, denunciar, gravarContatos, nomeCanais, validaBloqueios, type Bloqueios, type Canais, type TipoDenuncia } from '@/lib/cidade/contato';
-import { CHAVE_CARTEIRA, ITENS, LOJAS, MODO_NENHUM, MORDIDAS, fmtMoedas, ganharJogo, lerCarteira, pagar, pedagio, type Carteira, type ItemId, type LojaId, type Modo } from '@/lib/cidade/convivencia';
+import { CHAVE_CARTEIRA, ITENS, LOJAS, MODO_NENHUM, MORDIDAS, fmtMoedas, ganharJogo, lerCarteira, pagar, pagarPedagio, pedagio, pedagioPago, type Carteira, type ItemId, type LojaId, type Modo } from '@/lib/cidade/convivencia';
+import type { Alvo } from '@/lib/cidade/celular';
+import { Ligacao, type Chamada } from '@/lib/cidade/ligacao';
 import { Mundo, Vitrine, type Acao, type Estande, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
 import { MAX_FALA, Rede, type EstadoRede, type Pessoa, type Pose } from '@/lib/cidade/rede';
+import { AppEventos, AppJogos, AppLojas } from './CidadeApps';
+import { CartaoLigacao, PainelCelular, useCelular, type Aparelho } from './CidadeCelular';
+import { PainelPassaporte } from './CidadePassaporte';
 import { AvisoPessoa, BotaoPedir, FichaPessoa, situacao } from './CidadePessoa';
-import { BarraAcao, Moeda, PainelLoja, PainelMoedas } from './CidadeVila';
+import { AppCarteira, BarraAcao, Moeda, PainelLoja, PainelMoedas } from './CidadeVila';
 import { GameArt } from './GameArt';
 import { CloseIcon, SearchIcon } from './Icons';
 import { LogoMark } from './Logo';
@@ -35,7 +40,7 @@ const CHAVE_AVATAR = 'cidade:avatar';
 const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ACOES = [
   ['frente', 'Andar para frente', 'KeyW', 'ArrowUp'], ['tras', 'Andar para trás', 'KeyS', 'ArrowDown'], ['esquerda', 'Esquerda', 'KeyA', 'ArrowLeft'], ['direita', 'Direita', 'KeyD', 'ArrowRight'],
-  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar, sentar ou comprar', 'KeyE'], ['patinete', 'Patinete', 'KeyF'], ['usar', 'Comer ou beber', 'KeyQ'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['contato', 'Pedir contato', 'KeyC'], ['mapa', 'Mapa', 'KeyM'],
+  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar, sentar ou comprar', 'KeyE'], ['patinete', 'Patinete', 'KeyF'], ['usar', 'Comer ou beber', 'KeyQ'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['contato', 'Pedir contato', 'KeyC'], ['celular', 'Celular', 'KeyT'], ['mapa', 'Mapa', 'KeyM'], ['passaporte', 'Passaporte', 'KeyP'],
   ...GESTOS.slice(0, 10).map(([, nome], i) => ['g' + (i + 1), nome, 'Digit' + ((i + 1) % 10)]),
 ];
 
@@ -54,6 +59,8 @@ const IC = {
   semsom: 'M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6',
   gesto: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
   fala: 'M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z',
+  celular: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  passaporte: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM9 18h6',
   enviar: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
 };
 
@@ -233,7 +240,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [mic, setMic] = useState(false);
-  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | null>(null);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | 'celular' | 'passaporte' | null>(null);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState('');
   const [avisoFechado, setAvisoFechado] = useState('');
@@ -286,11 +293,16 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const corpoRef = useRef(corpo); corpoRef.current = corpo;
   const [loja, setLoja] = useState<LojaId | null>(null);
   const [carteira, setCarteira] = useState<Carteira>(() => lerCarteira(storeGet(CHAVE_CARTEIRA, null)));
-  const maoRef = useRef(carteira.mao); maoRef.current = carteira.mao;
+  const maoRef = useRef<ItemId | null>(carteira.mao);
   useEffect(() => api?.onChange?.(() => {
     const n = lerCarteira(storeGet(CHAVE_CARTEIRA, null));
     setCarteira(a => (JSON.stringify(a) === JSON.stringify(n) ? a : n));
   }), [api]);
+  // Virou o dia com a cidade aberta: chegam as moedas do dia e o pedágio volta a ser cobrado.
+  useEffect(() => {
+    const i = setInterval(() => { const n = lerCarteira(storeGet(CHAVE_CARTEIRA, null)); setCarteira(a => (JSON.stringify(a) === JSON.stringify(n) ? a : n)); }, 30_000);
+    return () => clearInterval(i);
+  }, []);
   /** Muda a carteira a partir do que está guardado (null = não dá; nada muda). */
   const mexer = useCallback((f: (c: Carteira) => Carteira | null) => {
     const n = f(lerCarteira(storeGet(CHAVE_CARTEIRA, null))), s = salao()?.store;
@@ -299,6 +311,42 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     setCarteira(n);
     return true;
   }, []);
+
+  /* ---------- Celular: mensagens e ligações ---------- */
+  const [conversa, setConversa] = useState<Alvo | null>(null);
+  const [chamada, setChamada] = useState<Chamada | null>(null);
+  const ligacao = useRef<Ligacao | null>(null);
+  const temCelular = useRef(carteira.celular); temCelular.current = carteira.celular;
+  const conversaRef = useRef(''); conversaRef.current = painel === 'celular' ? conversa?.uid || '' : '';
+  const cel = useCelular({
+    online, api, uid, bloqueios, aberto: painel === 'celular',
+    aoChegar: (l, primeira) => {
+      const fora = l.filter(m => m.de !== conversaRef.current);
+      const toca = (s: string) => { if (!celRef.current.ajustes.silencioso) sfx(s); };
+      if (!fora.length) { toca('chip'); return; }
+      const m = fora.sort((a, b) => b.quando - a.quando)[0], quem = celRef.current.agenda[m.de]?.nome || m.nome;
+      toca('coin');
+      if (!temCelular.current) avisa('Você', 'recebeu mensagem. Compre um celular na convivência para ler.');
+      else if (primeira || fora.length > 1) avisa('Celular:', fora.length === 1 ? `1 mensagem nova de ${quem}.` : `${fora.length} mensagens novas.`);
+      else avisa(quem, m.tipo === 'perdida' ? 'ligou para você.' : 'mandou uma mensagem no celular.');
+    },
+  });
+  const celRef = useRef(cel); celRef.current = cel;
+  const erroNaTela = (e: unknown) => { sfx('error'); jan().Salao?.toast?.((e as Error).message, 5000); };
+  /** Em ligação, quem está perto não ouve: o microfone da cidade desliga. */
+  const calaMic = () => { rede.current?.desligarMic(); setMic(false); mundo.current?.micMeu(false); };
+  const ligar = async (a: Alvo) => {
+    const l = ligacao.current;
+    if (!l) return erroNaTela(new Error('Espere entrar na cidade para ligar.'));
+    if (!cfgRef.current.voz) return erroNaTela(new Error('A voz está desligada na cidade.'));
+    if (rede.current?.mudo(uid)) return erroNaTela(new Error('Você está silenciado pela equipe.'));
+    calaMic();
+    try { await l.ligar(a); } catch (e) { erroNaTela(await cel.explica(e, a)); }
+  };
+  const atender = async () => { calaMic(); try { await ligacao.current?.atender(); } catch (e) { erroNaTela(e); } };
+  // O que aparece na mão: o celular em uso, ou o item comprado.
+  const naMao: ItemId | null = carteira.celular && (chamada || painel === 'celular') ? 'celular' : carteira.mao;
+  maoRef.current = naMao;
 
   // Quem está aqui agora: serve para pôr todos de volta quando o mundo é refeito.
   const gente = useRef(new Map<string, { nome: string; avatar: Avatar; pose: Pose; modo: Modo }>());
@@ -388,20 +436,40 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         if (o === 'aceitou') salao()?.sfx('chip');
       },
       micCaiu: () => { setMic(false); mundo.current?.micMeu(false); jan().Salao?.toast?.('Seu microfone foi desligado.'); },
+      ligacao: s => {
+        const b = bloqueiosRef.current[s.de], nome = celRef.current.agenda[s.de]?.nome || s.nome, pode = temCelular.current && !b?.voz && r.config.voz && !r.mudo(s.de);
+        if (s.tipo === 'ligar' && !temCelular.current && !b?.voz) avisa(nome, 'tentou ligar. Compre um celular na convivência para atender.');
+        lig.recebe(s, pode, nome);
+      },
+      saindo: () => lig.desligar(),
     });
+    const lig = new Ligacao(r, () => celRef.current.eu, jan().DUOTRI_CONFIG?.cidade?.ice || ICE, {
+      mudou: c => { if (ligacao.current === lig || !c) setChamada(c); },
+      aviso: t => jan().Salao?.toast?.(t, 5000),
+      perdida: a => { celRef.current.enviar(a, 'perdida', '').catch(() => {}); },
+    });
+    ligacao.current = lig;
     rede.current = r;
     r.entrar();
     const tchau = () => { r.sair(); };
     window.addEventListener('pagehide', tchau);
-    return () => { window.removeEventListener('pagehide', tchau); rede.current = null; r.sair(); };
+    return () => { window.removeEventListener('pagehide', tchau); rede.current = null; r.sair(); if (ligacao.current === lig) ligacao.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronta, online, uid, falhou, entrada]);
   useEffect(() => { if (ban) rede.current?.sair(); }, [ban]);
   // Vem depois dos efeitos que criam o mundo e a rede, para valer também quando eles são refeitos.
   useEffect(() => {
-    mundo.current?.segurar(carteira.mao);
-    rede.current?.modo({ ...corpo, item: carteira.mao });
-  }, [corpo, carteira.mao, pronta, online, uid, falhou, entrada]);
+    mundo.current?.segurar(naMao);
+    rede.current?.modo({ ...corpo, item: naMao });
+  }, [corpo, naMao, pronta, online, uid, falhou, entrada]);
+
+  // A equipe desligou a voz, ou silenciou ou retirou um dos dois: a ligação acaba.
+  useEffect(() => {
+    const c = ligacao.current?.chamada, r = rede.current;
+    if (!c || !r || (cfg.voz && !r.mudo(uid) && !r.mudo(c.com.uid) && !((cfg.moderacao[c.com.uid]?.expulso || 0) > r.agora()))) return;
+    ligacao.current!.desligar();
+    jan().Salao?.toast?.('A ligação foi encerrada pela equipe.', 4000);
+  }, [cfg, uid]);
 
   /* ---------- Eventos (salas de competição) ---------- */
   const agora = useCallback(() => rede.current?.agora() ?? Date.now(), []);
@@ -571,6 +639,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const alternaMic = useCallback(async () => {
     const r = rede.current;
     if (!r) return;
+    if (ligacao.current?.chamada) { jan().Salao?.toast?.('Você está em uma ligação. Desligue para falar com quem está perto.', 3500); return; }
     if (mic) { r.desligarMic(); setMic(false); mundo.current?.micMeu(false); return; }
     try { await r.ligarMic(); setMic(true); mundo.current?.micMeu(true); jan().Salao?.toast?.('Microfone ligado: só ouve você quem está perto e aceitou falar por voz.'); }
     catch (e) { jan().Salao?.toast?.((e as Error).message, 4000); }
@@ -594,9 +663,10 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (corpo.patinete) { m.montar(false); sfx('tick'); return; }
     if (!cfg.patinete.ativo) return avisar('Os patinetes estão fora de serviço agora.');
     if (acao?.tipo !== 'estacao') return avisar('Pegue um patinete nas estações da praça ou da convivência.');
-    if (preco && !mexer(c => pagar(c, preco))) { sfx('error'); return avisar(`O pedágio custa ${fmtMoedas(preco)} e você tem ${fmtMoedas(carteira.saldo)}.`); }
+    const jaPago = !!pedagioPago(lerCarteira(storeGet(CHAVE_CARTEIRA, null)));
+    if (preco && !jaPago && !mexer(c => pagarPedagio(c, preco))) { sfx('error'); return avisar(`O pedágio custa ${fmtMoedas(preco)} e você tem ${fmtMoedas(carteira.saldo)}.`); }
     m.montar(true); sfx('power');
-    avisar(preco ? `Pedágio pago: ${fmtMoedas(preco)}. Boa volta!` : 'Patinete gratuito. Boa volta!');
+    avisar(preco ? (jaPago ? 'Pedágio de hoje já pago. Boa volta!' : `Pedágio pago: ${fmtMoedas(preco)}. Fica no seu passaporte e vale até o fim do dia.`) : 'Patinete gratuito. Boa volta!');
   };
   const agir = () => {
     const m = mundo.current;
@@ -612,6 +682,11 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     }
   };
   const comprar = (id: ItemId) => {
+    if (ITENS[id].unico) {
+      if (mexer(c => { const n = c.celular ? null : pagar(c, ITENS[id].preco); return n && { ...n, celular: true }; })) { sfx('power'); setConversa(null); setPainel('celular'); }
+      else sfx('error');
+      return;
+    }
     if (mexer(c => { const n = pagar(c, ITENS[id].preco); return n && { ...n, mao: id, usos: 0 }; })) { sfx('coin'); setPainel(null); }
     else sfx('error');
   };
@@ -636,9 +711,21 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const verSala = (id: string) => { setVendo(id); setPainel('evento'); sfx('tick'); };
   useEffect(() => { if (painel !== 'evento') setVendo(null); }, [painel]);
   const anuncio = !espera && eventos.find(x => x.estado === 'vivo' && x.e.id !== salaId && x.e.id !== dispensado);
+  // Tirar o celular do bolso abre sempre na tela inicial.
+  const abreCelular = () => { if (painel !== 'celular') setConversa(null); setPainel(painel === 'celular' ? null : 'celular'); sfx('tick'); };
+  // Fechado, o aparelho ainda fica na página até acabar de descer para o bolso.
+  const [foneNaTela, setFoneNaTela] = useState(false), foneAberto = painel === 'celular' && carteira.celular;
+  if (foneAberto && !foneNaTela) setFoneNaTela(true);
+  const abrePassaporte = () => { setPainel(painel === 'passaporte' ? null : 'passaporte'); sfx('move'); };
+  // Igual ao celular: fechado, fica na página até a capa virar de volta.
+  const [passNaTela, setPassNaTela] = useState(false);
+  if (painel === 'passaporte' && !passNaTela) setPassNaTela(true);
+  const trocaSom = () => { const v = !som; setSom(v); salao()?.setSound(v); };
+  /** Leva a pessoa a um lugar da cidade e guarda o que estiver aberto. */
+  const viajar = (f: (m: Mundo) => void) => { if (mundo.current) f(mundo.current); sfx('whoosh'); setPainel(null); };
   const acoes = useRef<Record<string, () => void>>({});
   acoes.current = {
-    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : perto ? jogar(perto) : agir()), KeyF: pegarPatinete, KeyQ: usar, KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
+    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : perto ? jogar(perto) : agir()), KeyF: pegarPatinete, KeyQ: usar, KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyT: abreCelular, KeyP: abrePassaporte, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
     ...Object.fromEntries(GESTOS.slice(0, 10).map(([g], i) => ['Digit' + ((i + 1) % 10), () => gesto(g)])),
   };
   useEffect(() => {
@@ -663,8 +750,9 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     titulo: apelido,
     linhas: [
       ['Pessoas na cidade', ligados.length + 1], ['Perto de você', aoLado.length], ['Contatos no chat', comChat.length],
-      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Moedas', carteira.saldo],
+      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Miocoins', carteira.saldo], ...(carteira.celular ? [['Mensagens novas', cel.novas]] : []),
       ...(carteira.mao ? [['Na mão', ITENS[carteira.mao].nome]] : []),
+      ...(pedagioPago(carteira) ? [['Pedágio do patinete', 'Pago hoje']] : []),
       ...(corpo.patinete ? [['Transporte', 'Patinete elétrico']] : []),
       ...(sala ? [['Sala', sala.e.nome]] : jogo ? [['Estande', jogo.name]] : []),
       ...(espera ? [['Esperando adversário', espera.e.nome]] : []),
@@ -676,6 +764,24 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     return () => s?.definir(null);
   }, []);
 
+  const listaGente = (
+    <>
+      <ul className="cid-gente">
+        <li><span><b>{apelido}</b><small>Você{mic ? ' · microfone ligado' : ''}</small></span></li>
+        {pessoas.map(p => (
+          <li key={p.uid}>
+            <span><b>{p.apelido}</b><small>{situacao(p, bloqueios[p.uid])}</small></span>
+            <span className="cid-gente-b">{p.perto && <BotaoPedir p={p} pedir={acoesPessoa.pedir} />}<button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></span>
+          </li>
+        ))}
+      </ul>
+      {foraSaiu.length > 0 && <><h3>Saíram há pouco</h3><ul className="cid-gente">{foraSaiu.map(p => <li key={p.uid}><span><b>{p.apelido}</b></span><button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></li>)}</ul></>}
+      {foraBloq.length > 0 && <><h3>Bloqueados</h3><ul className="cid-gente">{foraBloq.map(([u, b]) => <li key={u}><span><b>{b.apelido}</b><small>{nomeCanais(b)}</small></span><button className="cid-b" onClick={() => acoesPessoa.abrir({ uid: u, apelido: b.apelido })}>Opções</button></li>)}</ul></>}
+      <p className="cid-nota">Chat e voz só funcionam com quem aceitou o contato e está a até {cfg.alcance} metros. Essas conversas não são gravadas pelo Miolim. As mensagens do celular ficam guardadas até você apagar.</p>
+    </>
+  );
+  const aparelho: Aparelho = { atender, desligar: () => ligacao.current?.desligar(), mudo: () => ligacao.current?.alternaMudo() };
+
   if (falhou) return <main className="cid-centro"><h1>Este aparelho não conseguiu abrir o 3D</h1><p>Ative a aceleração gráfica do navegador ou tente em outro aparelho.</p><a className="btn primary" href="./">Ver todos os jogos</a></main>;
 
   return (
@@ -684,13 +790,15 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
 
       <header className="cid-topo">
         <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span>
-          <button className="cid-b cid-moedas" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Suas moedas" aria-label={`Suas moedas: ${carteira.saldo}`}><Moeda size={18} /><b>{carteira.saldo}</b></button></div>
+          <button className="cid-b cid-moedas" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Seus miocoins" aria-label={`Seus miocoins: ${carteira.saldo}`}><Moeda size={18} /><b>{carteira.saldo}</b></button>
+          <button className="cid-b" onClick={abrePassaporte} aria-expanded={painel === 'passaporte'} title="Passaporte" aria-label="Passaporte"><P d={IC.passaporte} /></button></div>
         <nav className="cid-botoes" aria-label="Cidade">
           <button className="cid-b" onClick={() => setPainel(painel === 'gente' ? null : 'gente')} aria-expanded={painel === 'gente'} title="Pessoas na cidade"><P d={IC.gente} /><b>{ligados.length + 1}</b></button>
+          <button className="cid-b cid-cel-b" onClick={abreCelular} aria-expanded={painel === 'celular'} title="Celular" aria-label={cel.novas ? `Celular: ${cel.novas} mensagens novas` : 'Celular'}><P d={IC.celular} />{cel.novas > 0 && <i>{cel.novas > 99 ? '99+' : cel.novas}</i>}</button>
           <button className="cid-b" onClick={() => setPainel(painel === 'mapa' ? null : 'mapa')} aria-expanded={painel === 'mapa'} title="Mapa"><P d={IC.mapa} /><span>Mapa</span></button>
           <button className="cid-b" onClick={() => { setPainel(null); setEditando(true); }} title="Seu avatar"><P d={IC.avatar} /><span>Avatar</span></button>
           <button className="cid-b so-teclado" data-teclas-btn title="Configurar teclas" aria-label="Configurar teclas"><P d={IC.teclas} /></button>
-          <button className="cid-b" onClick={() => { const v = !som; setSom(v); salao()?.setSound(v); }} aria-pressed={som} title={som ? 'Desligar som' : 'Ligar som'} aria-label={som ? 'Desligar som' : 'Ligar som'}><P d={som ? IC.som : IC.semsom} /></button>
+          <button className="cid-b" onClick={trocaSom} aria-pressed={som} title={som ? 'Desligar som' : 'Ligar som'} aria-label={som ? 'Desligar som' : 'Ligar som'}><P d={som ? IC.som : IC.semsom} /></button>
           <button className="cid-b" onClick={sair} title="Sair da cidade"><P d={IC.sair} /><span>Sair</span></button>
         </nav>
       </header>
@@ -747,22 +855,25 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       {painel === 'gente' && (
         <aside className="cid-gaveta" aria-label="Pessoas na cidade">
           <div className="cid-gaveta-topo"><h2>Na cidade</h2><button className="cid-b" onClick={() => setPainel(null)} aria-label="Fechar"><CloseIcon size={16} /></button></div>
-          <ul className="cid-gente">
-            <li><span><b>{apelido}</b><small>Você{mic ? ' · microfone ligado' : ''}</small></span></li>
-            {pessoas.map(p => (
-              <li key={p.uid}>
-                <span><b>{p.apelido}</b><small>{situacao(p, bloqueios[p.uid])}</small></span>
-                <span className="cid-gente-b">{p.perto && <BotaoPedir p={p} pedir={acoesPessoa.pedir} />}<button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></span>
-              </li>
-            ))}
-          </ul>
-          {foraSaiu.length > 0 && <><h3>Saíram há pouco</h3><ul className="cid-gente">{foraSaiu.map(p => <li key={p.uid}><span><b>{p.apelido}</b></span><button className="cid-b" onClick={() => acoesPessoa.abrir(p)}>Opções</button></li>)}</ul></>}
-          {foraBloq.length > 0 && <><h3>Bloqueados</h3><ul className="cid-gente">{foraBloq.map(([u, b]) => <li key={u}><span><b>{b.apelido}</b><small>{nomeCanais(b)}</small></span><button className="cid-b" onClick={() => acoesPessoa.abrir({ uid: u, apelido: b.apelido })}>Opções</button></li>)}</ul></>}
-          <p className="cid-nota">Chat e voz só funcionam com quem aceitou o contato e está a até {cfg.alcance} metros. As conversas não são gravadas pelo Miolim.</p>
+          {listaGente}
         </aside>
       )}
       {painel === 'pessoa' && alvo && <FichaPessoa key={alvo.uid} alvo={alvo} p={pessoas.find(p => p.uid === alvo.uid)} bloqueio={bloqueios[alvo.uid]} online={online} acoes={acoesPessoa}
         onEncerrar={() => rede.current?.encerrarContato(alvo.uid)} onBloquear={c => bloquear(alvo, c)} onDenunciar={(t, d) => enviarDenuncia(alvo, t, d)} onFechar={() => setPainel(null)} />}
+      {chamada && !(painel === 'celular' && carteira.celular) && <CartaoLigacao c={chamada} silencioso={cel.ajustes.silencioso} {...aparelho} />}
+      {(painel === 'celular' || foneNaTela) && <PainelCelular aberto={painel === 'celular'} onGuardado={() => setFoneNaTela(false)} tem={carteira.celular} online={online} cel={cel} chat={cfg.chat} voz={cfg.voz} chamada={chamada} ligacao={aparelho} bloqueios={bloqueios} alvo={conversa} onAlvo={setConversa} onLigar={ligar} onOpcoes={acoesPessoa.abrir}
+        som={som} onSom={trocaSom} aoVivo={eventos.find(x => x.estado === 'vivo')?.e.nome || ''} onLoja={() => viajar(m => m.irParaVila('celulares'))} onAvatar={() => { setPainel(null); setEditando(true); }} onFechar={() => { setPainel(null); sfx('tick'); }}
+        telas={{
+          jogos: mundo.current && <AppJogos mundo={mundo.current} destaque={cfg.destaque} onIr={id => viajar(m => m.irPara(id))} />,
+          eventos: <AppEventos eventos={eventos} placares={placares} semDados={semControle} onIr={id => viajar(m => m.irParaEvento(id))} onVer={verSala} />,
+          lojas: <AppLojas onIr={id => viajar(m => m.irParaVila(id))} />,
+          pessoas: listaGente,
+          carteira: <AppCarteira carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onUsar={() => { setPainel(null); usar(); }} onLargar={largar} />,
+          gestos: <div className="cid-app-gestos">{GESTOS.map(([g, n]) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n}</button>)}</div>,
+          mapa: mundo.current && <><div className="cid-ficha-b"><button className="cid-b" onClick={() => viajar(m => m.irParaVila())}>Ir para a vila</button><button className="cid-b" onClick={() => viajar(m => m.irParaPraca())}>Ir para a praça</button></div><MapaCidade mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} /></>,
+        }} />}
+      {passNaTela && <PainelPassaporte T={T} aberto={painel === 'passaporte'} onGuardado={() => setPassNaTela(false)} avatar={avatar} apelido={apelido} numero={cel.eu?.numero || null} categoria={!online ? 'Visitante' : admin ? 'Equipe Miolim' : 'Testador'} criado={api?.state?.().user?.criado || null} online={online}
+        carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onFechar={abrePassaporte} />}
       {painel === 'loja' && loja && <PainelLoja id={loja} carteira={carteira} onComprar={comprar} onFechar={() => setPainel(null)} />}
       {painel === 'moedas' && <PainelMoedas carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => { mundo.current?.irParaVila(); sfx('whoosh'); setPainel(null); }} onFechar={() => setPainel(null)} />}
       {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
@@ -868,7 +979,20 @@ function SalaEvento({ e, placar, agora, online, uid, espera, fila, onFechar, onE
   );
 }
 
-function MapaPainel({ mundo, destaque, onFechar }: { mundo: Mundo; destaque: string; onFechar: () => void }) {
+type PropsMapa = { mundo: Mundo; destaque: string; onFechar: () => void };
+function MapaPainel(p: PropsMapa) {
+  const vai = (f: () => void) => { f(); sfx('whoosh'); p.onFechar(); };
+  return (
+    <aside className="cid-gaveta larga" aria-label="Mapa da cidade">
+      <div className="cid-gaveta-topo"><h2>Mapa</h2><button className="cid-b" onClick={() => vai(() => p.mundo.irParaVila())}>Ir para a vila</button><button className="cid-b" onClick={() => vai(() => p.mundo.irParaPraca())}>Ir para a praça</button><button className="cid-b" onClick={p.onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+      <MapaCidade {...p} />
+    </aside>
+  );
+}
+/** Mapa com busca: na gaveta (tecla M) e no app Mapa do celular, onde a pessoa continua andando. */
+function MapaCidade({ mundo, destaque, onFechar }: PropsMapa) {
+  const [, tic] = useState(0);
+  useEffect(() => { const i = setInterval(() => tic(n => n + 1), 500); return () => clearInterval(i); }, []);
   const [busca, setBusca] = useState('');
   const { estandes, ruas, raio, vila, lojas, estacoes } = mundo.planta, eu = mundo.eu, q = fold(busca);
   const lista = useMemo(() => estandes.filter(e => !q || fold(e.jogo.nome).includes(q)), [estandes, q]);
@@ -880,30 +1004,27 @@ function MapaPainel({ mundo, destaque, onFechar }: { mundo: Mundo; destaque: str
   const x0 = Math.min(-raio, vila.x - vila.r), z0 = Math.min(-raio, vila.z - vila.r), larg = Math.max(raio, vila.x + vila.r) - x0, alt = Math.max(raio, vila.z + vila.r) - z0;
   const ir = (id: string) => { mundo.irPara(id); sfx('whoosh'); onFechar(); };
   return (
-    <aside className="cid-gaveta larga" aria-label="Mapa da cidade">
-      <div className="cid-gaveta-topo"><h2>Mapa</h2><button className="cid-b" onClick={() => irVila()}>Ir para a vila</button><button className="cid-b" onClick={() => { mundo.irParaPraca(); sfx('whoosh'); onFechar(); }}>Ir para a praça</button><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
-      <div className="cid-mapa">
-        <svg viewBox={`${x0} ${z0} ${larg} ${alt}`} role="img" aria-label="Você e os estandes no mapa">
-          <circle r={raio - 1} fill="#15665c" stroke="#ff7f8e" strokeWidth="1.2" />
-          <circle cx={vila.x} cy={vila.z} r={vila.r} fill="#b57f60" stroke="#9fe58a" strokeWidth="1.2" onClick={() => irVila()} style={{ cursor: 'pointer' }}><title>Convivência</title></circle>
-          {ruas.map(r => <line key={r.id} x1={Math.sin(r.ang) * 20} y1={Math.cos(r.ang) * 20} x2={Math.sin(r.ang) * r.fim} y2={Math.cos(r.ang) * r.fim} stroke="#4a41a0" strokeWidth="11" />)}
-          <circle r="27" fill="#4b41a5" stroke="#e9b75f" strokeWidth="1.2" /><circle r="5.5" fill="#5ad2e6" />
-          {estandes.map(e => <rect key={e.jogo.id} x={e.x - 2.6} y={e.z - 2.6} width="5.2" height="5.2" rx="1.4" fill={e.cor} opacity={q && !lista.includes(e) ? 0.2 : 1} stroke={e.jogo.id === destaque ? '#fff' : 'none'} strokeWidth="1.2" onClick={() => ir(e.jogo.id)} style={{ cursor: 'pointer' }}><title>{e.jogo.nome}</title></rect>)}
-          {salas.map(s => <circle key={s.id} cx={s.x} cy={s.z} r="5" fill={s.cor} opacity={q && !vistas.includes(s) ? 0.2 : 1} stroke={s.estado === 'vivo' ? '#fff' : 'none'} strokeWidth="1.4" onClick={() => irSala(s.id)} style={{ cursor: 'pointer' }}><title>{s.nome}</title></circle>)}
-          {lojas.map(l => <rect key={l.loja.id} x={l.x - 3.4} y={l.z - 3.4} width="6.8" height="6.8" rx="1.8" fill={l.loja.cor} opacity={q && !naVila.includes(l) ? 0.2 : 1} onClick={() => irVila(l.loja.id)} style={{ cursor: 'pointer' }}><title>{l.loja.nome}</title></rect>)}
-          {estacoes.map((e, i) => <circle key={i} cx={e.x} cy={e.z} r="2.4" fill="#6fdc8c" stroke="#171338" strokeWidth="0.8"><title>Estação de patinete</title></circle>)}
-          <g transform={`translate(${eu.x} ${eu.z}) rotate(${(-eu.ry * 180) / Math.PI})`}><path d="M0 6 L4.4 -4.4 L0 -2 L-4.4 -4.4Z" fill="#fff" stroke="#171338" strokeWidth="1" /></g>
-        </svg>
-        <div className="cid-mapa-lista">
-          <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo, loja ou evento" aria-label="Buscar jogo, loja ou evento na cidade" /></label>
-          <ul>
-            {vilaBusca && <li><h3 style={{ color: '#9fe58a' }}>Convivência</h3><button onClick={() => irVila()}>Entrada da vila</button>{naVila.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}</li>}
-            {vistas.length > 0 && <li><h3 style={{ color: '#f7f2ff' }}>Eventos</h3>{vistas.map(s => <button key={s.id} onClick={() => irSala(s.id)}>{s.nome}{s.estado === 'vivo' ? ' · ao vivo' : s.estado === 'fim' ? ' · encerrado' : ''}</button>)}</li>}
-            {ruas.map(r => { const l = lista.filter(e => e.rua === r.id); return l.length ? <li key={r.id}><h3 style={{ color: r.cor }}>{r.nome}</h3>{l.map(e => <button key={e.jogo.id} onClick={() => ir(e.jogo.id)}>{e.jogo.nome}</button>)}</li> : null; })}
-          </ul>
-          {!lista.length && !vistas.length && !vilaBusca && <p className="cid-nota">Nada com esse nome na cidade.</p>}
-        </div>
+    <div className="cid-mapa">
+      <svg viewBox={`${x0} ${z0} ${larg} ${alt}`} role="img" aria-label="Você e os estandes no mapa">
+        <circle r={raio - 1} fill="#15665c" stroke="#ff7f8e" strokeWidth="1.2" />
+        <circle cx={vila.x} cy={vila.z} r={vila.r} fill="#b57f60" stroke="#9fe58a" strokeWidth="1.2" onClick={() => irVila()} style={{ cursor: 'pointer' }}><title>Convivência</title></circle>
+        {ruas.map(r => <line key={r.id} x1={Math.sin(r.ang) * 20} y1={Math.cos(r.ang) * 20} x2={Math.sin(r.ang) * r.fim} y2={Math.cos(r.ang) * r.fim} stroke="#4a41a0" strokeWidth="11" />)}
+        <circle r="27" fill="#4b41a5" stroke="#e9b75f" strokeWidth="1.2" /><circle r="5.5" fill="#5ad2e6" />
+        {estandes.map(e => <rect key={e.jogo.id} x={e.x - 2.6} y={e.z - 2.6} width="5.2" height="5.2" rx="1.4" fill={e.cor} opacity={q && !lista.includes(e) ? 0.2 : 1} stroke={e.jogo.id === destaque ? '#fff' : 'none'} strokeWidth="1.2" onClick={() => ir(e.jogo.id)} style={{ cursor: 'pointer' }}><title>{e.jogo.nome}</title></rect>)}
+        {salas.map(s => <circle key={s.id} cx={s.x} cy={s.z} r="5" fill={s.cor} opacity={q && !vistas.includes(s) ? 0.2 : 1} stroke={s.estado === 'vivo' ? '#fff' : 'none'} strokeWidth="1.4" onClick={() => irSala(s.id)} style={{ cursor: 'pointer' }}><title>{s.nome}</title></circle>)}
+        {lojas.map(l => <rect key={l.loja.id} x={l.x - 3.4} y={l.z - 3.4} width="6.8" height="6.8" rx="1.8" fill={l.loja.cor} opacity={q && !naVila.includes(l) ? 0.2 : 1} onClick={() => irVila(l.loja.id)} style={{ cursor: 'pointer' }}><title>{l.loja.nome}</title></rect>)}
+        {estacoes.map((e, i) => <circle key={i} cx={e.x} cy={e.z} r="2.4" fill="#6fdc8c" stroke="#171338" strokeWidth="0.8"><title>Estação de patinete</title></circle>)}
+        <g transform={`translate(${eu.x} ${eu.z}) rotate(${(-eu.ry * 180) / Math.PI})`}><path d="M0 6 L4.4 -4.4 L0 -2 L-4.4 -4.4Z" fill="#fff" stroke="#171338" strokeWidth="1" /></g>
+      </svg>
+      <div className="cid-mapa-lista">
+        <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo, loja ou evento" aria-label="Buscar jogo, loja ou evento na cidade" /></label>
+        <ul>
+          {vilaBusca && <li><h3 style={{ color: '#9fe58a' }}>Convivência</h3><button onClick={() => irVila()}>Entrada da vila</button>{naVila.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}</li>}
+          {vistas.length > 0 && <li><h3 style={{ color: '#f7f2ff' }}>Eventos</h3>{vistas.map(s => <button key={s.id} onClick={() => irSala(s.id)}>{s.nome}{s.estado === 'vivo' ? ' · ao vivo' : s.estado === 'fim' ? ' · encerrado' : ''}</button>)}</li>}
+          {ruas.map(r => { const l = lista.filter(e => e.rua === r.id); return l.length ? <li key={r.id}><h3 style={{ color: r.cor }}>{r.nome}</h3>{l.map(e => <button key={e.jogo.id} onClick={() => ir(e.jogo.id)}>{e.jogo.nome}</button>)}</li> : null; })}
+        </ul>
+        {!lista.length && !vistas.length && !vilaBusca && <p className="cid-nota">Nada com esse nome na cidade.</p>}
       </div>
-    </aside>
+    </div>
   );
 }

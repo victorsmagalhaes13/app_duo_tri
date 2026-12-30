@@ -198,11 +198,11 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
 
           <div className="adm-cid-parte" hidden={parte !== 'patinetes'}>
             <h3 className="adm-cid-t">Patinetes elétricos</h3>
-            <p className="admin-muted">Ficam nas estações da praça e da convivência. O pedágio é pago em moedas da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande.</p>
+            <p className="admin-muted">Ficam nas estações da praça e da convivência. O pedágio é pago em miocoins, a moeda da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande.</p>
             <ul className="admin-anuncios">
               {chave('Patinetes', 'Desligado, as estações ficam fora de serviço e quem está andando desce.', c.patinete.ativo, ativo => muda({ patinete: { ...c.patinete, ativo } }), 'Em serviço', 'Fora de serviço')}
               <li>
-                <span className="admin-nome"><strong>Pedágio</strong><small>{c.patinete.cobrar ? `Cada patinete custa ${c.patinete.preco} moeda${c.patinete.preco === 1 ? '' : 's'}.` : 'Todos andam de graça.'}</small></span>
+                <span className="admin-nome"><strong>Pedágio</strong><small>{c.patinete.cobrar ? `Cada patinete custa ${c.patinete.preco} miocoin${c.patinete.preco === 1 ? '' : 's'}.` : 'Todos andam de graça.'}</small></span>
                 <span className="adm-cid-pedagio" role="group" aria-label="Pedágio do patinete">
                   <button type="button" className={'btn admin-small ' + (c.patinete.cobrar ? 'primary' : 'ghost')} aria-pressed={c.patinete.cobrar} onClick={() => muda({ patinete: { ...c.patinete, cobrar: true } })}>Cobrar pedágio</button>
                   <button type="button" className={'btn admin-small ' + (c.patinete.cobrar ? 'ghost' : 'primary')} aria-pressed={!c.patinete.cobrar} onClick={() => muda({ patinete: { ...c.patinete, cobrar: false } })}>Deixar gratuito</button>
@@ -210,10 +210,10 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
               </li>
               {c.patinete.cobrar && (
                 <li>
-                  <span className="admin-nome"><strong>Valor do pedágio</strong><small>Cobrado cada vez que alguém pega um patinete.</small></span>
+                  <span className="admin-nome"><strong>Valor do pedágio</strong><small>Cobrado uma vez por dia de cada pessoa. Pago, fica no passaporte dela e vale para todos os patinetes até o fim do dia.</small></span>
                   <label className="adm-cid-faixa">
                     <input type="range" min={LIMITES.preco[0]} max={LIMITES.preco[1]} value={c.patinete.preco} onChange={e => muda({ patinete: { ...c.patinete, preco: Number(e.target.value) } })} aria-label="Valor do pedágio" />
-                    <b>{c.patinete.preco} {c.patinete.preco === 1 ? 'moeda' : 'moedas'}</b>
+                    <b>{c.patinete.preco} {c.patinete.preco === 1 ? 'miocoin' : 'miocoins'}</b>
                   </label>
                 </li>
               )}

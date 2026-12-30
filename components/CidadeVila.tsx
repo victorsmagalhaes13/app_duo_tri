@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { ITENS, JOGOS_DIA, LOJAS, MOEDAS_DIA, MOEDAS_JOGO, MORDIDAS, fmtMoedas, type Carteira, type ItemId, type LojaId } from '@/lib/cidade/convivencia';
+import { ITENS, JOGOS_DIA, LOJAS, MOEDAS_DIA, MOEDAS_JOGO, MORDIDAS, fmtMoedas, pedagioPago, type Carteira, type ItemId, type LojaId } from '@/lib/cidade/convivencia';
 import type { Acao } from '@/lib/cidade/mundo';
 import { CloseIcon } from './Icons';
 
@@ -23,7 +23,7 @@ export function BarraAcao({ acao, sentado, patinete, carteira, preco, onAgir, on
       {sentado && <button className="cid-b cheio" onClick={onAgir}>Levantar <kbd className="kbd">E</kbd></button>}
       {acao?.tipo === 'sentar' && (acao.ocupado ? <span className="cid-acao-txt">Lugar ocupado</span> : <button className="cid-b cheio" onClick={onAgir}>Sentar <kbd className="kbd">E</kbd></button>)}
       {acao?.tipo === 'loja' && <button className="cid-b cheio" onClick={onAgir}>{nomeLoja(acao.loja).itens.length ? 'Comprar' : 'Trocar o visual'}: {nomeLoja(acao.loja).nome} <kbd className="kbd">E</kbd></button>}
-      {acao?.tipo === 'estacao' && <button className="cid-b cheio" onClick={onAgir}>Pegar patinete: {custo(preco)} <kbd className="kbd">E</kbd></button>}
+      {acao?.tipo === 'estacao' && <button className="cid-b cheio" onClick={onAgir}>Pegar patinete: {preco && pedagioPago(carteira) ? 'pedágio pago' : custo(preco)} <kbd className="kbd">E</kbd></button>}
       {patinete && <button className="cid-b" onClick={onPatinete}>Descer do patinete <kbd className="kbd">F</kbd></button>}
       {item?.come && <button className="cid-b" onClick={onUsar}>{item.come}: {item.nome} <kbd className="kbd">Q</kbd></button>}
       {item && <button className="cid-b" onClick={onLargar}>{item.come ? 'Jogar fora' : `Guardar: ${item.nome}`}</button>}
@@ -37,29 +37,57 @@ export function PainelLoja({ id, carteira, onComprar, onFechar }: { id: LojaId; 
     <aside className="cid-gaveta cid-loja" style={{ '--accent': l.cor } as CSSProperties} aria-label={l.nome}>
       <div className="cid-gaveta-topo"><h2>{l.nome}</h2><span className="cid-saldo"><Moeda /> {carteira.saldo}</span><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
       <ul className="cid-gente">
-        {l.itens.map(i => (
-          <li key={i}>
-            <span><b>{ITENS[i].nome}</b><small>{carteira.mao === i ? 'Na sua mão' : fmtMoedas(ITENS[i].preco)}</small></span>
-            <button className="cid-b cheio" disabled={carteira.saldo < ITENS[i].preco || carteira.mao === i} onClick={() => onComprar(i)}>{carteira.saldo < ITENS[i].preco && carteira.mao !== i ? 'Faltam moedas' : 'Comprar'}</button>
-          </li>
-        ))}
+        {l.itens.map(i => {
+          const unico = ITENS[i].unico, tem = unico ? carteira.celular : carteira.mao === i, falta = carteira.saldo < ITENS[i].preco;
+          return (
+            <li key={i}>
+              <span><b>{ITENS[i].nome}</b><small>{tem ? (unico ? 'Já é seu' : 'Na sua mão') : fmtMoedas(ITENS[i].preco)}</small></span>
+              <button className="cid-b cheio" disabled={falta || tem} onClick={() => onComprar(i)}>{tem && unico ? 'Comprado' : falta && !tem ? 'Faltam miocoins' : 'Comprar'}</button>
+            </li>
+          );
+        })}
       </ul>
-      <p className="cid-nota">{carteira.mao ? `Comprar outra coisa troca o que está na sua mão (${ITENS[carteira.mao].nome}).` : l.tipo === 'lanchonete' ? `Cada lanche dá para ${MORDIDAS} vezes. Sente em uma mesa e aproveite.` : 'O que você comprar fica na sua mão e todos veem.'}</p>
+      <p className="cid-nota">{l.id === 'celulares' ? 'Com o celular você salva contatos, manda mensagens, liga para quem estiver em qualquer lugar da cidade e usa os apps de jogos, eventos, lojas e mapa. Compra uma vez e fica com você.' : carteira.mao ? `Comprar outra coisa troca o que está na sua mão (${ITENS[carteira.mao].nome}).` : l.tipo === 'lanchonete' ? `Cada lanche dá para ${MORDIDAS} vezes. Sente em uma mesa e aproveite.` : 'O que você comprar fica na sua mão e todos veem.'}</p>
     </aside>
   );
 }
 
-export function PainelMoedas({ carteira, patinetes, preco, onVila, onFechar }: { carteira: Carteira; patinetes: boolean; preco: number; onVila: () => void; onFechar: () => void }) {
+type PropsMoedas = { carteira: Carteira; patinetes: boolean; preco: number; onVila: () => void };
+export function PainelMoedas({ onFechar, ...p }: PropsMoedas & { onFechar: () => void }) {
   return (
-    <aside className="cid-gaveta" aria-label="Suas moedas">
-      <div className="cid-gaveta-topo"><h2>Suas moedas</h2><span className="cid-saldo"><Moeda /> {carteira.saldo}</span><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+    <aside className="cid-gaveta" aria-label="Seus miocoins">
+      <div className="cid-gaveta-topo"><h2>Seus miocoins</h2><span className="cid-saldo"><Moeda /> {p.carteira.saldo}</span><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+      <CorpoMoedas {...p} />
+    </aside>
+  );
+}
+/** Como ganhar e gastar: na gaveta e no app Carteira do celular. */
+function CorpoMoedas({ carteira, patinetes, preco, onVila }: PropsMoedas) {
+  return (
+    <>
       <ul className="cid-gente">
         <li><span><b>Visita do dia</b><small>{fmtMoedas(MOEDAS_DIA)} por dia em que você vem à cidade</small></span></li>
         <li><span><b>Jogar em um estande</b><small>{fmtMoedas(MOEDAS_JOGO)} por jogo aberto. Hoje: {carteira.jogos} de {JOGOS_DIA}</small></span></li>
-        <li><span><b>Patinete elétrico</b><small>{!patinetes ? 'Fora de serviço agora' : preco ? `Pedágio de ${fmtMoedas(preco)} cada vez que você pega um` : 'Gratuito agora'}</small></span></li>
+        <li><span><b>Patinete elétrico</b><small>{!patinetes ? 'Fora de serviço agora' : preco ? (pedagioPago(carteira) ? 'Pedágio de hoje pago' : `Pedágio de ${fmtMoedas(preco)}, uma vez por dia`) : 'Gratuito agora'}</small></span></li>
       </ul>
       <button className="cid-b grande cheio cid-sala-ir" onClick={onVila}>Ir para a convivência</button>
-      <p className="cid-nota">As moedas só existem na Miolim City. Não são vendidas e não valem dinheiro.</p>
-    </aside>
+      <p className="cid-nota">Os miocoins só existem na Miolim City. Não são vendidos e não valem dinheiro.</p>
+    </>
+  );
+}
+
+/** App Carteira do celular: saldo, o que está na mão e como ganhar mais. */
+export function AppCarteira({ onUsar, onLargar, ...p }: PropsMoedas & { onUsar: () => void; onLargar: () => void }) {
+  const item = p.carteira.mao && ITENS[p.carteira.mao];
+  return (
+    <>
+      <p className="cid-app-saldo"><Moeda size={30} /><b>{p.carteira.saldo}</b> {p.carteira.saldo === 1 ? 'miocoin' : 'miocoins'}</p>
+      {item && (
+        <><h3>Na sua mão</h3>
+          <ul className="cid-gente"><li><span><b>{item.nome}</b></span><span className="cid-gente-b">{item.come && <button className="cid-b cheio" onClick={onUsar}>{item.come}</button>}<button className="cid-b" onClick={onLargar}>Descartar</button></span></li></ul></>
+      )}
+      <h3>Ganhar e gastar</h3>
+      <CorpoMoedas {...p} />
+    </>
   );
 }

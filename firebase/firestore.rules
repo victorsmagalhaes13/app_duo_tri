@@ -213,16 +213,52 @@ service cloud.firestore {
     match /cidade_sinais/{id} {
       allow read: if logado() && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
       allow create, update: if podeEntrar()
-        && so(['para', 'de', 'apelido', 'tipo', 'o', 'sdp', 'criado'])
+        && so(['para', 'de', 'apelido', 'tipo', 'o', 'sdp', 'criado', 'num', 'numPara'])
         && request.resource.data.de == request.auth.uid
         && request.resource.data.para is string
-        && id == request.resource.data.para + '_' + request.auth.uid
         && texto('apelido', 24)
-        && request.resource.data.tipo in ['oferta', 'resposta']
+        && ((request.resource.data.tipo in ['oferta', 'resposta'] && id == request.resource.data.para + '_' + request.auth.uid)
+          // Ligação pelo celular (lib/cidade/ligacao.ts): quem liga precisa ter o número da outra pessoa.
+          || (id == request.resource.data.para + '_' + request.auth.uid + '_l'
+            && (request.resource.data.tipo in ['atende', 'desliga']
+              || (request.resource.data.tipo == 'ligar' && falaLivre('voz')
+                && numerosConferem(request.resource.data.apelido)))))
         && request.resource.data.o is string && request.resource.data.o.size() <= 24
         && request.resource.data.sdp is string && request.resource.data.sdp.size() <= 20000
         && request.resource.data.criado == request.time;
       allow delete: if logado() && (resource == null || resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+    }
+
+    // Celular da cidade (lib/cidade/celular.ts). O canal (chat ou voz) precisa estar aberto e quem fala não pode estar silenciado.
+    function falaLivre(canal) {
+      return !exists(/databases/$(database)/documents/plataforma/cidade)
+        || (cidade().get(canal, true) == true
+          && cidade().get('moderacao', {}).get(request.auth.uid, {}).get('mudo', 0) <= request.time.toMillis());
+    }
+    function passaporte(numero) { return get(/databases/$(database)/documents/passaportes/$(numero)).data; }
+    // num = número de quem envia (com o apelido dele); numPara = número de quem recebe. Trocou de número, o antigo não chega mais.
+    function numerosConferem(apelido) {
+      return passaporte(request.resource.data.num).uid == request.auth.uid
+        && passaporte(request.resource.data.num).apelido == apelido
+        && passaporte(request.resource.data.numPara).uid == request.resource.data.para;
+    }
+    // Caixa de mensagens de cada conta. Quem envia grava a mesma mensagem na sua caixa e na do outro, numa gravação só;
+    // cada um lê e apaga só a própria caixa. Quem enviou também pode apagar a cópia entregue (ao excluir a conta).
+    match /cidade_celular/{uid}/mensagens/{id} {
+      allow read: if dono(uid);
+      allow create: if podeEntrar()
+        && so(['de', 'para', 'nome', 'nomePara', 'num', 'numPara', 'tipo', 'texto', 'criado'])
+        && id.matches('[a-z0-9]{12,24}')
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && uid in [request.resource.data.de, request.resource.data.para]
+        && texto('nomePara', 24)
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 300
+        && ((request.resource.data.tipo == 'texto' && request.resource.data.texto.size() >= 1 && falaLivre('chat'))
+          || (request.resource.data.tipo == 'perdida' && request.resource.data.texto == '' && falaLivre('voz')))
+        && request.resource.data.criado == request.time
+        && numerosConferem(request.resource.data.nome);
+      allow delete: if dono(uid) || (logado() && (resource == null || resource.data.de == request.auth.uid));
     }
 
     // Denúncia de um participante contra outro (lib/cidade/contato.ts): uma por pessoa e motivo; enviar de novo substitui e reabre.
@@ -426,6 +462,38 @@ service cloud.firestore {
         && request.resource.data.apelido.size() >= 2
         && request.resource.data.apelido.size() <= 24;
       allow delete: if dono(uid);
+    }
+
+    // Passaporte (conta.js): o número de cada conta, gerado no login, com que os outros a encontram no celular da Miolim City.
+    // passaportes/{numero} diz de quem é; passaporte_de/{uid} garante um só por conta. Os dois mudam sempre juntos, e trocar
+    // de número apaga o antigo. Não dá para listar: só acha a pessoa quem tem o número.
+    function numeroDe(uid) { return /databases/$(database)/documents/passaporte_de/$(uid); }
+    match /passaportes/{numero} {
+      function apelidoCerto() { return request.resource.data.apelido == getAfter(/databases/$(database)/documents/perfis/$(request.auth.uid)).data.apelido; }
+      allow get: if equipe() || admin() || (logado() && resource != null && resource.data.uid == request.auth.uid);
+      allow create: if conta() && livre(request.auth.uid)
+        && numero.matches('[1-9][0-9]{7}')
+        && so(['uid', 'apelido', 'criado'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.criado == request.time
+        && apelidoCerto()
+        && getAfter(numeroDe(request.auth.uid)).data.numero == numero;
+      allow update: if dono(resource.data.uid) && livre(request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['apelido'])
+        && apelidoCerto();
+      allow delete: if dono(resource.data.uid)
+        && (!existsAfter(numeroDe(request.auth.uid)) || getAfter(numeroDe(request.auth.uid)).data.numero != numero);
+    }
+    match /passaporte_de/{uid} {
+      function dela(numero) { return /databases/$(database)/documents/passaportes/$(numero); }
+      allow read: if dono(uid) || admin();
+      allow create, update: if dono(uid) && conta() && livre(uid)
+        && so(['numero', 'criado'])
+        && request.resource.data.numero is string
+        && request.resource.data.criado == request.time
+        && getAfter(dela(request.resource.data.numero)).data.uid == uid
+        && (resource == null || (resource.data.numero != request.resource.data.numero && !existsAfter(dela(resource.data.numero))));
+      allow delete: if dono(uid) && !existsAfter(dela(resource.data.numero));
     }
 
     // Cadastro e presença de cada conta (conta.js; aba "Usuários" do painel admin): o dono grava, só ele e admins leem.

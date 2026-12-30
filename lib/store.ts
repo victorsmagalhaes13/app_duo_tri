@@ -41,6 +41,8 @@ export type ContaState = {
   convidado?: string | null;
   /** Conta banida pelo admin: motivo e fim em ms (0 = permanente). */
   ban?: { motivo: string; ate: number; desde: string | null } | null;
+  /** Número do passaporte (8 algarismos); null = ainda não tem; undefined = ainda não lido. */
+  passaporte?: string | null;
   ultimaSync: number | null;
   erro: string | null;
   pendentes: number;
@@ -119,6 +121,8 @@ export type ContaAPI = {
   /** Sua posição em cada placar das chaves dadas em que você já pontuou. */
   posicoes?: (keys: string[]) => Promise<Posicao[]>;
   testes?: TestesAPI;
+  /** Número da conta, usado no celular da Miolim City. gerar = cria ou troca (o antigo deixa de funcionar). */
+  passaporte?: { atualizar: () => Promise<void>; gerar: () => Promise<string> };
 };
 
 type SalaoAPI = {

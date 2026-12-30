@@ -47,11 +47,20 @@ export default function Page() {
           tem acesso, para escolher testadores e melhorar os jogos.
         </li>
         <li>
-          <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos no progresso da conta seu avatar, suas moedas da cidade (que não valem dinheiro) e o item que você tem na mão, e, enquanto você está na cidade, seu apelido e a sala em que está. O
+          <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos no progresso da conta seu avatar, seus miocoins (a moeda da cidade, que não vale dinheiro), o item que você tem na mão e o registro do pedágio do patinete pago no dia, e, enquanto você está na cidade, seu apelido e a sala em que está. O
           chat e a voz só funcionam com quem aceitou o contato, vão direto do seu aparelho para o de quem está perto, e o Miolim não os grava. O microfone só liga quando você toca no botão. Para essa conexão direta, os
           aparelhos dos outros participantes recebem seu endereço IP. Se alguém for retirado ou silenciado pela equipe, guardamos o apelido e o prazo até ele acabar.
           Se você jogar em um evento, guardamos seu apelido, sua entrada na sala de espera, suas partidas (adversário, lances ou pontos e resultado) e suas vitórias, que os outros
           participantes da cidade podem ver, até a equipe apagar o evento ou você excluir a conta. As pessoas que você bloquear ficam salvas no progresso da sua conta.
+        </li>
+        <li>
+          <b>Passaporte:</b> cada conta recebe um número de 8 algarismos, gerado no login. Na Miolim City, quem tem o seu número vê seu apelido e pode mandar mensagem e ligar para
+          você. Você pode trocar o número no perfil; o antigo deixa de funcionar.
+        </li>
+        <li>
+          <b>Celular da Miolim City:</b> diferente do chat por perto, as mensagens do celular <b>ficam guardadas</b> nos nossos bancos, com apelido, número, data e texto, para chegar a
+          quem está fora. Guardamos também o registro das ligações não atendidas e, no progresso da conta, os contatos que você salva. Só os dois participantes veem as mensagens pelo site. A voz das
+          ligações vai direto de um aparelho para o outro e não é gravada; nessa conexão, os dois aparelhos recebem o endereço IP um do outro. Apagar uma conversa apaga só a sua cópia.
         </li>
         <li>
           <b>Denúncias na Miolim City:</b> se você denunciar alguém, guardamos o apelido e o identificador dos dois, o motivo, o que você escrever e a data, para analisar o caso e
@@ -96,7 +105,7 @@ export default function Page() {
           <b>Vercel:</b> hospedagem do site.
         </li>
         <li>
-          <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser a quem aceitou o contato e o endereço IP da conexão.
+          <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser a quem aceitou o contato, as mensagens e ligações do celular e o endereço IP da conexão.
         </li>
         <li>
           <b>Autoridades:</b> quando a lei exigir.
@@ -107,13 +116,13 @@ export default function Page() {
       <h2>5. Por quanto tempo guardamos</h2>
       <p>
         Os dados da conta ficam guardados enquanto ela existir. Ao excluí-la, eles são apagados dos nossos bancos; cópias técnicas dos provedores podem levar mais algum
-        tempo para sair. Se a conta for excluída durante uma suspensão, o registro dela é mantido, sem e-mail nem apelido. Denúncias recebidas na Miolim City também podem ser mantidas. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
+        tempo para sair. Se a conta for excluída durante uma suspensão, o registro dela é mantido, sem e-mail nem apelido. Denúncias recebidas na Miolim City também podem ser mantidas. As mensagens do celular ficam até você apagá-las; uma que você já apagou do seu celular continua com quem a recebeu, mesmo depois de excluir a conta, até essa pessoa apagar. Podemos manter o que a lei obrigar. Dados salvos só no aparelho ficam nele até você limpá-los.
       </p>
 
       <h2 id="excluir">6. Como excluir sua conta</h2>
       <p>
         Entre na sua conta, abra o <a href="perfil">perfil</a> e, no card “Conta”, escolha <b>Excluir minha conta</b>. Isso apaga o login, o cadastro, o apelido, o progresso na nuvem,
-        os placares e os dados de testador. Se não conseguir entrar ou se a conta estiver suspensa, peça a exclusão pelo e-mail <Contato />, usando o endereço da conta.
+        os placares, o número do passaporte, as mensagens que ainda estão no seu celular da Miolim City (inclusive a cópia entregue das que você enviou) e os dados de testador. Se não conseguir entrar ou se a conta estiver suspensa, peça a exclusão pelo e-mail <Contato />, usando o endereço da conta.
       </p>
 
       <h2>7. Seus direitos</h2>

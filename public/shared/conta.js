@@ -33,6 +33,7 @@
     convidado: null, // apelido do convidado neste navegador (sem login; fora do ranking)
     teste: null,     // testador: { status: nenhum | pendente | aprovado | recusado, inscricao, resposta, desde, pedidos }; null = ainda não lido
     ban: null,       // conta banida: { motivo, ate (ms; 0 = permanente), desde }
+    passaporte: undefined, // número do passaporte da conta; null = ainda não tem; undefined = ainda não lido
     ultimaSync: readJ(M + 'ultima', null),
     erro: null,
   };
@@ -239,9 +240,9 @@
       criado: Date.parse(meta.creationTime || '') || null,
       ultimoLogin: Date.parse(meta.lastSignInTime || '') || null,
     } : null;
-    emit({ user, apelido: user && prev === user.id ? st.apelido : null, teste: user && prev === user.id ? st.teste : null, ban: user && prev === user.id ? st.ban : null, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
+    emit({ user, apelido: user && prev === user.id ? st.apelido : null, teste: user && prev === user.id ? st.teste : null, ban: user && prev === user.id ? st.ban : null, passaporte: user && prev === user.id ? st.passaporte : undefined, status: user ? (navigator.onLine ? 'ok' : 'offline') : 'ok' });
     aplicarBan();
-    if (user && prev !== user.id) Promise.all([carregarPerfil(u), lerBan(true)]).then(() => { carregarTeste(u.uid); C.sync(); marcarPresenca(); });
+    if (user && prev !== user.id) (perfilLido = Promise.all([carregarPerfil(u), lerBan(true)])).then(() => { carregarTeste(u.uid); C.sync(); marcarPresenca(); carregarPassaporte(u.uid); });
     if (!user) marcarTestador(null);
   }
   /** Antes só havia ranking para convidados anônimos; agora não: tira os placares dele do ranking e sai.
@@ -278,6 +279,85 @@
       if (st.user && st.user.id === uid) emit({ apelido: nome });
     } catch(e){}
   }
+
+  /* ---------------- Passaporte ----------------
+     Número de 8 algarismos de cada conta, gerado sozinho no login: passaportes/{numero} = { uid, apelido, criado } e
+     passaporte_de/{uid} = { numero, criado }, sempre gravados juntos (as regras conferem). É o número do celular da
+     Miolim City (lib/cidade/celular.ts). O perfil mostra e troca; trocar apaga o antigo, que para de funcionar.
+     O número lido fica no aparelho, para não consultar o banco a cada página aberta. */
+  const PASSAPORTE = M + 'passaporte:';
+  const sorteia = () => { const a = crypto.getRandomValues(new Uint32Array(1))[0]; return String(10000000 + (a % 90000000)); };
+  function guardarPassaporte(uid, numero){
+    if (excluindo || !st.user || st.user.id !== uid) return;
+    writeJ(PASSAPORTE + uid, numero);
+    emit({ passaporte: numero });
+  }
+  async function lerPassaporte(uid, tk){ const d = await N.ler('passaporte_de/' + uid, tk); return (d && d.numero) || null; }
+  /** Grava um número novo no lugar de `antigo` (null = primeiro). Número já usado por outra conta: sorteia de novo. */
+  async function novoPassaporte(uid, antigo, tk){
+    for (let i = 0; ; i++){
+      const numero = sorteia();
+      const cria = N.escrita('passaportes/' + numero, { uid, apelido: st.apelido }, { agora: ['criado'] });
+      const meu = N.escrita('passaporte_de/' + uid, { numero }, { agora: ['criado'] });
+      cria.currentDocument = { exists: false };
+      meu.currentDocument = { exists: !!antigo };
+      try {
+        await N.gravar((antigo ? [N.apagar('passaportes/' + antigo)] : []).concat(cria, meu), tk);
+        return numero;
+      } catch(e){
+        if (i >= 2 || !/ALREADY_EXISTS|FAILED_PRECONDITION|PERMISSION_DENIED|NOT_FOUND|ABORTED/.test((e && e.code) || '')) throw e;
+        const agora = await lerPassaporte(uid, tk); // outra aba ou aparelho pode ter gerado agora mesmo
+        if (agora && !antigo) return agora;
+        antigo = agora;
+      }
+    }
+  }
+  let passando = null;
+  let perfilLido = Promise.resolve(); // o apelido precisa estar lido antes de gerar
+  /** Lê o número da conta e gera se ela ainda não tem. `forcar` confere no banco, mesmo com o número guardado aqui. */
+  function carregarPassaporte(uid, forcar){
+    if (passando) return passando;
+    const c = readJ(PASSAPORTE + uid, null);
+    if (c && !forcar){ guardarPassaporte(uid, c); return Promise.resolve(); }
+    passando = (async () => {
+      try {
+        const tk = await token();
+        let numero = await lerPassaporte(uid, tk);
+        if (!numero && st.apelido && !st.ban && !excluindo) numero = await novoPassaporte(uid, null, tk);
+        else if (numero && forcar && st.apelido) await apelidoNoPassaporte(uid, numero, tk);
+        guardarPassaporte(uid, numero);
+      } catch(e){
+        // Sem internet fica o que já se sabia; regras ainda não publicadas: sem número (o perfil oferece gerar).
+        if (st.passaporte === undefined && e && e.code === 'PERMISSION_DENIED') guardarPassaporte(uid, null);
+      } finally { passando = null; }
+    })();
+    return passando;
+  }
+  /** O apelido que aparece para quem procura o número acompanha o do perfil. */
+  async function apelidoNoPassaporte(uid, numero, tk){
+    const d = await N.ler('passaportes/' + numero, tk);
+    if (d && d.uid === uid && d.apelido !== st.apelido) await N.gravar([N.escrita('passaportes/' + numero, { apelido: st.apelido }, { mesclar: true })], tk);
+  }
+  C.passaporte = {
+    /** Confere o número no banco (ex.: ao abrir o perfil ou a cidade). */
+    async atualizar(){
+      await perfilLido;
+      if (st.user && navigator.onLine) await carregarPassaporte(st.user.id, true);
+    },
+    /** Gera o número ou, se já houver, troca por outro (o antigo deixa de funcionar). */
+    async gerar(){
+      exigirConta();
+      await perfilLido;
+      if (passando) await passando;
+      const uid = st.user.id;
+      try {
+        if (!st.apelido) await carregarPerfil(auth.currentUser);
+        const tk = await token();
+        guardarPassaporte(uid, await novoPassaporte(uid, await lerPassaporte(uid, tk), tk));
+      } catch(e){ throw new Error(msg(e)); }
+      return st.passaporte;
+    },
+  };
 
   /* ---------------- Cadastro e presença ----------------
      cadastros/{uid}: quem tem conta e quando foi visto (aba "Usuários" do painel admin; só o dono e admins leem).
@@ -523,6 +603,7 @@
     Object.keys(local).forEach(k => { const p = placar(uid, k, parse(local[k]), nome); if (p) escritas.push(p); });
     try { await gravarTudo(escritas, await token()); } catch(e){ throw new Error(msg(e)); }
     emit({ apelido: nome });
+    if (st.passaporte) carregarPassaporte(uid, true); // o número também mostra o apelido novo
     marcarPresenca(true); // o painel admin mostra o apelido novo
   };
   /** Exclui a conta e tudo que é dela na nuvem (LGPD): placares, progresso, apelido, cadastro, dados de testador e o login.
@@ -544,6 +625,7 @@
       clearTimeout(timer);
       if (running) await running;
       if (presenca) await presenca;
+      if (passando) await passando;
       const tk = await token();
       const chaves = new Set((opts.chaves || []).concat(Object.keys(snapshot())).filter(RANKEIA));
       const kv = { from: [{ collectionId: 'kv' }], limit: 400 };
@@ -576,6 +658,17 @@
         // Placar e sala de espera dos eventos de que participou (lista gravada por lib/cidade/eventos.ts).
         await gravarTudo(evs.flatMap(x => ['competidores', 'fila'].map(c => N.apagar('cidade_eventos/' + x + '/' + c + '/' + uid))), tk);
       } catch(e){ if (!e || e.code !== 'PERMISSION_DENIED') throw e; } // regras da cidade ainda não publicadas: não há nada lá
+      // Celular da Miolim City: a própria caixa e a cópia, com quem recebeu, das mensagens que a pessoa ainda guarda; e o passaporte.
+      try {
+        const caixa = { from: [{ collectionId: 'mensagens' }], limit: 200 };
+        for (;;){
+          const l = await N.consultar('cidade_celular/' + uid, caixa, tk);
+          if (!l.length) break;
+          await gravarTudo(l.flatMap(d => [uid].concat(d.dados.de === uid ? d.dados.para : []).map(q => N.apagar('cidade_celular/' + q + '/mensagens/' + d.id))), tk);
+        }
+        const numero = await lerPassaporte(uid, tk);
+        if (numero) await N.gravar([N.apagar('passaportes/' + numero), N.apagar('passaporte_de/' + uid)], tk);
+      } catch(e){ if (!e || e.code !== 'PERMISSION_DENIED') throw e; } // regras do celular ainda não publicadas
       // Tudo do testador numa gravação só: as regras só liberam avaliações e pedidos se o acesso de testador sai junto.
       const pedidos = await N.consultar('pedidos_teste/' + uid, { from: [{ collectionId: 'pedidos' }] }, tk);
       await N.gravar([N.apagar('testadores/' + uid), N.apagar('inscricoes_teste/' + uid), N.apagar('perfis/' + uid), N.apagar('cadastros/' + uid)]

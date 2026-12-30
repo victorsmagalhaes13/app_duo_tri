@@ -37,6 +37,10 @@ Coleções criadas pelo site:
 | `cidade_eventos/{evento}/fila/{uid}` | sala de espera: `apelido`, `partida` ('' = procurando), `desde` e `visto` (renovado a cada 10 s) |
 | `cidade_eventos/{evento}/partidas/{id}` | partida entre dois jogadores (`a` e `b`): `nomeA/B`, `semente`, `vistoA/B`, `inicio`, `lances`, `vez` e `quando` (frente a frente), `pontosA/B` e `fimA/B` (duelo), `vencedor`, `motivo` e `creditado`. O vencedor só é gravado quando as regras conseguem conferir. Apagada com o evento ou com a conta |
 | `cidade_denuncias/{alvo}_{de}_{tipo}` | denúncia entre participantes: `alvo`, `apelidoAlvo`, `de`, `apelidoDe`, `tipo`, `detalhe`, `status` (`aberta`, `resolvida`, `descartada`) e `criado`. Só admins e quem denunciou leem; o admin responde na aba "Miolim City" |
+| `passaportes/{numero}` | número de 8 algarismos de cada conta: `uid`, `apelido` e `criado`. Não dá para listar; a equipe e os testadores só acham quem têm o número |
+| `passaporte_de/{uid}` | o número da conta (`numero`, `criado`); garante um só por conta. Muda sempre junto com `passaportes` |
+| `cidade_celular/{uid}/mensagens/{id}` | caixa do celular da Miolim City: `de`, `para`, `nome`, `nomePara`, `num`, `numPara`, `tipo` (`texto` ou `perdida`), `texto` e `criado`. Cada mensagem é gravada nas duas caixas; só o dono da caixa lê, nem o admin |
+| `cidade_sinais/{para}_{de}_l` | recado de ligação do celular (`ligar`, `atende`, `desliga`), apagado depois de usado |
 | `cidade_sinais/{para}_{de}` | recado de conexão entre dois navegadores (WebRTC), apagado depois de usado; só os dois envolvidos leem. Chat e voz não passam pelo banco |
 ## 3. Login (Authentication)
 

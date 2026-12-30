@@ -1,12 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { CHAVE_LIDAS, lerMensagens, naoLidas, permitidas, validaLidas, type Mensagem, type NuvemCelular } from '@/lib/cidade/celular';
 import { VOLTA, useAcessoCidade } from '@/lib/cidade/config';
+import { CHAVE_BLOQUEIOS, validaBloqueios } from '@/lib/cidade/contato';
+import { storeGet } from '@/lib/store';
 import { ArrowIcon } from './Icons';
 
 /** Entrada da Miolim City no dashboard. Em desenvolvimento: só admins e testadores veem. */
 export function CidadeConvite() {
-  const { acesso } = useAcessoCidade();
+  const { acesso, api, conta } = useAcessoCidade();
+  const uid = (acesso === 'online' && conta?.user?.id) || '';
+  const [mensagens, setMensagens] = useState<Mensagem[]>([]);
+  // Mensagens que chegaram no celular da cidade enquanto a pessoa estava fora.
+  useEffect(() => {
+    const n = (window as unknown as { Salao?: { nuvem?: NuvemCelular } }).Salao?.nuvem;
+    if (!uid || !api?.token || !n) return;
+    let vivo = true;
+    api.token().then(tk => lerMensagens(n, tk, uid, 0, 30)).then(l => vivo && setMensagens(l)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [uid, api]);
+  const novas = uid && mensagens.length ? naoLidas(uid, permitidas(mensagens, validaBloqueios(storeGet(CHAVE_BLOQUEIOS, null))), validaLidas(storeGet(CHAVE_LIDAS, null))) : 0;
   // Abriu o dashboard: os jogos voltam a sair para cá, e não para a cidade.
   useEffect(() => {
     const limpa = () => {
@@ -34,6 +50,7 @@ export function CidadeConvite() {
       <span className="cidade-convite-txt">
         <strong>Miolim City</strong>
         <span>Crie seu avatar, ande pela cidade e entre nos jogos pelos estandes. Converse por chat ou voz com quem estiver perto.</span>
+        {novas > 0 && <b className="cidade-convite-novas" role="status">{novas === 1 ? '1 mensagem nova' : `${novas >= 30 ? '30 ou mais' : novas} mensagens novas`} no seu celular da cidade</b>}
         <small>Em desenvolvimento: só a equipe e os testadores veem.</small>
       </span>
       <span className="cidade-convite-ir">Entrar na cidade <ArrowIcon size={15} /></span>
