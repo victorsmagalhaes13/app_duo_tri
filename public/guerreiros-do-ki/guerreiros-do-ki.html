@@ -143,12 +143,13 @@ canvas#c{display:block;width:min(100%, calc((var(--palco-h) - 20px) * 16 / 9));m
 
 <script src="../shared/salao.js"></script>
 <script src="../shared/teclas.js"></script>
+<script src="../shared/pintura.js"></script>
 <script>
 (() => {
 'use strict';
 const S = window.Salao;
 const $ = s => document.querySelector(s);
-const cv = $('#c'), ctx = cv.getContext('2d');
+const cv = $('#c'), V = S.pintura; let ctx = cv.getContext('2d');
 
 /* ===== Constantes ===== */
 const W = 960, H = 540, GROUND = 476, TOPY = 30, LX = 34, RX = 926, STEP = 1 / 120, ROUND_T = 60;
@@ -182,10 +183,14 @@ const CH = {
 const ROSTER = ['kael', 'vexa', 'brutor', 'zero'];
 
 const STAGES = {
-  planalto: {name:'Planalto dos Ventos', sky:['#2f6fc4','#7fb8ec','#f2e4bf'], sun:[790,110,44,'#fff6d6'], m1:'#c09670', m2:'#8c5b3c', mt:'#e0b386', g:['#7a9a46','#3f5a26'], cloud:'rgba(255,255,255,.75)'},
-  deserto:  {name:'Cânion Rubro', sky:['#2b1640','#b8474a','#f6b066'], sun:[200,170,62,'#ffd38a'], m1:'#7a3a2c', m2:'#53241b', mt:'#a3553a', g:['#b8703e','#6a3820'], cloud:'rgba(255,200,170,.4)'},
-  alien:    {name:'Lua Esmeralda', sky:['#07211f','#1f6b55','#b8e07a'], sun:[720,96,34,'#e9ffd0'], moon2:[830,160,16], m1:'#2b5244', m2:'#16322a', mt:'#4a8068', g:['#4a6e5a','#1e3428'], cloud:'rgba(220,255,230,.3)', stars:true},
-  ruinas:   {name:'Ruínas da Noite', sky:['#05060f','#151c44','#4c3f7e'], sun:[760,100,38,'#eef0ff'], m1:'#1e2446', m2:'#10142b', mt:'#2f3668', g:['#2d3044','#121420'], cloud:'rgba(170,180,255,.2)', stars:true}
+  planalto: {name:'Planalto dos Ventos', sky:['#0f56c8','#4aa6f0','#ffe6b0'], sun:[770,120,38,'#fff4c8'], mt:'#e0b386', m2:'#8c5b3c', luz:'#fff0c0', nuvem:{luz:'#ffffff', sombra:'#8fb4e0', quanto:.44}, bruma:'#bfe0f4', brilho:.5, sol:true,
+    montes:[{tipo:'mesa', base:400, amp:215, f:.0013, semente:.21, luz:'#f0b078', sombra:'#8a5a6a', nevoa:.34}, {tipo:'mesa', base:470, amp:190, f:.0017, semente:.66, luz:'#e08a48', sombra:'#6a2f2c', nevoa:.06}], piso:{tipo:'terra', cor:'#7cb03a', junta:'#a8703c', molhado:0}, planta:'#4f9a2a'},
+  deserto:  {name:'Cânion Rubro', sky:['#3a1050','#d03a4a','#ffbe5a'], sun:[210,172,54,'#ffdf90'], mt:'#a3553a', m2:'#53241b', luz:'#ffc070', nuvem:{luz:'#ffb070', sombra:'#6a1f4a', quanto:.5}, bruma:'#ff9050', brilho:.85, sol:true,
+    montes:[{tipo:'mesa', base:404, amp:225, f:.0012, semente:.52, luz:'#ff7a40', sombra:'#7a1f3a', nevoa:.3}, {tipo:'mesa', base:474, amp:200, f:.0016, semente:.05, luz:'#d8482a', sombra:'#3a0f22', nevoa:.04}], piso:{tipo:'terra', cor:'#d8703a', junta:'#6a2418', molhado:0}, planta:null},
+  alien:    {name:'Lua Esmeralda', sky:['#02122a','#0a7a6a','#b8ff7a'], sun:[720,112,40,'#eaffc8'], moon2:[842,186,18], mt:'#4a8068', m2:'#16322a', luz:'#c8ffa0', nuvem:{luz:'#a8ffd0', sombra:'#0a4a54', quanto:.42}, bruma:'#4ad8a0', brilho:.6, stars:true,
+    montes:[{tipo:'mesa', base:402, amp:230, f:.0015, semente:.8, luz:'#3ad09a', sombra:'#0c3a4a', nevoa:.28}, {tipo:'mesa', base:474, amp:205, f:.0019, semente:.36, luz:'#1f8a70', sombra:'#041c2a', nevoa:.03}], piso:{tipo:'terra', cor:'#2f9a7a', junta:'#0a3038', molhado:.75}, cristal:['#ff5ad0','#5affd8']},
+  ruinas:   {name:'Ruínas da Noite', sky:['#050624','#2a1f7a','#c05ab8'], sun:[752,124,50,'#f2f0ff'], mt:'#2f3668', m2:'#10142b', luz:'#c8c4ff', nuvem:{luz:'#b8a4ff', sombra:'#1c1650', quanto:.48}, bruma:'#7a4ab8', brilho:.7, stars:true,
+    montes:[{base:398, amp:200, f:.0012, semente:.48, luz:'#7a78d8', sombra:'#1c1a5a', nevoa:.3, neve:'#d0ccff'}, {base:468, amp:120, f:.002, semente:.9, luz:'#3f3a90', sombra:'#0a0a2a', nevoa:.05}], piso:{tipo:'laje', cor:'#5a5890', junta:'#0c0a24', molhado:.4}, ruina:true}
 };
 
 const DIFF = {
@@ -1098,181 +1103,143 @@ function resize(){
 }
 window.addEventListener('resize', resize);
 
-function mesa(m, base, col, top){
-  const {x, w, h} = m;
-  ctx.fillStyle = col; ctx.beginPath();
-  ctx.moveTo(x - w * .62, base); ctx.lineTo(x - w * .52, base - h * .55); ctx.lineTo(x - w * .46, base - h);
-  ctx.lineTo(x + w * .44, base - h); ctx.lineTo(x + w * .5, base - h * .6); ctx.lineTo(x + w * .62, base); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = top; ctx.beginPath();
-  ctx.moveTo(x - w * .46, base - h); ctx.lineTo(x + w * .44, base - h); ctx.lineTo(x + w * .45, base - h + 7); ctx.lineTo(x - w * .465, base - h + 7); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = 2;
-  for (let i = 1; i < 4; i++){ const yy = base - h + h * i / 4; ctx.beginPath(); ctx.moveTo(x - w * .5, yy); ctx.lineTo(x + w * .5, yy + 3); ctx.stroke(); }
+/* cenário pintado uma vez por arena, com as nuvens soltas passando na frente do céu */
+function pintaArena(st){
+  const q = V.tela(W * 2, H * 2), g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(2, 0, 0, 2, 0, 0); g.lineCap = g.lineJoin = 'round';
+  g.drawImage(V.paisagem({w:W, h:H, chao:GROUND, ceu:st.sky, astro:st.sun, lua:st.sol ? false : undefined, brilho:st.brilho, nuvem:st.nuvem, estrelas:st.stars, bruma:st.bruma, camadas:st.montes, piso:st.piso}), 0, 0, W, H);
+  if (st.moon2){ const [x, y, r] = st.moon2; V.luzEm(g, x, y, r * 3, '#9affd0', .5); const b = g.createRadialGradient(x - r * .4, y - r * .4, 1, x, y, r); b.addColorStop(0, '#f4ffe4'); b.addColorStop(.6, '#8ae0b0'); b.addColorStop(1, '#1c6a60'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  if (st.ruina) for (const [x, h, w] of [[60, 250, 30], [168, 150, 26], [236, 300, 32], [650, 190, 28], [826, 290, 34], [914, 210, 30]]){ // colunas partidas com runas acesas
+    const y = GROUND + 3; V.forma(g, k => { k.moveTo(x - w / 2, y); k.lineTo(x - w / 2 + 2, y - h); k.lineTo(x - w * .16, y - h + 9); k.lineTo(x + w * .1, y - h - 11); k.lineTo(x + w / 2 - 2, y - h + 4); k.lineTo(x + w / 2, y); }, '#6a68a8', x < 752 ? x + w / 2 : x - w / 2, 0, x < 752 ? x - w / 2 : x + w / 2, 0, {k:.32, fim:.74});
+    g.strokeStyle = 'rgba(8,6,30,.42)'; g.lineWidth = 1.6; for (let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(x + i * w * .17, y - h + 14); g.lineTo(x + i * w * .17, y - 12); g.stroke(); } V.forma(g, V.poli([[x - w * .72, y], [x + w * .72, y], [x + w * .6, y - 13], [x - w * .6, y - 13]]), '#6a68a8', x + w, y - 13, x - w, y, {fim:.7}); g.fillStyle = '#7af0ff'; for (let i = 0; i < 4; i++) g.fillRect(x - 2.5, y - h * .75 + i * 17, 5, 8 - i); V.luzEm(g, x, y - h * .75 + 28, 52, '#4ad0ff', .5); }
+  if (st.cristal) for (let i = 0; i < 15; i++){ const x = 20 + hash(i * 7.1) * 920, h = 24 + hash(i * 3.7) * 66, c = st.cristal[i % 2], y = GROUND + 4; V.luzEm(g, x, y - h * .4, h * 1.15, c, .42); for (const [d, k, a] of [[-9, .55, -.34], [8, .68, .3], [0, 1, .03]]){ const tx = x + d + Math.sin(a) * h * k, ty = y - h * k; V.forma(g, V.poli([[x + d - 5 * k, y], [tx - 4 * k, ty + 9], [tx, ty], [x + d + .5, y]]), c, tx, ty, x, y, {k:.6, linha:false}); V.forma(g, V.poli([[x + d + .5, y], [tx, ty], [tx + 4.5 * k, ty + 10], [x + d + 6 * k, y]]), c, tx, ty, x, y, {k:.16, fim:.7, linha:false}); } }
+  if (st.planta) for (let i = 0; i < 1500; i++){ const d = Math.pow(hash(i * 1.3), 1.5) * 60, x = hash(i * 2.9) * W, h = 5 + d * .16 + hash(i) * 5, y = GROUND + 2 + d; g.strokeStyle = hash(i * 9.1) > .975 ? ['#ff5a7a', '#fff2a0', '#ffffff'][i % 3] : V.tom(st.planta, (hash(i * 4.4) - .45) * .7); g.lineWidth = .9 + d * .014; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1, y - h * .6, x + (hash(i * 6) - .3) * 7, y - h); g.stroke(); }
+  for (let i = 0; i < 34; i++){ const d = Math.pow(hash(i * 5.7), 1.3) * 54, x = hash(i * 3.1) * W, r = (2 + hash(i * 8) * 6) * (.5 + d / 50), y = GROUND + 5 + d, c = V.tom(st.montes[1].luz, -.1); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 2, y + r * .4, r * 1.5, r * .45, 0, 0, TAU); g.fill(); V.forma(g, V.poli([[x - r * 1.2, y + r * .4], [x - r * .8, y - r * .5], [x + r * .1, y - r * .85], [x + r, y - r * .3], [x + r * 1.25, y + r * .4]]), c, x + r, y - r, x - r, y + r, {k:.35, fim:.7}); }
+  const vg = g.createRadialGradient(W / 2, H / 2 - 10, 300, W / 2, H / 2, 660); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,2,18,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  st.bg = q; st.nv = [0, 1, 2].map(i => V.nuvem(st.nuvem.luz, st.nuvem.sombra, .17 + i * .31));
 }
 function drawBG(){
-  const st = stage;
-  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
-  g.addColorStop(0, st.sky[0]); g.addColorStop(.6, st.sky[1]); g.addColorStop(1, st.sky[2]);
-  ctx.fillStyle = g; ctx.fillRect(-40, -40, W + 80, GROUND + 40);
-  if (st.stars){ ctx.fillStyle = '#ffffff'; scenery.stars.forEach((s, i) => { ctx.globalAlpha = .35 + .4 * Math.sin(tA * 2 + i); ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); }); ctx.globalAlpha = 1; }
-  const [sx, sy, sr, scol] = st.sun;
-  const sg = ctx.createRadialGradient(sx, sy, sr * .4, sx, sy, sr * 3.2);
-  sg.addColorStop(0, hexA(scol, .5)); sg.addColorStop(1, hexA(scol, 0));
-  ctx.fillStyle = sg; ctx.fillRect(sx - sr * 3.2, sy - sr * 3.2, sr * 6.4, sr * 6.4);
-  ctx.fillStyle = scol; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
-  if (st.moon2){ ctx.fillStyle = '#d6f5c8'; ctx.beginPath(); ctx.arc(st.moon2[0], st.moon2[1], st.moon2[2], 0, TAU); ctx.fill(); }
-  ctx.fillStyle = st.cloud;
-  scenery.clouds.forEach(c => {
-    ctx.beginPath();
-    ctx.ellipse(c.x, c.y, 60 * c.s, 16 * c.s, 0, 0, TAU); ctx.ellipse(c.x - 30 * c.s, c.y + 4, 36 * c.s, 12 * c.s, 0, 0, TAU);
-    ctx.ellipse(c.x + 24 * c.s, c.y - 8 * c.s, 34 * c.s, 16 * c.s, 0, 0, TAU); ctx.fill();
-  });
-  scenery.far.forEach(m => mesa(m, GROUND - 30, st.m1, shade(st.m1, .12)));
-  ctx.fillStyle = hexA(st.sky[2], .25); ctx.fillRect(-40, GROUND - 80, W + 80, 80);
-  scenery.near.forEach(m => mesa(m, GROUND + 2, st.m2, st.mt));
-  const gg = ctx.createLinearGradient(0, GROUND, 0, H);
-  gg.addColorStop(0, st.g[0]); gg.addColorStop(1, st.g[1]);
-  ctx.fillStyle = gg; ctx.fillRect(-40, GROUND, W + 80, H - GROUND + 40);
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-40, GROUND, W + 80, 2);
-  ctx.fillStyle = 'rgba(0,0,0,.18)';
-  scenery.rocks.forEach(r => { ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * 1.6, r.r * .7, 0, 0, TAU); ctx.fill(); });
+  const st = stage; if (!st.bg) pintaArena(st);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(st.bg, -24, -13.5, W + 48, H + 27);
+  scenery.clouds.forEach((c, i) => { if (i > 3) return; ctx.globalAlpha = .8; const w = 230 * c.s, h = 98 * c.s; ctx.drawImage(st.nv[i % 3], c.x - w / 2, c.y * .7 - h / 2 + 10, w, h); }); ctx.globalAlpha = 1;
+  if (st.stars) for (let i = 0; i < 26; i++){ const s = scenery.stars[i]; V.luzEm(ctx, s.x, s.y * .8, 3 + s.r * 2, '#ffffff', .35 + .35 * Math.sin(tA * 2 + i)); }
   craters.forEach(c => {
-    ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(c.x, GROUND + 8, c.r, c.r * .24, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(c.x, GROUND + 8, c.r * 1.05, c.r * .27, 0, Math.PI, TAU); ctx.stroke();
+    const y = GROUND + 9, g = ctx.createRadialGradient(c.x, y, 1, c.x, y, c.r); g.addColorStop(0, 'rgba(8,2,6,.85)'); g.addColorStop(.7, 'rgba(20,8,10,.6)'); g.addColorStop(1, 'rgba(20,8,10,0)');
+    ctx.save(); ctx.translate(0, y); ctx.scale(1, .26); ctx.translate(0, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, y, c.r, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(10,4,8,.55)'; ctx.lineWidth = 1.4; for (let i = 0; i < 7; i++){ const a = i / 7 * TAU + hash(c.x + i), l = c.r * (1.1 + hash(c.x * 2 + i) * .8); ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * c.r * .6, y + Math.sin(a) * c.r * .16); ctx.lineTo(c.x + Math.cos(a + .14) * l * .8, y + Math.sin(a + .14) * l * .2); ctx.lineTo(c.x + Math.cos(a) * l, y + Math.sin(a) * l * .25); ctx.stroke(); }
+    ctx.strokeStyle = V.alfa(st.luz, .5); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(c.x, y, c.r * 1.02, c.r * .27, 0, .2, Math.PI - .2); ctx.stroke();
   });
 }
 
 function line(x1, y1, x2, y2, w, col){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
 function circ(x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
-function limbArm(x, y, a, e, cs, ck, cb){
-  const ex = x + Math.sin(a) * 19, ey = y + Math.cos(a) * 19, a2 = a + e, hx = ex + Math.sin(a2) * 17, hy = ey + Math.cos(a2) * 17;
-  line(x, y, ex, ey, 10, cs); line(ex, ey, hx, hy, 9, ck);
-  line(ex + (hx - ex) * .62, ey + (hy - ey) * .62, ex + (hx - ex) * .86, ey + (hy - ey) * .86, 10.5, cb);
-  circ(hx, hy, 6, ck);
+const pt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function limbArm(x, y, a, e, cs, ck, cb, o, nu){
+  const A = [x, y], E = [x + Math.sin(a) * 19, y + Math.cos(a) * 19], a2 = a + e, M = [E[0] + Math.sin(a2) * 17, E[1] + Math.cos(a2) * 17], c = ctx;
+  if (nu){ V.membro(c, V.juntas(A, E, M, [6.6, 6.5, 4.6, 5.3, 3.5]), ck, o); V.membro(c, [[x, y, 7]], cs, o); }
+  else { const p = pt(A, E, .86); V.membro(c, V.juntas(A, E, M, [6.2, 6, 4.5, 5.2, 3.5]), ck, o); V.membro(c, [[x, y, 7], [...pt(A, E, .5), 6.8], [...p, 7.4]], cs, o); if (!o){ c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1; for (const t of [.35, .62]){ const q = pt(A, E, t), n = [Math.cos(a), -Math.sin(a)]; c.beginPath(); c.moveTo(q[0] - n[0] * 5, q[1] - n[1] * 5); c.quadraticCurveTo(q[0] + Math.sin(a) * 3, q[1] + Math.cos(a) * 3, q[0] + n[0] * 4, q[1] + n[1] * 4); c.stroke(); } } }
+  V.membro(c, [[...pt(E, M, .52), 5.5], [...pt(E, M, .86), 5]], cb, o || {brilho:.5});
+  V.membro(c, [[M[0], M[1], 5.6]], ck, o); if (!o){ const s = Math.sin(a2), k = Math.cos(a2); for (let i = -1; i <= 2; i++) V.membro(c, [[M[0] + s * 3.8 + k * (i - .5) * 2.4, M[1] + k * 3.8 - s * (i - .5) * 2.4, 1.9]], V.tom(ck, .1)); }
 }
-function limbLeg(x, y, a, e, cp, cb){
-  const kx = x + Math.sin(a) * 25, ky = y + Math.cos(a) * 25, a2 = a + e, fx = kx + Math.sin(a2) * 25, fy = ky + Math.cos(a2) * 25;
-  line(x, y, kx, ky, 13, cp);
-  const mx = kx + (fx - kx) * .5, my = ky + (fy - ky) * .5;
-  line(kx, ky, mx, my, 11.5, cp); line(mx, my, fx, fy, 12, cb);
-  line(fx, fy, fx + Math.cos(a2) * 8, fy - Math.sin(a2) * 8, 10, cb);
+function limbLeg(x, y, a, e, cp, cb, o){
+  const A = [x, y], K = [x + Math.sin(a) * 25, y + Math.cos(a) * 25], a2 = a + e, F1 = [K[0] + Math.sin(a2) * 25, K[1] + Math.cos(a2) * 25], c = ctx, M = pt(K, F1, .5), n = [Math.cos(a2), -Math.sin(a2)];
+  V.membro(c, [[F1[0] - n[0] * 1.5, F1[1] - n[1] * 1.5, 5.4], [F1[0] + n[0] * 6, F1[1] + n[1] * 6, 4.8], [F1[0] + n[0] * 11, F1[1] + n[1] * 11, 3.4]], cb, o); V.membro(c, [[...pt(K, F1, .42), 6.6], [...F1, 5.4]], cb, o);
+  V.membro(c, [[x, y, 8], [...pt(A, K, .45), 9.4], [...K, 7.6], [...pt(K, F1, .3), 8.4], [...M, 7]], cp, o);
+  if (!o){ V.membro(c, [[M[0] - n[0] * 5, M[1] - n[1] * 5, 2.2], [M[0] + n[0] * 5, M[1] + n[1] * 5, 2.2]], V.tom(cb, .35), {brilho:.5}); const k = [Math.cos(a), -Math.sin(a)]; for (const [t, d] of [[.3, 4], [.6, -3], [.85, 3]]){ const q = pt(A, K, t); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(q[0] - k[0] * 6, q[1] - k[1] * 6); c.quadraticCurveTo(q[0] + Math.sin(a) * d, q[1] + Math.cos(a) * d, q[0] + k[0] * 5, q[1] + k[1] * 5); c.stroke(); } }
 }
+/* mecha de cabelo pontuda, com brilho */
+const mecha = (x0, y0, x1, y1, r, cor, o, dob) => V.membro(ctx, [[x0, y0, r], [(x0 + x1) / 2 + (dob || 0), (y0 + y1) / 2 - (dob || 0) * .4, r * .72], [x1, y1, .3]], cor, o || {brilho:.5});
 function drawBody(f, P, tint){
-  const d = f.d, xf = f.xform > 0 || f.state === 'xform', aur = xf ? d.auraX : d.aura;
-  const T = c => tint || c, Dk = c => tint || shade(c, -.3);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.rotate(P.lean);
-  limbLeg(-2, 16, P.bl[0], P.bl[1], Dk(d.pants), Dk(d.boots));
-  limbArm(-2, -20, P.ba[0], P.ba[1], Dk(d.sleeve), Dk(d.skin), Dk(d.band));
+  const d = f.d, xf = f.xform > 0 || f.state === 'xform', aur = xf ? d.auraX : d.aura, o = tint ? {liso:tint} : null, c = ctx, sg = Math.sign(V.luz.x);
+  const COR = {kael:{top:'#d01f36', pants:'#a81a30', belt:'#232a5c', band:'#232a5c', boots:'#2a2c46', sleeve:'#d01f36', skin:'#f0b486'}, vexa:{top:'#f6f0ff', pants:'#4a2aa0', belt:'#ff3aa8', band:'#ff3aa8', boots:'#e8309a', sleeve:'#4a2aa0', skin:'#5fe0c4'}, brutor:{top:'#7a5030', pants:'#5a7a34', belt:'#e0a83a', band:'#b8782a', boots:'#4a2c1c', sleeve:'#c8875a', skin:'#c8875a'}, zero:{top:'#28344e', pants:'#28344e', belt:'#38e0ff', band:'#38e0ff', boots:'#d4e0f0', sleeve:'#34466a', skin:'#d4e0f0'}}[f.key], Dk = h => V.tom(h, -.3), HAIR = {kael:'#5a2f1a', vexa:'#ff3aa8', brutor:'#2e1a12', zero:'#38e0ff'}[f.key], nu = f.key === 'brutor';
+  c.lineCap = c.lineJoin = 'round'; c.rotate(P.lean);
+  limbLeg(-2, 16, P.bl[0], P.bl[1], Dk(COR.pants), Dk(COR.boots), o);
+  limbArm(-2, -20, P.ba[0], P.ba[1], Dk(COR.sleeve), Dk(COR.skin), Dk(COR.band), o, nu);
   // tronco
-  ctx.fillStyle = T(d.top); ctx.beginPath();
-  ctx.moveTo(-12, -25); ctx.quadraticCurveTo(1, -31, 14, -25); ctx.quadraticCurveTo(13, -6, 10, 13); ctx.lineTo(-9, 13); ctx.quadraticCurveTo(-13, -6, -12, -25); ctx.fill();
+  const tor = k => { k.moveTo(-12, -25); k.quadraticCurveTo(-6, -31, 1, -30); k.quadraticCurveTo(10, -31, 14.5, -24); k.quadraticCurveTo(17, -13, 11.5, -2); k.quadraticCurveTo(9.5, 6, 10.5, 14); k.lineTo(-9.5, 14); k.quadraticCurveTo(-9, 4, -11.5, -4); k.quadraticCurveTo(-15, -14, -12, -25); };
+  V.forma(c, tor, COR.top, sg > 0 ? 15 : -13, -28, sg > 0 ? -12 : 13, 12, o || {k:.3, fim:.6, linha:1});
   if (!tint){
-    if (f.key === 'kael'){ ctx.fillStyle = d.band; ctx.beginPath(); ctx.moveTo(3, -28); ctx.lineTo(13, -26); ctx.lineTo(7, -12); ctx.closePath(); ctx.fill(); }
-    else if (f.key === 'brutor'){ ctx.fillStyle = d.skin; ctx.beginPath(); ctx.moveTo(5, -28); ctx.lineTo(13, -25); ctx.quadraticCurveTo(12, -6, 10, 8); ctx.lineTo(5, 8); ctx.closePath(); ctx.fill();
-      line(8, -18, 11, -16, 1.5, shade(d.skin, -.25)); }
-    else if (f.key === 'zero'){ line(5, -18, 10, -6, 1.6, d.band); line(-6, -20, -6, 6, 1.6, shade(d.top, .2)); circ(6, -15, 3.2, xf ? aur : d.band); }
-    else if (f.key === 'vexa'){ ctx.strokeStyle = '#b9b0c9'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-8, -8); ctx.quadraticCurveTo(3, -4, 11, -10); ctx.stroke(); }
-    ctx.fillStyle = d.belt; ctx.fillRect(-10, 8, 21, 6);
-    if (f.key === 'kael') line(10, 11, 14, 20, 3, d.belt);
+    c.save(); c.beginPath(); tor(c); c.clip(); const mu = (x, y, rx, ry, cor, r) => { const g = c.createRadialGradient(x + rx * .35 * sg, y - ry * .45, 0, x, y, rx * 1.05); g.addColorStop(0, V.tom(cor, .32)); g.addColorStop(.5, cor); g.addColorStop(1, V.tom(cor, -.38)); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, r || 0, 0, TAU); c.fill(); };
+    if (f.key === 'kael'){
+      c.fillStyle = COR.skin; c.beginPath(); c.moveTo(1, -31); c.lineTo(14, -28); c.lineTo(8, -10); c.closePath(); c.fill(); mu(8.5, -19, 5, 4.4, COR.skin, .2); c.strokeStyle = COR.band; c.lineWidth = 2.8; c.beginPath(); c.moveTo(0, -31); c.lineTo(8, -9); c.lineTo(15.5, -27); c.stroke();
+      c.strokeStyle = 'rgba(80,6,0,.5)'; c.lineWidth = 1.2; for (const [a, b, e, g] of [[-10, -14, 0, -5], [-11, -5, 1, 3], [8, -9, 3, 7], [-6, -24, -3, -12]]){ c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo((a + e) / 2 + 1, (b + g) / 2 + 2, e, g); c.stroke(); }
+    } else if (f.key === 'brutor'){
+      c.fillStyle = COR.skin; c.beginPath(); c.moveTo(-2, -32); c.lineTo(16, -30); c.lineTo(14, 14); c.lineTo(1, 14); c.closePath(); c.fill(); mu(7, -19, 8, 6.4, COR.skin, .1); for (let i = 0; i < 3; i++) mu(6.6, -9 + i * 6, 5.4, 3.2, COR.skin); c.strokeStyle = '#8a3a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(4, -24); c.lineTo(11, -14); c.stroke(); c.strokeStyle = '#e8c890'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-1, -31); c.quadraticCurveTo(2, -8, 1, 14); c.stroke();
+    } else if (f.key === 'zero'){
+      mu(6, -18, 9, 7, '#3f5684'); c.strokeStyle = '#0c1424'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-6, -28); c.lineTo(-4, 14); c.moveTo(-11, -8); c.lineTo(12, -6); c.moveTo(-10, 1); c.lineTo(11, 2); c.stroke(); for (const [a, b, e, g] of [[-8, -22, -6, -11], [-8, -5, -7, 6]]){ c.strokeStyle = xf ? aur : '#38e0ff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a, b); c.lineTo(e, g); c.stroke(); } V.membro(c, [[7, -16, 4.6]], '#d4e0f0', {brilho:.6}); V.membro(c, [[7, -16, 3]], xf ? aur : '#38e0ff', {brilho:.9}); V.luzEm(c, 7, -16, 17, xf ? aur : '#38e0ff', .9);
+    } else {
+      mu(6, -17, 7.4, 6, '#f6f0ff', .1); c.strokeStyle = '#b89ae0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-9, -12); c.quadraticCurveTo(3, -6, 12, -12); c.moveTo(-9, 0); c.quadraticCurveTo(1, 3, 10, -1); c.stroke(); c.fillStyle = '#ff3aa8'; c.beginPath(); c.moveTo(-13, -8); c.lineTo(-7, -9); c.lineTo(-5, 14); c.lineTo(-13, 14); c.fill();
+    }
+    c.restore(); V.membro(c, [[-9, 11, 3.2], [1, 12, 3.6], [10.5, 11, 3.2]], COR.belt, {brilho:.55});
+    if (f.key === 'kael'){ const w = Math.sin(tA * 7) * 2; V.membro(c, [[-8, 12, 2.6], [-13 - w, 20, 2.4], [-15 - w * 2, 29, 1.4]], COR.belt); V.membro(c, [[-8, 12, 2.4], [-9 - w, 21, 2], [-8 - w, 27, 1.2]], COR.belt); } else V.membro(c, [[6, 12, 3]], nu ? '#f0c860' : '#ffe27a', {brilho:.8});
   }
   // cabeça
-  ctx.save(); ctx.translate(1, -27); ctx.rotate(P.head); ctx.translate(-1, 27);
-  line(1, -28, 2, -32, 8, T(d.skin));
-  circ(2, -39, 11.5, T(d.skin));
+  c.save(); c.translate(1, -27); c.rotate(P.head); c.translate(-1, 27);
+  const SK = COR.skin, glow = xf && !tint ? aur : null, cab = glow ? V.tom(glow, .3) : HAIR, w1 = Math.sin(tA * 9) * 3, w2 = Math.sin(tA * 9 + 1) * 3;
+  V.membro(c, [[0, -26, 5.2], [2, -33, 4.6]], V.tom(SK, -.2), o);
+  if (f.key === 'kael' && !tint) for (const [y, w, l] of [[-42, w1, -30], [-40, w2, -26]]) V.membro(c, [[-10, y, 1.9], [-18, y - 2 + w * .5, 1.8], [l, y + 4 + w, .7]], COR.band);
+  if (f.key === 'vexa') for (const [x, y, r, k] of [[-31, -58, 5.4, 0], [-34, -47, 5, 1], [-29, -35, 4.6, 2]]) V.membro(c, [[-3, -44, r], [-15, (y - 46) / 2 - 24 + w1 * .3, r * .9], [x + w2 * .4, y + w1 * .5 * k, .4]], tint ? tint : k === 1 ? cab : V.tom(cab, -.16), o || {brilho:.55});
+  V.membro(c, [[1.4, -40.4, 11.2]], SK, o); V.membro(c, [[4, -38, 8.6], [6.4, -32.6, 5]], SK, o); // crânio e queixo
   if (!tint){
-    const glow = xf ? aur : null;
+    if (f.key !== 'zero') V.membro(c, [[-2, -38, 2.6], [f.key === 'vexa' ? -8 : -2.4, f.key === 'vexa' ? -46 : -40, f.key === 'vexa' ? .4 : 2]], V.tom(SK, -.1)); // orelha
+    if (f.key !== 'zero') V.membro(c, [[12, -40, 1.4], [14.2, -36.8, 1.8], [12, -36, 1.2]], V.tom(SK, .04)); // nariz
     if (f.key === 'kael'){
-      if (glow){ ctx.shadowColor = glow; ctx.shadowBlur = 14; }
-      ctx.fillStyle = glow ? shade(glow, .35) : d.hair;
-      ctx.beginPath(); ctx.moveTo(13, -44); ctx.quadraticCurveTo(6, -55, -6, -51); ctx.quadraticCurveTo(-14, -48, -12, -36); ctx.lineTo(-7, -33);
-      ctx.quadraticCurveTo(-6, -40, -2, -44); ctx.lineTo(5, -42); ctx.lineTo(8, -46); ctx.closePath(); ctx.fill();
-      circ(-7, -53, glow ? 6 : 5, ctx.fillStyle);
-      if (glow){ ctx.beginPath(); ctx.moveTo(-11, -55); ctx.lineTo(-8, -68 - Math.sin(tA * 20) * 3); ctx.lineTo(-3, -56); ctx.closePath(); ctx.fill(); }
-      ctx.shadowBlur = 0;
-      line(-11, -43, 13, -43, 3.4, d.band);
-      const w1 = Math.sin(tA * 9) * 3, w2 = Math.sin(tA * 9 + 1) * 3;
-      ctx.strokeStyle = d.band; ctx.lineWidth = 2.6; ctx.beginPath();
-      ctx.moveTo(-11, -43); ctx.quadraticCurveTo(-18, -47, -27, -41 + w1); ctx.moveTo(-11, -42); ctx.quadraticCurveTo(-18, -41, -25, -35 + w2); ctx.stroke();
+      if (glow) V.luzEm(c, -2, -52, 34, glow, .8); const v = glow ? Math.sin(tA * 20) * 1.6 : 0;
+      // cabelo preso num coque alto; desperto, vira uma chama
+      V.membro(c, [[8.5, -48, 3.4], [0, -51, 5], [-8, -47, 6], [-10, -39, 4.6]], cab, {brilho:glow ? .8 : .45}); for (const [x0, y0, x1, y1] of [[9, -48, -5, -53], [6, -46, -10, -47], [-2, -44, -12, -40]]){ c.strokeStyle = V.tom(cab, glow ? .5 : -.4); c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, y0 - 3, x1, y1); c.stroke(); }
+      if (glow) for (const [x1, y1, r] of [[-20, -62, 5], [-13, -78, 6.4], [-3, -70, 5]]) mecha(-8, -54, x1 + v, y1 - v * 2, r, cab, {brilho:.85}); else { V.membro(c, [[-8, -56, 5.6]], cab, {brilho:.5}); for (const [x1, y1] of [[-17, -58], [-14, -63], [-6, -65]]) mecha(-8, -56, x1, y1, 2.6, V.tom(cab, .08)); }
+      V.membro(c, [[-10.4, -51.4, 1.8], [-4.4, -52.6, 1.8]], '#f0c860', {brilho:.8});
+      V.membro(c, [[-10, -43, 2.1], [2, -44.6, 2.2], [12, -44, 2]], COR.band, {brilho:.5}); V.membro(c, [[8.5, -44.4, 2.6]], '#f0c860', {brilho:.9});
     } else if (f.key === 'vexa'){
-      if (glow){ ctx.shadowColor = glow; ctx.shadowBlur = 14; }
-      ctx.fillStyle = glow || d.hair;
-      ctx.beginPath(); ctx.moveTo(-1, -49); ctx.quadraticCurveTo(-14, -60, -28, -57); ctx.quadraticCurveTo(-17, -51, -9, -43); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-6, -44); ctx.quadraticCurveTo(-18, -47, -28, -42); ctx.quadraticCurveTo(-18, -39, -10, -37); ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0;
-      circ(9, -46, 2.1, '#ffd84a'); line(6, -35.5, 11, -35, 1.3, d.hair);
+      if (glow) V.luzEm(c, -10, -48, 34, glow, .7); for (const [x1, y1, r, q] of [[-13, -40, 6, 0], [6, -54, 5, 1], [14, -50, 4, 0]]) mecha(0, -48, x1, y1, r, q ? cab : V.tom(cab, -.12)); V.membro(c, [[7, -47.4, 2.4]], '#ffd84a', {brilho:.9}); V.luzEm(c, 7, -47.4, 9, '#ffd84a', .7); c.strokeStyle = '#ff3aa8'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(4, -34); c.lineTo(9, -35.4); c.stroke();
     } else if (f.key === 'brutor'){
-      ctx.fillStyle = shade(d.skin, -.22); ctx.beginPath(); ctx.moveTo(3, -45); ctx.lineTo(14, -43); ctx.lineTo(13.5, -41); ctx.lineTo(3, -42); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = d.hair; ctx.beginPath(); ctx.moveTo(13.5, -36); ctx.quadraticCurveTo(12, -26, 3, -25); ctx.quadraticCurveTo(-6, -26, -6, -34);
-      ctx.lineTo(-2, -35); ctx.quadraticCurveTo(3, -31, 9, -35); ctx.closePath(); ctx.fill();
-      circ(-3, -37, 1.8, '#e2b94a');
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(-1, -47, 5, 2.4, -.3, 0, TAU); ctx.fill();
-    } else if (f.key === 'zero'){
-      line(-6, -48, -13, -59, 2, shade(d.skin, -.35)); circ(-13, -59, 2.4, glow || d.band);
-      line(-8, -40, -3, -33, 1.4, shade(d.skin, -.3));
-      ctx.shadowColor = glow || d.band; ctx.shadowBlur = 10;
-      ctx.fillStyle = glow || d.band; ctx.beginPath(); ctx.moveTo(4, -43.5); ctx.lineTo(14, -43); ctx.lineTo(13.5, -37.5); ctx.lineTo(4, -38.5); ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0;
+      for (const [x0, y0, x1, y1, r] of [[-5, -36, -6, -26, 4], [0, -31, -1, -20, 5], [5, -30, 6, -18, 5.4], [10, -31, 12, -21, 4]]) mecha(x0, y0, x1, y1, r, glow ? cab : HAIR); V.membro(c, [[-6, -38, 3], [-4, -32, 3.4], [3, -29.6, 3.6], [10.6, -31, 3]], glow ? cab : HAIR, {brilho:.35}); V.membro(c, [[-3, -35.6, 1.9]], '#f0c040', {brilho:.9});
+      c.strokeStyle = glow || '#8a2a1c'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-5, -50); c.lineTo(2, -46); c.moveTo(0, -51.4); c.lineTo(6, -47); c.stroke(); if (glow) V.luzEm(c, 0, -44, 26, glow, .5);
+    } else {
+      V.membro(c, [[-6, -48, 1.5], [-13, -60, 1]], '#7a8aa4', {brilho:.6}); V.membro(c, [[-13, -60, 2.6]], glow || HAIR, {brilho:.9}); V.luzEm(c, -13, -60, 13, glow || HAIR, .9); V.membro(c, [[-3, -39, 4]], '#7a8aa4', {brilho:.7}); V.membro(c, [[-3, -39, 2]], glow || HAIR); c.strokeStyle = 'rgba(20,34,60,.55)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-6, -49); c.quadraticCurveTo(3, -46, 11, -47); c.moveTo(3, -33); c.lineTo(10, -33.4); c.stroke();
+      V.membro(c, [[4.6, -40.6, 3.4], [12.2, -40.2, 2.8]], '#0c1830', {brilho:.5}); V.membro(c, [[5.4, -40.8, 1.8], [12, -40.4, 1.6]], glow || HAIR, {brilho:.9}); V.luzEm(c, 9, -40.6, 17, glow || HAIR, 1);
     }
     if (f.key !== 'zero'){
       const ko = f.state === 'ko' || f.state === 'stun';
       if (ko){ line(6, -41.5, 10, -38.5, 1.4, '#1a1420'); line(10, -41.5, 6, -38.5, 1.4, '#1a1420'); }
-      else {
-        if (xf){ ctx.shadowColor = aur; ctx.shadowBlur = 8; }
-        ctx.fillStyle = xf ? aur : '#ffffff'; ctx.beginPath(); ctx.ellipse(8.2, -40, 2.7, 2.1, 0, 0, TAU); ctx.fill();
-        ctx.shadowBlur = 0;
-        if (!xf) circ(9, -40, 1.3, f.key === 'vexa' ? '#9a2b72' : '#1a1420');
-      }
-      line(5, -43.6, 11.5, -42.8, 1.8, f.key === 'brutor' ? '#2a1a12' : 'rgba(30,20,20,.75)');
-      line(9, -33.5, 12, -33.8, 1.3, 'rgba(60,30,30,.6)');
+      else { c.fillStyle = 'rgba(30,8,20,.35)'; c.beginPath(); c.ellipse(8, -40.4, 4, 3, 0, 0, TAU); c.fill(); c.fillStyle = xf ? aur : '#ffffff'; c.beginPath(); c.ellipse(8.4, -40, 3, 2.2, .06, 0, TAU); c.fill(); if (xf) V.luzEm(c, 8.4, -40, 12, aur, .9); else { circ(9.3, -40, 1.6, {kael:'#5a2a10', vexa:'#d01c8a', brutor:'#3a1a08'}[f.key]); circ(9.7, -40.7, .55, '#ffffff'); } }
+      c.strokeStyle = f.key === 'vexa' ? '#a01a6a' : '#1c0e10'; c.lineWidth = f.key === 'brutor' ? 2.8 : 2; c.beginPath(); c.moveTo(4.4, -44.6); c.lineTo(11.8, -42.4); c.stroke(); c.strokeStyle = 'rgba(90,20,24,.85)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(7.6, -32.8); c.quadraticCurveTo(10, -32.4, 11.4, -33.4); c.stroke();
     }
   }
-  ctx.restore();
-  if (!tint && f.key === 'vexa'){ ctx.fillStyle = d.belt; ctx.beginPath(); ctx.ellipse(3, -22, 9, 6, -.2, 0, TAU); ctx.fill(); }
-  limbLeg(2, 16, P.fl[0], P.fl[1], T(d.pants), T(d.boots));
-  limbArm(3, -20, P.fa[0], P.fa[1], T(d.sleeve), T(d.skin), T(d.band));
+  c.restore();
+  if (!tint && f.key === 'vexa') V.membro(c, [[-6, -24, 4.4], [4, -23, 5], [11, -25, 3.6]], COR.belt, {brilho:.4});
+  if (!tint && f.key === 'brutor') V.membro(c, [[-9, -25, 6], [-3, -28, 5]], '#8a8fa4', {brilho:.7});
+  limbLeg(2, 16, P.fl[0], P.fl[1], COR.pants, COR.boots, o);
+  limbArm(3, -20, P.fa[0], P.fa[1], COR.sleeve, COR.skin, COR.band, o, nu);
 }
-function drawFighterAt(f, x, y, face, rot, P, tint, alpha){
-  const k = f.d.k;
-  ctx.save(); ctx.globalAlpha = alpha;
-  ctx.translate(x, y); ctx.scale(face * k, k); ctx.rotate(rot);
-  drawBody(f, P, tint);
-  ctx.restore();
+/* rastro e clarão: silhueta de uma cor só; o lutador de verdade passa pelo ator, com contorno de luz */
+function drawFighterAt(f, x, y, face, rot, P, tint, alpha, branco){
+  const k = f.d.k, c0 = ctx, faz = () => { ctx.translate(x, y); ctx.scale(face * k, k); ctx.rotate(rot); drawBody(f, P, tint); };
+  if (tint){ ctx.save(); ctx.globalAlpha = Math.max(0, alpha); ctx.globalCompositeOperation = 'lighter'; faz(); ctx.restore(); return; }
+  const lado = x < stage.sun[0] ? 1 : -1, au = f.xform > 0 || ['charge', 'xform', 'beamc', 'beam', 'clash'].includes(f.state), h = GROUND - y; V.luz.x = .5 * lado * face;
+  V.ator(ctx, x, y, 112 * k, 112 * k, c => { ctx = c; faz(); ctx = c0; }, {luz:au ? auraCol(f) : stage.luz, lado, forca:au ? 1 : .8, alfa:Math.max(0, alpha), branco:branco || 0, espelho:stage.piso.molhado && h < 200 ? {y:GROUND + 4, a:.26 * (1 - h / 260)} : null});
 }
+/* aura: línguas de fogo que sobem em volta do corpo, em três camadas de luz */
 function drawAura(f, power){
-  const k = f.d.k, col = auraCol(f);
-  ctx.save(); ctx.translate(f.x, f.y + 8 * k); ctx.scale(k, k);
-  ctx.globalCompositeOperation = 'lighter';
-  for (const L of [1, .68]){
-    ctx.beginPath();
-    for (let i = 0; i <= 32; i++){
-      const th = i / 32 * TAU;
-      const fl = 1 + .14 * Math.sin(th * 5 + tA * 15 + L * 3) + .1 * Math.sin(th * 9 - tA * 22);
-      let px = Math.cos(th) * 46 * L * fl * power, py = Math.sin(th) * 64 * L * fl * power;
-      if (py < 0) py *= 1 + .55 * -Math.sin(th) * (1 + .35 * Math.sin(tA * 11 + th * 4));
-      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-    }
-    ctx.closePath();
-    const g = ctx.createRadialGradient(0, 0, 10, 0, -10, 110 * L * power);
-    g.addColorStop(0, hexA(col, .0)); g.addColorStop(.55, hexA(col, .16 * L)); g.addColorStop(1, hexA(col, .4 * L));
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = hexA(col, .45 * L); ctx.lineWidth = 2; ctx.stroke();
+  const k = f.d.k, col = auraCol(f), c = ctx, y0 = f.y + 52 * k; V.luzEm(c, f.x, f.y, 190 * k * power, col, .5); if (f.y > GROUND - 150){ c.save(); c.translate(f.x, GROUND + 6); c.scale(1, .2); V.luzEm(c, 0, 0, 150 * power, col, .65); c.restore(); }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.translate(f.x, y0); c.scale(k * power, k * power);
+  for (const [L, cor, a] of [[1, V.tom(col, -.35), .42], [.8, col, .42], [.58, V.tom(col, .55), .3]]){
+    const g = c.createLinearGradient(0, 10, 0, -150 * L); g.addColorStop(0, V.alfa(cor, 0)); g.addColorStop(.18, V.alfa(cor, a)); g.addColorStop(.6, V.alfa(cor, a * .7)); g.addColorStop(1, V.alfa(cor, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(-26 * L, 4);
+    const n = 9; for (let i = 0; i <= n; i++){ const t = i / n * 2 - 1, v = Math.sin(tA * 13 + i * 2.3 + L * 5) * .5 + Math.sin(tA * 21 + i * 4.1) * .3, x = t * 45 * L, al = (1 - t * t * .72) * 142 * L * (1 + v * .2), xb = (i - .5) / n * 2 - 1; if (i) c.quadraticCurveTo(xb * 50 * L, -al * .3, xb * 43 * L, -(1 - xb * xb * .72) * 82 * L); c.quadraticCurveTo(x * 1.1 - 4, -al * .72, x * .82 + v * 7, -al); }
+    c.quadraticCurveTo(56 * L, -30, 26 * L, 4); c.quadraticCurveTo(0, 14, -26 * L, 4); c.fill();
   }
-  ctx.restore();
+  c.strokeStyle = V.alfa(V.tom(col, .6), .75); c.lineWidth = 1.4; if (power > 1 || f.xform > 0) for (let i = 0; i < 2; i++) if (Math.random() < .5){ let x = rand(-40, 40), y = rand(-110, -10); c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) c.lineTo(x += rand(-13, 13), y += rand(-15, 9)); c.stroke(); }
+  c.restore();
 }
 function drawBeamSeg(x1, y1, x2, y2, w, col, head){
-  const len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) return;
-  const ang = Math.atan2(y2 - y1, x2 - x1), wob = 1 + .1 * Math.sin(tA * 50);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x1, y1); ctx.rotate(ang);
-  ctx.fillStyle = hexA(col, .28); rrect(0, -w * 1.7 * wob, len, w * 3.4 * wob, w * 1.7);
-  ctx.fillStyle = hexA(col, .7); rrect(0, -w * wob, len, w * 2 * wob, w);
-  ctx.fillStyle = '#ffffff'; rrect(0, -w * .42, len, w * .84, w * .42);
-  if (head){
-    const hr = w * 2 * wob;
-    const g = ctx.createRadialGradient(len, 0, 0, len, 0, hr * 1.8);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(.4, hexA(col, .9)); g.addColorStop(1, hexA(col, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(len, 0, hr * 1.8, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
+  const len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) return; const c = ctx, ang = Math.atan2(y2 - y1, x2 - x1), wob = 1 + .1 * Math.sin(tA * 50), cl = V.tom(col, .6);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x1, y1); c.rotate(ang);
+  const faixa = (r, cor, a) => { const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, V.alfa(cor, 0)); g.addColorStop(.5, V.alfa(cor, a)); g.addColorStop(1, V.alfa(cor, 0)); c.fillStyle = g; c.fillRect(0, -r, len, r * 2); };
+  c.globalCompositeOperation = 'source-over'; faixa(w * 2.3 * wob, V.tom(col, -.3), 1); c.globalCompositeOperation = 'lighter'; faixa(w * 3.8, V.tom(col, -.5), .4); faixa(w * 1.6 * wob, V.tom(col, -.4), .3);
+  c.fillStyle = V.alfa(V.tom(col, -.35), .45); c.beginPath(); c.moveTo(0, 0); const n = Math.max(4, len / 26 | 0); for (const s of [-1, 1]) for (let i = 0; i <= n; i++){ const j = s < 0 ? i : n - i; c.lineTo(j / n * len, s * w * (1 + .22 * Math.sin(j * 1.9 - tA * 44 + s) + .12 * Math.sin(j * 4.3 - tA * 70))); } c.closePath(); c.fill();
+  faixa(w * .6, '#ffffff', .6); c.fillStyle = 'rgba(255,255,255,.75)'; rrect(0, -w * .22, len, w * .44, w * .22);
+  for (const s of [0, Math.PI]){ c.strokeStyle = V.alfa(cl, .85); c.lineWidth = 2.6; c.beginPath(); for (let x = 0; x <= len; x += 9){ const y = Math.sin(x * .045 - tA * 34 + s) * w * 1.5; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  if (head){ const hr = w * 2 * wob; c.drawImage(V.halo(col), len - hr * 3, -hr * 3, hr * 6, hr * 6); c.drawImage(V.halo('#ffffff'), len - hr * 1.7, -hr * 1.7, hr * 3.4, hr * 3.4); c.strokeStyle = cl; c.lineWidth = 2; for (let i = 0; i < 6; i++){ const a = rand(-2.2, 2.2), l = hr * rand(1.4, 3); c.beginPath(); c.moveTo(len + Math.cos(a) * hr * .7, Math.sin(a) * hr * .7); c.lineTo(len + Math.cos(a) * l, Math.sin(a) * l); c.stroke(); } }
+  c.restore();
 }
 function rrect(x, y, w, h, r){
   r = Math.min(r, h / 2, w / 2);
@@ -1281,16 +1248,15 @@ function rrect(x, y, w, h, r){
 }
 function drawOrb(x, y, r, col){
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(.35, hexA(col, .95)); g.addColorStop(1, hexA(col, 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, TAU); ctx.fill();
+  ctx.drawImage(V.halo(col), x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8); ctx.drawImage(V.halo('#ffffff'), x - r * 1.5, y - r * 1.5, r * 3, r * 3);
+  ctx.strokeStyle = V.alfa(V.tom(col, .6), .8); ctx.lineWidth = 1.4; for (let i = 0; i < 2; i++){ ctx.beginPath(); ctx.ellipse(x, y, r * 1.35, r * .5, tA * 6 + i * 1.6, 0, TAU); ctx.stroke(); }
   ctx.restore();
 }
 
 function drawFighters(){
   F.forEach(f => {
     const k = f.d.k, h = GROUND - f.y, s = clamp(1 - h / 420, .25, 1);
-    ctx.fillStyle = `rgba(0,0,0,${.32 * s})`; ctx.beginPath(); ctx.ellipse(f.x, GROUND + 6, 34 * k * s, 7 * s, 0, 0, TAU); ctx.fill();
+    for (const q of [1, .66]){ ctx.fillStyle = `rgba(6,2,16,${.34 * s})`; ctx.beginPath(); ctx.ellipse(f.x, GROUND + 7, 38 * k * s * q, 8 * s * q, 0, 0, TAU); ctx.fill(); }
   });
   F.forEach(f => {
     const xf = f.xform > 0;
@@ -1314,8 +1280,7 @@ function drawFighters(){
     let alpha = 1;
     if (f.inv > 0 && f.state !== 'xform' && f.state !== 'tp') alpha = .55 + .45 * Math.sin(tA * 60);
     const rot = f.state === 'fly' || f.state === 'ko' ? f.rot * f.face : 0;
-    drawFighterAt(f, f.x + shakeX, f.y + bob, f.face, rot, f.P, null, alpha);
-    if (f.flash > 0) drawFighterAt(f, f.x + shakeX, f.y + bob, f.face, rot, f.P, '#ffffff', f.flash / .12 * .75);
+    drawFighterAt(f, f.x + shakeX, f.y + bob, f.face, rot, f.P, null, alpha, f.flash > 0 ? f.flash / .12 * .45 : 0);
     if (f.state === 'stun'){
       for (let i = 0; i < 3; i++){ const a = tA * 6 + i * TAU / 3; circ(f.x + Math.cos(a) * 18, f.y - 62 * f.d.k + Math.sin(a) * 5, 3, '#ffd84a'); }
     }
@@ -1333,8 +1298,8 @@ function drawBeams(){
       drawBeamSeg(a.ox, a.oy, px, py, beamW(A), auraCol(A), false);
       drawBeamSeg(b.ox, b.oy, px, py, beamW(B), auraCol(B), false);
       const r = 46 + 8 * Math.sin(tA * 30);
-      drawOrb(px, py, r, auraCol(clash.t > .5 ? A : B));
-      drawOrb(px, py, r * .6, '#ffffff');
+      drawOrb(a.ox, a.oy, 11, auraCol(A)); drawOrb(b.ox, b.oy, 11, auraCol(B)); drawOrb(px, py, r * .6, auraCol(clash.t > .5 ? A : B));
+      drawOrb(px, py, r * .28, '#ffffff');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2;
       for (let i = 0; i < 5; i++){ const an = rand(0, TAU), l = rand(40, 110); ctx.beginPath(); ctx.moveTo(px, py);
         ctx.lineTo(px + Math.cos(an) * l * .5 + rand(-10, 10), py + Math.sin(an) * l * .5 + rand(-10, 10)); ctx.lineTo(px + Math.cos(an) * l, py + Math.sin(an) * l); ctx.stroke(); }
@@ -1354,9 +1319,7 @@ function drawProjs(){
   projs.forEach(p => {
     ctx.strokeStyle = hexA(p.col, .45); ctx.lineWidth = p.r * 1.3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); ctx.stroke();
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(.4, hexA(p.col, .95)); g.addColorStop(1, hexA(p.col, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.4, 0, TAU); ctx.fill();
+    for (let i = 5; i >= 0; i--){ const q = p.r * (3.6 - i * .5); ctx.drawImage(V.halo(p.col), p.x - p.vx * .008 * i - q, p.y - p.vy * .008 * i - q, q * 2, q * 2); } const r = p.r * 1.8; ctx.drawImage(V.halo('#ffffff'), p.x - r, p.y - r, r * 2, r * 2);
   });
   ctx.restore();
 }
@@ -1370,10 +1333,10 @@ function drawParts(){
     } else if (p.t === 'ember'){
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; circ(p.x, p.y, p.r, p.col); ctx.restore();
     } else if (p.t === 'dust'){
-      ctx.globalAlpha = a * .55; circ(p.x, p.y, p.r * (1.6 - a * .6), p.col); ctx.globalAlpha = 1;
+      ctx.globalAlpha = a * .8; const r = p.r * (3.4 - a * 1.4); ctx.drawImage(V.halo(p.col), p.x - r, p.y - r, r * 2, r * 2); ctx.globalAlpha = 1;
     } else if (p.t === 'rock'){
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, a * 3);
-      ctx.fillStyle = p.col; ctx.fillRect(-p.r, -p.r * .8, p.r * 2, p.r * 1.6); ctx.restore();
+      const r = p.r; ctx.fillStyle = V.tom(p.col, -.3); ctx.beginPath(); ctx.moveTo(-r, r * .5); ctx.lineTo(-r * .7, -r * .7); ctx.lineTo(r * .3, -r); ctx.lineTo(r, -r * .1); ctx.lineTo(r * .5, r * .8); ctx.fill(); ctx.fillStyle = V.tom(p.col, .3); ctx.beginPath(); ctx.moveTo(-r * .7, -r * .7); ctx.lineTo(r * .3, -r); ctx.lineTo(r * .1, -r * .1); ctx.fill(); ctx.restore();
     } else if (p.t === 'ring'){
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.strokeStyle = p.col; ctx.lineWidth = p.w * a + .5;
       ctx.beginPath(); ctx.arc(p.x, p.y, lerp(p.r1, p.r0, a), 0, TAU); ctx.stroke(); ctx.restore();
@@ -1397,17 +1360,18 @@ function para(x, y, w, h, skew){
 }
 function drawHUD(){
   if (state === 'menu' || F.length < 2) return;
-  const barW = 350, y0 = 26;
+  const barW = 350, y0 = 26; { const g = ctx.createLinearGradient(0, 0, 0, 104); g.addColorStop(0, 'rgba(6,4,26,.75)'); g.addColorStop(.6, 'rgba(6,4,26,.38)'); g.addColorStop(1, 'rgba(6,4,26,0)'); ctx.fillStyle = g; ctx.fillRect(-2, -2, W + 4, 106); }
   F.forEach((f, i) => {
     const L = i === 0, x = L ? 26 : W - 26 - barW, d = f.d;
     txt(d.name.toUpperCase() + (f.xform > 0 ? '  ·  DESPERTO ' + Math.ceil(f.xform) + 's' : ''), L ? x : x + barW, y0 - 12, 15, f.xform > 0 ? d.auraX : '#ffffff', L ? 'left' : 'right');
     ctx.fillStyle = 'rgba(8,10,24,.7)'; para(x - 3, y0 - 3, barW + 6, 24, L ? 0 : 0); ctx.fill();
     const fw = barW * f.hp / d.hp, sw = barW * f.hpShow / d.hp;
     ctx.fillStyle = '#e8584a'; L ? ctx.fillRect(x, y0, sw, 18) : ctx.fillRect(x + barW - sw, y0, sw, 18);
-    const r = f.hp / d.hp, hc = r > .5 ? '#7fe08a' : r > .25 ? '#ffd84a' : '#ff6b5a';
+    const r = f.hp / d.hp, hc = r > .5 ? '#22d468' : r > .25 ? '#ffb81c' : '#ff3a3a';
     const g = ctx.createLinearGradient(0, y0, 0, y0 + 18); g.addColorStop(0, shade(hc, .35)); g.addColorStop(1, hc);
     ctx.fillStyle = g; L ? ctx.fillRect(x, y0, fw, 18) : ctx.fillRect(x + barW - fw, y0, fw, 18);
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y0, barW, 18);
+    ctx.fillStyle = 'rgba(255,255,255,.4)'; L ? ctx.fillRect(x, y0 + 2, fw, 4) : ctx.fillRect(x + barW - fw, y0 + 2, fw, 4);
+    { const q = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 20); q.addColorStop(0, '#fff2b8'); q.addColorStop(.5, '#e0a030'); q.addColorStop(1, '#7a4410'); ctx.strokeStyle = q; } ctx.lineWidth = 2.4; ctx.strokeRect(x - 1, y0 - 1, barW + 2, 20);
     // Ki
     const kw = 270, kx = L ? x : x + barW - kw, ky = y0 + 26;
     ctx.fillStyle = 'rgba(8,10,24,.7)'; ctx.fillRect(kx - 2, ky - 2, kw + 4, 12);
@@ -1463,6 +1427,7 @@ function draw(){
   drawBeams();
   drawProjs();
   drawParts();
+  V.brilho(ctx, .32);
   drawPops();
   ctx.setTransform(sc, 0, 0, sc, ox, oy);
   drawHUD();

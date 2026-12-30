@@ -1,5 +1,5 @@
 /* Maré Pirata — mundo: mar com ondas, ilhas, portos, árvores e os modelos 3D (navios, pirata, barris, baús). */
-function criaMundo(T, leve){
+function criaMundo(T, leve, V){
   'use strict';
   const PI = Math.PI, TAU = PI * 2;
   const lim = (v, a, b) => v < a ? a : v > b ? b : v, mist = (a, b, k) => a + (b - a) * k;
@@ -7,20 +7,20 @@ function criaMundo(T, leve){
   function semente(s){ let a = s >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   const mats = {
-    cor: new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}),
-    vela: new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide, emissive: '#55524a'}),
-    luz: new T.MeshBasicMaterial({vertexColors: true}),
-    reliq: new T.MeshLambertMaterial({vertexColors: true, emissive: '#3a2c08'}),
+    cor: V.mat({vertexColors: true, side: T.DoubleSide}), obra: V.obra(false, 1.4, .7, true), mad: V.mat({vertexColors: true, side: T.DoubleSide, roughness: .72}, 'madeira', {relevo: .06}),
+    vela: V.mat({vertexColors: true, side: T.DoubleSide, emissive: '#4c483e'}, 'pele', {relevo: .03}),
+    luz: V.brilha(new T.MeshBasicMaterial({vertexColors: true}), 2.6),
+    reliq: V.mat({vertexColors: true, emissive: '#3a2c08', roughness: .3, metalness: .7}), janela: V.mat({color: '#1c1712', emissive: '#ffa838', emissiveIntensity: 0}),
   };
 
   /* junta várias peças coloridas numa geometria só */
   class Malha {
-    constructor(){ this.p = []; this.c = []; }
+    constructor(){ this.p = []; this.c = []; this.n = []; }
     poe(g, x, y, z, cor, o = {}){
       const m = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'));
       m.compose(new T.Vector3(x, y, z), q, new T.Vector3(o.sx || 1, o.sy || 1, o.sz || 1));
       const n = g.index ? g.toNonIndexed() : g; n.applyMatrix4(m);
-      const a = n.attributes.position.array, col = new T.Color(cor);
+      const a = n.attributes.position.array, nn = n.attributes.normal.array, col = new T.Color(cor); for (let i = 0; i < nn.length; i++) this.n.push(nn[i]);
       for (let i = 0; i < a.length; i++) this.p.push(a[i]);
       for (let i = 0; i < a.length / 3; i++) this.c.push(col.r, col.g, col.b);
       g.dispose(); if (n !== g) n.dispose(); return this;
@@ -29,10 +29,16 @@ function criaMundo(T, leve){
     cil(x, y, z, r1, r2, h, cor, seg, o){ return this.poe(new T.CylinderGeometry(r1, r2, h, seg || 7), x, y, z, cor, o); }
     cone(x, y, z, r, h, cor, seg, o){ return this.poe(new T.ConeGeometry(r, h, seg || 6), x, y, z, cor, o); }
     bola(x, y, z, r, cor, o = {}){ return this.poe(new T.IcosahedronGeometry(r, o.det == null ? 1 : o.det), x, y, z, cor, o); }
-    tri(a, b, c, cor){ const k = new T.Color(cor); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i++) this.c.push(k.r, k.g, k.b); return this; }
+    tri(a, b, c, cor){ const k = new T.Color(cor), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1; for (let i = 0; i < 3; i++) this.n.push(nx / l, ny / l, nz / l); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i++) this.c.push(k.r, k.g, k.b); return this; }
     quad(a, b, c, d, cor){ return this.tri(a, b, c, cor).tri(a, c, d, cor); }
-    geo(){ const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
-    mesh(mat){ return new T.Mesh(this.geo(), mat || mats.cor); }
+    /* superfície curva e lisa: f(u, v) dá o ponto e cor(u, v) a cor de cada quadro */
+    grade(ni, nj, f, cor, inv){
+      const P = [], I = [], k = new T.Color(); for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) P.push(...f(i / ni, j / nj)); for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++){ const a = i * (nj + 1) + j, b = a + nj + 1; if (inv) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, b, a + 1, a + 1, b, b + 1); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const N = g.attributes.normal.array; I.forEach((q, e) => { const c = e / 6 | 0, i = c / nj | 0; if (e % 6 === 0) k.set(typeof cor === 'function' ? cor((i + .5) / ni, (c % nj + .5) / nj) : cor); this.p.push(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); this.n.push(N[q * 3], N[q * 3 + 1], N[q * 3 + 2]); this.c.push(k.r, k.g, k.b); }); g.dispose(); return this;
+    }
+    corda(a, b, r, cor, seg){ const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r, r, l, seg || 4, 1, true); g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()))); return this.poe(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, cor); }
+    geo(){ const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.computeBoundingSphere(); return g; }
+    mesh(mat){ const m = new T.Mesh(this.geo(), mat || mats.cor); m.castShadow = m.receiveShadow = !leve && mat !== mats.luz; return m; }
   }
 
   const grupo = new T.Group();
@@ -116,31 +122,22 @@ function criaMundo(T, leve){
     if (h > il.h * .78 && il.h > 25) return '#8a8172';
     return k > .5 ? '#5c9a44' : k > .2 ? '#4f8a3c' : '#6aa84e';
   }
+  const matChao = V.mat({vertexColors: true, roughness: .95}, 'chao', {relevo: .13});
   for (const il of ILHAS){
-    const seg = Math.round(lim(il.r / (leve ? 4.5 : 2.9), 24, leve ? 48 : 72)), tam = il.r * 2.7;
+    const seg = Math.round(lim(il.r / (leve ? 4.5 : 2), 24, leve ? 48 : 104)), tam = il.r * 2.7;
     const g = new T.PlaneGeometry(tam, tam, seg, seg); g.rotateX(-PI / 2);
     const pa = g.attributes.position;
     for (let i = 0; i < pa.count; i++) pa.setY(i, Math.max(-14, hIlha(il, pa.getX(i) + il.x, pa.getZ(i) + il.z)));
-    const n = g.toNonIndexed(); g.dispose();
-    const p = n.attributes.position.array, cores = new Float32Array(p.length), c = new T.Color();
-    for (let i = 0; i < p.length; i += 9){
-      const h = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, x = (p[i] + p[i + 3] + p[i + 6]) / 3 + il.x, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3 + il.z;
-      c.set(corChao(il, h, (Math.sin(x * .09 + il.s) * Math.cos(z * .08) + 1) / 2, Math.hypot(x - il.x, z - il.z) / il.r));
-      const v = 1 + Math.sin(x * 1.7 + z * 2.3) * .04;
-      for (let j = 0; j < 3; j++){ cores[i + j * 3] = c.r * v; cores[i + j * 3 + 1] = c.g * v; cores[i + j * 3 + 2] = c.b * v; }
+    const p = pa.array, cores = new Float32Array(p.length), c = new T.Color();
+    for (let i = 0; i < p.length; i += 3){
+      const h = p[i + 1], x = p[i] + il.x, z = p[i + 2] + il.z; c.set(corChao(il, h + Math.sin(x * .5) * Math.cos(z * .43) * .25, (Math.sin(x * .09 + il.s) * Math.cos(z * .08) + 1) / 2, Math.hypot(x - il.x, z - il.z) / il.r)); const v = 1 + Math.sin(x * 1.7 + z * 2.3) * .05; cores[i] = c.r * v; cores[i + 1] = c.g * v; cores[i + 2] = c.b * v;
     }
-    n.setAttribute('color', new T.BufferAttribute(cores, 3)); n.computeVertexNormals();
-    const m = new T.Mesh(n, mats.cor); m.position.set(il.x, 0, il.z); grupo.add(m);
+    g.setAttribute('color', new T.BufferAttribute(cores, 3)); g.computeVertexNormals();
+    const m = new T.Mesh(g, matChao); m.receiveShadow = !leve; m.position.set(il.x, 0, il.z); grupo.add(m);
   }
 
   /* ---------- coqueiros (instanciados, dá para cortar) ---------- */
-  const coqueiroG = (() => {
-    const m = new Malha();
-    for (let i = 0; i < 5; i++) m.cil(Math.pow(i / 5, 2) * .9, .9 + i * 1.15, 0, .2 - i * .02, .24 - i * .02, 1.2, i % 2 ? '#7a5a3a' : '#8a6a44', 6, {rz: -.08 - i * .03});
-    for (let i = 0; i < 7; i++){ const a = i / 7 * TAU + .3, L = 4.2; m.cone(.6 + Math.sin(a) * .95 * L / 2, 6.1 - .32 * L / 2, Math.cos(a) * .95 * L / 2, .6, L, i % 2 ? '#3f8a3a' : '#4fa042', 4, {rx: 1.9, ry: a, sz: .3}); }
-    m.bola(.55, 5.9, .25, .3, '#6a4a22', {det: 0}).bola(.75, 5.8, -.2, .28, '#6a4a22', {det: 0});
-    return m.geo();
-  })();
+  const coqueiroG = V.arvore('palmeira', {tronco: '#8f7048', cores: ['#2f7a2a', '#a4d04a'], alt: 6.2, r: 4.1, torta: .95, coco: true, folhas: leve ? 8 : 11});
   const arvores = [];
   for (const il of ILHAS){
     const r = semente(il.s * 1000 + 7), n = il.rocha ? 4 : Math.min(70, Math.round(il.r * il.r / 230));
@@ -152,10 +149,17 @@ function criaMundo(T, leve){
       arvores.push({il: il.id, x, y: h - .2, z, s: .8 + r() * .5, rot: r() * TAU, ok: true});
     }
   }
-  const coqueiros = new T.InstancedMesh(coqueiroG, mats.cor, arvores.length);
+  /* uma malha por ilha, para a câmera descartar as que não vê */
+  const instanciada = (geo, l, il) => { const g = new T.BufferGeometry(); for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]); g.boundingSphere = new T.Sphere(new T.Vector3(il.x, il.h * .4, il.z), il.r * 1.2 + il.h * .5 + 8); const m = V.usaFolha(new T.InstancedMesh(g, mats.cor, l)); m.castShadow = m.receiveShadow = !leve; grupo.add(m); return m; };
+  for (const il of ILHAS){ const l = arvores.filter(a => a.il === il.id); if (!l.length) continue; const m = instanciada(coqueiroG, l.length, il); l.forEach((a, i) => { a.im = m; a.k = i; }); }
   const mz = new T.Matrix4(), qz = new T.Quaternion(), ez = new T.Euler();
-  function poeArvore(i){ const a = arvores[i]; qz.setFromEuler(ez.set(0, a.rot, 0)); mz.compose(new T.Vector3(a.x, a.y, a.z), qz, new T.Vector3(a.s, a.ok ? a.s : .001, a.s)); coqueiros.setMatrixAt(i, mz); coqueiros.instanceMatrix.needsUpdate = true; }
-  arvores.forEach((a, i) => poeArvore(i)); grupo.add(coqueiros);
+  function poeArvore(i){ const a = arvores[i]; qz.setFromEuler(ez.set(0, a.rot, 0)); mz.compose(new T.Vector3(a.x, a.y, a.z), qz, new T.Vector3(a.s, a.ok ? a.s : .001, a.s)); a.im.setMatrixAt(a.k, mz); a.im.instanceMatrix.needsUpdate = true; }
+  arvores.forEach((a, i) => poeArvore(i));
+  { // mata baixa, só de enfeite
+    const mato = [V.arvore('folha', {tronco: '#5a4028', cores: ['#1f5a20', '#7ab83a'], alt: 1, r: 1.5, n: 22, tam: .55}), V.arvore('palmeira', {tronco: '#5a6a30', cores: ['#2a7a30', '#8ac84a'], alt: .3, r: 2, folhas: 9})];
+    for (const il of ILHAS){ const r = semente(il.s * 4321 + 5), ps = [[], []], n = il.rocha || il.id === 'sal' ? 6 : Math.min(leve ? 60 : 190, il.r * il.r / 75); for (let t = 0; t < n * 4 && ps[0].length + ps[1].length < n; t++){ const a = r() * TAU, d = Math.sqrt(r()) * il.r * .95, x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d, h = hIlha(il, x, z); if (h < 1.7 || h > il.h * .78 || il.porto && h < 14 && Math.abs(((a - il.doca) % TAU + TAU + PI) % TAU - PI) < 1.3) continue; ps[r() < .6 ? 0 : 1].push([x, h - .15, z, .6 + r() * .9, r() * TAU]); }
+      ps.forEach((l, q) => { if (!l.length) return; const m = instanciada(mato[q], l.length, il); l.forEach((a, i) => { mz.compose(new T.Vector3(a[0], a[1], a[2]), qz.setFromEuler(ez.set(0, a[4], 0)), new T.Vector3(a[3], a[3], a[3])); m.setMatrixAt(i, mz); }); }); }
+  }
 
   /* ---------- portos, farol, caveira, pedras ---------- */
   function praia(il, ang){ // ponto de areia na direção ang, e um ponto de água funda adiante
@@ -163,14 +167,19 @@ function criaMundo(T, leve){
     for (; d < il.r * 1.6; d += 2){ sx = il.x + Math.cos(ang) * d; sz = il.z + Math.sin(ang) * d; if (altura(sx, sz) < .4) break; }
     return {x: sx, z: sz};
   }
-  const casasM = new Malha(), enfeite = new Malha(), brilhoM = new Malha();
+  const casasM = new Malha(), enfeite = new Malha(), brilhoM = new Malha(), madM = new Malha(), vidroM = new Malha();
+  /* ponto no eixo da casa girada */
+  const eixo = (x, z, ry, a, b) => [x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry)];
+  function detalhaCasa(x, y, z, w, h, d, ry, teto){ let q; casasM.caixa(x, y + .35, z, w + .3, .9, d + .3, '#8a8276', {ry}); for (const a of [-1, 1]) for (const b of [-1, 1]){ q = eixo(x, z, ry, a * w / 2, b * d / 2); casasM.caixa(q[0], y + h / 2, q[1], .4, h, .4, '#5a3a22', {ry}); }
+    for (const b of [-1, 1]){ q = eixo(x, z, ry, 0, b * d / 2); casasM.caixa(q[0], y + h - .2, q[1], w + .3, .3, .34, '#5a3a22', {ry}); for (const a of [-1, 1]){ q = eixo(x, z, ry, a * w * .31, b * (d / 2 + .05)); vidroM.caixa(q[0], y + h * .52, q[1], .95, 1.15, .14, '#fff', {ry}); for (const s of [-1, 1]){ q = eixo(x, z, ry, a * w * .31 + s * .7, b * (d / 2 + .1)); casasM.caixa(q[0], y + h * .52, q[1], .38, 1.3, .12, teto, {ry}); } } q = eixo(x, z, ry, b * (w / 2 + .05), 0); vidroM.caixa(q[0], y + h * .52, q[1], .14, 1.15, .95, '#fff', {ry}); }
+    q = eixo(x, z, ry, w * .28, -d * .22); casasM.caixa(q[0], y + h + 1.2, q[1], .8, 2.8, .8, '#7a6a60', {ry}); }
   for (const il of ILHAS){
     const r = semente(il.s * 333 + 1);
     if (il.porto){
       const s = praia(il, il.doca), ca = Math.cos(il.doca), sa = Math.sin(il.doca);
       il.doc = {x: s.x + ca * 46, z: s.z + sa * 46};
       // píer
-      enfeite.caixa(s.x + ca * 14, 1.3, s.z + sa * 14, 5, .35, 40, '#8a6a44', {ry: PI / 2 - il.doca});
+      madM.caixa(s.x + ca * 14, 1.3, s.z + sa * 14, 5, .35, 40, '#a07c50', {ry: PI / 2 - il.doca}); for (const l of [-2.3, 2.3]) madM.caixa(s.x + ca * 14 - sa * l, 1.55, s.z + sa * 14 + ca * l, .3, .22, 40, '#6a4a2c', {ry: PI / 2 - il.doca});
       for (let k = -4; k <= 32; k += 6) for (const l of [-2.2, 2.2]) enfeite.cil(s.x + ca * k - sa * l, -1, s.z + sa * k + ca * l, .25, .25, 5, '#5a3a22', 5);
       enfeite.cil(s.x + ca * 34, 0, s.z + sa * 34, .6, .6, 3, '#d84a3a', 8).bola(s.x + ca * 34, 1.8, s.z + sa * 34, .5, '#ffd23f', {det: 0});
       // casas viradas para o mar
@@ -181,11 +190,11 @@ function criaMundo(T, leve){
         const parede = ['#e8dcc0', '#d8b888', '#f0e4c8', '#c8d8d0', '#e8c8a8'][Math.floor(r() * 5)], teto = ['#a83a2a', '#7a4a3a', '#8a3a3a', '#5a4a6a'][Math.floor(r() * 4)];
         casasM.caixa(x, h + hh / 2 - .5, z, w, hh, dd, parede, {ry}).cone(x, h + hh + 1.3 - .5, z, Math.max(w, dd) * .74, 2.8, teto, 4, {ry: ry + PI / 4});
         casasM.caixa(x + Math.cos(a) * dd * .51, h + 1, z + Math.sin(a) * dd * .51, 1.2, 2, .2, '#5a3a22', {ry});
-        n++;
+        detalhaCasa(x, h - .5, z, w, hh, dd, ry, teto); n++;
       }
       // taverna e estaleiro (maiores)
       const tv = praia(il, il.doca + .5), te = {x: mist(tv.x, il.x, .18), z: mist(tv.z, il.z, .18)}, th = Math.max(1, altura(te.x, te.z));
-      casasM.caixa(te.x, th + 3, te.z, 12, 7, 9, '#9a6a3a', {ry: -il.doca}).cone(te.x, th + 8.2, te.z, 8.8, 3.6, '#5a2a1a', 4, {ry: -il.doca + PI / 4});
+      casasM.caixa(te.x, th + 3, te.z, 12, 7, 9, '#9a6a3a', {ry: -il.doca}).cone(te.x, th + 8.2, te.z, 8.8, 3.6, '#5a2a1a', 4, {ry: -il.doca + PI / 4}); detalhaCasa(te.x, th - .5, te.z, 12, 7, 9, -il.doca, '#7a2f22');
       const es = praia(il, il.doca - .45), ee = {x: mist(es.x, il.x, .12), z: mist(es.z, il.z, .12)}, eh = Math.max(1, altura(ee.x, ee.z));
       for (const k of [-1, 1]) for (const j of [-1, 1]) casasM.cil(ee.x + Math.cos(il.doca) * k * 7 - Math.sin(il.doca) * j * 4, eh + 4, ee.z + Math.sin(il.doca) * k * 7 + Math.cos(il.doca) * j * 4, .4, .4, 8, '#5a3a22', 5);
       casasM.caixa(ee.x, eh + 8.2, ee.z, 9, .5, 16, '#6a4a2a', {ry: PI / 2 - il.doca});
@@ -215,7 +224,7 @@ function criaMundo(T, leve){
     const np = il.porto ? 3 : 7;
     for (let i = 0; i < np; i++){ const a = r() * TAU, s = praia(il, a), z2 = r(); enfeite.bola(s.x, altura(s.x, s.z) - .3, s.z, 1 + z2 * 2.6, il.caveira ? '#3a363a' : '#7a746a', {det: 0, sy: .6 + r() * .5, ry: r() * 3}); }
   }
-  grupo.add(casasM.mesh(), enfeite.mesh(), brilhoM.mesh(mats.luz));
+  grupo.add(casasM.mesh(mats.obra), enfeite.mesh(), madM.mesh(mats.mad), vidroM.mesh(mats.janela), brilhoM.mesh(mats.luz));
 
   /* tesouro enterrado: um lugar fixo por ilha que não é porto */
   for (const il of ILHAS){
@@ -244,7 +253,7 @@ function criaMundo(T, leve){
     .bola(-3, -.6, -6, 2, '#6a645a', {det: 0, sy: .5}).bola(4, -.8, 7, 1.6, '#6a645a', {det: 0, sy: .5}).geo();
   for (const n of NAUFRAGIOS){
     for (let t = 0; t < 40 && altura(n.x, n.z) > -24; t++){ const il = ilhaEm(n.x, n.z, 120); if (!il) break; const d = Math.hypot(n.x - il.x, n.z - il.z) || 1; n.x += (n.x - il.x) / d * 20; n.z += (n.z - il.z) / d * 20; }
-    const m = new T.Mesh(destrocoG, mats.cor); m.position.set(n.x, -.6, n.z); m.rotation.y = (n.x * 7 + n.z * 3) % TAU; grupo.add(m); n.m = m;
+    const m = new T.Mesh(destrocoG, mats.mad); m.castShadow = !leve; m.position.set(n.x, -.6, n.z); m.rotation.y = (n.x * 7 + n.z * 3) % TAU; grupo.add(m); n.m = m;
   }
 
   /* ---------- relíquias: objetos valiosos, em ilhas ou dentro de naufrágios ---------- */
@@ -297,21 +306,22 @@ function criaMundo(T, leve){
   const AG = leve ? 64 : 96, AL = 1500, PASSO = AL / AG;
   const aguaG = new T.PlaneGeometry(AL, AL, AG, AG); aguaG.rotateX(-PI / 2);
   const aguaBase = Float32Array.from(aguaG.attributes.position.array);
-  const aguaMat = new T.MeshPhongMaterial({color: '#1d7396', specular: '#1c3846', shininess: 20, flatShading: true, transparent: true, opacity: .86});
+  const relogio = {value: 0}, aguaMat = V.agua({altura, lado: LADO, n: leve ? 700 : 1500, fundo: '#07446e', raso: '#28c8c0', tempo: relogio, crista: ['.75', '1.35'],
+    ondas: 'float a0 = cos(p.x * .045 + tw * 1.1), b0 = cos(p.y * .06 - tw * .85 + p.x * .015), c0 = cos((p.x + p.y) * .1 + tw * 1.8); g = vec2(.0248 * a0 + .006 * b0 + .022 * c0, .024 * b0 + .022 * c0) * 1.5;'});
   const agua = new T.Mesh(aguaG, aguaMat); agua.frustumCulled = false; grupo.add(agua);
-  const longe = new T.Mesh(new T.RingGeometry(AL * .47, 9000, 48, 1), new T.MeshLambertMaterial({color: '#1d7396'})); longe.rotation.x = -PI / 2; longe.position.y = -.4; grupo.add(longe);
+  /* mar distante: moldura plana em volta da parte com ondas, sem emenda */
+  const longe = new T.Mesh((() => { const a = AL / 2, b = 9000, g = new T.BufferGeometry(), P = []; for (const [x0, z0, x1, z1] of [[-b, -b, b, -a], [-b, a, b, b], [-b, -a, -a, a], [a, -a, b, a]]) P.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); return g; })(), aguaMat); longe.frustumCulled = false; grupo.add(longe);
+  const some = new Float32Array(aguaBase.length / 3); for (let i = 0; i < some.length; i++) some[i] = 1 - suave(.36, .49, Math.max(Math.abs(aguaBase[i * 3]), Math.abs(aguaBase[i * 3 + 2])) / AL);
   function onda(x, z, t){ return .55 * Math.sin(x * .045 + t * 1.1) + .4 * Math.sin(z * .06 - t * .85 + x * .015) + .22 * Math.sin((x + z) * .1 + t * 1.8); }
   function passoAgua(cx, cz, t){
-    const ox = Math.round(cx / PASSO) * PASSO, oz = Math.round(cz / PASSO) * PASSO; agua.position.set(ox, 0, oz); longe.position.x = ox; longe.position.z = oz;
+    const ox = Math.round(cx / PASSO) * PASSO, oz = Math.round(cz / PASSO) * PASSO; agua.position.set(ox, 0, oz); longe.position.set(ox, 0, oz); relogio.value = t;
     const a = aguaG.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3) a[i + 1] = onda(aguaBase[i] + ox, aguaBase[i + 2] + oz, t);
+    for (let i = 0; i < a.length; i += 3) a[i + 1] = onda(aguaBase[i] + ox, aguaBase[i + 2] + oz, t) * some[i / 3];
     aguaG.attributes.position.needsUpdate = true;
   }
-
-  /* nuvens */
-  const nuvM = new Malha(), rn = semente(99);
-  for (let i = 0; i < 100; i++){ const x = (rn() - .5) * LADO * 1.3, z = (rn() - .5) * LADO * 1.3, y = 170 + rn() * 70; for (let j = 0; j < 4; j++) nuvM.bola(x + (rn() - .5) * 40, y + rn() * 6, z + (rn() - .5) * 26, 14 + rn() * 12, '#ffffff', {det: 0, sy: .45}); }
-  const nuvMat = new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .85, fog: false}), nuvens = new T.Mesh(nuvM.geo(), nuvMat); grupo.add(nuvens); nuvens.userData.mat = nuvMat;
+  /* capim nas ilhas, em volta de quem anda em terra */
+  const cCap = new T.Color(), capim = V.capim({altura, alto: .7, onde(x, z, h, s){ if (h < 1.9) return 0; const il = ilhaEm(x, z, 0); return !il || il.rocha || il.vulcao || il.id === 'sal' || h > il.h * .76 && il.h > 25 || il.porto && s < .12 ? 0 : .6 + s * .6; },
+    cor(c, x, z, s, q){ const il = ilhaEm(x, z, 0); c.set(corChao(il, altura(x, z), (Math.sin(x * .09 + il.s) * Math.cos(z * .08) + 1) / 2, .5)).offsetHSL((s - .5) * .04, .05, .03 + s * .08); if (q > .985) c.set(s < .5 ? '#ff7ab0' : '#ffe27a'); }}); grupo.add(capim);
 
   /* ---------- bandeiras ---------- */
   function bandeira(tipo){
@@ -380,34 +390,26 @@ function criaMundo(T, leve){
   };
   function larg(u){ const w = u < .68 ? .8 + .2 * Math.sin(u / .68 * PI / 2) : Math.pow(Math.max(0, Math.cos((u - .68) / .32 * PI / 2)), .7); return Math.max(.05, w); }
   function navioModelo(tipo, estilo, bandTipo){
-    const N = NAVIOS[tipo], E = typeof estilo === 'object' ? estilo : ESTILO[estilo], {L, B, D, alt} = N, m = new Malha(), S = 12, sec = [];
-    const deck = alt * .7;
-    for (let i = 0; i <= S; i++){
-      const u = i / S, z = -L / 2 + u * L, w = larg(u) * B / 2, top = alt + Math.pow(Math.abs(u - .45) / .55, 2) * alt * .7, fu = -D * (u > .82 ? mist(1, .25, (u - .82) / .18) : 1);
-      sec.push({z, w, top, pts: [[w, top], [w * .97, 0], [w * .74, fu * .62], [0, fu]]});
-    }
-    const cs = [E.alto, E.casco, E.fundo];
-    for (let i = 0; i < S; i++){
-      const a = sec[i], b = sec[i + 1];
-      for (let j = 0; j < 3; j++) for (const s of [1, -1]){
-        const p = (q, k) => [q.pts[k][0] * s, q.pts[k][1], q.z];
-        m.quad(p(a, j), p(b, j), p(b, j + 1), p(a, j + 1), cs[j]);
-      }
-      m.quad([-a.w * .95, deck, a.z], [a.w * .95, deck, a.z], [b.w * .95, deck, b.z], [-b.w * .95, deck, b.z], E.conves);
-      if (tipo !== 'bote'){ const y = (a.top + b.top) / 2 - .25; m.quad([a.w * 1.01, y, a.z], [b.w * 1.01, y, b.z], [b.w * 1.01, y - .22, b.z], [a.w * 1.01, y - .22, a.z], E.faixa).quad([-a.w * 1.01, y, a.z], [-b.w * 1.01, y, b.z], [-b.w * 1.01, y - .22, b.z], [-a.w * 1.01, y - .22, a.z], E.faixa); }
-    }
+    const N = NAVIOS[tipo], E = typeof estilo === 'object' ? estilo : ESTILO[estilo], {L, B, D, alt} = N, m = new Malha(), luzM = new Malha(), S = 12, sec = [];
+    const deck = alt * .7, corte = u => { const w = larg(u) * B / 2, top = alt + Math.pow(Math.abs(u - .45) / .55, 2) * alt * .7, fu = -D * (u > .82 ? mist(1, .25, (u - .82) / .18) : 1); return {z: -L / 2 + u * L, w, top, fu, pts: [[w, top], [w * .97, 0], [w * .74, fu * .62], [0, fu]]}; };
+    for (let i = 0; i <= S; i++) sec.push(corte(i / S));
+    /* contorno do casco: barriga cheia embaixo da borda e quilha fina */
+    const perfil = (q, v) => { const y = mist(q.top, q.fu, v), k = v < .5 ? 1 + Math.sin(v * 2 * PI) * .055 : Math.pow(Math.max(0, 1 - (v - .5) * 2), .55); return [q.w * k, y]; }, NU = leve ? 16 : 30, NV = leve ? 7 : 12;
+    for (const s of [1, -1]) m.grade(NU, NV, (u, v) => { const q = corte(u), p = perfil(q, v); return [p[0] * s, p[1], q.z]; }, (u, v) => { const q = corte(u), y = mist(q.top, q.fu, v); return y > q.top * .52 ? E.alto : y > -.12 ? E.casco : E.fundo; }, s > 0);
+    m.grade(NU, 2, (u, v) => { const q = corte(u); return [mist(-1, 1, v) * q.w * .97, deck, q.z]; }, E.conves);
+    m.grade(1, NV, (u, v) => { const p = perfil(sec[0], v); return [p[0] * (u * 2 - 1), p[1], sec[0].z]; }, (u, v) => v < .3 ? E.alto : v < .62 ? E.casco : E.fundo);
+    for (const s of [1, -1]) for (let i = 0; i < NU; i++){ const a = corte(i / NU), b = corte((i + 1) / NU); m.corda([a.w * s, a.top + .03, a.z], [b.w * s, b.top + .03, b.z], .05 + L * .003, E.casco, 5); if (tipo !== 'bote') m.corda([a.w * s * 1.02, a.top - .36, a.z], [b.w * s * 1.02, b.top - .36, b.z], .1, E.faixa, 5).corda([a.w * s * 1.055, a.top * .5, a.z], [b.w * s * 1.055, b.top * .5, b.z], .06, E.faixa, 5); }
     const s0 = sec[0];
-    for (let j = 0; j < 3; j++) m.quad([-s0.pts[j][0], s0.pts[j][1], s0.z], [s0.pts[j][0], s0.pts[j][1], s0.z], [s0.pts[j + 1][0], s0.pts[j + 1][1], s0.z], [-s0.pts[j + 1][0], s0.pts[j + 1][1], s0.z], cs[j]);
     if (tipo !== 'bote'){
       const cz = -L / 2 + L * .12, cl = L * .22;
       m.caixa(0, s0.top + alt * .35, cz, B * .82, alt * .9, cl, E.alto).caixa(0, s0.top + alt * .82, cz, B * .86, .14, cl + .2, E.casco);
-      for (const k of [-1, 0, 1]) m.caixa(k * B * .22, s0.top + alt * .35, -L / 2 + .02, B * .12, alt * .35, .1, '#ffd98a');
+      for (const k of [-1, 0, 1]){ m.caixa(k * B * .22, s0.top + alt * .35, -L / 2 + .02, B * .15, alt * .45, .1, E.faixa); luzM.caixa(k * B * .22, s0.top + alt * .35, -L / 2 - .02, B * .1, alt * .32, .1, '#e08a2a'); } for (const k of [-1, 1]) m.corda([k * B * .43, s0.top + alt * 1.25, cz - cl / 2], [k * B * .43, s0.top + alt * 1.25, cz + cl / 2], .07, E.faixa, 5).corda([k * B * .43, s0.top + alt * .8, cz + cl / 2], [k * B * .43, s0.top + alt * 1.25, cz + cl / 2], .07, E.faixa, 5).corda([k * B * .43, s0.top + alt * .8, cz - cl / 2], [k * B * .43, s0.top + alt * 1.25, cz - cl / 2], .07, E.faixa, 5); m.corda([-B * .43, s0.top + alt * 1.25, cz - cl / 2], [B * .43, s0.top + alt * 1.25, cz - cl / 2], .07, E.faixa, 5).caixa(0, deck + .32, L * .06, B * .3, .3, L * .1, E.casco).caixa(0, deck + .5, L * .06, B * .26, .06, L * .085, '#2a1c12');
       m.cil(0, alt * 1.3, L / 2 + L * .06, .12, .2, L * .3, E.casco, 5, {rx: PI / 2 - .35});
     } else { m.caixa(0, deck + .15, -L * .15, B * .7, .12, .5, E.conves).caixa(0, deck + .15, L * .1, B * .6, .12, .5, E.conves); for (const s of [1, -1]) m.cil(s * B * .75, deck + .1, 0, .06, .06, 3.2, '#8a6a44', 4, {rz: s * 1.2, rx: .2}); }
     const canhoes = [], n = N.canhoes / 2;
     for (let i = 0; i < n; i++){
       const z = n === 1 ? 0 : -L * .22 + i / (n - 1) * L * .46, u = (z + L / 2) / L, w = larg(u) * B / 2, y = deck + .55;
-      for (const s of [1, -1]){ m.cil(s * (w + .15), y, z, .2, .26, 1.1, E.canhao || '#1a1a1e', 7, {rz: PI / 2}); canhoes.push({x: s * (w + .5), y, z, s}); }
+      for (const s of [1, -1]){ m.cil(s * (w + .15), y, z, .17, .25, 1.15, E.canhao || '#1a1a1e', 10, {rz: -s * PI / 2}).caixa(s * w * 1.03, y, z, .1, .85, .85, E.faixa).caixa(s * w * 1.05, y, z, .1, .64, .64, '#120c08'); canhoes.push({x: s * (w + .5), y, z, s}); }
     }
     /* carranca na proa */
     const sc = Math.max(.55, L / 13), fz = L / 2 + .2 * sc, fy = alt * 1.05;
@@ -423,30 +425,26 @@ function criaMundo(T, leve){
       for (const s of [1, -1]) m.caixa(s * .62 * sc, fy + .6 * sc, fz + .1 * sc, .08 * sc, .5 * sc, 1.3 * sc, '#b8802a', {rz: s * .7, rx: -.3});
     }
     /* lanternas de popa (acesas de noite) */
-    const luzM = new Malha();
     if (E.lanterna){
       const ls = Math.max(.8, L / 15), pts = tipo === 'bote' ? [[0, deck + .1, L * .36]] : [[B * .34, s0.top + alt * .89, -L / 2 + .35], [-B * .34, s0.top + alt * .89, -L / 2 + .35]];
       for (const [x, y, z] of pts){ m.cil(x, y + .5 * ls, z, .05 * ls, .05 * ls, 1 * ls, '#2a1e16', 4).cone(x, y + 1.42 * ls, z, .26 * ls, .2 * ls, '#2a1e16', 4); luzM.caixa(x, y + 1.15 * ls, z, .36 * ls, .44 * ls, .36 * ls, '#ffd27a'); }
     }
     const g = new T.Group(), c = new T.Group(); g.add(c); g.rotation.order = 'YXZ';
-    const casco = m.mesh(); c.add(casco); if (luzM.p.length) c.add(luzM.mesh(mats.luz));
+    const casco = m.mesh(mats.mad); c.add(casco); if (luzM.p.length) c.add(luzM.mesh(mats.luz));
     const emb = E.emblema && E.emblema !== 'nenhum' ? mascara(E.emblema) : null, velaEsc = new T.Color(E.vela).multiplyScalar(.93).getStyle();
     const velas = [], hm = tipo === 'bote' ? 4.2 : L * .78, mast = new Malha();
     N.mastros.forEach((f, k) => {
       const z = f * L, h = hm * (k === 0 && N.mastros.length > 1 ? 1 : k === 1 ? 1.08 : .92);
-      mast.cil(0, deck + h / 2, z, .14 + L * .006, .2 + L * .009, h, '#4a3020', 6);
+      mast.cil(0, deck + h / 2, z, .12 + L * .005, .2 + L * .009, h, '#6a4628', 9);
+      if (tipo !== 'bote'){ mast.cil(0, deck + h * .99, z, .75, .5, .55, '#5a3a20', 10); for (const s of [1, -1]){ const pe = [-1, 0, 1].map(q => { const u = lim((z + q * L * .045) / L + .47, .03, .97), t = corte(u); return [t.w * s, t.top, t.z]; }), al = [0, deck + h * .9, z]; for (const q of pe) mast.corda(q, al, .035, '#2a2018'); if (!leve) for (let e = 1; e < 8; e++){ const v = e / 9, P = q => q.map((n, i) => mist(n, al[i], v)); mast.corda(P(pe[0]), P(pe[2]), .022, '#2a2018', 3); } } }
       const vg = new T.Group(); vg.position.set(0, deck + h * .95, z); c.add(vg);
-      const vm = new Malha(), W = tipo === 'bote' ? 2.6 : B * 1.55, H = h * .75, cols = emb ? 18 : 4, rows = emb ? 16 : 3;
-      for (let a = 0; a < rows; a++) for (let b = 0; b < cols; b++){
-        const P = (aa, bb) => { const x = -W / 2 + bb / cols * W, y = -aa / rows * H, curva = Math.sin(bb / cols * PI) * Math.sin(aa / rows * PI * .9 + .2) * W * .16; return [x, y, curva]; };
-        const cor = emb && emb((b + .5) / cols, (a + .5) / rows) ? E.emblemaCor : emb ? (Math.floor(a / 4) + Math.floor(b / 4)) % 2 ? E.vela : velaEsc : (a + b) % 2 ? E.vela : velaEsc;
-        vm.quad(P(a, b), P(a, b + 1), P(a + 1, b + 1), P(a + 1, b), cor);
-      }
-      mast.cil(0, deck + h * .95, z, .08, .08, W + .4, '#4a3020', 5, {rz: PI / 2});
+      const vm = new Malha(), W = tipo === 'bote' ? 2.6 : B * 1.55, H = h * .75, cols = emb ? 18 : leve ? 6 : 12, rows = emb ? 16 : leve ? 5 : 10;
+      vm.grade(rows, cols, (a, b) => { const lg = W * mist(.86, 1.04, a), x = (b - .5) * lg, y = -a * H + Math.sin(b * PI) * a * a * H * .07, curva = Math.pow(Math.sin(b * PI), .8) * Math.sin(a * PI * .86 + .22) * W * .24; return [x, y, curva]; }, (a, b) => emb && emb(b, a) ? E.emblemaCor : (Math.floor(b * 6) + Math.floor(a * 4)) % 2 ? E.vela : velaEsc);
+      mast.cil(0, deck + h * .95, z, .09, .09, W + .6, '#6a4628', 7, {rz: PI / 2});
       const vela = vm.mesh(mats.vela); vg.add(vela); velas.push(vg);
-      if (k === 0 || N.mastros.length === 1){ const bd = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), matBand(bandTipo || estilo)); bd.position.set(0, deck + h + .9, z - 1.25); bd.rotation.y = PI / 2; c.add(bd); g.userData.band = bd; }
+      if (k === 0 || N.mastros.length === 1){ const bd = new T.Mesh(new T.PlaneGeometry(2.8, 1.75, 6, 1), matBand(bandTipo || estilo)); bd.position.set(0, deck + h + .9, z - 1.25); bd.rotation.y = PI / 2; c.add(bd); g.userData.band = bd; }
     });
-    c.add(mast.mesh());
+    c.add(mast.mesh(mats.mad));
     g.userData = Object.assign(g.userData, {velas, canhoes, L, B, deck, c});
     return g;
   }
@@ -454,13 +452,8 @@ function criaMundo(T, leve){
   /* pirata a pé */
   function boneco(o = {}){
     const g = new T.Group(), c = new T.Group(); g.add(c);
-    const peca = (m, x, y, z, pai) => { const k = m.mesh(); k.position.set(x, y, z); pai.add(k); return k; };
-    peca(new Malha().caixa(0, 0, 0, .56, .66, .34, o.roupa || '#8a2a24').caixa(0, -.3, 0, .58, .12, .36, '#2a1e16').caixa(0, -.3, .18, .12, .1, .02, '#ffd23f').caixa(0, .1, .17, .34, .5, .02, '#f2ead8'), 0, .82, 0, c);
-    peca(new Malha().caixa(0, 0, 0, .34, .38, .34, o.pele || '#d8a47c').caixa(-.09, .05, .17, .06, .06, .02, '#201810').caixa(.09, .05, .17, .12, .1, .02, '#141414').caixa(0, -.13, .17, .26, .1, .03, '#3a2a1e')
-      .cone(0, .28, 0, .42, .3, '#1e1a1a', 3, {ry: PI}).caixa(0, .2, 0, .5, .06, .5, '#1e1a1a'), 0, 1.52, 0, c);
-    const br = s => peca(new Malha().caixa(0, -.3, 0, .17, .6, .19, o.roupa || '#8a2a24').caixa(0, -.66, 0, .14, .13, .15, o.pele || '#d8a47c'), s * .37, 1.12, 0, c);
-    const pr = s => peca(new Malha().caixa(0, -.4, 0, .2, .8, .22, '#3a322c').caixa(0, -.78, .05, .22, .14, .34, '#2a1e16'), s * .15, .8, 0, c);
-    const be = br(1), bd = br(-1), pe = pr(1), pd = pr(-1);
+    const f = {pele: o.pele || '#d8a47c', roupa: o.roupa || '#a02a22', casaco: 1, calca: '#3a322c', camisa: '#f2ead8', faixa: '#ffd23f', cabelo: '#2a1a10', barba: '#2a1a10', tapa: 1, tricornio: '#1e1a1c', gola: '#f2ead8'}; delete f.casaco; delete f.faixa; const G = V.gente, poe = (g, x, y) => { const k = new T.Mesh(g, V.matGente); k.castShadow = k.receiveShadow = !leve; k.position.set(x, y, 0); c.add(k); return k; };
+    poe(G.tronco(f), 0, .82); poe(G.cabeca(f), 0, 1.52); const bg = G.braco(f), pg = G.perna(f), be = poe(bg, .355, 1.42), bd = poe(bg, -.355, 1.42), pe = poe(pg, .13, .84), pd = poe(pg, -.13, .84);
     return {g, c, be, bd, pe, pd, f: 0};
   }
 
@@ -471,10 +464,10 @@ function criaMundo(T, leve){
     garrafa: new Malha().cil(0, .1, 0, .28, .28, .9, '#7ad8a8', 7, {rx: PI / 2 - .4}).cil(0, .36, .55, .12, .14, .4, '#7ad8a8', 6, {rx: PI / 2 - .4}).cil(0, .45, .76, .1, .1, .14, '#8a6236', 6, {rx: PI / 2 - .4}).caixa(0, .14, 0, .14, .3, .5, '#f2e8c8', {rx: -.4}).geo(),
     bau: new Malha().caixa(0, .4, 0, 1.6, .8, 1, '#6a4422').cil(0, .8, 0, .5, .5, 1.6, '#7a5230', 8, {rz: PI / 2, sz: 2, sy: .7}).caixa(0, .4, 0, 1.64, .14, 1.04, '#ffd23f').caixa(0, .55, .52, .22, .28, .06, '#ffd23f').geo(),
     xis: new Malha().caixa(0, .05, 0, 4.2, .12, .7, '#c8322e', {ry: PI / 4}).caixa(0, .05, 0, 4.2, .12, .7, '#c8322e', {ry: -PI / 4}).geo(),
-    bala: new T.IcosahedronGeometry(.34, 0),
+    bala: new T.IcosahedronGeometry(.34, 2),
   };
   const matBala = new T.MeshLambertMaterial({color: '#18181c'});
 
-  return {grupo, M, LADO, ILHAS, larg, ilha, altura, ilhaEm, onda, passoAgua, agua, aguaMat, longe, nuvens, NAVIOS, navioModelo, boneco, geos, matBala, mats, Malha, arvores, poeArvore, coqueiros, lim, mist, suave, matBand,
+  return {grupo, M, LADO, ILHAS, larg, ilha, altura, ilhaEm, onda, passoAgua, agua, aguaMat, longe, capim, NAVIOS, navioModelo, boneco, geos, matBala, mats, Malha, arvores, poeArvore, lim, mist, suave, matBand,
     simbolo, pintaBandeira, NAUFRAGIOS, RELIQ};
 }

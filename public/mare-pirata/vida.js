@@ -6,7 +6,7 @@ function criaVida(T, W, cena, p){
 
   /* ---------- gaivotas ---------- */
   const asaG = new Malha().caixa(.9, 0, 0, 1.8, .06, .55, '#f4f4f0').caixa(1.9, -.04, -.05, .5, .05, .4, '#3a3a3e').geo();
-  const corpoG = new Malha().bola(0, 0, 0, .3, '#f8f8f4', {det: 0, sz: 2.2}).cone(0, .02, .78, .07, .3, '#ffb23a', 4, {rx: PI / 2}).caixa(0, 0, -.7, .4, .05, .35, '#d8d8d4').geo();
+  const corpoG = new Malha().bola(0, 0, 0, .3, '#f8f8f4', {det: 2, sz: 2.2}).cone(0, .02, .78, .07, .3, '#ffb23a', 4, {rx: PI / 2}).caixa(0, 0, -.7, .4, .05, .35, '#d8d8d4').geo();
   const aves = [];
   for (let i = 0; i < 16; i++){
     const g = new T.Group(), c = new T.Mesh(corpoG, mats.cor), ae = new T.Group(), ad = new T.Group();
@@ -15,14 +15,14 @@ function criaVida(T, W, cena, p){
   }
 
   /* ---------- golfinhos ---------- */
-  const golfG = new Malha().bola(0, 0, 0, .55, '#6a8aa8', {det: 1, sz: 2.6, sy: .8}).bola(0, -.18, .2, .42, '#d8e4ec', {det: 0, sz: 2.2, sy: .5})
+  const golfG = new Malha().bola(0, 0, 0, .55, '#6a8aa8', {det: 3, sz: 2.6, sy: .8}).bola(0, -.18, .2, .42, '#d8e4ec', {det: 2, sz: 2.2, sy: .5})
     .cone(0, .52, -.1, .32, .7, '#5a7a98', 4, {rx: -.5, sz: .3}).cone(0, .05, 1.55, .12, .45, '#6a8aa8', 5, {rx: PI / 2})
     .caixa(0, 0, -1.55, 1.2, .08, .35, '#5a7a98').caixa(.5, -.25, .3, .6, .06, .25, '#5a7a98', {rz: -.5}).caixa(-.5, -.25, .3, .6, .06, .25, '#5a7a98', {rz: .5}).geo();
   const golf = Array.from({length: 4}, () => { const m = new T.Mesh(golfG, mats.cor); m.visible = false; cena.add(m); return {m, f: 0, dentro: true}; });
   let cardume = null, golfT = rnd(8, 18);
 
   /* ---------- baleia ---------- */
-  const baleiaG = new Malha().bola(0, 0, 0, 2.2, '#3a4a5c', {det: 1, sz: 3.6, sy: .75}).bola(0, -.7, 1.4, 1.7, '#b8c4cc', {det: 1, sz: 2.6, sy: .4})
+  const baleiaG = new Malha().bola(0, 0, 0, 2.2, '#3a4a5c', {det: 3, sz: 3.6, sy: .75}).bola(0, -.7, 1.4, 1.7, '#b8c4cc', {det: 3, sz: 2.6, sy: .4})
     .caixa(2, -.6, 1.5, 2.4, .2, 1, '#34424f', {rz: -.4, ry: .3}).caixa(-2, -.6, 1.5, 2.4, .2, 1, '#34424f', {rz: .4, ry: -.3})
     .cil(0, .1, -8.2, .5, 1.1, 3.4, '#3a4a5c', 7, {rx: PI / 2}).geo();
   const caudaG = new Malha().caixa(1.5, 0, -.4, 3, .2, 1.4, '#34424f', {ry: -.35}).caixa(-1.5, 0, -.4, 3, .2, 1.4, '#34424f', {ry: .35}).geo();
@@ -36,7 +36,7 @@ function criaVida(T, W, cena, p){
   for (let i = 0; i < 5; i++){ const m = new T.Mesh(finG, mats.cor); cena.add(m); fins.push({m, a: i / 5 * TAU, w: rnd(.08, .14), R: tub ? tub.r * 1.4 + rnd(10, 40) : 60, cx: tub ? tub.x : 0, cz: tub ? tub.z : 0, ronda: i >= 3}); }
 
   /* ---------- vaga-lumes ---------- */
-  const NV = 40, vagaG = new T.InstancedMesh(new T.IcosahedronGeometry(.09, 0), new T.MeshBasicMaterial({color: '#e8ff8a', transparent: true, opacity: .9, fog: false}), NV);
+  const NV = 40, vagaG = new T.InstancedMesh(new T.IcosahedronGeometry(.09, 0), W.V.brilha(new T.MeshBasicMaterial({color: '#d8ff6a', transparent: true, opacity: .95, fog: false}), 6), NV);
   const vaga = Array.from({length: NV}, () => ({x: 0, y: -99, z: 0, f: rnd(0, TAU), s: rnd(.6, 1.3)})), mz = new T.Matrix4(); vagaG.frustumCulled = false; vagaG.visible = false; cena.add(vagaG);
 
   function ilhaPerto(x, z){ let m = null, d = 1e9; for (const l of ILHAS){ const k = Math.hypot(l.x - x, l.z - z) - l.r; if (k < d){ d = k; m = l; } } return {il: m, d}; }

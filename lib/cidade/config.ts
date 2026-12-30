@@ -32,6 +32,8 @@ export type CidadeConfig = {
   aviso: string;
   /** Jogo com feixe de luz no estande ('' = nenhum). */
   destaque: string;
+  /** Patinetes elétricos: `ativo` = nas estações; `cobrar` = pedágio de `preco` moedas da cidade a cada patinete (desligado = gratuito). */
+  patinete: { ativo: boolean; cobrar: boolean; preco: number };
   /** Jogos sem estande na cidade (continuam no dashboard). */
   ocultos: string[];
   moderacao: Record<string, Punicao>;
@@ -40,14 +42,15 @@ export type CidadeConfig = {
 };
 
 export const CIDADE_PADRAO: CidadeConfig = {
-  ativa: true, acesso: 'equipe', chat: true, voz: true, alcance: 12, maxSala: 12, periodo: 'entardecer', festa: false, aviso: '', destaque: '', ocultos: [], moderacao: {}, eventos: {},
+  ativa: true, acesso: 'equipe', chat: true, voz: true, alcance: 12, maxSala: 12, periodo: 'entardecer', festa: false, aviso: '', destaque: '', patinete: { ativo: true, cobrar: false, preco: 5 }, ocultos: [], moderacao: {}, eventos: {},
 };
-export const LIMITES = { alcance: [6, 30], maxSala: [2, 16] } as const;
+export const LIMITES = { alcance: [6, 30], maxSala: [2, 16], preco: [1, 50] } as const;
 export const CIDADE_DOC = 'plataforma/cidade';
 
 export function validaCidade(v: unknown): CidadeConfig {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, d = CIDADE_PADRAO;
   const num = (x: unknown, [a, b]: readonly [number, number], p: number) => (Number.isFinite(Number(x)) && x != null ? Math.max(a, Math.min(b, Math.round(Number(x)))) : p);
+  const pat = (o.patinete && typeof o.patinete === 'object' ? o.patinete : {}) as Record<string, unknown>;
   const moderacao: Record<string, Punicao> = {};
   if (o.moderacao && typeof o.moderacao === 'object')
     for (const [uid, x] of Object.entries(o.moderacao as Record<string, Partial<Punicao> | null>))
@@ -63,6 +66,7 @@ export function validaCidade(v: unknown): CidadeConfig {
     festa: o.festa === true,
     aviso: typeof o.aviso === 'string' ? o.aviso.slice(0, 200) : '',
     destaque: typeof o.destaque === 'string' ? o.destaque : '',
+    patinete: { ativo: pat.ativo !== false, cobrar: pat.cobrar === true, preco: num(pat.preco, LIMITES.preco, d.patinete.preco) },
     ocultos: Array.isArray(o.ocultos) ? o.ocultos.map(String) : [],
     moderacao,
     eventos: validaEventos(o.eventos),

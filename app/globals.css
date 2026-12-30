@@ -785,8 +785,14 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
 .adm-denuncias .adm-usuario-acoes { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
 .adm-cid-prazo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.88rem; font-weight: 600; margin: 8px 0; }
 .adm-cid-faixa { display: flex; align-items: center; gap: 12px; flex: 0 1 280px; min-width: 0; }
+.adm-cid-pedagio { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .adm-cid-faixa input { flex: 1; min-width: 70px; accent-color: var(--brand); }
 .adm-cid-faixa b { min-width: 9ch; font-size: 0.86rem; text-align: right; }
+@media (max-width: 560px) {
+  .admin-anuncios li:has(.adm-cid-pedagio, .adm-cid-faixa) { flex-wrap: wrap; }
+  .admin-anuncios li:has(.adm-cid-pedagio, .adm-cid-faixa) .admin-nome, .admin-anuncios .adm-cid-faixa { flex: 1 1 100%; }
+  .adm-cid-pedagio { justify-content: flex-start; }
+}
 .adm-cid-aviso { display: grid; gap: 8px; margin-top: 12px; }
 .adm-cid-aviso input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 1rem; }
 .adm-cid-aviso input:focus { outline: 0; border-color: var(--brand); }

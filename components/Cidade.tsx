@@ -12,15 +12,17 @@ import {
   type Espera, type EstadoEvento, type Evento, type MarcaEvento, type Placar,
 } from '@/lib/cidade/eventos';
 import { CHAVE_BLOQUEIOS, denunciar, gravarContatos, nomeCanais, validaBloqueios, type Bloqueios, type Canais, type TipoDenuncia } from '@/lib/cidade/contato';
-import { Mundo, Vitrine, type Estande, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
+import { CHAVE_CARTEIRA, ITENS, LOJAS, MODO_NENHUM, MORDIDAS, fmtMoedas, ganharJogo, lerCarteira, pagar, pedagio, type Carteira, type ItemId, type LojaId, type Modo } from '@/lib/cidade/convivencia';
+import { Mundo, Vitrine, type Acao, type Estande, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
 import { MAX_FALA, Rede, type EstadoRede, type Pessoa, type Pose } from '@/lib/cidade/rede';
 import { AvisoPessoa, BotaoPedir, FichaPessoa, situacao } from './CidadePessoa';
+import { BarraAcao, Moeda, PainelLoja, PainelMoedas } from './CidadeVila';
 import { GameArt } from './GameArt';
 import { CloseIcon, SearchIcon } from './Icons';
 import { LogoMark } from './Logo';
 
 /* Miolim City: avatar + cidade 3D onde cada jogo é um estande. Fluxo: confere o acesso → monta o avatar → cidade.
-   Quem volta de um jogo aberto por um estande cai direto na frente dele (marca VOLTA na sessão da aba). */
+   Quem volta de um jogo aberto por um estande cai direto na frente dele (marca VOLTA na sessão da aba); os demais chegam na vila de convivência. */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Janela = Window & {
@@ -33,8 +35,8 @@ const CHAVE_AVATAR = 'cidade:avatar';
 const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ACOES = [
   ['frente', 'Andar para frente', 'KeyW', 'ArrowUp'], ['tras', 'Andar para trás', 'KeyS', 'ArrowDown'], ['esquerda', 'Esquerda', 'KeyA', 'ArrowLeft'], ['direita', 'Direita', 'KeyD', 'ArrowRight'],
-  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar no jogo', 'KeyE'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['contato', 'Pedir contato', 'KeyC'], ['mapa', 'Mapa', 'KeyM'],
-  ['g1', 'Acenar', 'Digit1'], ['g2', 'Dançar', 'Digit2'], ['g3', 'Festejar', 'Digit3'], ['g4', 'Aplaudir', 'Digit4'],
+  ['correr', 'Correr', 'ShiftLeft', 'ShiftRight'], ['pular', 'Pular', 'Space'], ['jogar', 'Entrar, sentar ou comprar', 'KeyE'], ['patinete', 'Patinete', 'KeyF'], ['usar', 'Comer ou beber', 'KeyQ'], ['conversar', 'Conversar', 'Enter'], ['microfone', 'Microfone', 'KeyV'], ['contato', 'Pedir contato', 'KeyC'], ['mapa', 'Mapa', 'KeyM'],
+  ...GESTOS.slice(0, 10).map(([, nome], i) => ['g' + (i + 1), nome, 'Digit' + ((i + 1) % 10)]),
 ];
 
 const P = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -69,7 +71,7 @@ const gravaVolta = (jogo: string | null, evento?: MarcaEvento) => {
   try {
     if (jogo) sessionStorage.setItem(VOLTA, JSON.stringify({ jogo, evento }));
     else sessionStorage.removeItem(VOLTA);
-  } catch { /* sem sessionStorage: volta para a praça */ }
+  } catch { /* sem sessionStorage: volta para a vila */ }
 };
 
 export default function Cidade() {
@@ -231,7 +233,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [mic, setMic] = useState(false);
-  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | null>(null);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | null>(null);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState('');
   const [avisoFechado, setAvisoFechado] = useState('');
@@ -278,8 +280,28 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     abrir: (p: { uid: string; apelido: string }) => { setAlvo({ uid: p.uid, apelido: p.apelido }); setPainel('pessoa'); sfx('tick'); },
   }), []);
 
+  /* ---------- Convivência: moedas, item na mão, sentar e patinete ---------- */
+  const [acao, setAcao] = useState<Acao | null>(null);
+  const [corpo, setCorpo] = useState({ sentado: false, patinete: false });
+  const corpoRef = useRef(corpo); corpoRef.current = corpo;
+  const [loja, setLoja] = useState<LojaId | null>(null);
+  const [carteira, setCarteira] = useState<Carteira>(() => lerCarteira(storeGet(CHAVE_CARTEIRA, null)));
+  const maoRef = useRef(carteira.mao); maoRef.current = carteira.mao;
+  useEffect(() => api?.onChange?.(() => {
+    const n = lerCarteira(storeGet(CHAVE_CARTEIRA, null));
+    setCarteira(a => (JSON.stringify(a) === JSON.stringify(n) ? a : n));
+  }), [api]);
+  /** Muda a carteira a partir do que está guardado (null = não dá; nada muda). */
+  const mexer = useCallback((f: (c: Carteira) => Carteira | null) => {
+    const n = f(lerCarteira(storeGet(CHAVE_CARTEIRA, null))), s = salao()?.store;
+    if (!n) return false;
+    if (s) s.set(CHAVE_CARTEIRA, n); else storeSet(CHAVE_CARTEIRA, n);
+    setCarteira(n);
+    return true;
+  }, []);
+
   // Quem está aqui agora: serve para pôr todos de volta quando o mundo é refeito.
-  const gente = useRef(new Map<string, { nome: string; avatar: Avatar; pose: Pose }>());
+  const gente = useRef(new Map<string, { nome: string; avatar: Avatar; pose: Pose; modo: Modo }>());
 
   /* Ruas = categorias; estandes = jogos no ar. Quem está em desenvolvimento ou homologação não aparece. */
   const ruasDe = useCallback((ocultos: string[]): RuaCidade[] => {
@@ -319,6 +341,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       m = new Mundo(T, palco.current!, rotulos.current!, ruasDe(ocultos ? ocultos.split(',') : []), avatarRef.current, apelido, {
         perto: setPerto,
         sala: setSalaId,
+        acao: setAcao,
+        modo: (sentado, patinete) => setCorpo({ sentado, patinete }),
         mover: (x, z, ry, v, ar) => rede.current?.mover(x, z, ry, v, ar),
         distancia: (u, d) => rede.current?.distancia(u, d),
         som: (n, f) => salao()?.sfx(n, f),
@@ -326,10 +350,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     } catch { setFalhou(true); return; }
     // Estande novo ou escondido pelo admin: o mundo é refeito, cada um continua onde estava e as conexões não caem.
     if (antes) Object.assign(m.eu, { x: antes.x, z: antes.z, ry: antes.ry });
-    gente.current.forEach((g, u) => { m.entrou(u, g.nome, g.avatar, g.pose); m.pose(u, g.pose); });
+    gente.current.forEach((g, u) => { m.entrou(u, g.nome, g.avatar, g.pose); m.pose(u, g.pose); m.modo(u, g.modo); });
     m.micMeu(micRef.current);
     mundo.current = m;
     m.configurar(cfgRef.current);
+    m.segurar(maoRef.current);
+    if (corpoRef.current.patinete) m.montar(true); else setCorpo({ sentado: false, patinete: false });
     if (jan().__testeCidade) Object.assign(jan().__testeCidade, { mundo: m, rede });
     return () => { m.fim(); };
     // O apelido e o avatar mudam sem refazer o mundo.
@@ -345,12 +371,13 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (!pronta || !online || !uid || falhou) return;
     const N = gente.current; N.clear();
     const r = new Rede(jan().Salao!.nuvem, () => api.token(), { uid, apelido: apelido.slice(0, 24), avatar: avatarRef.current, admin }, jan().DUOTRI_CONFIG?.cidade?.ice || ICE, bloqueiosRef.current, {
-      entrou: (u, n, a, p) => { N.set(u, { nome: n, avatar: a, pose: p }); mundo.current?.entrou(u, n, a, p); anota(n, 'chegou à cidade', 'aviso'); salao()?.sfx('chip'); },
+      entrou: (u, n, a, p) => { N.set(u, { nome: n, avatar: a, pose: p, modo: MODO_NENHUM }); mundo.current?.entrou(u, n, a, p); anota(n, 'chegou à cidade', 'aviso'); salao()?.sfx('chip'); },
       saiu: (u, jogo) => { mundo.current?.saiu(u); const q = { uid: u, apelido: N.get(u)?.nome || 'Jogador' }; setSairam(l => [q, ...l.filter(x => x.uid !== u)].slice(0, 5)); anota(N.get(u)?.nome || 'Alguém', jogo ? `foi jogar ${jogo}` : 'saiu', 'aviso'); N.delete(u); },
       pose: (u, p) => { const g = N.get(u); if (g) g.pose = p; mundo.current?.pose(u, p); },
       avatar: (u, a) => { const g = N.get(u); if (g) g.avatar = a; mundo.current?.trocaAvatar(u, a); },
       fala: (u, n, t) => { mundo.current?.fala(u, t); anota(n, t, 'outro'); salao()?.sfx('move', 0.4); },
       gesto: (u, g) => mundo.current?.gesto(u, g),
+      modo: (u, m) => { const g = N.get(u); if (g) g.modo = m; mundo.current?.modo(u, m); },
       pessoas: setPessoas,
       estado: (e, motivo) => { setEstado({ e, motivo }); if (e === 'fora') setMic(false); },
       config: c => { setSemControle(false); setCfg(a => (JSON.stringify(a) === JSON.stringify(c) ? a : c)); },
@@ -370,6 +397,11 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pronta, online, uid, falhou, entrada]);
   useEffect(() => { if (ban) rede.current?.sair(); }, [ban]);
+  // Vem depois dos efeitos que criam o mundo e a rede, para valer também quando eles são refeitos.
+  useEffect(() => {
+    mundo.current?.segurar(carteira.mao);
+    rede.current?.modo({ ...corpo, item: carteira.mao });
+  }, [corpo, carteira.mao, pronta, online, uid, falhou, entrada]);
 
   /* ---------- Eventos (salas de competição) ---------- */
   const agora = useCallback(() => rede.current?.agora() ?? Date.now(), []);
@@ -525,11 +557,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     indo.current = true;
     sfx('power');
     gravaVolta(g.id);
+    mexer(ganharJogo);
     deixarEspera();
     document.documentElement.classList.add('cid-saindo');
     await Promise.all([rede.current?.sair(g.name), new Promise(ok => setTimeout(ok, 260))]);
     location.href = g.href;
-  }, [deixarEspera]);
+  }, [deixarEspera, mexer]);
   // Voltou por bfcache ou a navegação falhou: destrava.
   useEffect(() => () => document.documentElement.classList.remove('cid-saindo'), []);
 
@@ -554,6 +587,48 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     anota(apelido, t, 'eu');
     if (!n) anota('', aoLado.length ? 'Ninguém recebeu. Peça contato a quem está perto para conversar.' : 'Ninguém por perto. Chegue perto de alguém e peça contato.', 'aviso');
   };
+  const avisar = (t: string) => jan().Salao?.toast?.(t, 3500), preco = pedagio(cfg);
+  const pegarPatinete = () => {
+    const m = mundo.current;
+    if (!m) return;
+    if (corpo.patinete) { m.montar(false); sfx('tick'); return; }
+    if (!cfg.patinete.ativo) return avisar('Os patinetes estão fora de serviço agora.');
+    if (acao?.tipo !== 'estacao') return avisar('Pegue um patinete nas estações da praça ou da convivência.');
+    if (preco && !mexer(c => pagar(c, preco))) { sfx('error'); return avisar(`O pedágio custa ${fmtMoedas(preco)} e você tem ${fmtMoedas(carteira.saldo)}.`); }
+    m.montar(true); sfx('power');
+    avisar(preco ? `Pedágio pago: ${fmtMoedas(preco)}. Boa volta!` : 'Patinete gratuito. Boa volta!');
+  };
+  const agir = () => {
+    const m = mundo.current;
+    if (!m) return;
+    if (corpo.sentado) { m.levantar(); sfx('tick'); }
+    else if (acao?.tipo === 'sentar') { if (m.sentar()) sfx('tick'); }
+    else if (acao?.tipo === 'estacao') pegarPatinete();
+    else if (acao?.tipo === 'loja') {
+      sfx('tick');
+      if (!LOJAS.find(l => l.id === acao.loja)?.itens.length) { setPainel(null); setEditando(true); }
+      else if (painel === 'loja') setPainel(null);
+      else { setLoja(acao.loja); setPainel('loja'); }
+    }
+  };
+  const comprar = (id: ItemId) => {
+    if (mexer(c => { const n = pagar(c, ITENS[id].preco); return n && { ...n, mao: id, usos: 0 }; })) { sfx('coin'); setPainel(null); }
+    else sfx('error');
+  };
+  const largar = () => { mexer(c => ({ ...c, mao: null, usos: 0 })); sfx('tick'); };
+  const comendo = useRef(false);
+  const usar = () => {
+    const id = carteira.mao;
+    if (!id || !ITENS[id].come || comendo.current) return;
+    comendo.current = true;
+    mundo.current?.gesto(null, 'comer'); rede.current?.gesto('comer'); sfx('chip');
+    setTimeout(() => {
+      comendo.current = false;
+      mexer(c => (c.mao !== id ? null : c.usos + 1 >= MORDIDAS ? { ...c, mao: null, usos: 0 } : { ...c, usos: c.usos + 1 }));
+    }, 1250);
+  };
+  // Saiu de perto do balcão: o cardápio fecha.
+  useEffect(() => { if (painel === 'loja' && (acao?.tipo !== 'loja' || acao.loja !== loja)) setPainel(null); }, [painel, acao, loja]);
   useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas]);
 
   useEffect(() => { if (mundo.current) { mundo.current.pausado = editando || painel === 'mapa'; mundo.current.soltaTeclas(); } }, [editando, painel]);
@@ -563,8 +638,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const anuncio = !espera && eventos.find(x => x.estado === 'vivo' && x.e.id !== salaId && x.e.id !== dispensado);
   const acoes = useRef<Record<string, () => void>>({});
   acoes.current = {
-    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : jogar(perto)), KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
-    Digit1: () => gesto(GESTOS[0][0]), Digit2: () => gesto(GESTOS[1][0]), Digit3: () => gesto(GESTOS[2][0]), Digit4: () => gesto(GESTOS[3][0]),
+    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : perto ? jogar(perto) : agir()), KeyF: pegarPatinete, KeyQ: usar, KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
+    ...Object.fromEntries(GESTOS.slice(0, 10).map(([g], i) => ['Digit' + ((i + 1) % 10), () => gesto(g)])),
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -588,7 +663,9 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     titulo: apelido,
     linhas: [
       ['Pessoas na cidade', ligados.length + 1], ['Perto de você', aoLado.length], ['Contatos no chat', comChat.length],
-      ['Microfone', mic ? 'Ligado' : 'Desligado'],
+      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Moedas', carteira.saldo],
+      ...(carteira.mao ? [['Na mão', ITENS[carteira.mao].nome]] : []),
+      ...(corpo.patinete ? [['Transporte', 'Patinete elétrico']] : []),
       ...(sala ? [['Sala', sala.e.nome]] : jogo ? [['Estande', jogo.name]] : []),
       ...(espera ? [['Esperando adversário', espera.e.nome]] : []),
     ],
@@ -606,7 +683,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       <div className="cid-palco" ref={palco}><div className="cid-rotulos" ref={rotulos} /></div>
 
       <header className="cid-topo">
-        <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span></div>
+        <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span>
+          <button className="cid-b cid-moedas" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Suas moedas" aria-label={`Suas moedas: ${carteira.saldo}`}><Moeda size={18} /><b>{carteira.saldo}</b></button></div>
         <nav className="cid-botoes" aria-label="Cidade">
           <button className="cid-b" onClick={() => setPainel(painel === 'gente' ? null : 'gente')} aria-expanded={painel === 'gente'} title="Pessoas na cidade"><P d={IC.gente} /><b>{ligados.length + 1}</b></button>
           <button className="cid-b" onClick={() => setPainel(painel === 'mapa' ? null : 'mapa')} aria-expanded={painel === 'mapa'} title="Mapa"><P d={IC.mapa} /><span>Mapa</span></button>
@@ -650,6 +728,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         </section>
       )}
 
+      {!jogo && !sala && !painel && <BarraAcao acao={acao} sentado={corpo.sentado} patinete={corpo.patinete} carteira={carteira} preco={preco} onAgir={agir} onPatinete={pegarPatinete} onUsar={usar} onLargar={largar} />}
+
       <section className="cid-chat" aria-label="Conversa com quem está perto">
         <ol ref={log} aria-live="polite">{linhas.map(l => <li key={l.n} className={l.tipo}>{l.quem && <b>{l.quem}</b>} {l.texto}</li>)}</ol>
         <form onSubmit={falar}>
@@ -659,7 +739,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
           <button className="cid-b enviar" aria-label="Enviar" disabled={!texto.trim()}><P d={IC.enviar} /></button>
           <button type="button" className="cid-b" onClick={() => setPainel(painel === 'gestos' ? null : 'gestos')} aria-expanded={painel === 'gestos'} title="Gestos" aria-label="Gestos"><P d={IC.gesto} /></button>
         </form>
-        {painel === 'gestos' && <div className="cid-gestos">{GESTOS.map(([g, n], i) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n} <kbd className="kbd">{i + 1}</kbd></button>)}</div>}
+        {painel === 'gestos' && <div className="cid-gestos" role="group" aria-label="Gestos">{GESTOS.map(([g, n], i) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n}{i < 10 && <kbd className="kbd">{(i + 1) % 10}</kbd>}</button>)}</div>}
       </section>
 
       <Toque mundo={mundo} />
@@ -683,6 +763,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       )}
       {painel === 'pessoa' && alvo && <FichaPessoa key={alvo.uid} alvo={alvo} p={pessoas.find(p => p.uid === alvo.uid)} bloqueio={bloqueios[alvo.uid]} online={online} acoes={acoesPessoa}
         onEncerrar={() => rede.current?.encerrarContato(alvo.uid)} onBloquear={c => bloquear(alvo, c)} onDenunciar={(t, d) => enviarDenuncia(alvo, t, d)} onFechar={() => setPainel(null)} />}
+      {painel === 'loja' && loja && <PainelLoja id={loja} carteira={carteira} onComprar={comprar} onFechar={() => setPainel(null)} />}
+      {painel === 'moedas' && <PainelMoedas carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => { mundo.current?.irParaVila(); sfx('whoosh'); setPainel(null); }} onFechar={() => setPainel(null)} />}
       {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
       {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} onCancelar={() => setEditando(false)} onPronto={a => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); setEditando(false); sfx('score'); }} /></div>}
     </main>
@@ -788,30 +870,38 @@ function SalaEvento({ e, placar, agora, online, uid, espera, fila, onFechar, onE
 
 function MapaPainel({ mundo, destaque, onFechar }: { mundo: Mundo; destaque: string; onFechar: () => void }) {
   const [busca, setBusca] = useState('');
-  const { estandes, ruas, raio } = mundo.planta, eu = mundo.eu, q = fold(busca);
+  const { estandes, ruas, raio, vila, lojas, estacoes } = mundo.planta, eu = mundo.eu, q = fold(busca);
   const lista = useMemo(() => estandes.filter(e => !q || fold(e.jogo.nome).includes(q)), [estandes, q]);
   const salas = mundo.ondeEventos(), vistas = salas.filter(s => !q || fold(s.nome).includes(q));
   const irSala = (id: string) => { mundo.irParaEvento(id); sfx('whoosh'); onFechar(); };
+  const irVila = (id?: LojaId) => { mundo.irParaVila(id); sfx('whoosh'); onFechar(); };
+  const naVila = lojas.filter(l => !q || fold(l.loja.nome).includes(q)), vilaBusca = !q || naVila.length > 0 || fold('Convivência').includes(q);
+  // A vila fica fora do círculo da cidade: o quadro do mapa cresce para o lado dela.
+  const x0 = Math.min(-raio, vila.x - vila.r), z0 = Math.min(-raio, vila.z - vila.r), larg = Math.max(raio, vila.x + vila.r) - x0, alt = Math.max(raio, vila.z + vila.r) - z0;
   const ir = (id: string) => { mundo.irPara(id); sfx('whoosh'); onFechar(); };
   return (
     <aside className="cid-gaveta larga" aria-label="Mapa da cidade">
-      <div className="cid-gaveta-topo"><h2>Mapa</h2><button className="cid-b" onClick={() => { mundo.irParaPraca(); sfx('whoosh'); onFechar(); }}>Ir para a praça</button><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
+      <div className="cid-gaveta-topo"><h2>Mapa</h2><button className="cid-b" onClick={() => irVila()}>Ir para a vila</button><button className="cid-b" onClick={() => { mundo.irParaPraca(); sfx('whoosh'); onFechar(); }}>Ir para a praça</button><button className="cid-b" onClick={onFechar} aria-label="Fechar"><CloseIcon size={16} /></button></div>
       <div className="cid-mapa">
-        <svg viewBox={`${-raio} ${-raio} ${raio * 2} ${raio * 2}`} role="img" aria-label="Você e os estandes no mapa">
+        <svg viewBox={`${x0} ${z0} ${larg} ${alt}`} role="img" aria-label="Você e os estandes no mapa">
           <circle r={raio - 1} fill="#15665c" stroke="#ff7f8e" strokeWidth="1.2" />
+          <circle cx={vila.x} cy={vila.z} r={vila.r} fill="#b57f60" stroke="#9fe58a" strokeWidth="1.2" onClick={() => irVila()} style={{ cursor: 'pointer' }}><title>Convivência</title></circle>
           {ruas.map(r => <line key={r.id} x1={Math.sin(r.ang) * 20} y1={Math.cos(r.ang) * 20} x2={Math.sin(r.ang) * r.fim} y2={Math.cos(r.ang) * r.fim} stroke="#4a41a0" strokeWidth="11" />)}
           <circle r="27" fill="#4b41a5" stroke="#e9b75f" strokeWidth="1.2" /><circle r="5.5" fill="#5ad2e6" />
           {estandes.map(e => <rect key={e.jogo.id} x={e.x - 2.6} y={e.z - 2.6} width="5.2" height="5.2" rx="1.4" fill={e.cor} opacity={q && !lista.includes(e) ? 0.2 : 1} stroke={e.jogo.id === destaque ? '#fff' : 'none'} strokeWidth="1.2" onClick={() => ir(e.jogo.id)} style={{ cursor: 'pointer' }}><title>{e.jogo.nome}</title></rect>)}
           {salas.map(s => <circle key={s.id} cx={s.x} cy={s.z} r="5" fill={s.cor} opacity={q && !vistas.includes(s) ? 0.2 : 1} stroke={s.estado === 'vivo' ? '#fff' : 'none'} strokeWidth="1.4" onClick={() => irSala(s.id)} style={{ cursor: 'pointer' }}><title>{s.nome}</title></circle>)}
+          {lojas.map(l => <rect key={l.loja.id} x={l.x - 3.4} y={l.z - 3.4} width="6.8" height="6.8" rx="1.8" fill={l.loja.cor} opacity={q && !naVila.includes(l) ? 0.2 : 1} onClick={() => irVila(l.loja.id)} style={{ cursor: 'pointer' }}><title>{l.loja.nome}</title></rect>)}
+          {estacoes.map((e, i) => <circle key={i} cx={e.x} cy={e.z} r="2.4" fill="#6fdc8c" stroke="#171338" strokeWidth="0.8"><title>Estação de patinete</title></circle>)}
           <g transform={`translate(${eu.x} ${eu.z}) rotate(${(-eu.ry * 180) / Math.PI})`}><path d="M0 6 L4.4 -4.4 L0 -2 L-4.4 -4.4Z" fill="#fff" stroke="#171338" strokeWidth="1" /></g>
         </svg>
         <div className="cid-mapa-lista">
-          <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo ou evento" aria-label="Buscar jogo ou evento na cidade" /></label>
+          <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo, loja ou evento" aria-label="Buscar jogo, loja ou evento na cidade" /></label>
           <ul>
+            {vilaBusca && <li><h3 style={{ color: '#9fe58a' }}>Convivência</h3><button onClick={() => irVila()}>Entrada da vila</button>{naVila.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}</li>}
             {vistas.length > 0 && <li><h3 style={{ color: '#f7f2ff' }}>Eventos</h3>{vistas.map(s => <button key={s.id} onClick={() => irSala(s.id)}>{s.nome}{s.estado === 'vivo' ? ' · ao vivo' : s.estado === 'fim' ? ' · encerrado' : ''}</button>)}</li>}
             {ruas.map(r => { const l = lista.filter(e => e.rua === r.id); return l.length ? <li key={r.id}><h3 style={{ color: r.cor }}>{r.nome}</h3>{l.map(e => <button key={e.jogo.id} onClick={() => ir(e.jogo.id)}>{e.jogo.nome}</button>)}</li> : null; })}
           </ul>
-          {!lista.length && !vistas.length && <p className="cid-nota">Nenhum estande com esse nome.</p>}
+          {!lista.length && !vistas.length && !vilaBusca && <p className="cid-nota">Nada com esse nome na cidade.</p>}
         </div>
       </div>
     </aside>

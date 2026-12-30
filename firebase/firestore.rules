@@ -186,7 +186,8 @@ service cloud.firestore {
     match /plataforma/cidade {
       allow read: if equipe() || admin();
       allow write: if admin()
-        && so(['ativa', 'acesso', 'chat', 'voz', 'alcance', 'maxSala', 'periodo', 'festa', 'aviso', 'destaque', 'ocultos', 'moderacao', 'eventos', 'atualizado'])
+        && so(['ativa', 'acesso', 'chat', 'voz', 'alcance', 'maxSala', 'periodo', 'festa', 'aviso', 'destaque', 'ocultos', 'moderacao', 'eventos', 'patinete', 'atualizado'])
+        && request.resource.data.get('patinete', {}) is map && request.resource.data.get('patinete', {}).size() <= 3
         && request.resource.data.ativa is bool
         && request.resource.data.acesso in ['equipe', 'admins']
         && request.resource.data.chat is bool && request.resource.data.voz is bool && request.resource.data.festa is bool

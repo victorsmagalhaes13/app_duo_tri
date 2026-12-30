@@ -1,6 +1,6 @@
 /* Terras do Anel — mundo: relevo, estradas, lugares, árvores, céu e colisão.
-   criaMundo(THREE, toque) devolve tudo o que o jogo (jogo.js) usa. */
-window.criaMundo = function(T, toque){
+   criaMundo(THREE, toque, visual) devolve tudo o que o jogo (jogo.js) usa. */
+window.criaMundo = function(T, toque, V){
 'use strict';
 const PI = Math.PI, TAU = PI * 2, LADO = 1200, M = LADO / 2, NG = 300, PASSO = LADO / NG;
 const lim = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -122,7 +122,7 @@ function corChao(x, z, h, inc, est){
 }
 
 const grupo = new T.Group();
-const matCor = new T.MeshLambertMaterial({vertexColors: true}), matChao = new T.MeshLambertMaterial({vertexColors: true});
+const matCor = V.mat({vertexColors: true, side: T.DoubleSide}), matObra = V.obra(false, 1.5, .75), matChao = V.mat({vertexColors: true, roughness: .95}, 'chao', {relevo: .13}), matJanela = V.mat({color: '#241a12', emissive: '#ffa838', emissiveIntensity: 0});
 /* chão em pedaços, para só desenhar o que a câmera vê */
 const mapaCor = new Uint8ClampedArray(NG * NG * 4);
 { const CH = 6, q = NG / CH, nor = (i, j) => { const A = (a, b) => AL[lim(b, 0, NG) * (NG + 1) + lim(a, 0, NG)]; const v = new T.Vector3(A(i - 1, j) - A(i + 1, j), PASSO * 2, A(i, j - 1) - A(i, j + 1)); return v.normalize(); };
@@ -137,8 +137,9 @@ const mapaCor = new Uint8ClampedArray(NG * NG * 4);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix);
     const m = new T.Mesh(g, matChao); m.receiveShadow = true; grupo.add(m);
   } }
-const agua = new T.Mesh(new T.PlaneGeometry(LADO, LADO), new T.MeshLambertMaterial({color: '#3f86ac', transparent: true, opacity: .82})); agua.rotation.x = -PI / 2; grupo.add(agua);
-const lava = new T.Mesh(new T.CircleGeometry(25, 28), new T.MeshBasicMaterial({color: '#ff7a1e', fog: false})); lava.rotation.x = -PI / 2; lava.position.set(VULC.x, 74, VULC.z); grupo.add(lava);
+const agua = new T.Mesh(new T.PlaneGeometry(LADO, LADO), V.agua({altura, lado: LADO, n: 600, fundo: '#11506c', raso: '#38a89c', forca: .7})); agua.rotation.x = -PI / 2; grupo.add(agua);
+const lava = new T.Mesh(new T.CircleGeometry(25, 28), V.brilha(new T.MeshBasicMaterial({color: '#ff7a1e', fog: false}), 5)); lava.rotation.x = -PI / 2; lava.position.set(VULC.x, 74, VULC.z); grupo.add(lava);
+const fulgor = new T.Sprite(new T.SpriteMaterial({map: V.texHalo, color: '#ff3a08', transparent: true, opacity: .5, depthWrite: false, fog: false, blending: T.AdditiveBlending})); fulgor.scale.set(190, 150, 1); fulgor.position.set(VULC.x, 112, VULC.z); grupo.add(fulgor);
 
 /* ---------- malha estática: junta muitas peças num objeto só ---------- */
 function Malha(){ this.p = []; this.c = []; this.n = []; }
@@ -155,13 +156,13 @@ Malha.prototype.poe = function(geo, x, y, z, cor, o){
 };
 /* y é sempre a base da peça */
 Malha.prototype.caixa = function(x, y, z, w, h, d, cor, o){ return this.poe(new T.BoxGeometry(w, h, d), x, y + h / 2, z, cor, o); };
-Malha.prototype.cil = function(x, y, z, r0, r1, h, cor, n, o){ return this.poe(new T.CylinderGeometry(r1, r0, h, n || 8), x, y + h / 2, z, cor, o); };
-Malha.prototype.bola = function(x, y, z, r, cor, o){ return this.poe(new T.IcosahedronGeometry(r, 1), x, y, z, cor, o); };
+Malha.prototype.cil = function(x, y, z, r0, r1, h, cor, n, o){ return this.poe(new T.CylinderGeometry(r1, r0, h, n || 8), x, y + h / 2, z, cor, (n || 8) > 7 ? Object.assign({plano: false}, o) : o); };
+Malha.prototype.bola = function(x, y, z, r, cor, o){ return this.poe(new T.IcosahedronGeometry(r, toque ? 1 : r > 1 ? 3 : 2), x, y, z, cor, Object.assign({plano: false}, o)); };
 Malha.prototype.telhado = function(x, y, z, w, h, d, cor, o){ o = o || {}; // duas águas, cumeeira no eixo z
   const a = w / 2, b = d / 2, g = new T.BufferGeometry(), V = [[-a, 0, b], [a, 0, b], [0, h, b], [a, 0, -b], [-a, 0, -b], [0, h, -b]], F = [0, 1, 2, 3, 4, 5, 1, 3, 5, 1, 5, 2, 4, 0, 2, 4, 2, 5, 0, 4, 3, 0, 3, 1];
   g.setAttribute('position', new T.Float32BufferAttribute(F.flatMap(i => V[i]), 3)); g.computeVertexNormals(); return this.poe(g, x, y, z, cor, o); };
 Malha.prototype.geo = function(){ const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); return g; };
-Malha.prototype.malha = function(sombra){ const m = new T.Mesh(this.geo(), matCor); m.castShadow = sombra !== false; m.receiveShadow = true; return m; };
+Malha.prototype.malha = function(sombra, mat){ const m = new T.Mesh(this.geo(), mat || matCor); m.castShadow = sombra !== false; m.receiveShadow = true; return m; };
 
 /* ---------- colisão ---------- */
 const CG = 16, celas = new Map();
@@ -189,32 +190,35 @@ function dentro(x, y, z){ // dentro de uma casa? (câmera)
 
 /* ---------- construções ---------- */
 const luzes = [], fogos = [];
-const matBrilho = new T.MeshBasicMaterial({vertexColors: true});
+const matBrilho = V.brilha(new T.MeshBasicMaterial({vertexColors: true}), 3), vidros = new Malha(), copas = [];
 const loc = (l, a, d) => [l.x + Math.cos(a) * d, l.z + Math.sin(a) * d];
 function casa(m, x, z, w, h, d, ry, par, tel, o){
   o = o || {}; const y = altura(x, z) - .3, p = (a, b) => [x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry)];
   m.caixa(x, y, z, w, h + .3, d, par, {ry}).telhado(x, y + h + .3, z, w + 1.4, o.th || h * .8, d + 1.4, tel, {ry});
-  let q = p(0, d / 2 + .05); m.caixa(q[0], y + .3, q[1], 1.5, 2.5, .2, o.porta || '#5a3a22', {ry});
-  for (const s of [-1, 1]){ q = p(s * w * .32, d / 2 + .05); m.caixa(q[0], y + 1.6, q[1], 1, 1, .16, '#ffd98a', {ry}); for (const t of [-1, 1]){ q = p(s * (w / 2), t * d / 2); m.caixa(q[0], y, q[1], .4, h + .3, .4, o.viga || '#5a3f28', {ry}); } }
+  let q = p(0, d / 2 + .05); m.caixa(q[0], y + .3, q[1], 1.5, 2.5, .2, o.porta || '#5a3a22', {ry}); const vg = o.viga || '#5a3f28';
+  m.caixa(x, y, z, w + .3, 1, d + .3, '#8a857a', {ry}); for (const t of [-1, 1]){ q = p(0, t * d / 2); m.caixa(q[0], y + h, q[1], w + .3, .34, .36, vg, {ry}); q = p(t * w / 2, 0); m.caixa(q[0], y + h, q[1], .36, .34, d + .3, vg, {ry}); q = p(t * (w / 2 + .04), 0); vidros.caixa(q[0], y + 1.7, q[1], .16, 1, 1, '#fff', {ry}); }
+  q = p(w * .27, -d * .22); m.caixa(q[0], y + h, q[1], 1, (o.th || h * .8) + .9, 1, '#77706a', {ry}); q = p(0, d / 2 + .12); m.caixa(q[0], y + 2.8, q[1], 2, .24, .4, vg, {ry});
+  for (const s of [-1, 1]){ q = p(s * w * .32, d / 2 + .05); vidros.caixa(q[0], y + 1.6, q[1], 1, 1, .16, '#fff', {ry}); for (const t of [-.68, .68]){ q = p(s * w * .32 + t, d / 2 + .08); m.caixa(q[0], y + 1.5, q[1], .36, 1.2, .14, tel, {ry}); } for (const t of [-1, 1]){ q = p(s * (w / 2), t * d / 2); m.caixa(q[0], y, q[1], .4, h + .3, .4, o.viga || '#5a3f28', {ry}); } }
   bloqCaixa(x, z, w + .2, d + .2, ry, y + h + 1);
 }
 function tocha(m, x, z){ const y = altura(x, z); m.cil(x, y, z, .12, .1, 2.2, '#4a3524', 5); fogos.push([x, y + 2.35, z, .5]); }
 function fogueira(m, x, z){ const y = altura(x, z); for (let i = 0; i < 4; i++) m.caixa(x, y, z, 1.5, .25, .25, '#4a3020', {ry: i * .8}); fogos.push([x, y + .5, z, 1]); }
-function poeMalha(m){ const o = m.malha(); grupo.add(o); return o; }
+function poeMalha(m, mat){ const o = m.malha(true, mat || matObra); grupo.add(o); return o; }
+function copa(geo, x, y, z, e){ const o = V.usaFolha(new T.Mesh(geo)); o.position.set(x, y, z); o.scale.setScalar(e); o.rotation.y = x * 3 + z; o.castShadow = o.receiveShadow = !toque; grupo.add(o); }
 const ilha = new Malha(); // brilho sem luz (runas, lanternas)
 
 { // Vale Verde: tocas redondas
-  const l = lugar('vale'), m = new Malha(), cores = ['#3f8f4a', '#d9a13a', '#3f6fae', '#b8473f', '#7a52a8', '#2f8f8a', '#c86a2e'];
+  const l = lugar('vale'), m = new Malha(), morros = new Malha(), cores = ['#3f8f4a', '#d9a13a', '#3f6fae', '#b8473f', '#7a52a8', '#2f8f8a', '#c86a2e'];
   cores.forEach((c, i) => { const a = i / 7 * TAU + .8, [x, z] = loc(l, a, 40), ry = Math.atan2(l.x - x, l.z - z), y = altura(x, z), p = (s, f) => [x + s * Math.cos(ry) + f * Math.sin(ry), z - s * Math.sin(ry) + f * Math.cos(ry)];
-    m.bola(x, y - .4, z, 7, '#5f9c45', {sy: .72}); let q = p(0, 5.9); m.caixa(q[0], y, q[1], 6.4, 3.6, 2, '#d9c39a', {ry});
+    morros.bola(x, y - .4, z, 7, '#5a9a3c', {sy: .72}); let q = p(0, 5.9); m.caixa(q[0], y, q[1], 6.4, 3.6, 2, '#d9c39a', {ry});
     q = p(0, 7.02); m.poe(new T.CircleGeometry(1.35, 20), q[0], y + 1.4, q[1], c, {ry}); q = p(.75, 7.1); m.bola(q[0], y + 1.4, q[1], .13, '#ffd23f');
-    for (const s of [-1, 1]){ q = p(s * 2.35, 7.02); m.poe(new T.CircleGeometry(.6, 14), q[0], y + 1.7, q[1], '#ffe2a0', {ry}); }
+    for (const s of [-1, 1]){ q = p(s * 2.35, 7.02); vidros.poe(new T.CircleGeometry(.6, 14), q[0], y + 1.7, q[1], '#fff', {ry}); m.poe(new T.TorusGeometry(.64, .09, 6, 20), q[0], y + 1.7, q[1], '#7a5434', {ry}); }
     q = p(-2.6, -1); m.cil(q[0], y + 3.6, q[1], .5, .4, 2.6, '#9a7a5a', 6); bloqueio(x, z, 6.6, y + 5); q = p(0, 5.9); bloqCaixa(q[0], q[1], 6.6, 2.4, ry, y + 4);
     for (let k = -4; k <= 4; k++) if (Math.abs(k) > 1){ q = p(k * 1.2, 9.6); m.caixa(q[0], altura(q[0], q[1]), q[1], .18, .9, .18, '#efe6d2').bola(q[0], altura(q[0], q[1]) + .3, q[1], .34, pega(['#e85a6a', '#f2c14e', '#f5f0e0', '#9a6ad0'])); } });
-  m.cil(l.x, l.h, l.z, 1.6, 1, 8, '#6a4a30', 9).bola(l.x, l.h + 10, l.z, 6, '#5da545', {sy: .75}).bola(l.x + 3, l.h + 8.6, l.z + 2, 3.6, '#4f9440').bola(l.x - 3, l.h + 8.4, l.z - 2, 3.8, '#68b04d'); bloqueio(l.x, l.z, 1.6);
+  copa(V.arvore('folha', {tronco: '#6a4a30', cores: ['#2f6a1e', '#9ad24a'], alt: 10, r: 6.6, n: 130, tam: .28}), l.x, l.h, l.z, 1); bloqueio(l.x, l.z, 1.6);
   for (let i = 0; i < 5; i++){ const [x, z] = loc(l, i * 1.26 + 1, 12); m.caixa(x, l.h + .8, z, 3.4, .18, 1.2, '#a8784a', {ry: i}).caixa(x, l.h, z, .5, .8, .8, '#7a5434', {ry: i}); bloqueio(x, z, 1.2, l.h + 1); }
   for (let i = 0; i < 10; i++){ const [x, z] = loc(l, i * .63, 20); tocha(m, x, z); }
-  poeMalha(m);
+  poeMalha(m); poeMalha(morros, matChao);
 }
 { // Encruzilhada: estalagem
   const l = lugar('encruz'), m = new Malha();
@@ -250,13 +254,13 @@ const ilha = new Malha(); // brilho sem luz (runas, lanternas)
   for (const s of [-1, 1]){ m.caixa(l.x + s * 11, l.h, l.z - 14, .25, 8, .25, '#5a3f28').caixa(l.x + s * 11 + .9, l.h + 5.4, l.z - 14, 1.7, 2.4, .1, '#2f7a3f'); tocha(m, l.x + s * 5, l.z - 13); tocha(m, l.x + s * 16, l.z + 16); } poeMalha(m);
 }
 { // Bosque Dourado: casas nas árvores
-  const l = lugar('bosque'), m = new Malha();
+  const l = lugar('bosque'), m = new Malha(), dou = V.arvore('folha', {tronco: '#d8d2c4', cores: ['#b0660c', '#ffdc58'], alt: 23, r: 9.5, n: 150, tam: .27});
   for (let i = 0; i < 9; i++){ const [x, z] = i ? loc(l, i * .785 + .2, 46) : [l.x, l.z - 14], y = altura(x, z), e = i ? 1 : 1.5;
-    m.cil(x, y - .5, z, 2.4 * e, 1.3 * e, 22 * e, '#d8d2c4', 9).cil(x, y - .5, z, 4 * e, 2.2 * e, 2.5, '#cdc6b6', 7).bola(x, y + 23 * e, z, 8 * e, '#e6b93f', {sy: .65}).bola(x + 5, y + 20 * e, z + 2, 5 * e, '#d9a52e', {sy: .7}).bola(x - 5, y + 20.5 * e, z - 2, 5 * e, '#f0cc5c', {sy: .7});
+    m.cil(x, y - .5, z, 2.4 * e, 1.3 * e, 22 * e, '#d8d2c4', 9).cil(x, y - .5, z, 4 * e, 2.2 * e, 2.5, '#cdc6b6', 7); copa(dou, x, y, z, e);
     m.cil(x, y + 11 * e, z, 4.6, 5, .5, '#efe8d8', 12); for (let k = 0; k < 8; k++){ const a = k * .785; m.caixa(x + Math.cos(a) * 4.6, y + 11 * e + .5, z + Math.sin(a) * 4.6, .18, 1.1, .18, '#fff8e6'); } m.cil(x, y + 13.6 * e, z, 3.8, .2, 2.4, '#b9cfd8', 10); bloqueio(x, z, 2.6 * e);
     for (let k = 0; k < 4; k++){ const a = k * 1.57 + i; ilha.bola(x + Math.cos(a) * 4.8, y + 10.4 * e, z + Math.sin(a) * 4.8, .3, '#fff2c0'); } }
   m.cil(l.x, l.h, l.z + 14, 3, 3.2, .9, '#e8e4da', 12).cil(l.x, l.h + .9, l.z + 14, 2.6, 2.6, .05, '#7fc8e8', 12); bloqueio(l.x, l.z + 14, 3.1, l.h + 1);
-  for (let i = 0; i < 12; i++){ const [x, z] = loc(l, i * .52 + .2, 24), y = altura(x, z); m.cil(x, y, z, .1, .08, 2.4, '#d8d2c4', 5); ilha.bola(x, y + 2.6, z, .26, '#fff2c0'); luzes.push([x, y + 2.6, z]); } poeMalha(m);
+  for (let i = 0; i < 12; i++){ const [x, z] = loc(l, i * .52 + .2, 24), y = altura(x, z); m.cil(x, y, z, .1, .08, 2.4, '#d8d2c4', 5); ilha.bola(x, y + 2.6, z, .26, '#fff2c0'); luzes.push([x, y + 2.6, z]); } poeMalha(m, matCor);
 }
 { // Pedralta
   const l = cid, m = new Malha(), br = '#e9e6de', br2 = '#d4d0c6';
@@ -286,9 +290,9 @@ const ilha = new Malha(); // brilho sem luz (runas, lanternas)
 const OLHO = {x: 500, z: 270}; OLHO.y = altura(OLHO.x, OLHO.z) + 58;
 { const m = new Malha(), y = OLHO.y - 58, k = '#17151a'; m.cil(OLHO.x, y - 4, OLHO.z, 14, 6, 50, k, 8); for (let i = 0; i < 8; i++){ const a = i * .785; m.cil(OLHO.x + Math.cos(a) * 9, y - 4, OLHO.z + Math.sin(a) * 9, 3, .4, 30, k, 5); } for (const s of [-1, 1]) m.cil(OLHO.x + s * 5, y + 44, OLHO.z, 2.2, .3, 22, k, 5, {rz: s * .12}); bloqueio(OLHO.x, OLHO.z, 13); poeMalha(m); }
 const olho = new T.Group();
-olho.add(new T.Mesh(new T.SphereGeometry(5, 18, 12), new T.MeshBasicMaterial({color: '#ff6a1a', fog: false}))); olho.children[0].scale.set(1.25, .8, .7);
+olho.add(new T.Mesh(new T.SphereGeometry(5, 32, 20), V.brilha(new T.MeshBasicMaterial({color: '#ff5a12', fog: false}), 5))); olho.children[0].scale.set(1.25, .8, .7);
 { const p = new T.Mesh(new T.SphereGeometry(2.6, 10, 8), new T.MeshBasicMaterial({color: '#160602', fog: false})); p.scale.set(.32, 1.3, .6); p.position.z = 2.4; olho.add(p); }
-olho.position.set(OLHO.x, OLHO.y, OLHO.z); grupo.add(olho);
+olho.position.set(OLHO.x, OLHO.y, OLHO.z); grupo.add(olho); { const h = new T.Sprite(new T.SpriteMaterial({map: V.texHalo, color: '#ff4a10', transparent: true, opacity: .7, depthWrite: false, fog: false, blending: T.AdditiveBlending})); h.scale.setScalar(46); olho.add(h); }
 
 /* acampamentos inimigos, ruínas e baús */
 const ACAMPS = [[-300, 400], [-90, 40], [-420, 120], [-200, -100], [170, -20], [200, 60], [-20, -130], [130, 420], [400, 0], [-110, 440], [350, 260], [520, 480]].map(([x, z], i) => ({x, z, i}));
@@ -300,16 +304,16 @@ const ACAMPS = [[-300, 400], [-90, 40], [-420, 120], [-200, -100], [170, -20], [
 const FAROIS = []; { const m = new Malha(); for (const [id, a, d] of [['vale', .1, 52], ['encruz', 1.9, 34], ['torre', 1.6, 60], ['mina', .8, 38], ['cav', 1.2, 40], ['bosque', 2.6, 58], ['cidade', 3.7, 100], ['portao', 3.6, 26]]){ const l = lugar(id), [x, z] = loc(l, a, d), y = altura(x, z); m.cil(x, y - 1, z, 2.2, 1.6, 4.2, '#8f8a80', 8).cil(x, y + 3.2, z, 2, 2.2, .6, '#74706a', 8).caixa(x, y + 3.8, z, 1.8, .5, 1.8, '#5a4030'); bloqueio(x, z, 2.2); FAROIS.push({id, x, y: y + 4.7, z}); } poeMalha(m); }
 /* parapeitos das pontes */
 { const m = new Malha(); for (const [a, b] of [[[96, -24], [142, -48]], [[-76, 294], [-26, 304]]]) for (const s of [-1, 1]){ const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), ry = Math.atan2(dx, dz); for (let k = 0; k <= 10; k++){ const x = a[0] + dx * k / 10 - dz / d * s * 4.6, z = a[1] + dz * k / 10 + dx / d * s * 4.6; m.caixa(x, 1.5, z, .7, 3.4, d / 10 + .2, '#a39f94', {ry}); if (k % 5 === 0) m.caixa(x, 1.5, z, 1.2, 4.6, 1.2, '#8f8b80', {ry}); bloqueio(x, z, .8, 5); } } poeMalha(m); }
-grupo.add(new T.Mesh(ilha.geo(), matBrilho));
+grupo.add(new T.Mesh(ilha.geo(), matBrilho), new T.Mesh(vidros.geo(), matJanela));
 
 /* ---------- árvores e pedras ---------- */
 function longe(x, z, folga){ if (ES[Math.round((z + M) / PASSO) * (NG + 1) + Math.round((x + M) / PASSO)] < 7) return false; for (const l of LUGARES) if (Math.hypot(l.x - x, l.z - z) < l.r + folga) return false; for (const a of ACAMPS) if (Math.hypot(a.x - x, a.z - z) < 17) return false; for (const f of FAROIS) if (Math.hypot(f.x - x, f.z - z) < 6) return false; return true; }
 const GEO = {
-  folha: new Malha().cil(0, 0, 0, .42, .28, 3.4, '#6a4a30', 5).bola(0, 4.6, 0, 2.3, '#4f8f3f', {sy: .85}).bola(1.1, 3.9, .5, 1.5, '#5d9c48').bola(-1, 4, -.6, 1.5, '#457f38').geo(),
-  pinho: new Malha().cil(0, 0, 0, .34, .26, 2, '#5a4030', 5).cil(0, 1.5, 0, 2.2, .9, 2.6, '#2f5f40', 7).cil(0, 3.4, 0, 1.7, .6, 2.4, '#35694a', 7).cil(0, 5.2, 0, 1.2, 0, 2.6, '#3d7452', 7).geo(),
-  ouro: new Malha().cil(0, 0, 0, .45, .3, 5, '#d8d2c4', 6).bola(0, 6.6, 0, 2.6, '#e0b03a', {sy: .9}).bola(1.2, 5.6, .5, 1.7, '#efc754').bola(-1.1, 5.8, -.5, 1.7, '#cf9a2a').geo(),
-  seca: new Malha().cil(0, 0, 0, .4, .12, 4.6, '#2a2422', 5).cil(.6, 2.4, 0, .16, .04, 2.2, '#2a2422', 4, {rz: -.8}).cil(-.5, 2, .2, .14, .04, 1.9, '#2a2422', 4, {rz: .9}).geo(),
-  pedra: new Malha().poe(new T.DodecahedronGeometry(1.1), 0, .4, 0, '#8a8880', {sy: .8}).geo(),
+  folha: V.arvore('folha', {tronco: '#6a4a30', cores: ['#2b5f1c', '#8cc83e'], alt: 4.8, r: 2.7, n: 42}),
+  pinho: V.arvore('pinho', {tronco: '#5a4030', cores: ['#143820', '#4f9450'], alt: 8.4, r: 2.6, n: 49}),
+  ouro: V.arvore('folha', {tronco: '#dcd6c8', cores: ['#b8680a', '#ffdf5a'], alt: 6.6, r: 3, n: 44}),
+  seca: new V.Corpo().tubo([[0, -.4, 0, .42], [.1, 1.4, .05, .3], [-.12, 3, 0, .2], [.2, 5, .1, .03]], '#2e2623').tubo([[0, 2, 0, .16], [.7, 2.9, .2, .1], [1.3, 4, .1, .02]], '#2e2623').tubo([[0, 1.7, 0, .15], [-.7, 2.5, -.2, .09], [-1.1, 3.6, .1, .02]], '#2e2623').tubo([[0, 3, 0, .1], [.2, 3.6, -.7, .05], [.1, 4.5, -1, .01]], '#2e2623').geo(),
+  pedra: new Malha().poe(new T.DodecahedronGeometry(1.1), 0, .4, 0, '#8a8880', {sy: .8}).poe(new T.DodecahedronGeometry(.6), .9, .15, .5, '#7c7a72', {sy: .7, ry: 1}).geo(),
 };
 const cels = {};
 for (let i = 0, n = toque ? 4200 : 7600; i < n; i++){
@@ -325,27 +329,14 @@ const instancias = [];
 for (const k in cels){
   const [ci, cj, tp] = k.split(','), l = cels[k], g = new T.BufferGeometry(); for (const n in GEO[tp].attributes) g.setAttribute(n, GEO[tp].attributes[n]);
   const bs = new T.Box3(); l.forEach(a => bs.expandByPoint(new T.Vector3(a[0], a[1], a[2]))); g.boundingSphere = bs.getBoundingSphere(new T.Sphere()); g.boundingSphere.radius += 14;
-  const m = new T.InstancedMesh(g, matCor, l.length); l.forEach((a, i) => { aux.position.set(a[0], a[1], a[2]); aux.rotation.set(0, a[4], 0); aux.scale.setScalar(a[3]); aux.updateMatrix(); m.setMatrixAt(i, aux.matrix); });
-  m.castShadow = true; m.userData = {c: g.boundingSphere.center, r: g.boundingSphere.radius}; grupo.add(m); instancias.push(m);
+  const m = new T.InstancedMesh(g, matCor, l.length); if (tp !== 'seca' && tp !== 'pedra') V.usaFolha(m); l.forEach((a, i) => { aux.position.set(a[0], a[1], a[2]); aux.rotation.set(0, a[4], 0); aux.scale.setScalar(a[3]); aux.updateMatrix(); m.setMatrixAt(i, aux.matrix); });
+  m.castShadow = m.receiveShadow = true; m.userData = {c: g.boundingSphere.center, r: g.boundingSphere.radius}; grupo.add(m); instancias.push(m);
 }
 /* capim e flores em volta do jogador */
-const NC = toque ? 22 : 40, EC = 2.2, gC = new Malha();
-for (let i = 0; i < 3; i++) gC.poe(new T.ConeGeometry(.09, .75, 3), Math.cos(i * 2.1) * .16, .34, Math.sin(i * 2.1) * .16, '#ffffff', {rz: (i - 1) * .3});
-const capim = new T.InstancedMesh(gC.geo(), new T.MeshLambertMaterial({vertexColors: true}), NC * NC); capim.frustumCulled = false; grupo.add(capim);
-{ const c = new T.Color('#fff'); for (let i = 0; i < NC * NC; i++) capim.setColorAt(i, c); }
-let capX = 1e9, capZ = 1e9; const cCap = new T.Color();
-function atualizaCapim(x, z){
-  const gx = Math.round(x / EC), gz = Math.round(z / EC); if (Math.abs(gx - capX) < 2 && Math.abs(gz - capZ) < 2) return; capX = gx; capZ = gz; let n = 0;
-  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++){
-    const cx = gx + i - NC / 2, cz = gz + j - NC / 2, a = hash(cx, cz), px = (cx + a) * EC, pz = (cz + hash(cz, cx + 91)) * EC; let e = 0;
-    if (Math.abs(px) < M - 4 && Math.abs(pz) < M - 4){ const h = altura(px, pz), k = Math.round((pz + M) / PASSO) * (NG + 1) + Math.round((px + M) / PASSO); if (h > 1 && ES[k] > 5 && sombrio(px, pz) < .3 && !(h > 34 && pz < -150) && Math.hypot(px - cid.x, pz - cid.z) > 92 && Math.hypot(px - 330, pz - 130) > 46 && inclina(px, pz) < .8){ e = .55 + a * .7; aux.position.set(px, h, pz); } }
-    aux.rotation.set(0, a * 7, 0); aux.scale.setScalar(e || .001); aux.updateMatrix(); capim.setMatrixAt(n, aux.matrix);
-    const f = hash(cx + 5, cz + 17); if (f > .965) cCap.set(['#f2d24e', '#f5f0f0', '#d87ad8', '#e86a5a'][Math.floor(a * 4)]); else cCap.setRGB(.32 + f * .16, .5 + f * .12, .18).lerp(new T.Color('#d8b040'), dourado(px, pz) * .7); capim.setColorAt(n, cCap); n++;
-  }
-  capim.instanceMatrix.needsUpdate = true; capim.instanceColor.needsUpdate = true;
-}
+const secoC = new T.Color('#e0b444'), capim = V.capim({altura, alto: .72, onde(x, z, h, s){ if (Math.abs(x) > M - 4 || Math.abs(z) > M - 4 || h < 1) return 0; const k = Math.round((z + M) / PASSO) * (NG + 1) + Math.round((x + M) / PASSO); return ES[k] > 4.4 && sombrio(x, z) < .3 && !(h > 34 && z < -150) && Math.hypot(x - cid.x, z - cid.z) > 92 && Math.hypot(x - 330, z - 130) > 46 && inclina(x, z) < .8 ? .55 + ruido(x / 9, z / 9) * .8 : 0; },
+  cor(c, x, z, s, q){ const k = corChao(x, z, altura(x, z), 0, 99); c.setRGB(k[0], k[1], k[2]).offsetHSL((s - .5) * .04, .08, .03 + s * .09).lerp(secoC, dourado(x, z) * .35); if (q > .985) c.set(['#ffd84e', '#ffffff', '#e08af0', '#ff6a5a'][Math.floor(s * 4)]); }}); grupo.add(capim);
 /* chamas */
-const chama = new T.InstancedMesh(new T.ConeGeometry(.35, 1, 5), new T.MeshBasicMaterial({color: '#ffb03a'}), fogos.length + FAROIS.length); chama.frustumCulled = false; grupo.add(chama);
+const chama = new T.InstancedMesh(V.chamaGeo, V.matChama, fogos.length + FAROIS.length); chama.frustumCulled = false; grupo.add(chama);
 let acesos = () => false, relogioFogo = 0;
 function chamas(t, px, pz){
   if (t - relogioFogo < .06) return; relogioFogo = t;
@@ -355,43 +346,23 @@ function chamas(t, px, pz){
 }
 
 /* ---------- céu, sol e neblina ---------- */
-const U = {alto: {value: new T.Color()}, baixo: {value: new T.Color()}, sol: {value: new T.Vector3(0, 1, 0)}, corSol: {value: new T.Color()}, noite: {value: 0}, t: {value: 0}};
-const ceu = new T.Mesh(new T.SphereGeometry(880, 24, 16), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, fog: false, uniforms: U,
-  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 alto,baixo,sol,corSol;uniform float noite,t;
-  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(baixo,alto,pow(y,.55));float s=max(dot(v,sol),0.);
-  c+=corSol*(pow(s,300.)*1.2+pow(s,12.)*.22);float m=max(dot(v,-sol),0.);c+=vec3(.8,.85,1.)*smoothstep(.9988,.9992,m)*noite;
-  if(v.y>.03){vec2 p=v.xz/(v.y+.25)*2.4+t*.006;float k=n(p)*.55+n(p*2.3)*.3+n(p*5.)*.15;c=mix(c,mix(baixo*1.12,vec3(1.),.35*(1.-noite)),smoothstep(.52,.82,k)*.75*smoothstep(.03,.2,v.y));
-  vec2 e=v.xz/(v.y+.4)*130.;c+=step(.992,h(floor(e)))*noite*.8*smoothstep(.05,.3,v.y);}
-  gl_FragColor=vec4(c,1.);}`}));
-ceu.frustumCulled = false; ceu.renderOrder = -1; grupo.add(ceu);
 const hemi = new T.HemisphereLight('#dff0ff', '#6b6a50', .7), sol = new T.DirectionalLight('#fff1d6', .9); grupo.add(hemi, sol, sol.target);
-if (!toque){ sol.castShadow = true; sol.shadow.mapSize.set(1536, 1536); sol.shadow.bias = -.0012; sol.shadow.normalBias = .04; Object.assign(sol.shadow.camera, {left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 260}); }
 const lume = new T.PointLight('#ffb05a', 0, 26); grupo.add(lume);
-const FAIXAS = [[0, '#060b1e', '#111c38'], [4.5, '#0b1430', '#24305a'], [6, '#4a6aa8', '#f0a878'], [8, '#4f94d8', '#c4def0'], [15, '#4a90d8', '#c8e2f2'], [17.5, '#4a5fa0', '#f2a05a'], [19, '#1e2450', '#7a4a66'], [20.5, '#080e26', '#16203e'], [24, '#060b1e', '#111c38']];
-const ca = new T.Color(), cb = new T.Color();
+const dirSol = new T.Vector3(), tinta = [new T.Color(), new T.Color(), 0];
 let escuroArea = 0;
 function clima(hora, t, dt, p, cena, anel){
-  let i = 1; while (FAIXAS[i][0] < hora) i++; const A = FAIXAS[i - 1], B = FAIXAS[i], f = (hora - A[0]) / (B[0] - A[0]);
-  U.alto.value.set(A[1]).lerp(ca.set(B[1]), f); U.baixo.value.set(A[2]).lerp(cb.set(B[2]), f);
   escuroArea += (sombrio(p.x, p.z) - escuroArea) * Math.min(1, dt * 1.5);
-  U.alto.value.lerp(ca.set('#1a0d10'), escuroArea * .88); U.baixo.value.lerp(ca.set('#5a2418'), escuroArea * .85);
-  if (anel){ U.alto.value.lerp(ca.set('#2a3038'), .8); U.baixo.value.lerp(ca.set('#aab4bc'), .7); }
-  const a = (hora - 6) / 12 * PI, dia = lim(Math.sin(a) * 3 + .25, 0, 1);
-  U.sol.value.set(Math.cos(a), Math.sin(a), .35).normalize(); U.corSol.value.set('#ffdca0').multiplyScalar(dia * (1 - escuroArea * .8)); U.noite.value = (1 - dia) * (1 - escuroArea); U.t.value = t;
-  const v = U.sol.value, sg = v.y > 0 ? 1 : -1; sol.position.set(p.x + v.x * 110 * sg, p.y + Math.max(.28, Math.abs(v.y)) * 110, p.z + v.z * 110 * sg); sol.target.position.set(p.x, p.y, p.z); sol.target.updateMatrixWorld();
-  sol.intensity = .2 + dia * .6 * (1 - escuroArea * .55); sol.color.set(dia > .1 ? '#fff1d6' : '#9ab4ff').lerp(ca.set('#ff9a6a'), escuroArea * .6);
-  hemi.intensity = .4 + dia * .22; hemi.color.set('#dff0ff').lerp(ca.set('#8fa4e0'), 1 - dia).lerp(ca.set('#e08a6a'), escuroArea * .5);
-  cena.fog.color.copy(U.baixo.value); const alc = (toque ? 360 : 600) * (1 - escuroArea * .45) * (anel ? .4 : 1); cena.fog.far += (alc - cena.fog.far) * Math.min(1, dt * 2); cena.fog.near = cena.fog.far * .22;
-  ceu.position.set(p.x, p.y, p.z); lume.position.set(p.x, p.y + 2.6, p.z); lume.intensity = (1 - dia) * .75;
+  if (anel){ tinta[0].set('#2a3038'); tinta[1].set('#aab4bc'); tinta[2] = .8; } else { tinta[0].set('#1c0a0e'); tinta[1].set('#8a2c12'); tinta[2] = escuroArea * .92; }
+  const a = (hora - 5.5) / 13 * PI, dia = suave(5.2, 7.5, hora) * (1 - suave(17.6, 20, hora)), tarde = suave(16, 18, hora) * (1 - suave(19, 20.2, hora)) + suave(4.8, 6, hora) * (1 - suave(6.8, 8.4, hora));
+  const alc = (toque ? 360 : 600) * (1 - escuroArea * .45) * (anel ? .4 : 1); cena.fog.far += (alc - cena.fog.far) * Math.min(1, dt * 2); cena.fog.near = cena.fog.far * .3;
+  V.luz({dir: dirSol.set(Math.cos(a), Math.sin(a), .38), dia, tarde, foco: p, tinta, escuro: escuroArea * .6}); matJanela.emissiveIntensity = (1 - suave(.15, .7, dia)) * 1.1;
+  lume.position.set(p.x, p.y + 2.6, p.z); lume.intensity = (1 - dia) * 1.5;
   lava.material.color.setRGB(1, .42 + Math.sin(t * 2) * .08, .1);
   for (const m of instancias) m.visible = Math.hypot(m.userData.c.x - p.x, m.userData.c.z - p.z) - m.userData.r < cena.fog.far;
-  atualizaCapim(p.x, p.z); chamas(t, p.x, p.z); return dia;
+  capim.userData.passo(p.x, p.z); chamas(t, p.x, p.z); return dia;
 }
 /* mapa pronto para desenhar */
 const telaMapa = document.createElement('canvas'); telaMapa.width = telaMapa.height = NG; telaMapa.getContext('2d').putImageData(new ImageData(mapaCor, NG, NG), 0, 0);
 
-return {grupo, altura, inclina, colide, dentro, bloqueio, sombrio, longe, lugar, LUGARES, ACAMPS, FAROIS, VULC, FIM, OLHO, olho, ESTRADAS, Malha, matCor, clima, telaMapa, M, LADO, ruido, sr, setAcesos(f){ acesos = f; }, PASSO};
+return {grupo, altura, inclina, colide, dentro, bloqueio, sombrio, longe, lugar, LUGARES, ACAMPS, FAROIS, VULC, FIM, OLHO, olho, ESTRADAS, Malha, matCor, clima, sol, hemi, telaMapa, M, LADO, ruido, sr, setAcesos(f){ acesos = f; }, PASSO};
 };

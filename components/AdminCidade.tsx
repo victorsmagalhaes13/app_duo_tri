@@ -8,7 +8,7 @@ import { CIDADE_PADRAO, LIMITES, PERIODOS, PERMANENTE, type CidadeConfig, type P
 import AdminDenuncias from './AdminDenuncias';
 import AdminEventos from './AdminEventos';
 import { GameArt } from './GameArt';
-import { FlagIcon, GlobeIcon, GridIcon, SearchIcon, SparkIcon, TrophyIcon, UsersIcon } from './Icons';
+import { BoltIcon, FlagIcon, GlobeIcon, GridIcon, SearchIcon, SparkIcon, TrophyIcon, UsersIcon } from './Icons';
 
 /* Aba "Miolim City" do painel admin: eventos (AdminEventos), abre e fecha a cidade, quem entra, chat, voz, ambiente, recado, estandes e quem está
    lá agora (expulsar e silenciar), cada assunto numa subaba. Fica em plataforma/cidade; quem está na cidade recebe a mudança em até 25 s. */
@@ -16,7 +16,7 @@ import { FlagIcon, GlobeIcon, GridIcon, SearchIcon, SparkIcon, TrophyIcon, Users
 const RENOVA_MS = 30_000, SUMIU_MS = 100_000;
 const PRAZOS: [string, number][] = [['15 minutos', 15 * 60_000], ['1 hora', 3_600_000], ['1 dia', 86_400_000], ['7 dias', 7 * 86_400_000], ['30 dias', 30 * 86_400_000], ['Permanente', Infinity]];
 const ate = (t: number) => (t >= PERMANENTE ? 'permanentemente' : 'até ' + new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
-type Parte = 'pessoas' | 'denuncias' | 'eventos' | 'mundo' | 'estandes';
+type Parte = 'pessoas' | 'denuncias' | 'eventos' | 'patinetes' | 'mundo' | 'estandes';
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível concluir.');
 
 export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) {
@@ -90,6 +90,7 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
     { id: 'pessoas', nome: 'Pessoas', Icone: UsersIcon, cor: '#9fe58a', n: dentro.length },
     { id: 'denuncias', nome: 'Denúncias', Icone: FlagIcon, cor: '#ff7f8e', n: abertas },
     { id: 'eventos', nome: 'Eventos', Icone: TrophyIcon, cor: '#e9b75f', n: eventos },
+    { id: 'patinetes', nome: 'Patinetes', Icone: BoltIcon, cor: '#6fdc8c', n: 0 },
     { id: 'mundo', nome: 'Controle do mundo', Icone: SparkIcon, cor: '#8fb8ff', n: 0 },
     { id: 'estandes', nome: 'Estandes', Icone: GridIcon, cor: '#b99cff', n: 0 },
   ] as const;
@@ -193,6 +194,30 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
 
           <div className="adm-cid-parte" hidden={parte !== 'eventos'}>
             <AdminEventos config={c} jogos={jogos} ocupado={ocupado} faz={f => faz(f)} />
+          </div>
+
+          <div className="adm-cid-parte" hidden={parte !== 'patinetes'}>
+            <h3 className="adm-cid-t">Patinetes elétricos</h3>
+            <p className="admin-muted">Ficam nas estações da praça e da convivência. O pedágio é pago em moedas da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande.</p>
+            <ul className="admin-anuncios">
+              {chave('Patinetes', 'Desligado, as estações ficam fora de serviço e quem está andando desce.', c.patinete.ativo, ativo => muda({ patinete: { ...c.patinete, ativo } }), 'Em serviço', 'Fora de serviço')}
+              <li>
+                <span className="admin-nome"><strong>Pedágio</strong><small>{c.patinete.cobrar ? `Cada patinete custa ${c.patinete.preco} moeda${c.patinete.preco === 1 ? '' : 's'}.` : 'Todos andam de graça.'}</small></span>
+                <span className="adm-cid-pedagio" role="group" aria-label="Pedágio do patinete">
+                  <button type="button" className={'btn admin-small ' + (c.patinete.cobrar ? 'primary' : 'ghost')} aria-pressed={c.patinete.cobrar} onClick={() => muda({ patinete: { ...c.patinete, cobrar: true } })}>Cobrar pedágio</button>
+                  <button type="button" className={'btn admin-small ' + (c.patinete.cobrar ? 'ghost' : 'primary')} aria-pressed={!c.patinete.cobrar} onClick={() => muda({ patinete: { ...c.patinete, cobrar: false } })}>Deixar gratuito</button>
+                </span>
+              </li>
+              {c.patinete.cobrar && (
+                <li>
+                  <span className="admin-nome"><strong>Valor do pedágio</strong><small>Cobrado cada vez que alguém pega um patinete.</small></span>
+                  <label className="adm-cid-faixa">
+                    <input type="range" min={LIMITES.preco[0]} max={LIMITES.preco[1]} value={c.patinete.preco} onChange={e => muda({ patinete: { ...c.patinete, preco: Number(e.target.value) } })} aria-label="Valor do pedágio" />
+                    <b>{c.patinete.preco} {c.patinete.preco === 1 ? 'moeda' : 'moedas'}</b>
+                  </label>
+                </li>
+              )}
+            </ul>
           </div>
 
           <div className="adm-cid-parte" hidden={parte !== 'mundo'}>

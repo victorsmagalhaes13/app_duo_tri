@@ -1,19 +1,24 @@
-/* Miolim City — o mundo 3D (three.js r128 de public/shared/vendor): praça central com a marca do Miolim, uma rua por
-   categoria com um portal e um estande por jogo, câmera, controles, colisão e os outros jogadores.
+/* Miolim City — o mundo 3D (three.js r128 de public/shared/vendor): a vila de convivência, onde todos chegam, ligada por
+   uma avenida à praça da fonte e aos bairros dos jogos (um por categoria, com os estandes espalhados), câmera, controles, colisão e os outros jogadores.
    A planta depende só da lista de jogos recebida, então é igual para todos. Peças repetidas são InstancedMesh. */
 
 import { caixa, criarBoneco, desenhaMarca, type Avatar, type Boneco, type Gesto } from './avatar';
 import type { CidadeConfig, Periodo } from './config';
+import { MODO_NENHUM, pedagio, type ItemId, type LojaId, type Modo } from './convivencia';
 import { SALAS, type EstadoEvento } from './eventos';
+import { PRANCHA, criarItem, criarPatinete, solta3D } from './itens3d';
 import type { Pose } from './rede';
+import { ASSENTO, VILA_R, fazEstacao, fazVila, lojasDaVila, type Estacao, type EstacaoViva, type LojaMundo, type Lugar, type Obra, type VilaPlanta } from './vila';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type T3 = any;
 
 export type JogoCidade = { id: string; nome: string; cor: string; fundo: string; svg: string };
 export type RuaCidade = { id: string; nome: string; cor: string; jogos: JogoCidade[] };
-export type Estande = { jogo: JogoCidade; rua: string; cor: string; x: number; z: number; ry: number; px: number; pz: number };
-export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number };
+export type Estande = { jogo: JogoCidade; rua: string; cor: string; x: number; z: number; ry: number; px: number; pz: number; /** Onde o caminho até ele sai da rua. */ cx: number; cz: number };
+export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number; vila: VilaPlanta; lojas: LojaMundo[]; estacoes: Estacao[] };
+/** O que dá para fazer aqui, além de jogar. */
+export type Acao = { tipo: 'sentar'; ocupado: boolean } | { tipo: 'loja'; loja: LojaId } | { tipo: 'estacao' };
 /** Uma sala da rua "Eventos": o evento, o jogo e o que aparece no telão. */
 export type SalaCidade = { id: string; nome: string; estado: EstadoEvento; jogo: JogoCidade; quando: string; rotulo: string; carregou: boolean; linhas: { posicao: number; nome: string; valor: string; eu: boolean }[] };
 
@@ -22,40 +27,80 @@ export type EventosMundo = {
   perto: (e: Estande | null) => void;
   /** Sala de evento em que o jogador está (ou null). */
   sala: (id: string | null) => void;
+  /** Lugar para sentar, balcão ou estação de patinete ao alcance (ou null). */
+  acao: (a: Acao | null) => void;
+  /** Sentou, levantou, subiu ou desceu do patinete. */
+  modo: (sentado: boolean, patinete: boolean) => void;
   /** A cada quadro, a posição daqui. */
   mover: (x: number, z: number, ry: number, vel: number, ar: boolean) => void;
   distancia: (uid: string, d: number) => void;
   som: (nome: string, forca?: number) => void;
 };
 
-const PRACA = 27, INICIO = 44, PASSO = 8.2, LADO = 7.7, BASE_L = 6.4, BASE_P = 4.4;
+const PRACA = 27, BASE_L = 6.4, BASE_P = 4.4;
 /* Rua dos eventos: salas grandes, mais longe da praça, onde já há largura entre as ruas vizinhas. */
 const SALA_INICIO = 58, SALA_PASSO = 13, SALA_L = 10, SALA_P = 7.4, SALA_LADO = 9.5;
+/* Estandes: LADO = o mais perto da rua que um estande fica; ENTRE = distância mínima entre dois; BORDA = folga até o bairro vizinho. */
+const INICIO = 46, LADO = 8.2, ENTRE = 11.5, BORDA = 4.7;
 
-/** Posição de cada rua e estande. Uma rua por categoria, saindo da praça como raios, mais a dos eventos (sempre existe, para a
-    planta não mudar quando um evento começa ou acaba), do lado oposto ao de quem chega. */
+const sorteio = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+/** Distância de um ponto ao segmento a-b. */
+const aoSegmento = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => { const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * u, z - az - dz * u); };
+
+/** Espalha `n` estandes pelo bairro de uma categoria: `d` = ao longo da rua, `s` = para o lado dela (negativo = outro lado). Sorteio
+    com semente da própria categoria, então é igual para todos. `livre` recusa pontos já tomados por outra coisa. */
+function espalhar(id: string, n: number, maior: number, meia: number, inicio: number, livre: (d: number, s: number) => boolean) {
+  const rnd = sorteio([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1), l: { d: number; s: number; giro: number }[] = [];
+  // Bairro com poucos jogos também usa quase todo o comprimento do maior ("maior" = jogos dele).
+  let fim = inicio + Math.max(n, maior * 0.85) * 9;
+  for (let k = 0; k < n; k++) {
+    // Os primeiros da lista ficam mais perto da praça; o passo cai com a distância porque lá o bairro é mais largo.
+    let achou = false;
+    for (let t = 0; !achou; t++) {
+      if (t && t % 60 === 0) fim += 6;
+      const base = inicio + (fim - inicio) * Math.sqrt(k / n), d = t ? Math.min(fim, base + rnd() * (6 + t * 0.35)) : base, max = d * Math.tan(meia) - BORDA / Math.cos(meia);
+      const lado = (k % 2 ? 1 : -1) * (t > 40 && rnd() < 0.5 ? -1 : 1), s = lado * (LADO + (max - LADO) * rnd());
+      // Entre a rua e a frente de um estande não pode haver outro.
+      if (max < LADO || !livre(d, s) || l.some(o => Math.hypot(o.d - d, o.s - s) < ENTRE || (o.s * s > 0 && Math.abs(o.d - d) < 6.6))) continue;
+      l.push({ d, s, giro: (rnd() - 0.5) * 0.7 }); achou = true;
+    }
+  }
+  return l;
+}
+
+/** Posição de cada rua e estande. Um bairro por categoria em volta da praça, com a rua no meio e os estandes espalhados dos dois lados,
+    mais a rua dos eventos (sempre existe, para a planta não mudar quando um evento começa ou acaba) e, ao lado dela, a avenida sem
+    estandes que liga a cidade à vila de convivência, fora do calçadão, onde todos chegam. */
 export function montarPlanta(ruas: RuaCidade[]): Planta {
   const uteis = ruas.filter(r => r.jogos.length), estandes: Estande[] = [], salas: Planta['salas'] = [];
-  uteis.splice(Math.ceil(uteis.length / 2), 0, { id: 'eventos', nome: 'Eventos', cor: '#f7f2ff', jogos: [] });
+  uteis.splice(Math.ceil(uteis.length / 2), 0, { id: 'eventos', nome: 'Eventos', cor: '#f7f2ff', jogos: [] }, { id: 'convivencia', nome: 'Convivência', cor: '#9fe58a', jogos: [] });
+  // Meia largura do bairro, em ângulo; com poucas ruas, no máximo 45°. Muitas ruas = fatias estreitas: os estandes começam mais longe.
+  const n = uteis.length, meia = Math.PI / n, abre = Math.min(meia, Math.PI / 4), inicio = Math.max(INICIO, (LADO + BORDA / Math.cos(abre)) / Math.tan(abre) + 0.5);
+  const eixo = (i: number) => { const a = (i / n) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a); return { a, dx, dz, nx: dz, nz: -dx }; };
+  const maior = Math.max(...uteis.map(r => r.jogos.length));
   let raio = 70;
+  const ie = uteis.findIndex(r => r.id === 'eventos'), e = eixo(ie), fimSalas = SALA_INICIO + (SALAS / 2 - 1) * SALA_PASSO + 8;
+  for (let k = 0; k < SALAS; k++) { const d = SALA_INICIO + Math.floor(k / 2) * SALA_PASSO, s = k % 2 ? 1 : -1; salas.push({ x: e.dx * d + e.nx * s * SALA_LADO, z: e.dz * d + e.nz * s * SALA_LADO, ry: Math.atan2(-e.nx * s, -e.nz * s) }); }
   const saida = uteis.map((r, i) => {
-    const a = (i / uteis.length) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), nx = dz, nz = -dx;
-    if (r.id === 'eventos') {
-      for (let k = 0; k < SALAS; k++) { const d = SALA_INICIO + Math.floor(k / 2) * SALA_PASSO, s = k % 2 ? 1 : -1; salas.push({ x: dx * d + nx * s * SALA_LADO, z: dz * d + nz * s * SALA_LADO, ry: Math.atan2(-nx * s, -nz * s) }); }
-      const fim = SALA_INICIO + (SALAS / 2 - 1) * SALA_PASSO + 8;
-      raio = Math.max(raio, fim);
-      return { id: r.id, nome: r.nome, cor: r.cor, ang: a, fim };
-    }
-    r.jogos.forEach((jogo, k) => {
-      const dist = INICIO + Math.floor(k / 2) * PASSO, s = k % 2 ? 1 : -1;
-      const x = dx * dist + nx * s * LADO, z = dz * dist + nz * s * LADO, fx = -nx * s, fz = -nz * s;
-      estandes.push({ jogo, rua: r.id, cor: r.cor, x, z, ry: Math.atan2(fx, fz), px: x + fx * 3.7, pz: z + fz * 3.7 });
+    const { a, dx, dz, nx, nz } = eixo(i);
+    let fim = r.id === 'eventos' ? fimSalas : inicio;
+    const onde = espalhar(r.id, r.jogos.length, maior, abre, inicio, (d, s) => !salas.some(v => Math.hypot(dx * d + nx * s - v.x, dz * d + nz * s - v.z) < 10.5));
+    onde.forEach(({ d, s, giro }, k) => {
+      const x = dx * d + nx * s, z = dz * d + nz * s, ry = Math.atan2(-nx * Math.sign(s), -nz * Math.sign(s)) + giro, px = x + Math.sin(ry) * 3.7, pz = z + Math.cos(ry) * 3.7, da = px * dx + pz * dz;
+      // Caminho: do lado da rua (5 m do eixo) até a frente do estande.
+      estandes.push({ jogo: r.jogos[k], rua: r.id, cor: r.cor, x, z, ry, px, pz, cx: dx * da + nx * Math.sign(s) * 5, cz: dz * da + nz * Math.sign(s) * 5 });
+      fim = Math.max(fim, d + 6); raio = Math.max(raio, Math.hypot(d, s) + 5);
     });
-    const fim = INICIO + (Math.ceil(r.jogos.length / 2) - 1) * PASSO + 6;
     raio = Math.max(raio, fim);
     return { id: r.id, nome: r.nome, cor: r.cor, ang: a, fim };
   });
-  return { estandes, ruas: saida, salas, raio: raio + 12 };
+  raio += 9;
+  const av = saida.find(r => r.id === 'convivencia')!; av.fim = raio - 4;
+  const dv = raio + VILA_R - 6, vila: VilaPlanta = { x: Math.sin(av.ang) * dv, z: Math.cos(av.ang) * dv, ry: av.ang + Math.PI, r: VILA_R };
+  // Estações: na praça, uma de cada lado, viradas para a fonte; e na entrada da vila, perto de onde todos chegam.
+  const naPraca = (a: number): Estacao => ({ x: Math.sin(a) * 23, z: Math.cos(a) * 23, ry: a + Math.PI, px: Math.sin(a) * 20.8, pz: Math.cos(a) * 20.8 });
+  const c = Math.cos(vila.ry), s = Math.sin(vila.ry), em = (x: number, z: number) => [vila.x + x * c + z * s, vila.z - x * s + z * c], [ex, ez] = em(-10, 23), [px, pz] = em(-8.9, 21.1);
+  return { estandes, ruas: saida, salas, raio, vila, lojas: lojasDaVila(vila), estacoes: [naPraca(meia), naPraca(av.ang + meia), { x: ex, z: ez, ry: Math.atan2(px - ex, pz - ez), px, pz }] };
 }
 
 const PALETA: Record<Periodo, { topo: string; meio: string; baixo: string; horizonte: string; nevoa: string; ceu: string; chao: string; hemi: number; sol: string; forca: number; estrelas: number }> = {
@@ -64,9 +109,7 @@ const PALETA: Record<Periodo, { topo: string; meio: string; baixo: string; horiz
   dia: { topo: '#2a86dc', meio: '#62c1ee', baixo: '#bfeaf2', horizonte: '#fff0c9', nevoa: '#bfe3ee', ceu: '#ffffff', chao: '#8fb8c9', hemi: 0.85, sol: '#fff3d6', forca: 0.68, estrelas: 0 },
 };
 
-const sorteio = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-
-type Remoto = { boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
+type Remoto = { modo: Modo; patinete: any; mao: any; boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
 type Bloco = { x: number; z: number; w: number; d: number; s: number; c: number };
 type Sala = { k: string; g: any; cv: HTMLCanvasElement; tx: any; blocos: Bloco[]; rolos: { x: number; z: number; r: number }[]; feixe: any; tela: string; dados: SalaCidade | null; img: HTMLImageElement | null };
 
@@ -83,6 +126,8 @@ export class Mundo {
   private perto: Estande | null = null; private salaPerto: string | null = null;
   private salas: (Sala | null)[] = Array(SALAS).fill(null); private blocosFixos: Bloco[] = []; private rolosFixos: { x: number; z: number; r: number }[] = [];
   private anima: ((t: number, dt: number) => void)[] = [];
+  private lugares: Lugar[] = []; private sentado: Lugar | null = null; private patinete: any = null; private mao: any = null; private item: ItemId | null = null;
+  private estacoes: EstacaoViva[] = []; private semPatinete = false; private acaoK = '';
   private confete: any = null; private feixe: any = null; private destaque = '';
   private lentos = 0; private pr = 1;
   private soltar: (() => void)[] = [];
@@ -98,7 +143,7 @@ export class Mundo {
     r.shadowMap.enabled = !toque; r.shadowMap.type = T.PCFSoftShadowMap;
     r.domElement.className = 'cid-canvas'; r.domElement.setAttribute('aria-label', 'Miolim City, mundo 3D');
     el.prepend(r.domElement);
-    this.cena = new T.Scene(); this.cam = new T.PerspectiveCamera(58, 1, 0.1, 900);
+    this.cena = new T.Scene(); this.cam = new T.PerspectiveCamera(58, 1, 0.25, 900);
     this.cena.fog = new T.Fog('#8a4a86', 60, 260);
     this.hemi = new T.HemisphereLight('#fff', '#444', 0.9); this.cena.add(this.hemi);
     this.sol = new T.DirectionalLight('#fff', 0.8); this.cena.add(this.sol, this.sol.target);
@@ -107,13 +152,13 @@ export class Mundo {
     this.sol.castShadow = !toque;
     const s = this.sol.shadow; s.mapSize.set(2048, 2048); s.camera.left = s.camera.bottom = -32; s.camera.right = s.camera.top = 32; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0006; s.normalBias = 0.03;
 
-    this.fazCeu(); this.fazChao(); this.fazPraca(); this.fazRuas(); this.fazEstandes(toque); this.fazVerde(); this.fazHorizonte(); this.fazHalos();
+    this.fazCeu(); this.fazChao(); this.fazPraca(); this.fazRuas(); this.fazEstandes(toque); this.fazVerde(); this.fazConvivencia(); this.fazHorizonte(); this.fazHalos();
     this.blocosFixos = this.blocos; this.rolosFixos = this.rolos;
     this.periodo('entardecer');
 
     this.boneco = criarBoneco(T, avatar); this.cena.add(this.boneco.grupo);
     this.meuRotulo = this.fazRotulo(apelido, true);
-    if (!estande || !this.irPara(estande)) this.irParaPraca();
+    if (!estande || !this.irPara(estande)) this.irParaVila();
     this.controles(); this.medir();
     this.antes = performance.now();
     const roda = () => { if (!this.vivo) return; this.quadro = requestAnimationFrame(roda); this.passoDe(performance.now()); };
@@ -219,7 +264,26 @@ export class Mundo {
 
     // bancos
     const banco = this.varios(caixa(T, 2.6, 0.16, 0.75, 0.07), this.lam('#ffffff'), 10, true), pe = this.varios(new T.BoxGeometry(2.1, 0.42, 0.5), this.lam('#2a2466'), 10, true);
-    for (let i = 0; i < 10; i++) { const an = (i + 0.5) / 10 * 6.2832, x = Math.sin(an) * 11.5, z = Math.cos(an) * 11.5; banco(i, x, 0.55, z, an, 1, 1, 1, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); pe(i, x, 0.25, z, an); this.bloco(x, z, 1.4, 0.45, an); }
+    for (let i = 0; i < 10; i++) { const an = (i + 0.5) / 10 * 6.2832, x = Math.sin(an) * 11.5, z = Math.cos(an) * 11.5; banco(i, x, ASSENTO - 0.02, z, an, 1, 1, 1, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); pe(i, x, 0.2, z, an); this.bloco(x, z, 1.4, 0.45, an); this.lugaresNoBanco(x, z, an + Math.PI); }
+  }
+  /** Dois lugares num banco comum, olhando para `ry`. */
+  private lugaresNoBanco(x: number, z: number, ry: number) {
+    const fx = Math.sin(ry), fz = Math.cos(ry);
+    for (const s of [-0.62, 0.62]) { const lx = x + fz * s, lz = z - fx * s; this.lugares.push({ x: lx, z: lz, ry, sx: lx + fx * 1.05, sz: lz + fz * 1.05 }); }
+  }
+
+  /** Bancos da avenida, vila de convivência (vila.ts) e estações de patinete. */
+  private fazConvivencia() {
+    const T = this.T, { vila, lojas, estacoes, ruas, raio } = this.planta, av = ruas.find(r => r.id === 'convivencia')!, dx = Math.sin(av.ang), dz = Math.cos(av.ang);
+    const obra: Obra = {
+      T, cena: this.cena, add: (g, m, x, y, z, pai) => this.add(g, m, x, y, z, pai), lam: this.lam, luz: this.luz, tela: (w, h, f) => this.tela(w, h, f), varios: (g, m, n, s) => this.varios(g, m, n, s),
+      halo: (x, y, z, c, t) => this.halo(x, y, z, c, t), bloco: (x, z, w, d, ry) => this.bloco(x, z, w, d, ry), rolo: (x, z, r) => { this.rolos.push({ x, z, r }); }, escreve: (...a) => this.escreve(...a),
+    };
+    const ds: number[] = []; for (let d = 46; d < raio - 18; d += 14) ds.push(d);
+    const banco = this.varios(caixa(T, 2.6, 0.16, 0.75, 0.07), this.lam('#ffffff'), ds.length * 2, true), pe = this.varios(new T.BoxGeometry(2.1, 0.42, 0.5), this.lam('#2a2466'), ds.length * 2, true);
+    ds.forEach((d, i) => [-1, 1].forEach((s, k) => { const x = dx * d + dz * s * 6.3, z = dz * d - dx * s * 6.3, ry = Math.atan2(-dz * s, dx * s); banco(i * 2 + k, x, ASSENTO - 0.02, z, ry, 1, 1, 1, ['#9fe58a', '#e9b75f', '#ff7f8e'][(i + k) % 3]); pe(i * 2 + k, x, 0.2, z, ry); this.bloco(x, z, 1.4, 0.45, ry); this.lugaresNoBanco(x, z, ry); }));
+    const v = fazVila(obra, vila, lojas); this.lugares.push(...v.lugares); this.anima.push((_t, dt) => v.anima(dt, this.eu.x, this.eu.z, this.cam.position));
+    this.estacoes = estacoes.map(e => fazEstacao(obra, e));
   }
 
   private bloco(x: number, z: number, w: number, d: number, ry: number) { this.blocos.push({ x, z, w, d, s: Math.sin(ry), c: Math.cos(ry) }); }
@@ -231,8 +295,23 @@ export class Mundo {
       for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { c.fillStyle = ['#4a41a0', '#443b98', '#5148aa'][(i * 5 + k * 3) % 3]; c.fillRect(i * 64 + 2, k * 64 + 2, 60, 60); }
     });
     t.wrapS = t.wrapT = T.RepeatWrapping;
-    const postes = this.varios(new T.CylinderGeometry(0.07, 0.11, 4.4, 10), this.lam('#2b2566'), ruas.length * 4, true), bolas = this.varios(new T.SphereGeometry(0.32, 16, 12), this.luz('#ffffff'), ruas.length * 4);
-    let np = 0;
+    // postes de luz: dos dois lados, do portal ao fim de cada rua, sem ficar na frente de estande, sala ou caminho
+    const E = this.planta.estandes, luzes: [number, number][] = [];
+    for (const r of ruas) for (let d = 38.6, k = 0; d < r.fim + 1; d += 17, k++) for (const s of k % 2 ? [1] : [-1, 1]) {
+      const x = Math.sin(r.ang) * d + Math.cos(r.ang) * s * 5.9, z = Math.cos(r.ang) * d - Math.sin(r.ang) * s * 5.9;
+      if (E.every(e => Math.hypot(e.x - x, e.z - z) > 4.4 && aoSegmento(x, z, e.cx, e.cz, e.px, e.pz) > 1.7) && this.planta.salas.every(v => Math.hypot(v.x - x, v.z - z) > 6.8) && Math.hypot(this.planta.vila.x - x, this.planta.vila.z - z) > VILA_R + 11) luzes.push([x, z]);
+    }
+    const postes = this.varios(new T.CylinderGeometry(0.07, 0.11, 4.4, 10), this.lam('#2b2566'), luzes.length, true), bolas = this.varios(new T.SphereGeometry(0.32, 16, 12), this.luz('#ffffff'), luzes.length);
+    luzes.forEach(([x, z], i) => { postes(i, x, 2.2, z); bolas(i, x, 4.55, z, 0, 1, 1, 1, '#ffe2a6'); this.halo(x, 4.55, z, '#ffc46b', 4.2); this.rolos.push({ x, z, r: 0.25 }); });
+    // caminhos da rua até a frente de cada estande
+    const trilha = this.varios((() => { const g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; })(), this.lam('#ffffff'), E.length);
+    this.cena.children[this.cena.children.length - 1].receiveShadow = true;
+    const largo = this.varios((() => { const g = new T.CircleGeometry(1, 40); g.rotateX(-Math.PI / 2); return g; })(), this.lam('#ffffff'), E.length);
+    this.cena.children[this.cena.children.length - 1].receiveShadow = true;
+    E.forEach((e, i) => {
+      const dx = e.px - e.cx, dz = e.pz - e.cz, c = Math.hypot(dx, dz);
+      trilha(i, (e.px + e.cx) / 2, 0.03, (e.pz + e.cz) / 2, Math.atan2(dx, dz), 2.6, 1, c + 0.6, '#5a4fb4'); largo(i, e.x + (e.px - e.x) * 0.3, 0.026, e.z + (e.pz - e.z) * 0.3, 0, 5, 1, 5, '#4a41a0');
+    });
     ruas.forEach((r, i) => {
       const dx = Math.sin(r.ang), dz = Math.cos(r.ang), nx = dz, nz = -dx, de = PRACA - 1.2, comp = r.fim - de, meio = de + comp / 2;
       const tx = t.clone(); tx.needsUpdate = true; tx.repeat.set(2.6, comp / 4.2);
@@ -241,27 +320,32 @@ export class Mundo {
       const R = this.planta.raio, sobra = R - 4 - r.fim;
       if (sobra > 0.5) { const q = this.add(new T.PlaneGeometry(4, sobra + 1), this.lam('#4a3f9a'), dx * (r.fim + sobra / 2), 0.032, dz * (r.fim + sobra / 2)); q.rotation.set(-Math.PI / 2, r.ang, 0, 'YXZ'); q.receiveShadow = true; }
       for (const s of [-1, 1]) { const l = this.add(new T.PlaneGeometry(0.16, comp - 2), this.luz(r.cor), dx * (meio + 1) + nx * s * 5.35, 0.07, dz * (meio + 1) + nz * s * 5.35); l.rotation.set(-Math.PI / 2, r.ang, 0, 'YXZ'); }
-      // portal
-      const g = new T.Group(); g.position.set(dx * 32, 0, dz * 32); g.rotation.y = r.ang; this.cena.add(g);
-      const cor = this.lam(r.cor, { emissive: r.cor, emissiveIntensity: 0.35 }), esc = this.lam('#2b2566');
-      for (const s of [-1, 1]) {
-        this.add(caixa(T, 1.1, 5.2, 1.1, 0.2), esc, s * 5.2, 2.6, 0, g).castShadow = true; this.add(caixa(T, 1.5, 0.5, 1.5, 0.14), cor, s * 5.2, 0.25, 0, g); this.add(new T.SphereGeometry(0.62, 22, 16), cor, s * 5.2, 5.65, 0, g);
-        for (const y of [1.5, 3]) this.add(new T.BoxGeometry(1.14, 0.12, 1.14), cor, s * 5.2, y, 0, g);
-        this.rolos.push({ x: dx * 32 + nx * s * 5.2, z: dz * 32 + nz * s * 5.2, r: 0.85 }); this.halo(dx * 32 + nx * s * 5.2, 5.65, dz * 32 + nz * s * 5.2, r.cor, 3.6);
-      }
-      const arco = this.add(new T.TorusGeometry(5.2, 0.2, 12, 50, Math.PI), cor, 0, 5.2, 0, g); arco.scale.y = 0.62;
-      const placa = this.tela(1024, 208, (c, w, h) => {
-        c.fillStyle = '#171338'; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(6, 6, w - 12, h - 12, 60) : c.rect(6, 6, w - 12, h - 12); c.fill(); c.lineWidth = 11; c.strokeStyle = r.cor; c.stroke();
-        c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; let f = 108; do c.font = `800 ${f}px "Bricolage Grotesque", sans-serif`; while (c.measureText(r.nome).width > w - 130 && (f -= 4) > 40); c.fillText(r.nome, w / 2, h / 2 + 6);
-      });
-      for (const s of [0, Math.PI]) { const q = this.add(new T.PlaneGeometry(8.4, 1.7), this.luz('#ffffff', { map: placa, transparent: true }), 0, 5.75, s ? -0.26 : 0.26, g); q.rotation.y = s; }
-      this.add(caixa(T, 8.1, 1.4, 0.44, 0.18), esc, 0, 5.75, 0, g);
-      // postes de luz, na faixa entre os estandes e o portal e no fim da rua
-      for (const [d, s] of [[38.6, -1], [38.6, 1], [r.fim - 0.4, -1], [r.fim - 0.4, 1]]) { const x = dx * d + nx * s * 5.9, z = dz * d + nz * s * 5.9; postes(np, x, 2.2, z); bolas(np++, x, 4.55, z, 0, 1, 1, 1, '#ffe2a6'); this.halo(x, 4.55, z, '#ffc46b', 4.2); this.rolos.push({ x, z, r: 0.25 }); }
-    });
-    // varal de luzes ligando os portais
+      // Quem vem da vila lê "Praça dos jogos" no portal da praça e "Jogos e eventos" no da saída da vila.
+      const vila = r.id === 'convivencia';
+      this.portal(r, 32, r.nome, vila ? 'Praça dos jogos' : r.nome);
+      if (vila) this.portal(r, this.planta.raio - 13, r.nome, 'Jogos e eventos');
+    });    // varal de luzes ligando os portais
     const n = ruas.length;
     if (n > 2) for (let i = 0; i < n; i++) { const a = ruas[i].ang, b = i + 1 < n ? ruas[i + 1].ang : Math.PI * 2; const p = (ang: number, s: number) => [Math.sin(ang) * 32 + Math.cos(ang) * s, Math.cos(ang) * 32 - Math.sin(ang) * s]; const [x0, z0] = p(a, 5.2), [x1, z1] = p(b, -5.2); for (let k = 1; k < 9; k++) { const u = k / 9; this.halo(x0 + (x1 - x0) * u, 5.4 - Math.sin(u * Math.PI) * 1.1, z0 + (z1 - z0) * u, ['#e9b75f', '#ff7f8e', '#5ad2e6'][k % 3], 0.75); } }
+  }
+
+  /** Portal sobre a rua, a `d` metros da praça: `ida` é o nome para quem sai da praça; `vinda`, para quem chega a ela. */
+  private portal(r: Planta['ruas'][number], d: number, ida: string, vinda: string) {
+    const T = this.T, dx = Math.sin(r.ang), dz = Math.cos(r.ang), nx = dz, nz = -dx, g = new T.Group(); g.position.set(dx * d, 0, dz * d); g.rotation.y = r.ang; this.cena.add(g);
+    const cor = this.lam(r.cor, { emissive: r.cor, emissiveIntensity: 0.35 }), esc = this.lam('#2b2566');
+    for (const s of [-1, 1]) {
+      this.add(caixa(T, 1.1, 5.2, 1.1, 0.2), esc, s * 5.2, 2.6, 0, g).castShadow = true; this.add(caixa(T, 1.5, 0.5, 1.5, 0.14), cor, s * 5.2, 0.25, 0, g); this.add(new T.SphereGeometry(0.62, 22, 16), cor, s * 5.2, 5.65, 0, g);
+      for (const y of [1.5, 3]) this.add(new T.BoxGeometry(1.14, 0.12, 1.14), cor, s * 5.2, y, 0, g);
+      this.rolos.push({ x: dx * d + nx * s * 5.2, z: dz * d + nz * s * 5.2, r: 0.85 }); this.halo(dx * d + nx * s * 5.2, 5.65, dz * d + nz * s * 5.2, r.cor, 3.6);
+    }
+    const arco = this.add(new T.TorusGeometry(5.2, 0.2, 12, 50, Math.PI), cor, 0, 5.2, 0, g); arco.scale.y = 0.62;
+    const placa = (nome: string) => this.tela(1024, 208, (c, w, h) => {
+      c.fillStyle = '#171338'; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(6, 6, w - 12, h - 12, 60) : c.rect(6, 6, w - 12, h - 12); c.fill(); c.lineWidth = 11; c.strokeStyle = r.cor; c.stroke();
+      c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; let f = 108; do c.font = `800 ${f}px "Bricolage Grotesque", sans-serif`; while (c.measureText(nome).width > w - 130 && (f -= 4) > 40); c.fillText(nome, w / 2, h / 2 + 6);
+    });
+    const a = placa(ida), b = vinda === ida ? a : placa(vinda);
+    for (const s of [0, Math.PI]) { const q = this.add(new T.PlaneGeometry(8.4, 1.7), this.luz('#ffffff', { map: s ? a : b, transparent: true }), 0, 5.75, s ? -0.26 : 0.26, g); q.rotation.y = s; }
+    this.add(caixa(T, 8.1, 1.4, 0.44, 0.18), esc, 0, 5.75, 0, g);
   }
 
   private fazEstandes(toque: boolean) {
@@ -326,15 +410,16 @@ export class Mundo {
     const meia = Math.PI / Math.max(1, n);
     for (let i = 0; i < n; i++) {
       const a = ruas[i].ang + meia, dx = Math.sin(a), dz = Math.cos(a);
-      for (let d = 38; d < raio - 8; d += 4.6) {
+      for (let d = 38; d < raio - 8; d += 5 + d * 0.025) {
         const largura = d * Math.tan(Math.min(1.2, meia)) - 11.6;
-        if (largura > 0.6) for (let k = 0; k < Math.min(4, 1 + Math.floor(largura / 4)); k++) { const s = (rnd() * 2 - 1) * largura, dd = d + rnd() * 3; arv.push([dx * dd + dz * s, dz * dd - dx * s, 0.8 + rnd() * 0.65, rnd()]); }
+        if (largura > 0.6) for (let k = 0; k < Math.min(3, 1 + Math.floor(largura / 4)); k++) { const s = (rnd() * 2 - 1) * largura, dd = d + rnd() * 3; arv.push([dx * dd + dz * s, dz * dd - dx * s, 0.8 + rnd() * 0.65, rnd()]); }
         if (largura > -1.2) for (let k = 0; k < 5; k++) { const s = (rnd() * 2 - 1) * Math.max(1, largura + 1.4), dd = d + rnd() * 4; flo.push([dx * dd + dz * s, dz * dd - dx * s, 0.6 + rnd() * 0.8, rnd()]); }
       }
     }
     for (let i = 0; i < 90; i++) { const a = rnd() * 6.2832, d = raio + 5 + rnd() * 26; arv.push([Math.sin(a) * d, Math.cos(a) * d, 1 + rnd() * 0.9, rnd()]); }
     // a rua dos eventos é mais larga: nada de árvore dentro das salas
-    for (const l of [arv, flo]) l.splice(0, l.length, ...l.filter(([x, z]) => !this.planta.salas.some(s => Math.hypot(x - s.x, z - s.z) < 7.6)));
+    const E = this.planta.estandes, longe = (x: number, z: number, m: number) => E.every(e => Math.hypot(x - e.x, z - e.z) > m && aoSegmento(x, z, e.cx, e.cz, e.px, e.pz) > m - 3);
+    for (const l of [arv, flo]) l.splice(0, l.length, ...l.filter(([x, z]) => longe(x, z, l === arv ? 5.8 : 4.4) && !this.planta.salas.some(s => Math.hypot(x - s.x, z - s.z) < 7.6) && Math.hypot(x - this.planta.vila.x, z - this.planta.vila.z) > VILA_R + 3));
     const tronco = this.varios(new T.CylinderGeometry(0.16, 0.26, 2, 8), this.lam('#6b3f5a'), arv.length, true), copa = this.varios(new T.IcosahedronGeometry(1, 2), this.lam('#ffffff'), arv.length * 3, true);
     const cores = [['#ff7f8e', '#ff9aa6', '#f2637a'], ['#e9b75f', '#f7cf7c', '#de9d45'], ['#3cc7b4', '#5ad2e6', '#2aa9a4'], ['#b06be0', '#c78bf0', '#8f55cc'], ['#3fbf83', '#63d69b', '#2d9d70']];
     arv.forEach(([x, z, s, c], i) => {
@@ -351,7 +436,7 @@ export class Mundo {
     const t = this.tela(128, 256, (c, w, h) => { c.fillStyle = '#5a5a78'; c.fillRect(0, 0, w, h); for (let y = 8; y < h - 8; y += 16) for (let x = 7; x < w - 8; x += 15) { const k = rnd(); c.fillStyle = k < 0.42 ? '#3c3c58' : k < 0.7 ? '#ffe0a0' : k < 0.86 ? '#ffb0b8' : '#b5f2ff'; c.fillRect(x, y, 9, 10); } });
     const g = new T.BoxGeometry(1, 1, 1), u = g.attributes.uv; for (let i = 8; i < 12; i++) u.setXY(i, 0.01, 0.01); // teto sem janelas
     const predio = this.varios(g, this.luz('#ffffff', { map: t }), N), topo = this.varios(new T.BoxGeometry(1, 1, 1), this.luz('#ffffff'), N);
-    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + rnd() * 0.03, d = R + 36 + (i % 3) * 17 + rnd() * 9, h = 14 + rnd() * 26 + (i % 3) * 10, w = 8 + rnd() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d; predio(i, x, h / 2, z, a, w, h, w, ['#8a78ff', '#b46ad8', '#5f7bea', '#e0708f', '#4aa7c4'][i % 5]); topo(i, x, h + 0.25, z, a, w * 1.03, 0.5, w * 1.03, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); }
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + rnd() * 0.03, v = this.planta.vila; let d = R + 36 + (i % 3) * 17 + rnd() * 9; while (Math.hypot(Math.sin(a) * d - v.x, Math.cos(a) * d - v.z) < VILA_R + 16) d += 6; const h = 14 + rnd() * 26 + (i % 3) * 10, w = 8 + rnd() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d; predio(i, x, h / 2, z, a, w, h, w, ['#8a78ff', '#b46ad8', '#5f7bea', '#e0708f', '#4aa7c4'][i % 5]); topo(i, x, h + 0.25, z, a, w * 1.03, 0.5, w * 1.03, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); }
     // dirigível
     const z = new T.Group(); this.cena.add(z); this.add(new T.SphereGeometry(4, 30, 20), this.lam('#e9b75f', { emissive: '#e9b75f', emissiveIntensity: 0.25 }), 0, 0, 0, z).scale.set(2.3, 1, 1); this.add(caixa(T, 4, 1.1, 1.5, 0.35), this.lam('#5ad2e6'), 0, -4.3, 0, z);
     for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const b = new T.Group(); b.rotation.x = r; z.add(b); this.add(caixa(T, 2.6, 2.4, 0.3, 0.12), this.lam('#ff7f8e'), -7.6, 2.4, 0, b); }
@@ -377,6 +462,8 @@ export class Mundo {
   /** Controle do admin: ambiente, confete e estande em destaque. */
   configurar(c: CidadeConfig) {
     const T = this.T; this.periodo(c.periodo);
+    this.semPatinete = !c.patinete.ativo; this.estacoes.forEach(e => e.placa(c.patinete.ativo ? pedagio(c) : null));
+    if (this.semPatinete) this.montar(false);
     if (c.festa && !this.confete) {
       const n = 420, m = new T.InstancedMesh(new T.PlaneGeometry(0.15, 0.24), new T.MeshBasicMaterial({ side: T.DoubleSide }), n), o = new T.Object3D(), k = new T.Color(); m.frustumCulled = false;
       const d = Array.from({ length: n }, () => [Math.random() * 40 - 20, Math.random() * 16, Math.random() * 40 - 20, Math.random() * 6]); d.forEach((_, i) => m.setColorAt(i, k.set(['#e9b75f', '#ff7f8e', '#5ad2e6', '#8a6bff', '#6fdc8c'][i % 5]))); this.cena.add(m);
@@ -483,7 +570,7 @@ export class Mundo {
   /** Coloca o jogador na entrada da sala, de frente para o telão. */
   irParaEvento(id: string): boolean {
     const i = this.salas.findIndex(s => s?.dados?.id === id); if (i < 0) return false;
-    const v = this.planta.salas[i];
+    const v = this.planta.salas[i]; this.levantar();
     Object.assign(this.eu, { x: v.x + Math.sin(v.ry) * 1.8, z: v.z + Math.cos(v.ry) * 1.8, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.12; return true;
   }
   /** Onde fica cada evento, para o mapa. */
@@ -499,9 +586,9 @@ export class Mundo {
   entrou(uid: string, apelido: string, avatar: Avatar, p: Pose) {
     this.saiu(uid);
     const boneco = criarBoneco(this.T, avatar); this.cena.add(boneco.grupo);
-    this.outros.set(uid, { boneco, x: p[0], z: p[1], ry: p[2], y: 0, vy: 0, alvo: p, rotulo: this.fazRotulo(apelido), altura: boneco.altura });
+    this.outros.set(uid, { modo: MODO_NENHUM, patinete: null, mao: null, boneco, x: p[0], z: p[1], ry: p[2], y: 0, vy: 0, alvo: p, rotulo: this.fazRotulo(apelido), altura: boneco.altura });
   }
-  saiu(uid: string) { const o = this.outros.get(uid); if (o) { o.boneco.soltar(); o.rotulo.remove(); this.outros.delete(uid); } }
+  saiu(uid: string) { const o = this.outros.get(uid); if (o) { this.vestir(o, MODO_NENHUM); o.boneco.soltar(); o.rotulo.remove(); this.outros.delete(uid); } }
   pose(uid: string, p: Pose) {
     const o = this.outros.get(uid); if (!o) return;
     if (p[4] && !o.alvo[4] && o.y <= 0) o.vy = 6.2;
@@ -510,10 +597,46 @@ export class Mundo {
   }
   trocaAvatar(uid: string | null, a: Avatar) {
     const b = criarBoneco(this.T, a); this.cena.add(b.grupo);
-    if (uid === null) { this.boneco.soltar(); this.boneco = b; return; }
+    // O patinete e o item passam para o boneco novo.
+    const passa = (velho: Boneco, pat: any, mao: any, sentado: boolean) => { velho.segurar(null); if (pat) b.grupo.add(pat); b.segurar(mao); b.postura(sentado ? ASSENTO : 0, pat ? PRANCHA : 0); velho.soltar(); };
+    if (uid === null) { passa(this.boneco, this.patinete, this.mao, !!this.sentado); this.boneco = b; return; }
     const o = this.outros.get(uid); if (!o) { b.soltar(); return; }
-    o.boneco.soltar(); o.boneco = b; o.altura = b.altura;
+    passa(o.boneco, o.patinete, o.mao, o.modo.sentado); o.boneco = b; o.altura = b.altura;
   }
+  /** Aplica em outra pessoa o que ela está fazendo. */
+  modo(uid: string, m: Modo) { const o = this.outros.get(uid); if (o) this.vestir(o, m); }
+  private vestir(o: Remoto, m: Modo) {
+    if (m.patinete !== o.modo.patinete) { if (o.patinete) { solta3D(o.patinete); o.patinete = null; } if (m.patinete) o.boneco.grupo.add((o.patinete = criarPatinete(this.T, '#5ad2e6'))); }
+    if (m.item !== o.modo.item) { o.boneco.segurar(null); if (o.mao) solta3D(o.mao); o.mao = m.item ? criarItem(this.T, m.item) : null; o.boneco.segurar(o.mao); }
+    if (m.sentado !== o.modo.sentado || m.patinete !== o.modo.patinete) o.boneco.postura(m.sentado ? ASSENTO : 0, m.patinete ? PRANCHA : 0);
+    o.modo = m;
+  }
+  /** Item na sua mão (null = nada). */
+  segurar(id: ItemId | null) {
+    if (id === this.item) return;
+    this.boneco.segurar(null); if (this.mao) solta3D(this.mao);
+    this.item = id; this.mao = id ? criarItem(this.T, id) : null; this.boneco.segurar(this.mao);
+  }
+  private ajeita() { this.boneco.postura(this.sentado ? ASSENTO : 0, this.patinete ? PRANCHA : 0); this.ev.modo(!!this.sentado, !!this.patinete); }
+  /** Sobe no patinete ou desce dele (ele volta sozinho para a estação). */
+  montar(on: boolean) {
+    if (on === !!this.patinete || (on && this.semPatinete)) return;
+    if (on) { this.levantar(); this.boneco.grupo.add((this.patinete = criarPatinete(this.T))); } else { solta3D(this.patinete); this.patinete = null; }
+    this.ajeita();
+  }
+  private ocupado(l: Lugar) { for (const o of this.outros.values()) if (o.modo.sentado && Math.hypot(o.alvo[0] - l.x, o.alvo[1] - l.z) < 0.4) return true; return false; }
+  /** Assento mais próximo ao alcance; prefere um livre. */
+  private lugarPerto() {
+    let m: Lugar | null = null, n = 1.55, cheio: Lugar | null = null;
+    for (const l of this.lugares) { const d = Math.min(Math.hypot(l.x - this.eu.x, l.z - this.eu.z), Math.hypot(l.sx - this.eu.x, l.sz - this.eu.z)); if (d < n) { if (this.ocupado(l)) cheio = l; else { n = d; m = l; } } }
+    return { livre: m as Lugar | null, cheio };
+  }
+  /** Senta no lugar livre mais próximo. */
+  sentar(): boolean {
+    const l = this.lugarPerto().livre; if (!l || this.sentado || this.patinete || this.eu.y > 0) return false;
+    this.sentado = l; Object.assign(this.eu, { x: l.x, z: l.z, ry: l.ry, vel: 0, vy: 0, y: 0 }); this.ajeita(); return true;
+  }
+  levantar() { const l = this.sentado; if (!l) return; this.sentado = null; this.eu.x = l.sx; this.eu.z = l.sz; this.ajeita(); }
   gesto(uid: string | null, g: Gesto) { (uid === null ? this.boneco : this.outros.get(uid)?.boneco)?.gesto(g); }
   /** Balão de fala sobre a cabeça (null = você). */
   fala(uid: string | null, texto: string) {
@@ -524,15 +647,22 @@ export class Mundo {
   micMeu(on: boolean) { this.meuRotulo.classList.toggle('mic', on); }
 
   /* ================= Movimento ================= */
-  irParaPraca() { const a = Math.random() * 1.2 - 0.6; Object.assign(this.eu, { x: Math.sin(a) * 15, z: Math.cos(a) * 15, y: 0, vy: 0, vel: 0, ry: a + Math.PI }); this.yaw = a; this.pitch = 0.2; }
+  irParaPraca() { this.levantar(); const a = Math.random() * 1.2 - 0.6; Object.assign(this.eu, { x: Math.sin(a) * 15, z: Math.cos(a) * 15, y: 0, vy: 0, vel: 0, ry: a + Math.PI }); this.yaw = a; this.pitch = 0.2; }
   /** Coloca o jogador na frente do estande, com a câmera olhando para ele. */
   irPara(id: string): boolean {
     const e = this.planta.estandes.find(x => x.jogo.id === id); if (!e) return false;
+    this.levantar();
     Object.assign(this.eu, { x: e.px, z: e.pz, y: 0, vy: 0, vel: 0, ry: e.ry }); this.yaw = e.ry; this.pitch = 0.16; return true;
+  }
+  /** Vila de convivência (onde todos chegam, cada um num ponto da entrada), ou o balcão de uma loja. */
+  irParaVila(loja?: LojaId) {
+    this.levantar(); const l = this.planta.lojas.find(x => x.loja.id === loja), v = this.planta.vila;
+    if (l) { Object.assign(this.eu, { x: l.px, z: l.pz, y: 0, vy: 0, vel: 0, ry: l.ry + Math.PI }); this.yaw = l.ry; this.pitch = 0.12; }
+    else { const a = v.ry + Math.random() * 0.5 - 0.25, d = 16 + Math.random() * 6; Object.assign(this.eu, { x: v.x + Math.sin(a) * d, z: v.z + Math.cos(a) * d, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.2; }
   }
   /** Joystick na tela: -1 a 1 em cada eixo (y para cima = frente). */
   toque(x: number, y: number) { this.joy.x = x; this.joy.y = y; }
-  pular() { if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
+  pular() { if (this.sentado) { this.levantar(); return; } if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
   correr(v: boolean) { this.correndo = v; }
   soltaTeclas() { this.teclas.clear(); this.joy.x = this.joy.y = 0; }
 
@@ -567,13 +697,15 @@ export class Mundo {
     const p = this.eu, R = 0.42;
     for (const c of this.rolos) { const dx = p.x - c.x, dz = p.z - c.z, m = c.r + R, d2 = dx * dx + dz * dz; if (d2 < m * m) { const d = Math.sqrt(d2) || 0.001; p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
     for (const b of this.blocos) {
-      const dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue;
+      const dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
       const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = Math.max(-b.w, Math.min(b.w, lx)), qz = Math.max(-b.d, Math.min(b.d, lz)); let ex = lx - qx, ez = lz - qz; const d = Math.hypot(ex, ez);
       if (d >= R) continue;
       if (d > 1e-4) { ex *= R / d; ez *= R / d; } else if (b.w - Math.abs(lx) < b.d - Math.abs(lz)) { ex = Math.sign(lx) * (b.w + R) - qx; ez = 0; } else { ez = Math.sign(lz) * (b.d + R) - qz; ex = 0; }
       const nx = qx + ex, nz = qz + ez; p.x = b.x + nx * b.c + nz * b.s; p.z = b.z - nx * b.s + nz * b.c;
     }
-    const d = Math.hypot(p.x, p.z), M = this.planta.raio; if (d > M) { p.x *= M / d; p.z *= M / d; }
+    // Limite: o calçadão ou a vila, que se encostam na entrada. Fora dos dois, volta para a borda mais próxima.
+    const d = Math.hypot(p.x, p.z), M = this.planta.raio, v = this.planta.vila, vx = p.x - v.x, vz = p.z - v.z, e = Math.hypot(vx, vz), N = v.r - 0.7;
+    if (d > M && e > N) { if (d - M < e - N) { p.x *= M / d; p.z *= M / d; } else { p.x = v.x + vx * N / e; p.z = v.z + vz * N / e; } }
   }
   /** A câmera encosta em paredes e colunas em vez de atravessá-las. */
   private livreAte(tx: number, tz: number, dx: number, dz: number, dist: number) {
@@ -591,27 +723,38 @@ export class Mundo {
     let mx = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft') + this.joy.x, my = t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown') + this.joy.y;
     if (this.pausado) mx = my = 0;
     const forca = Math.min(1, Math.hypot(mx, my)), corre = this.correndo || k.has('ShiftLeft') || k.has('ShiftRight');
-    p.vel += (forca * (corre ? 9.6 : 5.4) - p.vel) * Math.min(1, dt * 10); if (p.vel < 0.05) p.vel = 0;
-    if (forca > 0.05) {
-      const a = this.yaw + Math.PI - Math.atan2(mx, my); let d = a - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); p.ry += d * Math.min(1, dt * 12);
+    if (this.sentado && forca > 0.3) this.levantar();
+    const pat = !!this.patinete, anda = this.sentado ? 0 : forca;
+    p.vel += (anda * (pat ? (corre ? 16 : 12) : corre ? 9.6 : 5.4) - p.vel) * Math.min(1, dt * (pat ? (anda ? 1.8 : 3) : 10)); if (p.vel < 0.05) p.vel = 0;
+    if (anda > 0.05) {
+      const a = this.yaw + Math.PI - Math.atan2(mx, my); let d = a - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); p.ry += d * Math.min(1, dt * (pat ? 6 : 12));
       if (this.tempo - this.arrastou > 1.2) this.yaw -= mx * dt * 0.75; // a câmera acompanha as curvas
-      this.passo -= dt * p.vel; if (this.passo < 0 && p.y <= 0) { this.passo = 2.1; this.ev.som('step', 0.3); }
+      this.passo -= dt * p.vel; if (!pat && this.passo < 0 && p.y <= 0) { this.passo = 2.1; this.ev.som('step', 0.3); }
     }
     if (p.vel) { p.x += Math.sin(p.ry) * p.vel * dt; p.z += Math.cos(p.ry) * p.vel * dt; }
     if (p.vy || p.y > 0) { p.vy -= 17 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; } }
-    this.colide();
+    if (!this.sentado) this.colide();
+    if (pat) this.patinete.userData.rodas.forEach((r: any) => (r.rotation.x += p.vel * dt / 0.115));
     const b = this.boneco; b.grupo.position.set(p.x, p.y + this.piso(p.x, p.z), p.z); b.grupo.rotation.y = p.ry; b.animar(dt, p.vel, p.y > 0);
     this.ev.mover(p.x, p.z, p.ry, p.vel, p.y > 0);
 
     this.outros.forEach((o, uid) => {
       const [ax, az, ar, v] = o.alvo, s = Math.min(1, dt * 11); o.x += (ax - o.x) * s; o.z += (az - o.z) * s; let d = ar - o.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); o.ry += d * s;
       if (o.vy || o.y > 0) { o.vy -= 17 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; } }
-      o.boneco.grupo.position.set(o.x, o.y + this.piso(o.x, o.z), o.z); o.boneco.grupo.rotation.y = o.ry; o.boneco.animar(dt, Math.max(0, Math.min(12, v)), o.y > 0);
+      o.boneco.grupo.position.set(o.x, o.y + this.piso(o.x, o.z), o.z); o.boneco.grupo.rotation.y = o.ry; o.boneco.animar(dt, Math.max(0, Math.min(16, v)), o.y > 0);
+      if (o.patinete) o.patinete.userData.rodas.forEach((r: any) => (r.rotation.x += v * dt / 0.115));
       this.ev.distancia(uid, Math.hypot(o.x - p.x, o.z - p.z));
     });
 
     let perto: Estande | null = null, m = 2.7; for (const e of this.planta.estandes) { const d = Math.hypot(e.px - p.x, e.pz - p.z); if (d < m) { m = d; perto = e; } }
     if (perto !== this.perto) { this.perto = perto; this.ev.perto(perto); }
+    let acao: Acao | null = null;
+    if (!this.sentado) {
+      for (const l of this.planta.lojas) if (Math.hypot(l.px - p.x, l.pz - p.z) < 2) acao = { tipo: 'loja', loja: l.loja.id };
+      if (!acao && !pat && !this.semPatinete) for (const e of this.planta.estacoes) if (Math.hypot(e.px - p.x, e.pz - p.z) < 2) acao = { tipo: 'estacao' };
+      if (!acao && !pat) { const l = this.lugarPerto(); if (l.livre || l.cheio) acao = { tipo: 'sentar', ocupado: !l.livre }; }
+    }
+    const k2 = JSON.stringify(acao); if (k2 !== this.acaoK) { this.acaoK = k2; this.ev.acao(acao); }
     let sala: string | null = null; this.salas.forEach((s, i) => { const v = this.planta.salas[i]; if (s?.dados && Math.hypot(v.x - p.x, v.z - p.z) < 5) sala = s.dados.id; if (s?.feixe) s.feixe.material.opacity = 0.14 + Math.sin(this.tempo * 1.8) * 0.05; });
     if (sala !== this.salaPerto) { this.salaPerto = sala; this.ev.sala(sala); }
 
@@ -624,7 +767,8 @@ export class Mundo {
     if (this.feixe) this.feixe.material.opacity = 0.17 + Math.sin(this.tempo * 2) * 0.05;
     if (!desenha) return;
     this.r.render(this.cena, this.cam);
-    this.poeRotulo(this.meuRotulo, p.x, p.y + b.altura, p.z); this.outros.forEach(o => this.poeRotulo(o.rotulo, o.x, o.y + o.altura, o.z));
+    const alt = (s: boolean, m: boolean) => (s ? -0.24 : m ? PRANCHA : 0);
+    this.poeRotulo(this.meuRotulo, p.x, p.y + b.altura + alt(!!this.sentado, pat), p.z); this.outros.forEach(o => this.poeRotulo(o.rotulo, o.x, o.y + o.altura + alt(o.modo.sentado, o.modo.patinete), o.z));
   }
   /** Degrau da base dos estandes. */
   private piso(x: number, z: number) {
@@ -641,7 +785,7 @@ export class Mundo {
   }
 
   fim() {
-    this.vivo = false; cancelAnimationFrame(this.quadro); this.soltar.forEach(f => f());
+    this.vivo = false; cancelAnimationFrame(this.quadro); this.segurar(null); this.soltar.forEach(f => f());
     [...this.outros.keys()].forEach(u => this.saiu(u)); this.boneco.soltar(); this.meuRotulo.remove();
     this.cena.traverse((o: any) => { if (o.material?.map) o.material.map.dispose(); o.material?.dispose?.(); });
     this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove();
@@ -655,6 +799,8 @@ export function imagemDoSvg(svg: string): Promise<HTMLImageElement | null> {
     const s = d.querySelector('svg'); if (!s) { ok(null); return; }
     s.setAttribute('width', '640'); s.setAttribute('height', '400'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null);
+    // capa em imagem (lib/art.js): dentro de um SVG em data-URI ela não carregaria
+    const capa = s.querySelector('image')?.getAttribute('href'); if (capa?.startsWith('/capas/')) { i.src = capa; return; }
     i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
   });
 }

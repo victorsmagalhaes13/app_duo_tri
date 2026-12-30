@@ -8,8 +8,9 @@
    O controle do admin (plataforma/cidade) é relido a cada RELER_MS por todos: expulsos e silenciados são barrados por
    cada um dos outros, não só pelo aparelho do próprio punido. */
 
-import { validaAvatar, GESTOS, type Avatar, type Gesto } from './avatar';
+import { validaAvatar, gestoOk, type Avatar, type Gesto } from './avatar';
 import { CIDADE_DOC, CIDADE_PADRAO, PERMANENTE, validaCidade, type CidadeConfig } from './config';
+import { MODO_NENHUM, itemOk, type Modo } from './convivencia';
 import { gravarContatos, lerContatos, type Bloqueios, type Canais } from './contato';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -49,6 +50,8 @@ export type Eventos = {
   avatar: (uid: string, a: Avatar) => void;
   fala: (uid: string, apelido: string, texto: string) => void;
   gesto: (uid: string, g: Gesto) => void;
+  /** Sentou, levantou, pegou ou largou o patinete ou um item. */
+  modo: (uid: string, m: Modo) => void;
   pessoas: (l: Pessoa[]) => void;
   estado: (e: EstadoRede, motivo?: string) => void;
   config: (c: CidadeConfig) => void;
@@ -75,6 +78,8 @@ const algum = (c: Canais) => c.chat || c.voz;
 const e2 = (a: Canais, b: Canais): Canais => ({ chat: a.chat && b.chat, voz: a.voz && b.voz });
 const canais = (m: any): Canais => ({ chat: m?.c === 1, voz: m?.v === 1 });
 const nums = (c: Canais) => ({ c: c.chat ? 1 : 0, v: c.voz ? 1 : 0 });
+const modoDe = (m: any): Modo => ({ sentado: m?.s === 1, patinete: m?.p === 1 && m?.s !== 1, item: itemOk(m?.i) });
+const modoEm = (m: Modo) => ({ s: m.sentado ? 1 : 0, p: m.patinete ? 1 : 0, i: m.item || '' });
 const limpo = (s: unknown, n: number) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
 const poseOk = (p: any): p is Pose => Array.isArray(p) && p.length === 6 && p.every(x => typeof x === 'number' && Number.isFinite(x)) && Math.abs(p[0]) < 1000 && Math.abs(p[1]) < 1000;
@@ -94,6 +99,8 @@ export class Rede {
   private lendo = false;
   private lacos = new Map<string, Laco>();
   private foco = '';
+  private meuModo: Modo = MODO_NENHUM;
+  private envioModo: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private n: Nuvem, private token: () => Promise<string>, private eu: { uid: string; apelido: string; avatar: Avatar; admin: boolean }, private ice: RTCIceServer[], private bloqueios: Bloqueios, private ev: Eventos) {
     for (const [uid, c] of Object.entries(lerContatos(eu.uid))) Object.assign(this.laco(uid), e2({ chat: c.chat === true, voz: c.voz === true }, this.livre(uid)));
@@ -251,7 +258,7 @@ export class Rede {
       prazo: Date.now() + PRAZO_MS, dist: antes?.dist ?? Infinity, perto: false, falas: [],
     };
     this.pares.set(uid, p);
-    p.certo!.onopen = () => { p.estado = 'ligado'; p.tentativas = 0; this.manda(p, { t: 'oi', n: this.eu.apelido, a: this.eu.avatar, p: this.pose, ...nums(this.laco(uid)) }); this.avisar(); };
+    p.certo!.onopen = () => { p.estado = 'ligado'; p.tentativas = 0; this.manda(p, { t: 'oi', n: this.eu.apelido, a: this.eu.avatar, p: this.pose, m: modoEm(this.meuModo), ...nums(this.laco(uid)) }); this.avisar(); };
     p.certo!.onmessage = e => { if (this.pares.get(uid) === p) this.recebe(p, e.data); };
     p.certo!.onclose = () => { if (this.pares.get(uid) === p && p.estado === 'ligado') this.remover(p, null); };
     p.rapido!.onmessage = e => {
@@ -457,17 +464,20 @@ export class Rede {
       this.acertar(p.uid, e2(this.laco(p.uid), canais(m)));
       if (antes) { this.ev.avatar(p.uid, validaAvatar(m.a)); this.ev.pose(p.uid, m.p); }
       else this.ev.entrou(p.uid, p.apelido, validaAvatar(m.a), m.p);
+      this.ev.modo(p.uid, modoDe(m.m));
     } else if (!p.conhecido) return;
     else if (m.t === 'tchau') this.remover(p, typeof m.j === 'string' ? limpo(m.j, 40) : null);
     // Fora do freio: perder uma destas deixaria cada lado achando uma coisa.
     else if (m.t === 'resp' || m.t === 'acordo') this.recebeContato(p, m);
+    // Também fora: traz sempre o estado inteiro, então repetir não acumula nada, e perder o último deixaria a pessoa errada na tela.
+    else if (m.t === 'modo') this.ev.modo(p.uid, modoDe(m.m));
     else {
       // Freio: no máximo 6 mensagens a cada 5 s por pessoa.
       const t = Date.now(); p.falas = p.falas.filter(x => t - x < 5000);
       if (p.falas.length >= 6) return;
       p.falas.push(t);
       if (m.t === 'av') this.ev.avatar(p.uid, validaAvatar(m.a));
-      else if (m.t === 'gesto' && GESTOS.some(g => g[0] === m.g)) this.ev.gesto(p.uid, m.g);
+      else if (m.t === 'gesto' && gestoOk(m.g)) this.ev.gesto(p.uid, m.g);
       else if (m.t === 'pedir') this.recebeContato(p, m);
       else if (m.t === 'fala') {
         const texto = limpo(m.x, MAX_FALA);
@@ -513,6 +523,11 @@ export class Rede {
     return n;
   }
   gesto(g: Gesto) { this.pares.forEach(p => this.manda(p, { t: 'gesto', g })); }
+  /** O que os outros veem você fazendo. Mudanças seguidas vão juntas. */
+  modo(m: Modo) {
+    this.meuModo = m;
+    if (!this.envioModo) this.envioModo = setTimeout(() => { this.envioModo = null; this.pares.forEach(p => this.manda(p, { t: 'modo', m: modoEm(this.meuModo) })); }, 120);
+  }
   trocarAvatar(a: Avatar) { this.eu.avatar = a; this.pares.forEach(p => this.manda(p, { t: 'av', a })); }
 
   async ligarMic() {

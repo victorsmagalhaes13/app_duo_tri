@@ -7,19 +7,19 @@ const cv = $('c'), marcas = $('marcas'), g2 = marcas.getContext('2d'), st = $('s
 function caixaSimples(t, p){ $('cx').innerHTML = `<h2>${t}</h2><p>${p}</p>`; }
 if (!T){ caixaSimples('Não deu para carregar o 3D', 'Recarregue a página com internet ligada.'); return; }
 let toque = window.matchMedia('(pointer: coarse)').matches, renderer;
-try { renderer = new T.WebGLRenderer({canvas: cv, antialias: !toque, powerPreference: 'high-performance'}); }
+try { renderer = new T.WebGLRenderer({canvas: cv, antialias: false, powerPreference: 'high-performance'}); }
 catch(e){ caixaSimples('Seu navegador não abre jogos em 3D', 'Ative a aceleração de vídeo ou tente outro navegador.'); return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, toque ? 1.2 : 1.5));
+const V = S.visual3d(T, renderer, {leve: toque, raio: 80, chao: '#2f6a78', sat: 1.18, nubla: .5, pal: {dia: ['#0f62cc', '#aee0f4'], tarde: ['#3f3a92', '#ff8f4e'], noite: ['#081030', '#22386a']}});
 if (toque) st.classList.add('toque');
 
 const PI = Math.PI, TAU = PI * 2, rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n), pega = a => a[ri(a.length)];
 const angDif = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rumo = (dx, dz) => Math.atan2(dx, dz);
 const num = n => Math.floor(n).toLocaleString('pt-BR');
-const W = criaMundo(T, toque), {altura, onda, NAVIOS, ILHAS, ilha, M, lim, mist, suave} = W;
+const W = Object.assign(criaMundo(T, toque, V), {V}), {altura, onda, NAVIOS, ILHAS, ilha, M, lim, mist, suave} = W;
 const cena = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .5, 3200);
-cena.background = new T.Color('#9fd0ea'); cena.fog = new T.Fog('#9fd0ea', 380, toque ? 1050 : 1350); cena.add(W.grupo);
-const hemi = new T.HemisphereLight('#eaf6ff', '#36586a', .78), sol = new T.DirectionalLight('#fff0d0', .8); cena.add(hemi, sol, sol.target);
+cena.fog = new T.Fog('#9fd0ea', 380, toque ? 1050 : 1350); cena.add(W.grupo);
+const hemi = new T.HemisphereLight('#eaf6ff', '#36586a', .78), sol = new T.DirectionalLight('#fff0d0', .8); cena.add(hemi, sol, sol.target); V.monta(cena, cam, sol, hemi);
 
 /* ---------- regras ---------- */
 const ORDEM = ['bote', 'chalupa', 'brigue', 'galeao'], RES = ['madeira', 'pano', 'ferro'];
@@ -100,7 +100,7 @@ function paga(c){ J.ouro -= c.ouro || 0; for (const r of RES) J[r] -= c[r] || 0;
 const custoTxt = c => RES.filter(r => c[r]).map(r => `${c[r]} ${r}`).join(', ');
 
 /* ---------- partículas ---------- */
-const NP = toque ? 260 : 520, part = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({transparent: true, opacity: .85, depthWrite: false}), NP);
+const NP = toque ? 260 : 520, part = new T.InstancedMesh(new T.PlaneGeometry(4, 4), V.brilha(new T.MeshBasicMaterial({map: V.texHalo, transparent: true, opacity: .9, depthWrite: false}), 1.15), NP), escP = new T.Vector3(), posP = new T.Vector3();
 part.frustumCulled = false; cena.add(part);
 const ps = Array.from({length: NP}, () => ({t: -2})), mz = new T.Matrix4(), cz = new T.Color(); let ip = 0;
 for (let i = 0; i < NP; i++){ part.setMatrixAt(i, mz.makeScale(0, 0, 0)); part.setColorAt(i, cz.set('#fff')); }
@@ -110,7 +110,7 @@ function passoPart(dt){
     const q = ps[i]; if (q.t <= -1) continue; q.t -= dt;
     if (q.t <= 0){ q.t = -2; part.setMatrixAt(i, mz.makeScale(0, 0, 0)); continue; }
     q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-    const k = q.t / q.d, r = q.r * (q.g ? 1 : 1.6 - k * .8); mz.makeScale(r, r, r); mz.setPosition(q.x, q.y, q.z); part.setMatrixAt(i, mz); part.setColorAt(i, cz.set(q.c).multiplyScalar(.6 + k * .4));
+    const k = q.t / q.d, r = q.r * (q.g ? 1 : 1.6 - k * .8); mz.compose(posP.set(q.x, q.y, q.z), cam.quaternion, escP.set(r, r, r)); part.setMatrixAt(i, mz); part.setColorAt(i, cz.set(q.c).multiplyScalar(.6 + k * .4));
   }
   part.instanceMatrix.needsUpdate = true; if (part.instanceColor) part.instanceColor.needsUpdate = true;
 }
@@ -137,7 +137,7 @@ function tripVis(){
   const ud = eu.m.userData; if (tripG) ud.c.remove(tripG); tripG = new T.Group(); ud.c.add(tripG);
   const N = NAVIOS[eu.tipo], n = Math.min(J.trip.length + 1, 10);
   for (let i = 0; i < n; i++){
-    const m = new W.Malha().caixa(0, .45, 0, .45, .6, .3, i ? pega(['#8a2a24', '#2a4a6a', '#e8dcc0', '#5a6a3a']) : '#1e1a1a').caixa(0, .95, 0, .3, .3, .3, '#d8a47c').caixa(0, 1.14, 0, .34, .1, .34, i ? '#c8322e' : '#1e1a1a').mesh();
+    const m = new T.Mesh(V.pessoa(i ? {roupa: pega(['#8a2a24', '#2a4a6a', '#e8dcc0', '#5a6a3a']), pele: pega(['#d8a47c', '#8a5a3a', '#b87a50']), calca: '#4a4238', lenco: '#c8322e', curta: 1} : {roupa: '#1e1a22', pele: '#d8a47c', camisa: '#f2ead8', calca: '#2a2428', tricornio: '#1e1a1c', cabelo: '#2a1a10', barba: '#2a1a10'}), V.matGente); m.castShadow = !toque; m.scale.setScalar(.82);
     const z = i === 0 ? -N.L * .28 : rnd(-N.L * .3, N.L * .3), u = (z + N.L / 2) / N.L, w = W.larg(u) * N.B / 2 * .7;
     m.position.set(i === 0 ? 0 : rnd(-w, w), ud.deck, z); m.rotation.y = rnd(-1, 1); tripG.add(m);
   }
@@ -824,13 +824,10 @@ function camera(dt){
   if (treme > .01 && !fx.menosMovimento()){ cam.position.x += rnd(-treme, treme); cam.position.y += rnd(-treme, treme); }
   cam.lookAt(q.x, ty, q.z);
 }
-const ceu = [[0, '#0b1628'], [5, '#18284a'], [6.5, '#f0a888'], [8, '#9fd0ea'], [17, '#9fd0ea'], [18.6, '#f08a5a'], [20, '#18284a'], [24, '#0b1628']].map(([h, c]) => [h, new T.Color(c)]);
-const aguaDia = new T.Color('#1d7396'), aguaNoite = new T.Color('#0c2a40');
+const dirSol = new T.Vector3();
 function luz(){
-  let i = 0; while (i < ceu.length - 2 && hora > ceu[i + 1][0]) i++; const k = lim((hora - ceu[i][0]) / (ceu[i + 1][0] - ceu[i][0]), 0, 1); cena.background.copy(ceu[i][1]).lerp(ceu[i + 1][1], k); cena.fog.color.copy(cena.background);
-  const dia = suave(5.5, 8, hora) * (1 - suave(17.5, 20, hora)), a = (hora - 6) / 12 * PI; hemi.intensity = .3 + dia * .36; sol.intensity = .12 + dia * .56;
-  W.aguaMat.color.copy(aguaNoite).lerp(aguaDia, dia); W.longe.material.color.copy(W.aguaMat.color).multiplyScalar(.92); W.nuvens.userData.mat.color.setScalar(.3 + dia * .7);
-  const q = pe.ativo ? pe : eu; sol.position.set(q.x + Math.cos(a) * 120, Math.max(30, Math.sin(a) * 150) + 20, q.z + 60); sol.target.position.set(q.x, 0, q.z);
+  const dia = suave(5.5, 8, hora) * (1 - suave(17.5, 20, hora)), a = (hora - 5.5) / 13 * PI, q = pe.ativo ? pe : eu, tarde = suave(16.2, 18.2, hora) * (1 - suave(19, 20.2, hora)) + suave(5, 6.2, hora) * (1 - suave(6.8, 8.6, hora));
+  V.luz({dir: dirSol.set(Math.cos(a), Math.sin(a), .42), dia, tarde, foco: q}); W.mats.janela.emissiveIntensity = (1 - suave(.15, .7, dia)) * 1.1; if (W.capim.visible = pe.ativo) W.capim.userData.passo(pe.x, pe.z);
 }
 const mc = $('mini'), gm = mc.getContext('2d');
 function mini(){
@@ -884,7 +881,7 @@ function hud(){
   $('dica').hidden = !dica || cavaT > 0; if (dica) txtEl('dica', dica);
   $('tE').hidden = $('tD').hidden = $('pCan').hidden = pe.ativo || !N.canhoes; $('tV').hidden = pe.ativo;
 }
-function ajusta(){ const r = cv.parentNode.getBoundingClientRect(); LV = Math.max(1, r.width); AV = Math.max(1, r.height); renderer.setSize(LV, AV, false); const d = Math.min(2, window.devicePixelRatio || 1); marcas.width = LV * d; marcas.height = AV * d; cam.aspect = LV / AV; cam.updateProjectionMatrix(); }
+function ajusta(){ const r = cv.parentNode.getBoundingClientRect(); LV = Math.max(1, r.width); AV = Math.max(1, r.height); V.tamanho(LV, AV); const d = Math.min(2, window.devicePixelRatio || 1); marcas.width = LV * d; marcas.height = AV * d; cam.aspect = LV / AV; cam.updateProjectionMatrix(); }
 new ResizeObserver(ajusta).observe(cv.parentNode);
 
 /* ---------- laço ---------- */
@@ -933,7 +930,7 @@ function quadro(agora){
   const dor = $('dor'); if (+dor.style.opacity > 0) dor.style.opacity = Math.max(0, +dor.style.opacity - dt * 1.5);
   passoPart(dt); camera(dt); W.passoAgua(cam.position.x, cam.position.z, tempo); luz();
   for (const id in xis){ const m = xis[id]; m.rotation.y = Math.sin(tempo) * .1; }
-  renderer.render(cena, cam); desenhaMarcas();
+  V.desenha(dt); desenhaMarcas();
   if (iniciado){ mini(); hud(); }
 }
 ajusta(); luz(); placar(); menu(); requestAnimationFrame(quadro);

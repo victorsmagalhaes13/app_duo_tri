@@ -47,7 +47,7 @@ export default function Page() {
           tem acesso, para escolher testadores e melhorar os jogos.
         </li>
         <li>
-          <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos seu avatar no progresso da conta e, enquanto você está na cidade, seu apelido e a sala em que está. O
+          <b>Miolim City (em testes, só para a equipe e testadores):</b> guardamos no progresso da conta seu avatar, suas moedas da cidade (que não valem dinheiro) e o item que você tem na mão, e, enquanto você está na cidade, seu apelido e a sala em que está. O
           chat e a voz só funcionam com quem aceitou o contato, vão direto do seu aparelho para o de quem está perto, e o Miolim não os grava. O microfone só liga quando você toca no botão. Para essa conexão direta, os
           aparelhos dos outros participantes recebem seu endereço IP. Se alguém for retirado ou silenciado pela equipe, guardamos o apelido e o prazo até ele acabar.
           Se você jogar em um evento, guardamos seu apelido, sua entrada na sala de espera, suas partidas (adversário, lances ou pontos e resultado) e suas vitórias, que os outros

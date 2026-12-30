@@ -4,7 +4,7 @@
 const CACHE = 'duotri-v1';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './shared/salao.css', './shared/salao.js', './shared/efeitos.js', './shared/config.js', './shared/nuvem.js', './shared/conta.js', './shared/vendor/firebase-app-compat.js', './shared/vendor/firebase-auth-compat.js', './shared/cartas.js', './shared/teclas.js', './shared/anuncios.js', './shared/acesso.js','./shared/palavras.js', './shared/palavras.css', './shared/testes.js', './shared/evento.js', './icon.svg', './favicon.ico']).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './shared/salao.css', './shared/salao.js', './shared/efeitos.js', './shared/config.js', './shared/nuvem.js', './shared/conta.js', './shared/vendor/firebase-app-compat.js', './shared/vendor/firebase-auth-compat.js', './shared/cartas.js', './shared/teclas.js', './shared/anuncios.js', './shared/acesso.js','./shared/palavras.js', './shared/palavras.css', './shared/testes.js', './shared/evento.js', './shared/visual3d.js', './shared/pintura.js', './icon.svg', './favicon.ico']).catch(() => {})));
   self.skipWaiting();
 });
 

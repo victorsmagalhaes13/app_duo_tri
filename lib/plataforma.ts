@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { GAMES, addedTime, dataTime, novidades, type Game, type Lancamentos } from './games';
 import type { Avaliacao, PedidoStatus, Voto } from './store';
 import { DENUNCIAS } from './cidade/contato';
-import { CIDADE_DOC, validaCidade, type CidadeConfig, type Punicao } from './cidade/config';
+import { CIDADE_DOC, CIDADE_PADRAO, validaCidade, type CidadeConfig, type Punicao } from './cidade/config';
 import { MAX_EVENTOS, SUBCOLECOES, docCompetidor, lerPlacar, paiEvento, type Evento, type Placar } from './cidade/eventos';
 
 /** Anúncios (Google AdSense, public/shared/anuncios.js). ativo = chave geral; banners = faixas no dashboard;
@@ -961,7 +961,9 @@ async function gravarCidade(f: (atual: CidadeConfig) => CidadeConfig, tirar: str
     const novo = validaCidade(f(validaCidade(await n.ler(CIDADE_DOC, s.idToken))));
     const agora = Date.now();
     novo.moderacao = Object.fromEntries(Object.entries(novo.moderacao).filter(([, p]) => p.expulso > agora || p.mudo > agora));
-    const escritas = [n.escrita(CIDADE_DOC, novo, { agora: ['atualizado'] })];
+    // No padrão, o campo não vai: assim punições e eventos continuam salvando mesmo com as regras do banco ainda na versão sem patinete.
+    const { patinete, ...resto } = novo, padrao = JSON.stringify(patinete) === JSON.stringify(CIDADE_PADRAO.patinete);
+    const escritas = [n.escrita(CIDADE_DOC, padrao ? resto : novo, { agora: ['atualizado'] })];
     if (tirar) escritas.push(n.apagar('cidade_presentes/' + tirar));
     await n.gravar(escritas, s.idToken);
     return copiaCidade(novo);

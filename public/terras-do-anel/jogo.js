@@ -7,9 +7,9 @@ function caixaSimples(t, p){ $('cx').innerHTML = `<h2>${t}</h2><p>${p}</p>`; }
 if (!T){ caixaSimples('Não deu para carregar o 3D', 'Recarregue a página com internet ligada.'); return; }
 const toque = window.matchMedia('(pointer: coarse)').matches;
 let renderer;
-try { renderer = new T.WebGLRenderer({canvas: cv, antialias: !toque, powerPreference: 'high-performance'}); }
+try { renderer = new T.WebGLRenderer({canvas: cv, antialias: false, powerPreference: 'high-performance'}); }
 catch(e){ caixaSimples('Seu navegador não abre jogos em 3D', 'Ative a aceleração de vídeo ou tente outro navegador.'); return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, toque ? 1.2 : 1.5)); renderer.shadowMap.enabled = !toque;
+const V = S.visual3d(T, renderer, {leve: toque, raio: 60, chao: '#56653a', sat: 1.16, nubla: .54, pal: {dia: ['#2068c4', '#c0e0f0'], tarde: ['#3e4690', '#ffa060']}});
 if (toque) st.classList.add('toque');
 
 const PI = Math.PI, TAU = PI * 2;
@@ -18,9 +18,9 @@ const angDif = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < 
 const rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
 const num = n => Math.floor(n).toLocaleString('pt-BR');
 
-const W = criaMundo(T, toque), H = window.HISTORIA, {altura, lugar, LUGARES, ACAMPS, FAROIS, VULC, FIM, OLHO, Malha, matCor, M} = W;
+const W = criaMundo(T, toque, V), H = window.HISTORIA, {altura, lugar, LUGARES, ACAMPS, FAROIS, VULC, FIM, OLHO, Malha, matCor, M} = W;
 const cena = new T.Scene(), cam = new T.PerspectiveCamera(62, 1, .25, 1000);
-cena.fog = new T.Fog('#c4def0', 120, toque ? 360 : 600); cena.add(W.grupo);
+cena.fog = new T.Fog('#c4def0', 120, toque ? 360 : 600); cena.add(W.grupo); V.monta(cena, cam, W.sol, W.hemi);
 
 /* ---------- estado salvo ---------- */
 const NOVO = () => ({v: 1, x: -396, z: 322, hora: 9, vida: 100, xp: 0, nivel: 1, moedas: 20, pocoes: 2, flechas: 15, espada: 0, arco: 0, armadura: 0, anel: false, corr: 0, mis: 0, passo: 0, lado: {}, vistos: ['vale'], farois: [], folhas: [], acamps: [], comp: null, comps: [], fim: false, gloria: 0, dif: 1});
@@ -35,47 +35,45 @@ function placar(){ const r = Math.max(S.store.get(K + 'recorde', 0), J.gloria); 
 
 /* ---------- bonecos ---------- */
 function peca(m, x, y, z, pai){ const o = new T.Mesh(m.geo(), matCor); o.castShadow = true; o.position.set(x, y, z); pai.add(o); return o; }
+const pecaG = (geo, x, y, z, pai, mat) => { const o = new T.Mesh(geo, mat || V.matGente); o.castShadow = o.receiveShadow = !toque; o.position.set(x, y, z); pai.add(o); return o; };
 function boneco(o){
   const g = new T.Group(), c = new T.Group(); g.add(c); const pele = o.pele || '#e0b48c', rp = o.roupa || '#5a6a4a', cl = o.calca || '#4a3a2c', lg = o.largo || 1;
-  const t = new Malha().caixa(0, 0, 0, .56 * lg, .66, .34 * lg, rp).caixa(0, -.04, 0, .58 * lg, .12, .36 * lg, '#3a2a1e'); if (o.saia) t.caixa(0, -.62, 0, .56 * lg, .62, .4, rp); if (o.metal) t.caixa(0, .2, .02, .6 * lg, .46, .38 * lg, o.metal).caixa(-.36 * lg, .5, 0, .26, .18, .34, o.metal).caixa(.36 * lg, .5, 0, .26, .18, .34, o.metal);
-  const tr = peca(t, 0, .82, 0, c);
-  const k = new Malha().caixa(0, 0, 0, .36, .38, .36, pele).caixa(-.09, .18, .18, .07, .07, .02, o.olho || '#201810').caixa(.09, .18, .18, .07, .07, .02, o.olho || '#201810');
-  if (o.cabelo) k.caixa(0, .28, -.04, .42, .16, .4, o.cabelo).caixa(0, .02, -.18, .4, .34, .1, o.cabelo); if (o.barba) k.caixa(0, -.24, .17, .32, .36, .12, o.barba);
-  if (o.orelha) for (const s of [-1, 1]) k.caixa(s * .23, .16, -.02, .12, .1, .06, pele, {rz: s * .5}); if (o.chapeu) k.cil(0, .34, 0, .46, .44, .06, o.chapeu, 10).cil(0, .38, 0, .24, .02, .62, o.chapeu, 8); if (o.elmo) k.caixa(0, .2, -.01, .44, .26, .44, o.elmo).cil(0, .44, 0, .16, .02, .2, o.elmo, 5); if (o.coroa) k.cil(0, .36, 0, .22, .26, .14, '#f2cc4e', 7);
-  if (o.chifre) for (const s of [-1, 1]) k.cil(s * .2, .3, 0, .09, .01, .5, '#2a1a14', 5, {rz: -s * .6}); if (o.capuz) k.caixa(0, .02, -.04, .46, .46, .42, o.capuz).caixa(0, .06, .13, .3, .3, .12, o.vazio || pele);
-  const cb = peca(k, 0, 1.52, 0, c);
-  const br = s => { const m = new Malha().caixa(0, -.58, 0, .17 * lg, .6, .19 * lg, rp).caixa(0, -.68, 0, .15, .14, .16, pele); if (o.metal) m.caixa(0, -.5, 0, .2, .26, .22, o.metal); return peca(m, s * (.37 * lg), 1.42, 0, c); };
-  const pr = s => peca(new Malha().caixa(0, -.78, 0, .2 * lg, .8, .22 * lg, cl).caixa(0, -.84, .05, .22 * lg, .14, .34, o.bota || '#3a2a1e'), s * .15 * lg, .84, 0, c);
-  const be = br(1), bd = br(-1), pe = pr(1), pd = pr(-1);
-  let capa = null; if (o.capa){ capa = peca(new Malha().caixa(0, -1.12, 0, .62 * lg, 1.14, .05, o.capa), 0, 1.5, -.2 * lg, c); capa.rotation.x = .12; }
-  if (o.arma){ const a = new Malha(); ARMAS[o.arma](a, o); const w = peca(a, 0, -.64, .04, bd); w.rotation.x = PI / 2 - .25; g.userData.arma = w; }
-  if (o.escudo) peca(new Malha().caixa(0, -.32, 0, .08, .66, .56, o.escudo).caixa(.05, -.06, 0, .06, .14, .14, '#d8c060'), .16, -.4, .06, be);
-  let arco = null; if (o.arco){ const a = new Malha().poe(new T.TorusGeometry(.5, .03, 4, 10, PI), 0, 0, 0, '#7a4f2a', {rz: -PI / 2}).caixa(0, -.5, 0, .012, 1, .012, '#e8e0d0'); arco = peca(a, 0, -.64, .05, be); arco.visible = o.arco === 2; arco.rotation.y = PI / 2; arco.rotation.order = 'YXZ'; }
+  const f = {pele, roupa: rp, calca: cl, largo: lg, metal: o.metal || undefined, saia: o.saia, olho: o.olho, cabelo: o.cabelo, longo: !!(o.cabelo && o.saia), barba: o.barba, barbao: !!(o.barba && o.saia), orelha: o.orelha, chapeu: o.chapeu, elmo: o.elmo || undefined, coroa: o.coroa, chifre: o.chifre, capuz: o.capuz, vazio: o.vazio, bota: o.bota, gola: o.metal ? undefined : '#2e261c'}, G = V.gente;
+  const tr = pecaG(G.tronco(f), 0, .82, 0, c), cb = pecaG(G.cabeca(f), 0, 1.52, 0, c), bg = G.braco(f), pg = G.perna(f);
+  const be = pecaG(bg, .355 * lg, 1.42, 0, c), bd = pecaG(bg, -.355 * lg, 1.42, 0, c), pe = pecaG(pg, .13 * lg, .84, 0, c), pd = pecaG(pg, -.13 * lg, .84, 0, c);
+  let capa = null; if (o.capa){ capa = pecaG(G.capa({capa: o.capa, largo: lg}), 0, 1.46, -.2 * lg, c); capa.rotation.x = .12; }
+  if (o.arma){ const w = pecaG(ARMAS[o.arma](new V.Corpo(), o).geo(), 0, -.66, .06, bd, o.arma === 'chicote' ? matFogo : null); w.rotation.x = PI / 2 - .25; g.userData.arma = w; }
+  if (o.escudo) pecaG(new V.Corpo().bola(0, 0, 0, .05, .4, .32, o.escudo).bola(-.012, 0, 0, .045, .43, .35, '#a8a298', {br: .92}).bola(.05, 0, 0, .05, .1, .1, '#d8b050', {br: 1}).geo(), .14, -.42, .06, be);
+  let arco = null; if (o.arco){ arco = pecaG(new V.Corpo().tubo([[0, -.62, -.12, .012], [0, -.42, .1, .024], [0, 0, .2, .032], [0, .42, .1, .024], [0, .62, -.12, .012]], '#7a4520').tubo([[0, -.61, -.12, .006], [0, .61, -.12, .006]], '#efe6d0', {seg: 4, n: 1}).geo(), 0, -.64, .05, be); arco.visible = o.arco === 2; }
   g.scale.setScalar(o.esc || 1); cena.add(g);
   return {g, c, tr, cb, be, bd, pe, pd, capa, arco, f: 0, tipo: 'h'};
 }
+const matFogo = V.brilha(new T.MeshBasicMaterial({vertexColors: true}), 5);
+const cabo = (a, h) => a.torno([[.03, 0], [.036, h * .3], [.03, h * .65], [.034, h]], '#4a2a18').bola(0, -.02, 0, .05, .05, .05, '#d8a83a', {br: 1});
 const ARMAS = {
-  espada(a, o){ a.caixa(0, 0, 0, .06, .24, .06, '#4a3020').caixa(0, .22, 0, .3, .06, .08, '#c8a04a').caixa(0, .28, 0, .08, .86, .03, o.lamina || '#dfe8f0'); },
-  cutelo(a){ a.caixa(0, 0, 0, .06, .3, .06, '#2e2018').caixa(.04, .28, 0, .16, .7, .03, '#6a6460'); },
-  machado(a){ a.caixa(0, -.1, 0, .06, 1, .06, '#4a3020').caixa(.16, .62, 0, .34, .34, .06, '#b8c0c8'); },
-  clava(a){ a.cil(0, -.1, 0, .06, .2, 1.3, '#4a3626', 6); },
-  cajado(a){ a.caixa(0, -.6, 0, .06, 1.8, .06, '#8a6a48').bola(0, 1.26, 0, .12, '#e8f6ff'); },
-  lanca(a){ a.caixa(0, -.7, 0, .05, 2.2, .05, '#6a4a30').cil(0, 1.5, 0, .09, 0, .34, '#d8e0e8', 4); },
-  chicote(a){ a.caixa(0, 0, 0, .1, 1.5, .1, '#ff8a2a').caixa(0, 1.4, 0, .06, 1.2, .06, '#ffc45a'); },
+  espada: (a, o) => cabo(a, .2).bola(0, .235, 0, .19, .028, .045, '#d8a83a', {br: 1}).poe(new T.CylinderGeometry(.045, .062, .82, 4), 0, .66, 0, o.lamina || '#eef4fa', {sz: .24, br: 1}).cone(0, 1.14, 0, .045, .16, o.lamina || '#eef4fa', {sz: .24, br: 1}),
+  cutelo: a => cabo(a, .26).poe(new T.CylinderGeometry(.13, .06, .7, 4), .04, .6, 0, '#8a8680', {sz: .16, br: .95}).cone(.1, 1.02, 0, .13, .2, '#8a8680', {sz: .16, rz: -.3, br: .95}),
+  machado: a => a.tubo([[0, -.15, 0, .035], [.02, .4, 0, .03], [0, .98, 0, .035]], '#5a3a22').poe(new T.CylinderGeometry(.24, .24, .05, 20, 1, false, PI * .15, PI * .7), .02, .74, 0, '#c8d0d8', {rx: PI / 2, br: .95}).poe(new T.CylinderGeometry(.2, .2, .05, 20, 1, false, PI * 1.15, PI * .7), -.02, .74, 0, '#a8b0b8', {rx: PI / 2, br: .95}).cone(0, 1.08, 0, .035, .2, '#c8d0d8', {br: .95}),
+  clava: a => { a.torno([[.03, -.15], [.05, .2], [.1, .6], [.17, .95], [.15, 1.12], [.02, 1.2]], '#5a4028'); for (let i = 0; i < 9; i++){ const q = i * 2.4, y = .72 + i * .045; a.cone(Math.cos(q) * .17, y, Math.sin(q) * .17, .03, .14, '#b8b4ac', {rz: -Math.cos(q) * 1.5, rx: Math.sin(q) * 1.5, br: .9}); } return a; },
+  cajado: a => a.tubo([[0, -.7, 0, .028], [.02, .2, .01, .034], [-.02, .9, 0, .036], [.09, 1.14, 0, .04], [.1, 1.36, 0, .03], [-.03, 1.44, 0, .012]], '#8a6a48').bola(0, 1.26, 0, .085, .085, .085, '#e8f6ff', {br: .6}),
+  lanca: a => a.tubo([[0, -.7, 0, .024], [0, 1.5, 0, .024]], '#6a4a30').cone(0, 1.68, 0, .075, .4, '#e4ecf4', {sz: .35, br: 1}),
+  chicote: a => a.tubo([[0, 0, 0, .06], [0, .8, .1, .07], [.1, 1.6, -.1, .05], [-.1, 2.6, .1, .015]], '#ff7a1a'),
 };
 function quadrupede(o){ // lobo e cavalo
-  const g = new T.Group(), c = new T.Group(); g.add(c); const e = o.esc, k = o.cor, t = new Malha();
-  t.caixa(0, 0, 0, .42, .5, 1.3, k); if (o.cavalo) t.caixa(0, .1, -.72, .12, .1, .2, o.crina).caixa(0, .5, .02, .46, .1, .5, '#6a3a22').caixa(0, .6, -.2, .4, .12, .08, '#5a3020'); else t.caixa(0, .1, .3, .5, .46, .56, k);
-  const tr = peca(t, 0, .78, 0, c), kb = new Malha();
-  if (o.cavalo) kb.caixa(0, -.1, .02, .22, .76, .3, k, {rx: .5}).caixa(0, .5, .34, .24, .26, .58, k, {rx: .35}).caixa(0, .1, -.16, .08, .66, .14, o.crina, {rx: .5}).caixa(-.08, .76, .2, .06, .16, .06, k).caixa(.08, .76, .2, .06, .16, .06, k);
-  else kb.caixa(0, 0, .16, .34, .32, .36, k).caixa(0, .02, .44, .18, .16, .3, k).caixa(-.11, .3, .1, .08, .16, .06, k).caixa(.11, .3, .1, .08, .16, .06, k).caixa(-.1, .18, .35, .06, .05, .02, o.olho || '#ffd23f').caixa(.1, .18, .35, .06, .05, .02, o.olho || '#ffd23f');
-  const cb = peca(kb, 0, o.cavalo ? 1.14 : 1.02, .56, c), pn = (x, z) => peca(new Malha().caixa(0, -.8, 0, .14, .84, .16, k).caixa(0, -.84, .02, .16, .1, .18, '#241a14'), x, .84, z, c);
-  const ps = [pn(.15, .5), pn(-.15, .5), pn(.15, -.5), pn(-.15, -.5)]; peca(new Malha().caixa(0, -.5, 0, .12, .56, .12, o.crina || k), 0, 1.2, -.66, c).rotation.x = o.cavalo ? .35 : 1.1;
-  g.scale.setScalar(e); cena.add(g); return {g, c, tr, cb, ps, f: 0, tipo: 'q'};
+  const g = new T.Group(), c = new T.Group(); g.add(c); const k = o.cor, C = V.Corpo, esc = '#' + new T.Color(k).multiplyScalar(.6).getHexString(), cla = '#' + new T.Color(k).lerp(new T.Color('#ffffff'), .16).getHexString(), t = new C(), kb = new C(), r = new C(), pg = new C(), cv = o.cavalo;
+  if (cv){ t.torno([[.02, -.78], [.24, -.66], [.3, -.42], [.26, -.02], [.3, .36], [.24, .6], [.06, .74]], k, {rx: PI / 2, y: .24, sz: 1.08}).bola(.1, .22, -.5, .2, .3, .28, k).bola(-.1, .22, -.5, .2, .3, .28, k).bola(0, .5, .02, .29, .1, .32, '#6a3a22').bola(0, .6, -.24, .22, .1, .06, '#4a2616').bola(0, .6, .24, .08, .1, .06, '#4a2616').tubo([[.31, .3, .04, .05], [0, .56, .04, .055], [-.31, .3, .04, .05]], '#3a1e12');
+    kb.tubo([[0, -.24, -.06, .22], [0, .16, .12, .17], [0, .5, .26, .13], [0, .62, .34, .12]], k).bola(0, .58, .42, .125, .14, .2, k, {rx: .5}).bola(0, .44, .66, .085, .09, .19, k, {rx: .6}).bola(0, .37, .79, .078, .075, .07, esc); for (const s of [-1, 1]) kb.cone(s * .07, .78, .34, .04, .17, k, {rz: -s * .2}).bola(s * .105, .6, .5, .02, .026, .03, '#140c08', {br: .5}).tubo([[s * .09, .4, .74, .01], [s * .15, .3, .4, .01], [s * .2, .2, -.1, .01]], '#3a1e12', {seg: 4}); for (let i = 0; i < 9; i++) kb.bola(i % 2 * .05 - .025, .7 - i * .1, .2 - i * .055, .045, .12, .11, o.crina, {rx: .5}); kb.bola(0, .74, .48, .04, .05, .12, o.crina, {rx: .7});
+    r.tubo([[0, 0, 0, .05], [0, -.12, -.12, .09], [0, -.45, -.14, .08], [0, -.8, -.1, .015]], o.crina); pg.tubo([[0, .06, 0, .15], [0, -.22, .02, .095], [0, -.42, .03, .066], [0, -.68, 0, .046], [0, -.76, .02, .055]], k).torno([[.062, -.84], [.055, -.76], [.03, -.75]], '#1c130e', {z: .02}); }
+  else { t.torno([[.02, -.68], [.17, -.56], [.2, -.3], [.19, 0], [.27, .34], [.24, .56], [.05, .72]], k, {rx: PI / 2, y: .26, sz: 1.12}).bola(0, .3, .38, .28, .3, .3, cla).bola(.09, .2, -.46, .13, .24, .2, k).bola(-.09, .2, -.46, .13, .24, .2, k); for (let i = 0; i < 7; i++) t.cone(Math.sin(i * 2) * .05, .54, .42 - i * .12, .07, .2, esc, {rx: -1.1});
+    kb.bola(0, .02, -.02, .22, .22, .26, cla).bola(0, .14, .18, .165, .155, .19, k).bola(0, .07, .42, .085, .075, .19, k).bola(0, .1, .6, .035, .03, .035, '#0e0a0a').bola(0, .0, .4, .06, .03, .15, esc); for (const s of [-1, 1]) kb.cone(s * .1, .33, .1, .055, .2, esc, {rz: -s * .15}).bola(s * .078, .18, .33, .026, .02, .02, o.olho || '#ffd23f').cone(s * .045, .0, .52, .012, .06, '#fff', {rx: PI}); r.tubo([[0, 0, 0, .05], [0, -.18, 0, .1], [0, -.42, .02, .09], [0, -.62, .04, .01]], k); pg.tubo([[0, .06, 0, .13], [0, -.24, .03, .08], [0, -.44, -.04, .048], [0, -.72, .02, .042], [0, -.79, .06, .05]], k).bola(0, -.81, .08, .055, .035, .09, esc); }
+  const tr = pecaG(t.geo(), 0, .78, 0, c), cb = pecaG(kb.geo(), 0, cv ? 1.14 : 1.02, .56, c), pGe = pg.geo(), pn = (x, z) => pecaG(pGe, x, .84, z, c);
+  const ps = [pn(.15, .5), pn(-.15, .5), pn(.15, -.5), pn(-.15, -.5)]; pecaG(r.geo(), 0, 1.2, -.66, c).rotation.x = cv ? .35 : 1.1;
+  g.scale.setScalar(o.esc); cena.add(g); return {g, c, tr, cb, ps, f: 0, tipo: 'q'};
 }
 function aranhaM(o){
-  const g = new T.Group(), c = new T.Group(); g.add(c); const t = new Malha().bola(0, 0, -.7, .72, o.cor, {sy: .8}).bola(0, -.05, .2, .42, o.cor).bola(0, .25, -.8, .3, o.marca || '#8a2a2a'); for (const [x, y] of [[-.15, .12], [.15, .12], [-.08, .26], [.08, .26]]) t.bola(x, y, .55, .07, '#ff4a3a');
-  const tr = peca(t, 0, .8, 0, c), ps = []; for (const s of [-1, 1]) for (let i = 0; i < 4; i++){ const l = peca(new Malha().caixa(s * .45, 0, 0, .95, .09, .09, o.cor, {rz: s * .5}).caixa(s * 1.05, -.36, 0, .09, 1, .09, o.cor, {rz: s * .25}), s * .2, .8, .35 - i * .28, c); l.rotation.y = s * (i - 1.5) * .32; ps.push(l); }
+  const g = new T.Group(), c = new T.Group(); g.add(c); const C = V.Corpo, mc = o.marca || '#a02a2a', t = new C().bola(0, .1, -.75, .62, .56, .76, o.cor).bola(0, -.02, .16, .38, .3, .42, o.cor).bola(0, 0, .48, .24, .2, .22, o.cor); for (let i = 0; i < 4; i++) t.bola(0, .62 - i * .06, -.5 - i * .2, .16 - i * .025, .04, .07, mc).bola((i % 2 ? 1 : -1) * .3, .5, -.6 - i * .1, .07, .06, .07, mc);
+  for (const [x, y, r] of [[-.13, .1, .07], [.13, .1, .07], [-.06, .17, .045], [.06, .17, .045], [-.19, .16, .035], [.19, .16, .035]]) t.bola(x, y, .64, r, r, r, '#ff2a1a', {br: .5}); for (const s of [-1, 1]) t.tubo([[s * .09, -.08, .62, .055], [s * .12, -.26, .74, .04], [s * .05, -.4, .68, .006]], '#140c0c'); for (let i = 0; i < 26; i++){ const a = i * 2.4, y = 1 - i / 13, q = Math.sqrt(Math.max(0, 1 - y * y)); t.cone(Math.cos(a) * q * .62, .1 + y * .5, -.75 + Math.sin(a) * q * .74, .016, .16, '#5a4a52', {rz: -Math.cos(a) * q * 1.4, rx: Math.sin(a) * q * 1.4}); }
+  const tr = pecaG(t.geo(), 0, .8, 0, c), ps = [], perna = s => new C().tubo([[0, 0, 0, .075], [s * .5, .42, 0, .062], [s * .92, .46, 0, .05], [s * 1.12, -.2, 0, .036], [s * 1.24, -.82, 0, .008]], o.cor).bola(s * .92, .46, 0, .07, .065, .065, mc).geo(), ge = perna(1), gd = perna(-1); for (const s of [-1, 1]) for (let i = 0; i < 4; i++){ const l = pecaG(s > 0 ? ge : gd, s * .2, .8, .35 - i * .28, c); l.rotation.y = s * (i - 1.5) * .32; ps.push(l); }
   g.scale.setScalar(o.esc); cena.add(g); return {g, c, tr, ps, f: 0, tipo: 'a'};
 }
 function anima(b, v, dt){
@@ -115,14 +113,14 @@ function nasce(tipo, x, z, o){
   e.b.g.position.set(e.x, e.y, e.z); inis.push(e); return e;
 }
 function some(e){ const i = inis.indexOf(e); if (i >= 0) inis.splice(i, 1); tira(e.b); }
-const projs = [], gFl = new Malha().caixa(0, 0, 0, .04, .04, .9, '#8a6a48').caixa(0, 0, .46, .07, .07, .12, '#c8ccd0').caixa(0, 0, -.42, .14, .02, .16, '#e8e0d0').geo(), gMag = new T.SphereGeometry(.28, 8, 6), matMag = new T.MeshBasicMaterial({color: '#9fd8ff'});
+const projs = [], gFl = new Malha().caixa(0, 0, 0, .04, .04, .9, '#8a6a48').caixa(0, 0, .46, .07, .07, .12, '#c8ccd0').caixa(0, 0, -.42, .14, .02, .16, '#e8e0d0').geo(), gMag = new T.SphereGeometry(.28, 8, 6), matMag = V.brilha(new T.MeshBasicMaterial({color: '#7ac8ff'}), 5);
 function atira(x, y, z, vx, vy, vz, o){ const m = new T.Mesh(o.magia ? gMag : gFl, o.magia ? matMag : matCor); m.position.set(x, y, z); cena.add(m); projs.push(Object.assign({x, y, z, vx, vy, vz, m, t: 3}, o)); }
 
 /* partículas 3D */
-const NP = 180, part = [], mPart = new T.InstancedMesh(new T.BoxGeometry(.12, .12, .12), new T.MeshBasicMaterial({color: '#fff'}), NP), ob = new T.Object3D(), cor = new T.Color(); mPart.frustumCulled = false; cena.add(mPart);
+const NP = 180, part = [], mPart = new T.InstancedMesh(new T.PlaneGeometry(.5, .5), V.matHalo('#fff', 2.4), NP), ob = new T.Object3D(), cor = new T.Color(); mPart.frustumCulled = false; cena.add(mPart);
 for (let i = 0; i < NP; i++){ mPart.setColorAt(i, cor.set('#fff')); ob.scale.setScalar(.001); ob.updateMatrix(); mPart.setMatrixAt(i, ob.matrix); }
 function solta(x, y, z, n, c, vel, sobe){ if (fx.menosMovimento()) n = Math.min(n, 3); for (let i = 0; i < n && part.length < NP; i++){ const a = rnd(0, TAU), v = rnd(.3, 1) * (vel || 3); part.push({x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rnd(.5, 1.4) * (sobe || 3), t: rnd(.4, .9), c, s: rnd(.6, 1.5)}); } }
-function passoPart(dt){ for (let i = part.length - 1; i >= 0; i--){ const q = part[i]; q.t -= dt; if (q.t <= 0){ part.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= 9 * dt; } for (let i = 0; i < NP; i++){ const q = part[i]; if (q){ ob.position.set(q.x, q.y, q.z); ob.scale.setScalar(q.s * Math.min(1, q.t * 2.5)); mPart.setColorAt(i, cor.set(q.c)); } else ob.scale.setScalar(.001); ob.updateMatrix(); mPart.setMatrixAt(i, ob.matrix); } mPart.instanceMatrix.needsUpdate = true; mPart.instanceColor.needsUpdate = true; }
+function passoPart(dt){ for (let i = part.length - 1; i >= 0; i--){ const q = part[i]; q.t -= dt; if (q.t <= 0){ part.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= 9 * dt; } for (let i = 0; i < NP; i++){ const q = part[i]; if (q){ ob.quaternion.copy(cam.quaternion); ob.position.set(q.x, q.y, q.z); ob.scale.setScalar(q.s * Math.min(1, q.t * 2.5)); mPart.setColorAt(i, cor.set(q.c)); } else ob.scale.setScalar(.001); ob.updateMatrix(); mPart.setMatrixAt(i, ob.matrix); } mPart.instanceMatrix.needsUpdate = true; mPart.instanceColor.needsUpdate = true; }
 const numeros = []; // textos que sobem
 function texto(x, y, z, s, c){ numeros.push({x, y, z, s, c, t: 1}); if (numeros.length > 24) numeros.shift(); }
 
@@ -500,7 +498,7 @@ const MUS = {calma: fx.musica({bpm: 66, vozes: [{notas: [62, 0, 66, 69, 0, 71, 6
 let mAtual = null; function musica(){ const q = modo === 'menu' ? null : inis.some(e => e.vivo && e.est !== 'calmo' && dist(e, p) < 32) ? 'luta' : W.sombrio(p.x, p.z) > .4 || p.anel ? 'sombra' : 'calma'; if (q === mAtual) return; if (mAtual) MUS[mAtual].parar(); mAtual = q; if (q) MUS[q].tocar(); }
 
 /* ---------- laço ---------- */
-function ajusta(){ const r = cv.parentNode.getBoundingClientRect(); LV = Math.max(1, r.width); AV = Math.max(1, r.height); renderer.setSize(LV, AV, false); const d = Math.min(2, window.devicePixelRatio || 1); ov2.width = LV * d; ov2.height = AV * d; cam.aspect = LV / AV; cam.updateProjectionMatrix(); }
+function ajusta(){ const r = cv.parentNode.getBoundingClientRect(); LV = Math.max(1, r.width); AV = Math.max(1, r.height); V.tamanho(LV, AV); const d = Math.min(2, window.devicePixelRatio || 1); ov2.width = LV * d; ov2.height = AV * d; cam.aspect = LV / AV; cam.updateProjectionMatrix(); }
 addEventListener('resize', ajusta);
 let ant = 0, tSalva = 0, tMus = 0;
 function passo(dt){
@@ -510,7 +508,7 @@ function passo(dt){
   poseHeroi(modo === 'menu' && iniciado ? 0 : dt); passoPart(dt); for (let i = numeros.length - 1; i >= 0; i--) if ((numeros[i].t -= dt) <= 0) numeros.splice(i, 1);
   camera(dt); W.clima(hora, agora, dt, p, cena, p.anel); if (iniciado){ marcas(); hud(dt); } if ((tMus -= dt) < 0){ tMus = .5; musica(); }
 }
-function laco(t){ requestAnimationFrame(laco); const dt = Math.min(.05, (t - ant) / 1000 || .016); ant = t; passo(dt); renderer.render(cena, cam); }
+function laco(t){ requestAnimationFrame(laco); const dt = Math.min(.05, (t - ant) / 1000 || .016); ant = t; passo(dt); V.desenha(dt); }
 
 /* ---------- início ---------- */
 p.y = altura(p.x, p.z); ajusta(); placar();

@@ -92,6 +92,17 @@
 .cid-jogo small { color: #c9c3ee; font-weight: 600; }
 .cid-jogo p { margin: 4px 0 0; font-size: 0.84rem; line-height: 1.35; color: #ded9f7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Convivência: o que dá para fazer aqui, moedas e lojas */
+.cid-acao { position: absolute; z-index: 18; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; width: max-content; max-width: min(560px, calc(100% - 28px)); pointer-events: none; }
+.cid-acao > * { pointer-events: auto; }
+.cid-acao .cid-b { min-height: 46px; }
+.cid-acao-txt { padding: 11px 15px; border-radius: 13px; background: var(--vidro); font-weight: 600; font-size: 0.88rem; }
+/* Os avisos rápidos (Salao.toast) ficam no alto, para não cobrir estes botões. */
+body:has(.cid) .toast { top: calc(max(14px, env(safe-area-inset-top)) + 132px); bottom: auto; }
+.cid-marca .cid-moedas { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.cid-saldo { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cid-loja { border: 2px solid var(--accent); }
+
 /* Conversa */
 .cid-chat { position: absolute; z-index: 17; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: min(350px, calc(100% - 28px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; pointer-events: none; }
 .cid-chat ol { list-style: none; margin: 0; padding: 0; max-height: 168px; overflow-y: auto; display: grid; gap: 4px; justify-items: start; scrollbar-width: none; }
@@ -106,10 +117,13 @@
 .cid-chat input { flex: 1; min-width: 0; height: 42px; padding: 0 13px; border-radius: 13px; border: 1px solid var(--fio); background: var(--vidro); color: #fff; font: 600 1rem var(--body); }
 .cid-chat input::placeholder { color: #bdb6e4; font-size: 0.86rem; }
 .cid-chat input:focus { outline: 2px solid #e9b75f; outline-offset: 0; }
-.cid-gestos { display: flex; flex-wrap: wrap; gap: 6px; order: -1; pointer-events: auto; }
+.cid-gestos { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; order: -1; max-height: min(330px, calc(100dvh - 190px)); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 17px; background: rgba(18, 15, 42, 0.95); border: 1px solid var(--fio); pointer-events: auto; }
+.cid-gestos .cid-b { padding: 5px 8px; white-space: normal; line-height: 1.15; font-size: 0.84rem; background: rgba(255, 255, 255, 0.08); }
+.cid-gestos .cid-b:hover { background: #4b41a5; }
+.cid:has(.cid-gestos) .cid-chat ol { display: none; }
 @media (min-width: 1000px) { .cid-chat { width: 330px; } }
 /* Sem largura para os dois lado a lado: o cartão do jogo sobe para cima da conversa */
-@media (max-width: 1359px) { .cid-jogo { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); } .cid:has(.cid-jogo) .cid-chat ol { display: none; } }
+@media (max-width: 1359px) { .cid-jogo { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); } .cid:has(.cid-jogo) .cid-chat ol { display: none; } .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); } .cid:has(.cid-acao) .cid-chat ol { margin-bottom: 56px; } }
 
 /* Toque */
 .cid-toque { display: none; }
@@ -123,7 +137,8 @@
   .cid-toque-b [aria-pressed='true'] { background: #5ad2e6; color: #06222a; }
   .cid-chat { width: min(420px, calc(100% - 28px)); }
   .cid-chat ol { position: absolute; bottom: 184px; max-height: 92px; width: 78%; }
-  .cid-jogo { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 196px); }
+  .cid-jogo, .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 196px); }
+  .cid:has(.cid-acao) .cid-chat ol { bottom: 300px; margin-bottom: 0; }
 }
 @media (max-width: 760px) {
   .cid-botoes span { display: none; }
@@ -138,6 +153,7 @@
   .cid-marca span, .cid-jogo p, .cid-chat ol { display: none; }
   .cid-jogo { bottom: max(12px, env(safe-area-inset-bottom)); width: min(380px, 42%); left: 62%; }
   .cid-jogo-art { width: 64px; }
+  .cid-acao { bottom: max(12px, env(safe-area-inset-bottom)); left: 64%; max-width: 44%; }
   .cid-chat { width: 38%; bottom: max(10px, env(safe-area-inset-bottom)); }
   .cid-joy { width: 104px; height: 104px; }
 }

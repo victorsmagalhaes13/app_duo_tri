@@ -6,5 +6,5 @@ export const LEGAL = {
   /** E-mail público para pedidos sobre dados pessoais (repetido na tela de conta suspensa: CONTATO em public/shared/conta.js). */
   email: 'contato.miolim@gmail.com',
   /** Data da última mudança nos textos. */
-  atualizado: '28 de dezembro de 2026',
+  atualizado: '30 de dezembro de 2026',
 };
