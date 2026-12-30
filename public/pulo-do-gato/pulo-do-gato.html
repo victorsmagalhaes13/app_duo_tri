@@ -1349,8 +1349,7 @@ addEventListener('keydown', e => {
   if (k){ e.preventDefault(); if (!e.repeat) press(k, true); }
 });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) press(k, false); });
-addEventListener('blur', () => { for (const k in key) key[k] = false; if (state === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+addEventListener('blur', e => { for (const k in key) key[k] = false; if (!e.isTrusted && state === 'play') togglePause(); });
 
 document.querySelectorAll('.tbtn').forEach(b => {
   const k = b.dataset.k;

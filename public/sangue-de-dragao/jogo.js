@@ -431,14 +431,14 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (preso()) document.exitPointerLock(); }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo') pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); } });
 addEventListener('keydown', e => {
   if (modo === 'fala'){ if (!e.repeat && ['KeyE', 'Space', 'Enter'].includes(e.code)){ e.preventDefault(); avancaFala(); } return; }
-  if (modo !== 'jogo'){ if (modo === 'pausa' && !e.repeat && (e.code === 'KeyP' || e.code === 'KeyM')) volta(); return; }
+  if (modo !== 'jogo'){ if (modo === 'pausa' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) volta(); return; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
-  const f = {Space: pula, KeyE: usa, KeyF: montar, KeyR: ordena, KeyX: pocao, KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia}; if (f[e.code]) f[e.code](); if (e.code === 'KeyC' && !p.voando) rolar();
+  const f = {Space: pula, KeyE: usa, KeyF: montar, KeyR: ordena, KeyX: pocao, KeyP: pausa, Escape: pausa, KeyG: cheia}; if (f[e.code]) f[e.code](); if (e.code === 'KeyC' && !p.voando) rolar();
 });
-addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', () => { solta0(); if (modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') pausa(); });
+addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') salva(); });
 function gira(dx, dy, k){ yaw -= dx * k; pit = lim(pit + dy * k, -.85, 1.05); }
 cv.addEventListener('mousedown', e => { if (modo !== 'jogo' || toque) return; if (!preso()){ prendeMouse(); arrasta = true; } if (e.button === 0){ mouseE = true; ataca(); } if (e.button === 2) mouseD = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouseE = false; if (e.button === 2) mouseD = false; arrasta = null; });

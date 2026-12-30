@@ -962,7 +962,7 @@ function peca(p, solta){
 let tAnt = performance.now();
 function laco(t){
   const dt = Math.min(100, t - tAnt); tAnt = t;
-  if (G.iniciado && !G.acabou && !document.hidden){
+  if (G.iniciado && !G.acabou){
     const antes = Math.floor(G.el / 1000);
     G.el += dt;
     if (Math.floor(G.el / 1000) !== antes) $('hTempo').textContent = fmt(Math.floor(G.el / 1000));

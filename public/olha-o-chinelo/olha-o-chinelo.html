@@ -1313,8 +1313,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyG'){ e.preventDefault(); gritar(); }
 });
 window.addEventListener('keyup', e => held.delete(SETAS[e.code] || e.code));
-window.addEventListener('blur', () => { held.clear(); pause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+window.addEventListener('blur', e => { held.clear(); if (!e.isTrusted) pause(true); });
 
 /* ===== Laço ===== */
 function resize(){

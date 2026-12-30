@@ -452,21 +452,16 @@ function pararTimer(){ cancelAnimationFrame(raf); raf = 0; }
 function passo(){
   raf = 0;
   if (!Q || Q.done) return;
-  const resto = Q.resto != null ? Q.resto : Q.fim - Date.now();
+  const resto = Q.fim - Date.now();
   const p = Math.max(0, resto / (Q.total * 1000));
   $('tempoFill').style.transform = `scaleX(${p})`;
   const t = $('tempo');
   t.classList.toggle('baixo', p <= .25); t.classList.toggle('meio', p > .25 && p <= .55);
   const s = Math.ceil(resto / 1000);
   if (p <= .3 && s !== Q.ultTick && s > 0){ Q.ultTick = s; S.sfx('tick'); }
-  if (Q.resto == null && resto <= 0){ responder(false, 'tempo'); return; }
+  if (resto <= 0){ responder(false, 'tempo'); return; }
   raf = requestAnimationFrame(passo);
 }
-document.addEventListener('visibilitychange', () => {
-  if (!Q || Q.done) return;
-  if (document.hidden){ Q.resto = Math.max(0, Q.fim - Date.now()); }
-  else if (Q.resto != null){ Q.fim = Date.now() + Q.resto; Q.resto = null; iniciarTimer(); }
-});
 
 /* ---------- Respostas ---------- */
 const mult = () => 1 + Math.min(R.combo, 10) * .1;

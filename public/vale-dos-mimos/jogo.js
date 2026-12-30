@@ -219,10 +219,10 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock || modo !== 'jogo') return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (preso()) document.exitPointerLock(); }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo' && !P.travado) pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo' && !P.travado) pausa(); }); } });
 addEventListener('keydown', e => {
   if (modo === 'batalha'){
-    if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
+    if (e.code === 'Space') e.preventDefault(); if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP'){ if (!$('bSub').hidden && B && !B.forcado){ fechaSub(); return; } pausa(); return; }
     const n = {Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3}[e.code];
     if (n != null){ const b = $('bGolpes').children[n]; if (b && !b.disabled) b.click(); return; }
@@ -232,17 +232,17 @@ addEventListener('keydown', e => {
   }
   if (modo === 'tela' || modo === 'pausa'){
     if (e.repeat) return;
-    if (e.code === 'Escape' || (modo === 'pausa' && (e.code === 'KeyP' || e.code === 'KeyM')) || (telaAtual === 'time' && e.code === 'KeyT') || (telaAtual === 'mochila' && e.code === 'KeyB')){ if (podeFechar) volta(); }
+    if (e.code === 'Escape' || (modo === 'pausa' && e.code === 'KeyP') || (telaAtual === 'time' && e.code === 'KeyT') || (telaAtual === 'mochila' && e.code === 'KeyB')){ if (podeFechar) volta(); }
     return;
   }
   if (modo !== 'jogo') return;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
   if (P.travado) return;
-  const f = {KeyF: usa, KeyE: usa, KeyQ: lancaSurpresa, KeyT: () => telaTime(), Tab: () => telaTime(), KeyB: () => telaMochila(), KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia, Space: pulo}; if (f[e.code]) f[e.code]();
+  const f = {KeyF: usa, KeyE: usa, KeyQ: lancaSurpresa, KeyT: () => telaTime(), KeyB: () => telaMochila(), KeyP: pausa, Escape: pausa, KeyG: cheia, Space: pulo}; if (f[e.code]) f[e.code]();
 });
 addEventListener('keyup', e => { tecla[e.code] = false; });
-addEventListener('blur', () => { solta0(); if (modo === 'jogo' && !P.travado) pausa(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (modo === 'jogo' && !P.travado)) pausa(); });
+addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo' && !P.travado) pausa(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo' && !P.travado) salva(); });
 function gira(dx, dy, k){ camYaw -= dx * k; camPit = lim(camPit + dy * k, -.15, 1.2); }
 cv.addEventListener('mousedown', e => { if (modo !== 'jogo' || toque) return; if (!preso()){ prendeMouse(); arrasta = true; return; } if (e.button === 0 && !P.travado){ if (alvoCaptura()) lancaSurpresa(); else usa(); } });
 addEventListener('mouseup', () => { arrasta = null; });

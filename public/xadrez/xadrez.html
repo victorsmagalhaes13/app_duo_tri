@@ -82,7 +82,7 @@
 
   <main class="layout">
     <section class="board-col" aria-label="Tabuleiro">
-      <div class="pbar" id="barTop"></div>
+      <div class="pbar" id="barTop" data-status="Em cima"></div>
       <div class="frame">
         <div class="board" id="board">
           <div class="squares" id="squares"></div>
@@ -101,11 +101,11 @@
           </div>
         </div>
       </div>
-      <div class="pbar" id="barBottom"></div>
+      <div class="pbar" id="barBottom" data-status="Embaixo"></div>
     </section>
 
     <aside class="panel">
-      <div class="card status" id="status" aria-live="polite"></div>
+      <div class="card status" id="status" data-status="Situação" aria-live="polite"></div>
       <section class="card">
         <div class="group" data-sem-partida>
           <p class="label">Modo de jogo</p>
@@ -137,7 +137,7 @@
         <div class="eval" data-sem-partida title="Avaliação da posição (brancas à esquerda)"><i id="evalBar"></i></div>
       </section>
       <section class="card">
-        <div class="hist-head"><p class="label">Lances</p><span id="histCount">0 lances</span></div>
+        <div class="hist-head"><p class="label">Lances</p><span id="histCount" data-status="Partida">0 lances</span></div>
         <ol class="history" id="history"></ol>
       </section>
       <details class="card">

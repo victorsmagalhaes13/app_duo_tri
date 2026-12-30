@@ -1421,8 +1421,7 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keyup', e => { if (actOf(e.code) === 'acao') acaoUp(); });
-window.addEventListener('blur', () => { acaoHeld = false; if (state === 'mira') state = 'aprox'; if (ATIVO.has(state)) togglePause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && ATIVO.has(state)) togglePause(true); });
+window.addEventListener('blur', e => { acaoHeld = false; if (state === 'mira') state = 'aprox'; if (!e.isTrusted && ATIVO.has(state)) togglePause(true); });
 
 view.addEventListener('pointerdown', e => { if (e.pointerType === 'touch'){ view.classList.add('toque'); syncTouch(); } }, true);
 if (matchMedia('(pointer: coarse)').matches) view.classList.add('toque');

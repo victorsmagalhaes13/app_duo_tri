@@ -47,7 +47,7 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#111"/><circle cx="22" cy="22" r="9" fill="#fbf6ea"/><text x="22" y="26.5" text-anchor="middle" font-size="12" font-weight="800" fill="#111" font-family="sans-serif">8</text><circle cx="15" cy="13" r="4" fill="#fff" opacity=".35"/></svg>
   </header>
 
-  <div class="players" id="players"></div>
+  <div class="players" id="players" data-status="Jogadores"></div>
   <div class="stage">
     <canvas id="c" width="1100" height="600" aria-label="Mesa de sinuca"></canvas>
     <div class="overlay" id="overlay" hidden>
@@ -60,7 +60,7 @@ canvas#c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair
     </div>
   </div>
   <div class="under">
-    <div class="msgline" id="msg"></div>
+    <div class="msgline" id="msg" data-status="Situação"></div>
   </div>
   <div class="under">
     <div class="power">

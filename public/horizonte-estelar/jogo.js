@@ -429,7 +429,7 @@ let autoRumo = false;
 function alvoRumo(){ if (J.destino != null && SIS[J.destino]) { const s = SIS[J.destino]; return {x: s.x, y: s.y, z: s.z}; } return alvoMissao(); }
 function rumo(){
   if (modo !== 'jogo' || emSolo) return; const a = alvoRumo();
-  if (!a){ S.toast('Sem destino. Abra o mapa (M) e escolha um sistema', 1800); S.sfx('error'); return; }
+  if (!a){ S.toast('Sem destino. Abra o mapa (P) e escolha um sistema', 1800); S.sfx('error'); return; }
   autoRumo = true; S.sfx('flip'); S.toast('Piloto automático: apontando para o destino', 1200);
 }
 function dobra(){
@@ -798,17 +798,17 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock || modo !== 'jogo') return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse0(){ if (preso()){ eraPreso = false; document.exitPointerLock(); } }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo') pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); } });
 const fogoSeg = () => !!(tecla.KeyJ || mouseFogo || tb.tFogo || pad.fogo || (!emSolo && tecla.Space));
 addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (modo !== 'jogo'){ if (modo === 'pausa' && !e.repeat && (e.code === 'KeyP' || e.code === 'KeyM')) volta(); return; }
+  if (modo !== 'jogo'){ if (modo === 'pausa' && !e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) volta(); return; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
-  const f = {KeyF: usa, KeyE: usa, KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia, KeyQ: missil, KeyR: dobra, KeyT: rumo}[e.code]; if (f) f();
+  const f = {KeyF: usa, KeyE: usa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyQ: missil, KeyR: dobra, KeyT: rumo}[e.code]; if (f) f();
 });
 addEventListener('keyup', e => { tecla[e.code] = false; });
-addEventListener('blur', () => { solta0(); if (modo === 'jogo') pausa(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') pausa(); });
+addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo') pausa(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') salva(); });
 function olha(dx, dy, k){
   if (emSolo){ solo.camYaw -= dx * k; solo.camPit = lim(solo.camPit + dy * k, -.45, 1.15); return; }
   vir.x = lim(vir.x + dx * k * 2.6, -1, 1); vir.y = lim(vir.y + dy * k * 2.6, -1, 1); const n = Math.hypot(vir.x, vir.y); if (n > 1){ vir.x /= n; vir.y /= n; }
@@ -876,7 +876,7 @@ const MIS = [
   {n: 'Herança dos Antigos', o: () => 'Reúna 6 tecnologias em ruínas pela galáxia. O Scanner profundo mostra os sinais do espaço.', ok: () => J.tech.length >= 6, ex: () => `Tecnologias ${Math.min(6, J.tech.length)}/6`, alvo: () => { const p = pPerto(q => q.tech && q.tech !== 'dados' && !tem(q.tech) && J.vis.includes(q.s) && (tem('scanner') || nomeP(q))); return p; }},
   {n: 'O Núcleo', o: () => 'O campo de força cedeu. Viaje ao Núcleo da galáxia e derrote a Sentinela.', ok: () => J.fim, alvo: () => sisObj.s === NUCLEO && sisObj.portal ? sisObj.portal.position : NUCLEO},
 ];
-const kU = () => toque ? 'Usar' : nomeTecla('use', 'F'), kM = () => toque ? 'Mapa' : nomeTecla('pause', 'M'), kT = () => toque ? 'Rumo' : nomeTecla('rumo', 'T'), kR = () => toque ? 'Dobra' : nomeTecla('dobra', 'R');
+const kU = () => toque ? 'Usar' : nomeTecla('use', 'F'), kM = () => toque ? 'Mapa' : nomeTecla('pause', 'P'), kT = () => toque ? 'Rumo' : nomeTecla('rumo', 'T'), kR = () => toque ? 'Dobra' : nomeTecla('dobra', 'R');
 function nomeTecla(a, p){ try { const c = S.teclas.de(a); return c && c[0] ? S.teclas.nome(c[0]) : p; } catch(e){ return p; } }
 function passoMissao(){
   const m = MIS[J.mis]; if (!m || !m.ok()) return;

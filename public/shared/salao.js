@@ -90,6 +90,126 @@
     }, true);
   })();
 
+  /* Tab em toda a plataforma: nunca anda por botões e campos; só mostra o status do jogo ou do personagem enquanto
+     está apertada. Nenhum jogo recebe a tecla: quem quer um status próprio usa S.status.definir.
+       S.status.definir(() => ({ titulo, texto, barras: [['Vida', 0..1]], linhas: [['Nível', 3]] }))   painel padrão com esses dados
+       S.status.definir({ abrir: () => {...}, fechar: () => {...} })   tela do próprio jogo (abrir devolve false = painel padrão)
+     Sem definir, o painel lê da página: barras e textos do HUD (#hud .barras, #hud .canto, #tarefa), os .stat e o
+     que tiver data-status="Rótulo". */
+  (function status(){
+    let proprio = null, aberto = null, painel = null, timer = 0;
+    const digitando = t => t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]');
+    const txt = el => (el.innerText || el.textContent || '').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').trim();
+    const visivel = el => !el.closest('[hidden]');
+    function daPagina(){
+      const h = document.querySelector('[data-header]'), barras = [], linhas = [], textos = [], ja = new Set();
+      const linha = (n, v) => { if (v && !ja.has(n)){ ja.add(n); linhas.push([n, v]); } };
+      const hud = document.getElementById('hud');
+      if (hud && visivel(hud)){
+        hud.querySelectorAll('.barras > i').forEach(i => {
+          const b = i.querySelector('b'), r = i.getBoundingClientRect(), a = i.previousElementSibling;
+          const nome = i.title || (a && a.tagName === 'SPAN' ? txt(a) : '') || { bVida: 'Vida', bColete: 'Colete' }[b && b.id];
+          if (b && nome && visivel(i) && r.width) barras.push([nome, b.getBoundingClientRect().width / r.width]);
+        });
+        hud.querySelectorAll('#tarefa, .canto > *').forEach(el => { const t = visivel(el) ? txt(el) : ''; if (t) textos.push(t); });
+      }
+      document.querySelectorAll('[data-status]').forEach(el => { if (visivel(el)) linha(el.dataset.status, txt(el)); });
+      document.querySelectorAll('.stat').forEach(el => {
+        const n = el.querySelector('span'), v = el.querySelector('b');
+        if (n && v && visivel(el)) linha(n.textContent.trim(), txt(v)); // textContent: o rótulo é maiúsculo só no CSS
+      });
+      return { titulo: h ? [h.dataset.title, h.dataset.em].filter(Boolean).join(' ') : document.title.split('·')[0].trim(), textos, barras, linhas };
+    }
+    const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; };
+    function desenha(){
+      let d = null;
+      try { d = typeof proprio === 'function' ? proprio() : null; } catch(e){}
+      d = d || daPagina();
+      const cx = el('div', 'salao-status-cx');
+      cx.append(el('p', 'eyebrow', 'Status'), el('h2', '', d.titulo || 'Jogo'));
+      (d.textos || (d.texto ? [d.texto] : [])).forEach(t => cx.append(el('p', 'salao-status-txt', t)));
+      if (d.barras && d.barras.length){
+        const g = el('div', 'salao-status-barras');
+        d.barras.forEach(([n, v]) => {
+          const k = Math.round(Math.max(0, Math.min(1, v || 0)) * 100), i = el('i'), b = el('b');
+          b.style.width = k + '%'; i.append(b); g.append(el('span', '', n), i, el('em', '', k + '%'));
+        });
+        cx.append(g);
+      }
+      if (d.linhas && d.linhas.length){
+        const g = el('dl', 'salao-status-linhas');
+        d.linhas.forEach(([n, v]) => g.append(el('dt', '', n), el('dd', '', v)));
+        cx.append(g);
+      }
+      painel.replaceChildren(cx);
+    }
+    function abre(){
+      if (aberto) return;
+      if (proprio && proprio.abrir && proprio.abrir() !== false){ aberto = 'jogo'; return; }
+      if (!document.body.dataset.game && !proprio) return;
+      aberto = 'painel';
+      painel = el('div', 'salao-status'); painel.setAttribute('role', 'status');
+      desenha();
+      document.body.appendChild(painel);
+      timer = setInterval(desenha, 250);
+    }
+    function fecha(){
+      if (aberto === 'jogo'){ try { if (proprio && proprio.fechar) proprio.fechar(); } catch(e){} }
+      if (painel){ clearInterval(timer); painel.remove(); painel = null; }
+      aberto = null;
+    }
+    const tab = e => e.code === 'Tab' || e.key === 'Tab';
+    window.addEventListener('keydown', e => {
+      if (!tab(e) || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (DEMO || e.repeat || !document.body || digitando(e.target) || (S.teclas && S.teclas.capturando())) return;
+      if (document.querySelector('#duotri-acesso, #duotri-banido, #duotri-adulto, #duotri-testado, #duotri-avaliar, #duotri-indisponivel')) return;
+      abre();
+    }, true);
+    window.addEventListener('keyup', e => { if (tab(e)){ e.stopImmediatePropagation(); fecha(); } }, true);
+    window.addEventListener('blur', fecha);
+    S.status = { definir(s){ fecha(); proprio = s || null; }, aberto: () => !!aberto };
+  })();
+
+  /* Pausa: só o jogador pausa (Esc, P ou o botão de pausa) e só ele continua. Trocar de aba ou de janela não pausa.
+     No 'blur', o jogo solta as teclas e só pausa se !e.isTrusted: é o aviso do editor de teclas, aberto pelo jogador. */
+  /* Esc/P segurados não ficam pausando e continuando */
+  window.addEventListener('keydown', e => {
+    if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP') && !(e.target && e.target.closest && e.target.closest('input, textarea'))) e.stopImmediatePropagation();
+  }, true);
+  /** Mouse solto (pointerlockchange): chama fn só se foi pelo Esc. O navegador também solta o mouse ao trocar de aba ou
+      janela, e isso não é pausa; a espera dá tempo de a perda de foco chegar. */
+  S.soltouMouse = fn => setTimeout(() => { if (document.hasFocus() && !document.hidden && !document.pointerLockElement) fn(); }, 80);
+
+  /* Aba escondida: o navegador para o requestAnimationFrame, o que congelaria a partida. Nos jogos, um Worker (que não é
+     freado em segundo plano) dá o ritmo dos quadros até a aba voltar. */
+  if (!DEMO){
+    const rafOrig = window.requestAnimationFrame.bind(window);
+    let fila = new Map(), rodando = fila, seq = 0, pedido = false, ultimo = 0, relogio = null, semWorker = false;
+    const roda = t => {
+      ultimo = t = Math.max(t, ultimo);
+      rodando = fila; fila = new Map();
+      rodando.forEach(cb => { try { cb(t); } catch(e){ setTimeout(() => { throw e; }, 0); } });
+    };
+    window.requestAnimationFrame = cb => {
+      const id = ++seq; fila.set(id, cb);
+      if (!pedido){ pedido = true; rafOrig(t => { pedido = false; roda(t); }); }
+      return id;
+    };
+    window.cancelAnimationFrame = id => { fila.delete(id); rodando.delete(id); };
+    const batida = () => { if (document.hidden && relogio) relogio.postMessage(0); };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden || semWorker || !document.body || !document.body.dataset.game) return;
+      if (!relogio){
+        try {
+          relogio = new Worker(URL.createObjectURL(new Blob(['let t=0;onmessage=()=>{clearTimeout(t);t=setTimeout(()=>postMessage(0),16)}'], { type: 'text/javascript' })));
+          relogio.onmessage = () => { if (document.hidden){ roda(performance.now()); batida(); } };
+        } catch(e){ semWorker = true; return; }
+      }
+      batida();
+    });
+  }
+
   /* Partida de um evento da Miolim City (jogador contra jogador, lib/cidade/eventos.ts): o jogo aberto por ela traz { jogo, evento }
      em sessionStorage "duotri-cidade". shared/evento.js conduz a partida (espera o adversário, relógio, lances, resultado).
      Duelo de pontos: a chave do recorde (evento.chave) passa a ter um valor só da partida, que começa do zero para os dois; o

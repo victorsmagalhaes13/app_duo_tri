@@ -124,7 +124,7 @@
       <li><b>Helicóptero:</b> <span class="kbd">Espaço</span> sobe · <span class="kbd">Shift</span> desce · <span class="kbd">W</span> <span class="kbd">S</span> frente e trás · <span class="kbd">A</span> <span class="kbd">D</span> viram</li>
       <li><b>Escada de prédio:</b> <span class="kbd">E</span> agarra · <span class="kbd">W</span> sobe · <span class="kbd">S</span> desce · <span class="kbd">Espaço</span> solta</li>
       <li><span class="kbd">E</span> falar ou comprar · <span class="kbd">T</span> corrida de táxi · <span class="kbd">R</span> rádio · <span class="kbd">H</span> buzina · <span class="kbd">B</span> gangue</li>
-      <li><span class="kbd">M</span> ou <span class="kbd">P</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
+      <li><span class="kbd">P</span> ou <span class="kbd">Esc</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
       <li>No celular, use os botões na tela e arraste para olhar. Controle de videogame também funciona.</li></ul></details>
     <details class="card"><summary>Como funciona</summary><ul>
       <li><b>Missões:</b> siga os pontos no mapa. Amarelo é a história principal.</li>
@@ -142,7 +142,7 @@
 </div>
 <script src="../shared/salao.js"></script>
 <script src="../shared/teclas.js"></script>
-<script>Salao.teclas.definir({ acoes: [['up','Frente / cima','KeyW','ArrowUp'],['down','Trás / baixo','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['run','Correr / descer (helicóptero)','ShiftLeft','ShiftRight'],['jump','Pular / freio / subir','Space'],['enter','Entrar e sair do carro','KeyF','Enter'],['use','Usar','KeyE'],['weapon','Trocar arma','KeyQ'],['w1','Arma 1','Digit1'],['w2','Arma 2','Digit2'],['w3','Arma 3','Digit3'],['w4','Arma 4','Digit4'],['radio','Rádio','KeyR'],['horn','Buzina','KeyH'],['taxi','Chamar táxi','KeyT'],['gang','Gangue','KeyB'],['pause','Mapa / pausa','KeyM','KeyP'],['full','Tela cheia','KeyG']] });</script>
+<script>Salao.teclas.definir({ acoes: [['up','Frente / cima','KeyW','ArrowUp'],['down','Trás / baixo','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['run','Correr / descer (helicóptero)','ShiftLeft','ShiftRight'],['jump','Pular / freio / subir','Space'],['enter','Entrar e sair do carro','KeyF','Enter'],['use','Usar','KeyE'],['weapon','Trocar arma','KeyQ'],['w1','Arma 1','Digit1'],['w2','Arma 2','Digit2'],['w3','Arma 3','Digit3'],['w4','Arma 4','Digit4'],['radio','Rádio','KeyR'],['horn','Buzina','KeyH'],['taxi','Chamar táxi','KeyT'],['gang','Gangue','KeyB'],['pause','Mapa / pausa','KeyP'],['full','Tela cheia','KeyG']] });</script>
 <script src="../shared/efeitos.js"></script>
 <script src="../shared/vendor/three.min.js"></script>
 <script>
@@ -1143,16 +1143,16 @@ let teclas = {}, fogo = false, yaw = PI / 2, pitch = -.12, tMouse = 9, modo = 'm
 const joy = {id: null, x: 0, y: 0}, tb = {}, pad = {x: 0, y: 0, lx: 0, ly: 0, gas: 0, re: 0, fogo: false, corre: false, pulo: false};
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (document.pointerLockElement) document.exitPointerLock(); }
-document.addEventListener('pointerlockchange', () => { const a = document.pointerLockElement === cv; if (travado && !a && modo === 'jogo') pausa(); travado = a; });
-const ACAO = {KeyF: entrar, Enter: entrar, KeyE: usa, KeyQ: () => trocaArma(), KeyR: trocaRadio, KeyH: buzina, KeyT: chamaTaxi, KeyM: pausa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyB: menuGangue, Digit1: () => trocaArma(0), Digit2: () => trocaArma(1), Digit3: () => trocaArma(2), Digit4: () => trocaArma(3)};
+document.addEventListener('pointerlockchange', () => { const a = document.pointerLockElement === cv; if (travado && !a) S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); travado = a; });
+const ACAO = {KeyF: entrar, Enter: entrar, KeyE: usa, KeyQ: () => trocaArma(), KeyR: trocaRadio, KeyH: buzina, KeyT: chamaTaxi, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyB: menuGangue, Digit1: () => trocaArma(0), Digit2: () => trocaArma(1), Digit3: () => trocaArma(2), Digit4: () => trocaArma(3)};
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (modo !== 'jogo'){ if ((e.code === 'KeyM' || e.code === 'KeyP') && !e.repeat && $('mapa')) fecha(); return; }
+  if (modo !== 'jogo'){ if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && $('mapa')) fecha(); return; }
   if (/^(Arrow|Space)/.test(e.code) || ACAO[e.code]) e.preventDefault();
   teclas[e.code] = true; ajuda = toque; if (!e.repeat && ACAO[e.code]) ACAO[e.code]();
 });
-addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', () => { teclas = {}; fogo = false; if (modo === 'jogo' && !document.hasFocus()) pausa(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden){ if (iniciado) salva(); pausa(); motor(0); } });
+addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', e => { teclas = {}; fogo = false; if (!e.isTrusted && modo === 'jogo') pausa(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ if (iniciado) salva(); motor(0); } });
 function olha(dx, dy){ yaw -= dx; pitch = lim(pitch - dy, -.75, .55); tMouse = 0; }
 let arr = null;
 cv.addEventListener('mousedown', e => { if (modo !== 'jogo' || toque) return; if (!travado){ prendeMouse(); arr = [e.clientX, e.clientY]; } if (e.button === 0) fogo = true; });

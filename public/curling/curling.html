@@ -780,7 +780,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { const a = actOf(e.code); if (a in keys) keys[a] = false; if (a === 'rapido') rapido = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false; rapido = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'corre') togglePause(true); });
+window.addEventListener('blur', e => { if (!e.isTrusted && state === 'corre') togglePause(true); });
 I.botao($('#tL'), on => { touch.esq = on; });
 I.botao($('#tR'), on => { touch.dir = on; });
 I.botao($('#tMais'), on => { touch.mais = on; });

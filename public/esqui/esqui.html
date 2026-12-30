@@ -719,8 +719,7 @@ document.addEventListener('keydown', e => {
   if (a === 'agachar'){ if (state === 'pre') largar(); else if (state === 'menu' && !$('#overlay').hidden){ const btn = $('#overlay .btn.primary'); if (btn) btn.click(); } }
 });
 document.addEventListener('keyup', e => { const a = actOf(e.code); if (a in keys) keys[a] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false; if (state === 'run') togglePause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'run') togglePause(true); });
+window.addEventListener('blur', e => { for (const k in keys) keys[k] = false; for (const k in touch) touch[k] = false; if (!e.isTrusted && state === 'run') togglePause(true); });
 I.botao($('#tL'), on => { touch.esq = on; });
 I.botao($('#tR'), on => { touch.dir = on; });
 I.botao($('#tDer'), on => { touch.derrapar = on; });

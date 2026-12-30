@@ -639,7 +639,7 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (preso()) document.exitPointerLock(); }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo') pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); } });
 function pula(){
   if (modo !== 'jogo' || eu.morto) return;
   const d = eu.montado;
@@ -651,13 +651,13 @@ function pula(){
   if (eu.noChao && !eu.nadando){ eu.vy = 6.6; eu.noChao = false; S.sfx('jump'); J.energia = Math.max(0, J.energia - 4); }
 }
 addEventListener('keydown', e => {
-  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'fab') && !e.repeat && ['KeyP', 'KeyM', 'Escape', 'KeyC', 'Tab'].includes(e.code)){ e.preventDefault(); volta(); } return; }
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
-  const f = {KeyF: usa, KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia, KeyQ: come, KeyE: bebe, KeyH: cura, KeyR: montar, Space: pula, KeyC: () => menuFab(), Tab: () => menuFab(), KeyB: () => menuFab('construir'), KeyT: ordemTodos};
+  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'fab') && !e.repeat && ['KeyP', 'Escape', 'KeyC'].includes(e.code)){ e.preventDefault(); volta(); } return; }
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
+  const f = {KeyF: usa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyQ: come, KeyE: bebe, KeyH: cura, KeyR: montar, Space: pula, KeyC: () => menuFab(), KeyB: () => menuFab('construir'), KeyT: ordemTodos};
   if (/^Digit[1-7]$/.test(e.code)){ const id = ORDEM_F[+e.code.slice(5) - 1]; if (J.ferr.includes(id)) trocaF(id); else S.toast(`Você ainda não tem: ${FERR[id].nome.toLowerCase()}`, 1200); }
   if (f[e.code]) f[e.code]();
 });
-addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', () => { solta0(); if (modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') pausa(); });
+addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') salva(); });
 function gira(dx, dy, k){ camYaw -= dx * k; camPit = lim(camPit + dy * k, -.5, 1.2); }
 cv.addEventListener('mousedown', e => {
   if (modo !== 'jogo' || toque) return; if (!preso()){ prendeMouse(); arrasta = true; return; }

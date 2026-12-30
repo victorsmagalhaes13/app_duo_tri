@@ -1884,7 +1884,7 @@ function togglePause(){
 pauseBtn.addEventListener('click', togglePause);
 document.getElementById('newBtn').addEventListener('click', () => telaMapa(selMis));
 document.getElementById('hangarBtn').addEventListener('click', () => telaHangar());
-document.addEventListener('visibilitychange', () => { if (document.hidden && g.state === 'play') togglePause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && g.state === 'play') togglePause(); });
 window.addEventListener('duotri:dados', () => {
   refreshStats(); N = nave(carreira().up);
   if (g.state === 'menu' && !overlay.hidden){ if (ovBox.querySelector('.ups')) telaHangar(true); else if (ovBox.querySelector('.mapa')) telaMapa(selMis, true); }

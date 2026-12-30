@@ -154,7 +154,7 @@
           <li><b>Contra CPU</b> e <b>2 jogadores:</b> quem acerta um par marca ponto e joga de novo. Errou, passa a vez. Vence quem tiver mais pares.</li>
           <li>A CPU <b>Distraída</b> esquece quase tudo; a <b>Elefante</b> não esquece nada.</li>
           <li><b>Espiar</b> mostra todas as cartas por um instante, uma vez por partida, e custa 5 jogadas (no solo) ou passa a vez (contra alguém).</li>
-          <li>No teclado, use <span class="kbd">Tab</span> e <span class="kbd">Enter</span> para virar cartas e <span class="kbd">N</span> para nova partida.</li>
+          <li>No teclado, use as setas e <span class="kbd">Enter</span> para virar cartas e <span class="kbd">N</span> para nova partida.</li>
         </ul>
       </details>
     </aside>
@@ -496,6 +496,13 @@ function setStatus(extra){
 $('btnNew').addEventListener('click', () => { if (confirmLeave()) newGame(); });
 $('oAgain').addEventListener('click', newGame);
 document.addEventListener('keydown', e => {
+  const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SIZES[size].c, ArrowDown: SIZES[size].c }[e.key];
+  if (passo && !(e.target instanceof HTMLInputElement) && $('over').hidden){
+    e.preventDefault();
+    const cartas = $('grid').children, i = [...cartas].indexOf(document.activeElement), n = i < 0 ? 0 : i + passo;
+    if (cartas[n]) cartas[n].focus({ preventScroll: true });
+    return;
+  }
   if (e.key && e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement)){
     if (confirmLeave()) newGame();
   }

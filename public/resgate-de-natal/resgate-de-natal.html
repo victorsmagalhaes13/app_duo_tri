@@ -1937,7 +1937,7 @@ document.getElementById('histBtn').addEventListener('click', () => {
   if (g.state === 'play' || g.state === 'pause'){ S.toast('Volte ao mapa para rever a história'); return; }
   S.unlock && S.unlock(); iniciarHistoria();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && g.state === 'play') togglePause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && g.state === 'play') togglePause(); });
 
 const diffSeg = document.getElementById('diffSeg');
 function syncDiff(){ diffSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === difKey))); }

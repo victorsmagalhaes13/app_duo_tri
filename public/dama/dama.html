@@ -187,7 +187,7 @@ details li b{color:var(--ink);font-weight:600}
 
   <main class="layout">
     <section class="board-col" aria-label="Tabuleiro">
-      <div class="pbar" id="barTop"></div>
+      <div class="pbar" id="barTop" data-status="Em cima"></div>
       <div class="frame">
         <div class="files t" id="filesT"></div>
         <div class="ranks l" id="ranksL"></div>
@@ -209,11 +209,11 @@ details li b{color:var(--ink);font-weight:600}
         <div class="ranks r" id="ranksR"></div>
         <div class="files b" id="filesB"></div>
       </div>
-      <div class="pbar" id="barBottom"></div>
+      <div class="pbar" id="barBottom" data-status="Embaixo"></div>
     </section>
 
     <aside class="panel">
-      <div class="card status" id="status" aria-live="polite"></div>
+      <div class="card status" id="status" data-status="Situação" aria-live="polite"></div>
 
       <section class="card">
         <div class="group" data-sem-partida>
@@ -256,7 +256,7 @@ details li b{color:var(--ink);font-weight:600}
       </section>
 
       <section class="card">
-        <div class="hist-head"><p class="label">Lances</p><span id="histCount">0 lances</span></div>
+        <div class="hist-head"><p class="label">Lances</p><span id="histCount" data-status="Partida">0 lances</span></div>
         <ol class="history" id="history"></ol>
       </section>
 

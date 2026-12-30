@@ -907,8 +907,7 @@ document.addEventListener('keydown', e => {
   else if (a === 'chute') apertaChute(true);
 });
 document.addEventListener('keyup', e => { const a = actOf(e.code); if (a in keys) keys[a] = false; if (a === 'chute') apertaChute(false); });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.on = false; if (state === 'jogo') togglePause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'jogo') togglePause(true); });
+window.addEventListener('blur', e => { for (const k in keys) keys[k] = false; joy.on = false; if (!e.isTrusted && state === 'jogo') togglePause(true); });
 I.botao($('#tPasse'), on => { if (on) apertaPasse(); });
 I.botao($('#tChute'), on => apertaChute(on));
 {

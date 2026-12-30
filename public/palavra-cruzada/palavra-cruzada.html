@@ -137,7 +137,7 @@ body{--pv-a:var(--pv-verde);--pv-b:var(--pv-roxo);--pv-c:var(--pv-ciano)}
             <button id="cNext" aria-label="Próxima dica">›</button>
           </div>
           <div class="kb" id="kb"></div>
-          <p class="kbhint">Digite as letras. <span class="kbd">Espaço</span> troca a direção, setas andam pela grade, <span class="kbd">Tab</span> pula de dica.</p>
+          <p class="kbhint">Digite as letras. <span class="kbd">Espaço</span> troca a direção, setas andam pela grade, <span class="kbd">Enter</span> pula de dica.</p>
         </div>
         <div class="clues" id="clues">
           <div><h3>Horizontais</h3><ol id="lH"></ol></div>
@@ -663,7 +663,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   const k = e.key;
-  if (k === 'Tab'){ e.preventDefault(); nextWord(e.shiftKey ? -1 : 1); return; }
+  if (k === 'Enter' && !(e.target.closest && e.target.closest('button,a'))){ e.preventDefault(); nextWord(e.shiftKey ? -1 : 1); return; }
   if (G.done) return;
   if (k === 'ArrowLeft'){ e.preventDefault(); move(0, -1); }
   else if (k === 'ArrowRight'){ e.preventDefault(); move(0, 1); }
@@ -692,7 +692,7 @@ $('oClose').addEventListener('click', () => { $('over').hidden = true; });
 
 /* ---------- Relógio ---------- */
 setInterval(() => {
-  if (!G || G.done || document.hidden) return;
+  if (!G || G.done) return;
   G.time++;
   $('hTime').textContent = fmt(G.time);
   if (G.time % 5 === 0) save();

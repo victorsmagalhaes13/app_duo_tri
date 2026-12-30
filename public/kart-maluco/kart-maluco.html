@@ -1068,7 +1068,7 @@ playBtn.addEventListener('click', () => { audioInit(); if (ovMode === 'pause') r
 menuBtn.addEventListener('click', () => { showMenu(); S.sfx('tick'); });
 $('#newBtn').addEventListener('click', () => { audioInit(); startRace(); });
 $('#pauseBtn').addEventListener('click', () => state === 'paused' ? resume() : pause());
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted) pause(); });
 
 /* ===== Entrada ===== */
 const KEYMAP = {ArrowUp:'gas', KeyW:'gas', ArrowDown:'brake', KeyS:'brake', ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ShiftLeft:'drift', ShiftRight:'drift', KeyC:'drift'};

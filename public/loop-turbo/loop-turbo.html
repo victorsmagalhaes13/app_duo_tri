@@ -1529,7 +1529,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const a = MAPA[e.code]; if (!a) return; inp[a] = false; if (estado === 'corrida' || estado === 'contagem' || estado === 'fim') e.preventDefault(); });
 addEventListener('blur', () => { for (const k in inp) inp[k] = false; for (const k in toq) toq[k] = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !pausado && (estado === 'corrida' || estado === 'contagem')) alternarPausa(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && !pausado && (estado === 'corrida' || estado === 'contagem')) alternarPausa(); });
 function segurar(id, k){
   const b = $(id);
   const on = e => { e.preventDefault(); toq[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_){} };

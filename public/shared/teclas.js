@@ -15,7 +15,7 @@
    Salao.teclas.on(fn)       depois de cada troca
    Ajuda: <span data-k="acao"> mostra as teclas da ação; <span data-k1="acao"> só a primeira;
    data-k="move" (cima/esquerda/baixo/direita). Os .kbd com a tecla original são atualizados sozinhos.
-   Esc nunca é atribuível (pausa/fecha). Salvo em <jogo>:teclas. */
+   Esc nunca é atribuível (pausa/fecha), nem Tab (status do jogo, Salao.status em salao.js). Salvo em <jogo>:teclas. */
 (function(){
   'use strict';
   const S = window.Salao; if (!S) return;
@@ -61,7 +61,7 @@
   function escolhidas(p, a){
     const v = salvo[chaveDe(p.id, a.id)];
     const base = Array.isArray(v) ? v : a.padrao;
-    return Array.from({ length: a.slots }, (_, i) => typeof base[i] === 'string' && base[i] !== 'Escape' ? base[i] : null);
+    return Array.from({ length: a.slots }, (_, i) => typeof base[i] === 'string' && base[i] !== 'Escape' && (base[i] !== 'Tab' || a.padrao.includes('Tab')) ? base[i] : null);
   }
   const ativos = () => {
     const ids = cfg.ativos ? cfg.ativos() : (cfg.perfis && cfg.perfis[0] ? [cfg.perfis[0].id] : []);
@@ -170,7 +170,7 @@
         visiveis.map(p => `<div class="teclas-lista">${p.id === '' && varios ? '<p class="label">Geral</p>' : ''}${p.acoes.map(a =>
           `<div class="tecla-row" data-p="${p.id}" data-a="${a.id}"><span>${a.nome}</span><div class="tecla-slots">${Array.from({ length: a.slots }, (_, i) =>
             `<button type="button" class="kbtn" data-p="${p.id}" data-a="${a.id}" data-i="${i}" aria-label="${a.nome}, tecla ${i + 1}"></button>`).join('')}</div></div>`).join('')}</div>`).join('') +
-        `<p class="tecla-dica">Clique numa tecla e aperte a nova. <span class="kbd">Esc</span> cancela. Se a tecla já estiver em uso, ela sai da outra ação.</p>
+        `<p class="tecla-dica">Clique numa tecla e aperte a nova. <span class="kbd">Esc</span> cancela. <span class="kbd">Tab</span> é sempre o status do jogo. Se a tecla já estiver em uso, ela sai da outra ação.</p>
         <div class="teclas-acoes"><button type="button" class="btn" data-limpa disabled>Deixar vazia</button><button type="button" class="btn" data-padrao>Restaurar padrão</button></div>`;
       box.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => { captura = null; aba = b.dataset.aba; S.sfx('tick'); desenha(); }));
       box.querySelectorAll('.kbtn').forEach(b => b.addEventListener('click', () => {

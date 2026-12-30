@@ -575,8 +575,7 @@ document.addEventListener('keydown', e => {
   else if (a === 'curva' && state === 'menu' && !$('#overlay').hidden){ const b = $('#overlay .btn.primary'); if (b) b.click(); }
 });
 document.addEventListener('keyup', e => { if (actOf(e.code) === 'curva') keys.curva = false; });
-window.addEventListener('blur', () => { keys.curva = touch.curva = false; if (state === 'run') togglePause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'run') togglePause(true); });
+window.addEventListener('blur', e => { keys.curva = touch.curva = false; if (!e.isTrusted && state === 'run') togglePause(true); });
 I.botao($('#tL'), on => { if (on) passadaJog(1); });
 I.botao($('#tR'), on => { if (on) passadaJog(2); });
 I.botao($('#tC'), on => { touch.curva = on; });

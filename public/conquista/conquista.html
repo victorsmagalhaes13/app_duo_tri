@@ -186,7 +186,7 @@ body{--era-a:#f4c542;--era-b:#e63946;
       </div>
       <div class="barra" id="barra">
         <div id="bNormal">
-          <div class="vez"><span class="dot"></span><div class="tx"><b id="vezNome"></b><small id="vezMsg"></small></div></div>
+          <div class="vez"><span class="dot"></span><div class="tx"><b id="vezNome" data-status="Vez"></b><small id="vezMsg"></small></div></div>
           <ol class="fases" id="fases"><li data-f="reforco">Reforçar</li><li data-f="ataque">Atacar</li><li data-f="mover">Mover</li></ol>
           <div class="acoes">
             <button class="btn" id="btnCartas">Cartas <span class="n" id="nCartas">0</span></button>
@@ -223,18 +223,18 @@ body{--era-a:#f4c542;--era-b:#e63946;
 
     <aside class="panel">
       <section class="card">
-        <div class="era-card"><div class="emb" id="eraEmb"></div><div><p class="label" id="eraNum" style="margin:0 0 2px"></p><h3 id="eraNome"></h3><p id="eraAno"></p></div></div>
+        <div class="era-card"><div class="emb" id="eraEmb"></div><div><p class="label" id="eraNum" style="margin:0 0 2px"></p><h3 id="eraNome" data-status="Era"></h3><p id="eraAno"></p></div></div>
         <div class="regra" id="eraRegra"></div>
       </section>
       <section class="card">
         <p class="label">Sua missão secreta</p>
-        <p class="missao" id="missao"></p>
-        <div class="missao-p"><span id="missaoP"></span><span id="turnoN"></span></div>
+        <p class="missao" id="missao" data-status="Missão"></p>
+        <div class="missao-p"><span id="missaoP"></span><span id="turnoN" data-status="Turno"></span></div>
         <div class="barrinha"><i id="missaoBar"></i></div>
       </section>
       <section class="card">
         <p class="label">Exércitos</p>
-        <div class="lista" id="jogadores"></div>
+        <div class="lista" id="jogadores" data-status="Jogadores"></div>
       </section>
       <section class="card">
         <p class="label">Regiões (bônus por turno)</p>

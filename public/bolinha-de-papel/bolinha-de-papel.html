@@ -385,8 +385,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === ' '){ e.preventDefault(); if (e.repeat) return; if (keyAim.show) throwBall(keyAim.tan, keyAim.pow); else keyAim.show = true; }
 });
 window.addEventListener('keyup', e => held.delete(e.key));
-window.addEventListener('blur', () => { held.clear(); pause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+window.addEventListener('blur', e => { held.clear(); if (!e.isTrusted) pause(true); });
 
 /* ===== Projeção e desenho ===== */
 const P = (x, y, z) => [W / 2 + F * x / z, HOR + F * (CAM - y) / z];

@@ -286,7 +286,7 @@ document.addEventListener('keydown', e => {
   maps().forEach((mp, i) => { if (!mp) return; for (const a of PRESS) if (mp[a].includes(e.code)) press(i, a); });
 });
 document.addEventListener('keyup', e => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); for (const k in touch) touch[k] = false; if ((state === 'fight' || state === 'intro') && !paused) togglePause(); });
+window.addEventListener('blur', e => { keys.clear(); for (const k in touch) touch[k] = false; if (!e.isTrusted && (state === 'fight' || state === 'intro') && !paused) togglePause(); });
 
 document.querySelectorAll('#pad .tb').forEach(b => {
   const act = b.dataset.act;

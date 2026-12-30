@@ -1897,7 +1897,7 @@ document.getElementById('novoBtn').addEventListener('click', () => {
   if (g.estado === 'final') anuncio(comecar); else comecar();
 });
 document.getElementById('fimDeNovo').addEventListener('click', () => anuncio(comecar));
-document.addEventListener('visibilitychange', () => { if (document.hidden && (g.estado === 'jogo' || g.estado === 'puzzle')) pausar(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && (g.estado === 'jogo' || g.estado === 'puzzle')) pausar(); });
 
 /* ---------- entrada ---------- */
 const MAPA = { KeyA: 'esq', ArrowLeft: 'esq', KeyD: 'dir', ArrowRight: 'dir' };

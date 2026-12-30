@@ -107,10 +107,10 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none;outline:none}
     <div class="view" id="view">
       <canvas id="c" aria-label="Arena 3D das provas, vista em terceira pessoa"></canvas>
       <div class="hud" id="hud" hidden>
-        <div class="h1"><div class="cx pos" id="hPos"></div><div class="cx" id="hNome"></div></div>
-        <div class="cx" id="hTempo"></div>
-        <div class="h3"><button class="cx" id="bPausa" aria-label="Pausar">❚❚</button><ul id="hRank"></ul></div>
-        <div id="vd"><div class="vdA"><div class="cx"><small id="vdFase"></small><b id="vdSala"></b></div><div class="cx" id="vdMom"></div><div class="cx" id="vdObj" role="status"></div></div>
+        <div class="h1"><div class="cx pos" id="hPos" data-status="Posição"></div><div class="cx" id="hNome" data-status="Prova"></div></div>
+        <div class="cx" id="hTempo" data-status="Tempo"></div>
+        <div class="h3"><button class="cx" id="bPausa" aria-label="Pausar">❚❚</button><ul id="hRank" data-status="Classificação"></ul></div>
+        <div id="vd"><div class="vdA"><div class="cx"><small id="vdFase"></small><b id="vdSala" data-status="Lugar"></b></div><div class="cx" id="vdMom" data-status="Momento"></div><div class="cx" id="vdObj" data-status="Objetivo" role="status"></div></div>
           <div class="cx vdB"><div><span>Carinho</span><i><u id="vdPop"></u></i></div><div><span>Convivência</span><i><u id="vdConv"></u></i></div></div>
           <div class="vdC"><button id="vdAli"></button><button id="vdIr"></button></div><button id="vdAcao" hidden></button></div>
         <div class="cx" id="aviso" role="status"></div>

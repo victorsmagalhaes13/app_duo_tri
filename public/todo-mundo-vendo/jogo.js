@@ -291,7 +291,7 @@ addEventListener('keydown', e => {
   const a = MAPA[e.code]; if (!a || !jogando()) return; e.preventDefault(); if (!e.repeat && !tec[a]) aperta(a); tec[a] = true;
 });
 addEventListener('keyup', e => { const a = MAPA[e.code]; if (a) tec[a] = false; });
-addEventListener('blur', () => { solta(); pausa(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(true); });
+addEventListener('blur', e => { solta(); if (!e.isTrusted) pausa(true); });
 const cv = V.cv, ndc = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, r]; };
 let tq = null; /* toque curto na casa: anda até o ponto ou fala com a pessoa */
 cv.addEventListener('pointerdown', e => {

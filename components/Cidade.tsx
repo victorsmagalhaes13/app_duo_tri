@@ -26,7 +26,7 @@ import { LogoMark } from './Logo';
 type Janela = Window & {
   THREE?: any; __testeCidade?: any;
   DUOTRI_CONFIG?: { cidade?: { ice?: RTCIceServer[] } };
-  Salao?: { loadScript: (s: string) => Promise<void>; nuvem?: any; teclas?: any; toast?: (m: string, ms?: number) => void };
+  Salao?: { loadScript: (s: string) => Promise<void>; nuvem?: any; teclas?: any; status?: any; toast?: (m: string, ms?: number) => void };
 };
 const jan = () => window as unknown as Janela;
 const CHAVE_AVATAR = 'cidade:avatar';
@@ -581,6 +581,23 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const ligados = pessoas.filter(p => p.estado === 'ligado'), aoLado = ligados.filter(p => p.perto), comChat = aoLado.filter(p => p.contato.chat);
   const aqui = new Set(pessoas.map(p => p.uid)), foraSaiu = sairam.filter(p => !aqui.has(p.uid)), foraBloq = Object.entries(bloqueios).filter(([u]) => !aqui.has(u) && !foraSaiu.some(p => p.uid === u));
   const jogo = perto && GAMES.find(g => g.id === perto.jogo.id);
+
+  // Tab segurada: status do personagem (Salao.status, em salao.js).
+  const statusRef = useRef<() => object>(() => ({}));
+  statusRef.current = () => ({
+    titulo: apelido,
+    linhas: [
+      ['Pessoas na cidade', ligados.length + 1], ['Perto de você', aoLado.length], ['Contatos no chat', comChat.length],
+      ['Microfone', mic ? 'Ligado' : 'Desligado'],
+      ...(sala ? [['Sala', sala.e.nome]] : jogo ? [['Estande', jogo.name]] : []),
+      ...(espera ? [['Esperando adversário', espera.e.nome]] : []),
+    ],
+  });
+  useEffect(() => {
+    const s = jan().Salao?.status;
+    s?.definir(() => statusRef.current());
+    return () => s?.definir(null);
+  }, []);
 
   if (falhou) return <main className="cid-centro"><h1>Este aparelho não conseguiu abrir o 3D</h1><p>Ative a aceleração gráfica do navegador ou tente em outro aparelho.</p><a className="btn primary" href="./">Ver todos os jogos</a></main>;
 

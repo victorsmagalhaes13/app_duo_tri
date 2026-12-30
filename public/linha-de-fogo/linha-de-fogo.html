@@ -285,7 +285,7 @@
             <div id="ajudaBox" hidden><p class="label">Ajuda de mira</p><div class="seg" id="ajudaSeg"></div></div>
           </div>
           <div class="menu-foot">
-            <p id="note">Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. Clique na arena para travar o mouse; Esc pausa.</p>
+            <p id="note">Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. Clique na arena para travar o mouse; Esc ou P pausa.</p>
             <div class="row"><button class="btn" id="fsBtn" data-tela-cheia-btn>Tela cheia</button><button class="btn primary" id="startBtn">Entrar na partida</button></div>
           </div>
         </div>
@@ -295,7 +295,7 @@
         <div class="result">
           <div class="eyebrow">Pausado</div>
           <h2>Partida em pausa</h2>
-          <p><span class="so-mouse">Clique em continuar para voltar a mirar. <span class="kbd">Esc</span> libera o mouse.</span><span class="so-toque">Toque em continuar para voltar ao jogo.</span></p>
+          <p><span class="so-mouse">Clique em continuar para voltar a mirar. <span class="kbd">Esc</span> ou <span class="kbd">P</span> pausa.</span><span class="so-toque">Toque em continuar para voltar ao jogo.</span></p>
           <div class="row"><button class="btn primary" id="resumeBtn">Continuar</button><button class="btn" id="quitBtn">Sair da partida</button></div>
         </div>
       </div>
@@ -352,7 +352,7 @@
 <script src="../shared/vendor/three.min.js"></script>
 <script src="../shared/salao.js"></script>
 <script src="../shared/teclas.js"></script>
-<script>Salao.teclas.definir({ acoes: [['up','Frente','KeyW'],['down','Trás','KeyS'],['left','Esquerda','KeyA'],['right','Direita','KeyD'],['walk','Andar devagar','ShiftLeft','ShiftRight'],['jump','Pular','Space'],['reload','Recarregar','KeyR'],['q','Habilidade Q','KeyQ'],['e','Habilidade E','KeyE'],['x','Habilidade X','KeyX'],['buy','Loja','KeyB'],['board','Placar','Tab'],['w1','Arma principal','Digit1'],['w2','Pistola','Digit2']] });</script>
+<script>Salao.teclas.definir({ acoes: [['up','Frente','KeyW'],['down','Trás','KeyS'],['left','Esquerda','KeyA'],['right','Direita','KeyD'],['walk','Andar devagar','ShiftLeft','ShiftRight'],['jump','Pular','Space'],['reload','Recarregar','KeyR'],['q','Habilidade Q','KeyQ'],['e','Habilidade E','KeyE'],['x','Habilidade X','KeyX'],['buy','Loja','KeyB'],['board','Placar','Tab'],['w1','Arma principal','Digit1'],['w2','Pistola','Digit2'],['pause','Pausar','KeyP']] });</script>
 <script src="../shared/efeitos.js"></script>
 <script src="visual.js"></script>
 <script src="arsenal.js"></script>
@@ -3307,14 +3307,14 @@ function renderBoard(){
 /* ================= Entrada ================= */
 const bt = {};
 document.querySelectorAll('#toq [data-b]').forEach(b => bt[b.dataset.b] = b);
-function setLocked(v){
+function setLocked(v, semPausa){
   locked = v;
   $('stage').classList.toggle('jogando', v);
   if (v){ paused = false; $('pauseOv').hidden = true; return; }
   mouseDown = rightDown = false; for (const k in keys) keys[k] = false;
   dedos.clear(); soltaStick(); alvoAjuda = null;
   Object.values(bt).forEach(b => b.classList.remove('on'));
-  if (game && !game.over){ paused = true; $('pauseOv').hidden = false; showBoard(false); }
+  if (game && !game.over && !semPausa){ paused = true; $('pauseOv').hidden = false; showBoard(false); }
 }
 function soltar(){
   if (document.pointerLockElement) document.exitPointerLock();
@@ -3331,16 +3331,26 @@ function lock(){
   try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => S.toast('Clique na arena para travar o mouse')); } catch (e){}
 }
 document.addEventListener('pointerlockchange', () => {
-  if (!toque) setLocked(document.pointerLockElement === cv);
+  if (toque) return;
+  if (document.pointerLockElement === cv) return setLocked(true);
+  // solta os controles na hora; a pausa só vem se foi o jogador (Esc, P), não a troca de aba ou janela
+  setLocked(false, true);
+  S.soltouMouse(() => { if (!locked && !paused) setLocked(false); });
 });
 document.addEventListener('keydown', e => {
-  if (!game || !locked) return;
+  if (!game) return;
+  // sem o mouse preso (voltou de outra aba ou janela), Esc e P continuam pausando; P também continua
+  if (!locked){
+    if (e.repeat || game.over || S.teclas.capturando()) return;
+    if (!paused && (e.code === 'Escape' || e.code === 'KeyP')) setLocked(false); else if (paused && e.code === 'KeyP') lock();
+    return;
+  }
   const c = e.code;
-  if (['Space', 'Tab', 'KeyQ', 'KeyE', 'KeyX', 'KeyB', 'KeyR', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(c)) e.preventDefault();
+  if (['Space', 'KeyQ', 'KeyE', 'KeyX', 'KeyB', 'KeyR', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(c)) e.preventDefault();
   keys[c] = true;
   if (e.repeat) return;
   const p = game.player;
-  if (c === 'Tab') return showBoard(true);
+  if (c === 'KeyP' || c === 'Escape') return soltar();
   if (c === 'KeyB'){ if (buyOpen && buyCat !== null) fechaCategoria(); else if (game.phase === 'buy' && p.alive) showBuy(!buyOpen); else S.toast('A loja só abre na fase de compra'); return; }
   if (buyOpen && /^Digit[1-6]$/.test(c)){ const n = +c.slice(5) - 1; if (buyCat === null) abreCategoria(n); else playerBuy(LOJA[buyCat].itens[n]); return; }
   if (!p.alive) return;
@@ -3351,7 +3361,8 @@ document.addEventListener('keydown', e => {
   if (c === 'KeyE') playerAbility('e');
   if (c === 'KeyX') playerAbility('x');
 });
-document.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Tab' && game) showBoard(false); });
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+S.status.definir({ abrir: () => { if (!game || game.over || paused) return false; showBoard(true); }, fechar: () => showBoard(false) });
 cv.addEventListener('mousedown', e => {
   if (!game || game.over || toque) return;
   if (!locked){ lock(); return; }
@@ -3377,7 +3388,6 @@ document.addEventListener('wheel', e => {
 }, {passive: true});
 $('buyList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !game) return; if (b.dataset.c) abreCategoria(+b.dataset.c); else playerBuy(b.dataset.k); });
 $('buyVolta').addEventListener('click', () => { if (game) fechaCategoria(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.over) soltar(); });
 
 /* ================= Toque ================= */
 // nos aparelhos com mouse e tela de toque, vale o ponteiro usado fora da partida
@@ -3391,7 +3401,7 @@ function modoEntrada(){
   $('ajudaBox').hidden = !toque;
   $('sens').value = toque ? sel.sensToque : sel.sens;
   setT($('sensVal'), (toque ? sel.sensToque : sel.sens).toFixed(2) + '×');
-  if (T3) $('note').textContent = 'Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. ' + (toque ? 'Deite o celular: esquerda anda, direita mira.' : 'Clique na arena para travar o mouse; Esc pausa.');
+  if (T3) $('note').textContent = 'Vence quem fizer 5 rodadas primeiro. Os lados trocam depois da 4ª. ' + (toque ? 'Deite o celular: esquerda anda, direita mira.' : 'Clique na arena para travar o mouse; Esc ou P pausa.');
 }
 function soltaStick(){
   stick.x = stick.y = 0;

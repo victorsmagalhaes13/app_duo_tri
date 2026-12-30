@@ -1388,7 +1388,7 @@ function fxEm(el, txt, n){
 let ultimoTick = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(.5, (now - ultimoTick) / 1000); ultimoTick = now;
-  if (fase !== 'cozinha' || !jantar || !$('over').hidden || document.hidden) return;
+  if (fase !== 'cozinha' || !jantar || !$('over').hidden) return;
   jantar.tempo += dt;
   const agora = Date.now();
   let redesenha = false;

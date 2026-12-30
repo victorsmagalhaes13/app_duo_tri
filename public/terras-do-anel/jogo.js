@@ -296,16 +296,16 @@ function limpaTeclas(){ teclas = {}; dBloq = dMira = false; for (const k in tb) 
 let miraToq = false;
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (document.pointerLockElement) document.exitPointerLock(); }
-document.addEventListener('pointerlockchange', () => { const a = document.pointerLockElement === cv; if (travado && !a && modo === 'jogo') pausa(); travado = a; });
-const ACAO = {KeyE: usa, KeyF: chamaCavalo, KeyC: rolar, KeyX: pocao, KeyV: poeAnel, KeyM: pausa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyJ: ataca};
+document.addEventListener('pointerlockchange', () => { const a = document.pointerLockElement === cv; if (travado && !a) S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); travado = a; });
+const ACAO = {KeyE: usa, KeyF: chamaCavalo, KeyC: rolar, KeyX: pocao, KeyV: poeAnel, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyJ: ataca};
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (modo === 'fala'){ if (['KeyE', 'Space', 'Enter'].includes(e.code)){ e.preventDefault(); if (!e.repeat) avancaFala(); } return; }
-  if (modo !== 'jogo'){ if ((e.code === 'KeyM' || e.code === 'KeyP') && !e.repeat && $('mapa')) fecha(); return; }
+  if (modo !== 'jogo'){ if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && $('mapa')) fecha(); return; }
   if (/^(Arrow|Space)/.test(e.code) || ACAO[e.code]) e.preventDefault(); teclas[e.code] = true; if (!e.repeat && ACAO[e.code]) ACAO[e.code]();
 });
-addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', () => { limpaTeclas(); if (modo === 'jogo' && !document.hasFocus()) pausa(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && iniciado) { salva(); pausa(); } }); addEventListener('pagehide', salva);
+addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', e => { limpaTeclas(); if (!e.isTrusted && modo === 'jogo') pausa(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && iniciado) salva(); }); addEventListener('pagehide', salva);
 function olha(dx, dy){ const k = p.mira ? .55 : 1; yaw -= dx * k; pitch = lim(pitch + dy * k, -.6, 1.15); }
 cv.addEventListener('mousedown', e => { if (modo === 'fala') return avancaFala(); if (modo !== 'jogo' || toque) return; if (!travado){ prendeMouse(); arr = [e.clientX, e.clientY]; } if (e.button === 0) ataca(); if (e.button === 2) dMira = true; });
 $('falaCx').addEventListener('click', avancaFala);
@@ -510,7 +510,7 @@ function passo(dt){
   poseHeroi(modo === 'menu' && iniciado ? 0 : dt); passoPart(dt); for (let i = numeros.length - 1; i >= 0; i--) if ((numeros[i].t -= dt) <= 0) numeros.splice(i, 1);
   camera(dt); W.clima(hora, agora, dt, p, cena, p.anel); if (iniciado){ marcas(); hud(dt); } if ((tMus -= dt) < 0){ tMus = .5; musica(); }
 }
-function laco(t){ requestAnimationFrame(laco); const dt = Math.min(.05, (t - ant) / 1000 || .016); ant = t; if (document.hidden) return; passo(dt); renderer.render(cena, cam); }
+function laco(t){ requestAnimationFrame(laco); const dt = Math.min(.05, (t - ant) / 1000 || .016); ant = t; passo(dt); renderer.render(cena, cam); }
 
 /* ---------- início ---------- */
 p.y = altura(p.x, p.z); ajusta(); placar();

@@ -1303,7 +1303,7 @@ cv.addEventListener('pointercancel', soltar);
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !mira.apertado) mira.dentro = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('blur', () => { mira.apertado = false; espaco = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+window.addEventListener('blur', e => { if (!e.isTrusted) pausar(); });
 
 window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;

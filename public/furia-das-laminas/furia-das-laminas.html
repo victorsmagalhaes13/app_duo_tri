@@ -338,7 +338,7 @@ document.addEventListener('keydown', e => {
   for (const a of ['arremessar', 'esquiva', 'furia', 'trocar']) if (MAPA[a].includes(e.code)) apertar(a);
 });
 document.addEventListener('keyup', e => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); mouse.atk = false; for (const k in toque) toque[k] = false; if (state === 'play' && !paused && !DEMO) alternarPausa(); });
+window.addEventListener('blur', e => { keys.clear(); mouse.atk = false; for (const k in toque) toque[k] = false; if (!e.isTrusted && state === 'play' && !paused && !DEMO) alternarPausa(); });
 
 function telaParaLogico(cx, cy){
   const r = cv.getBoundingClientRect();

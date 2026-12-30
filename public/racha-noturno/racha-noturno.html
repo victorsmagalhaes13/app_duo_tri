@@ -1088,7 +1088,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) keys[a] = false; });
 addEventListener('blur', () => { for (const kk in keys) keys[kk] = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && (state === 'race' || state === 'count')) togglePause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && !paused && (state === 'race' || state === 'count')) togglePause(); });
 function hold(id, key){
   const b = $(id);
   const on = e => { e.preventDefault(); keys[key] = true; b.classList.add('on'); if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (_){} };

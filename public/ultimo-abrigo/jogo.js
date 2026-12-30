@@ -718,22 +718,22 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (preso()) document.exitPointerLock(); }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo') pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); } });
 function abreBase(){ if (naBase) menuBase(); else S.toast('O menu do abrigo abre dentro das estacas amarelas', 1500); }
 function alternaCons(){ if (cons.ativo) saiCons(); else entraCons(); }
 addEventListener('keydown', e => {
-  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'base') && !e.repeat && ['KeyP', 'KeyM', 'Escape', 'KeyC'].includes(e.code)) volta(); return; }
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
+  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'base') && !e.repeat && ['KeyP', 'Escape', 'KeyC'].includes(e.code)) volta(); return; }
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
   if (cons.ativo){
-    const f = {KeyR: giraPeca, KeyX: desmonta, KeyF: desmonta, KeyB: saiCons, Escape: saiCons, Tab: () => proxPeca(1), KeyP: pausa, KeyM: pausa, KeyG: cheia, KeyC: abreBase};
+    const f = {KeyR: giraPeca, KeyX: desmonta, KeyF: desmonta, KeyB: saiCons, Escape: saiCons, KeyP: pausa, KeyG: cheia, KeyC: abreBase};
     if (/^Digit[1-5]$/.test(e.code)){ cons.t = ORDEM_PECAS[+e.code.slice(5) - 1]; montaFant(); S.sfx('tick'); }
     if (f[e.code]) f[e.code](); return;
   }
-  const f = {KeyF: usa, KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia, KeyR: recarrega, KeyQ: come, KeyH: cura, KeyB: () => entraCons(), KeyC: abreBase, Space: empurrao, KeyL: () => { J.lanternaOff = !J.lanternaOff; S.sfx('tick'); }, KeyV: () => alternaVisao(),
+  const f = {KeyF: usa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyR: recarrega, KeyQ: come, KeyH: cura, KeyB: () => entraCons(), KeyC: abreBase, Space: empurrao, KeyL: () => { J.lanternaOff = !J.lanternaOff; S.sfx('tick'); }, KeyV: () => alternaVisao(),
     Digit1: () => slotArma(0), Digit2: () => slotArma(1), Digit3: () => slotArma(2), Digit4: () => slotArma(3)};
   if (f[e.code]) f[e.code]();
 });
-addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', () => { solta0(); if (modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') pausa(); });
+addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') salva(); });
 function gira(dx, dy, k){
   ultGiro = tempo; if (fp() && eu.mira) k /= ZOOM_1P;
   camYaw -= dx * k; camPit = fp() ? lim(camPit + dy * k, -1.45, 1.45) : lim(camPit + dy * k, -.35, 1.05);
@@ -846,7 +846,7 @@ function menuBase(aba){
     else for (const r of RECEITAS){ const b = r.banc(), tr = r.trava() || (J.fac.bancada < b ? `Precisa da Bancada nível ${b}` : ''), c = r.custo(); h += item('rec:' + r.id, r.id === 'colete' ? (J.colete ? 'Colete reforçado' : 'Colete') : r.nome, tr || r.desc(), custoTxt(c), !!tr || !pode(c)); }
   } else if (abaBase === 'defesas'){
     for (const id of ORDEM_PECAS){ const P0 = PECAS[id], req = P0.banc && J.fac.bancada < P0.banc ? `Precisa da Bancada nível ${P0.banc}` : ''; h += item('peca:' + id, P0.nome, req || `${P0.desc} · aguenta ${P0.hp}`, custoTxt(P0.custo), !!req); }
-    h += `<p style="margin:6px 0 0">Escolha e posicione dentro das estacas amarelas. ${toque ? 'Atacar põe, Arma troca a peça, Recarregar gira, Usar desmonta.' : 'Clique põe, R gira, Tab ou roda do mouse troca, F ou X desmonta, B sai.'} Desmontar devolve metade do material.</p>`;
+    h += `<p style="margin:6px 0 0">Escolha e posicione dentro das estacas amarelas. ${toque ? 'Atacar põe, Arma troca a peça, Recarregar gira, Usar desmonta.' : 'Clique põe, R gira, 1 a 5 ou roda do mouse troca, F ou X desmonta, B sai.'} Desmontar devolve metade do material.</p>`;
   } else if (abaBase === 'deposito'){
     h += item(J.est.comida ? 'comer' : null, 'Comer', `Fome ${Math.round(J.fome)}/100 · +35`, '1 comida', !J.est.comida || J.fome > 92);
     h += item(J.est.agua ? 'beber' : null, 'Beber', `Sede ${Math.round(J.sede)}/100 · +40`, '1 água', !J.est.agua || J.sede > 92);
@@ -1039,7 +1039,7 @@ function hud(){
   const u = modo === 'jogo' ? usoCache : null, dica = u ? (u.f ? (toque ? 'Usar: ' : u.segura ? 'Segure F: ' : 'F: ') : '') + u.t : '';
   $('dica').hidden = !dica || buscaT > 0; if (dica) txtEl('dica', dica);
   $('cons').hidden = !cons.ativo;
-  if (cons.ativo){ const P0 = PECAS[cons.t]; txtEl('consN', `${P0.nome} · ${custoTxt(P0.custo)}`); txtEl('consM', cons.ok ? (toque ? 'Atacar põe · Recarregar gira · Arma troca · Usar desmonta' : 'Clique põe · R gira · Tab troca · F desmonta · B sai') : cons.motivo); $('consM').classList.toggle('mal', !cons.ok); }
+  if (cons.ativo){ const P0 = PECAS[cons.t]; txtEl('consN', `${P0.nome} · ${custoTxt(P0.custo)}`); txtEl('consM', cons.ok ? (toque ? 'Atacar põe · Recarregar gira · Arma troca · Usar desmonta' : 'Clique põe · R gira · 1–5 ou roda troca · F desmonta · B sai') : cons.motivo); $('consM').classList.toggle('mal', !cons.ok); }
   if (toque){
     txtEl('tA', cons.ativo ? 'Pôr' : A.corpo ? 'Bater' : 'Atirar'); txtEl('tR', cons.ativo ? 'Girar' : 'Recar.'); txtEl('tW', cons.ativo ? 'Peça' : 'Arma'); txtEl('tU', cons.ativo ? 'Tirar' : 'Usar'); txtEl('tB', cons.ativo ? 'Sair' : 'Obra');
     $('tC').classList.toggle('on', correTog); $('tK').hidden = !naBase;

@@ -264,6 +264,18 @@ details li b{color:var(--ink);font-weight:600}
 .indisponivel strong{font-size:1.25rem}
 .indisponivel p{margin:0;color:var(--muted)}
 /* Selo da prévia do admin (salao.js): jogo em desenvolvimento aberto com o painel logado */
+/* Status do jogo ou do personagem, enquanto Tab está apertada (Salao.status) */
+.salao-status{position:fixed;inset:0;z-index:2400;display:flex;padding:16px;overflow:hidden;pointer-events:none}
+.salao-status-cx{margin:auto;width:min(440px,100%);max-height:100%;overflow:hidden;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.5);opacity:.96}
+.salao-status-cx h2{margin:.1em 0 .5em}
+.salao-status-txt{margin:0 0 4px;color:var(--muted);font-size:.9rem}
+.salao-status-barras{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;margin:10px 0;font-size:.85rem}
+.salao-status-barras i{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.salao-status-barras b{display:block;height:100%;border-radius:99px;background:var(--brand)}
+.salao-status-barras em{font:600 .8rem var(--mono)}
+.salao-status-linhas{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:10px 0 0}
+.salao-status-linhas dt{color:var(--muted)}
+.salao-status-linhas dd{margin:0;text-align:right;font-weight:600}
 .previa-admin{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:1800;pointer-events:none;padding:5px 12px;border-radius:999px;background:var(--brand);color:var(--on-brand);font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;opacity:.92}
 /* Testador (shared/testes.js): selo "Versão de teste" + botão Avaliar e o formulário de avaliação */
 .teste-barra{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:1800;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font:600 12px/1.2 var(--body);box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;opacity:.95}

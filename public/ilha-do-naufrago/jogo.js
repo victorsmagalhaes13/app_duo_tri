@@ -812,23 +812,23 @@ function solta0(){ for (const k in tecla) tecla[k] = false; for (const k in tb) 
 const preso = () => document.pointerLockElement === cv;
 function prendeMouse(){ if (toque || !cv.requestPointerLock) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function soltaMouse(){ if (preso()) document.exitPointerLock(); }
-let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; if (modo === 'jogo') pausa(); } });
+let eraPreso = false; document.addEventListener('pointerlockchange', () => { if (preso()) eraPreso = true; else if (eraPreso){ eraPreso = false; S.soltouMouse(() => { if (modo === 'jogo') pausa(); }); } });
 function alternaCons(){ if (cons.ativo) saiCons(); else entraCons(); }
 function tocha(){ if (!J.tocha){ S.toast('Faça uma tocha em Fabricar (2 madeira, 3 fibra)', 1500); return; } J.tochaOn = !J.tochaOn; poeTocha(); S.sfx('tick'); }
 addEventListener('keydown', e => {
   if (modo === 'cinema'){ if (['Escape', 'Enter', 'Space'].includes(e.code)){ e.preventDefault(); cine.pular(); } return; }
-  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'fab') && !e.repeat && ['KeyP', 'KeyM', 'Escape', 'KeyC', 'Tab'].includes(e.code)){ e.preventDefault(); volta(); } return; }
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
+  if (modo !== 'jogo'){ if ((modo === 'pausa' || modo === 'fab') && !e.repeat && ['KeyP', 'Escape', 'KeyC'].includes(e.code)){ e.preventDefault(); volta(); } return; }
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; tecla[e.code] = true;
   if (cons.ativo){
-    const f = {KeyR: giraPeca, KeyX: desmonta, KeyF: desmonta, KeyB: saiCons, Escape: saiCons, Tab: () => proxPeca(1), KeyP: pausa, KeyM: pausa, KeyG: cheia, KeyV: alternaVisao, KeyC: () => menuFab('construir')};
+    const f = {KeyR: giraPeca, KeyX: desmonta, KeyF: desmonta, KeyB: saiCons, Escape: saiCons, KeyP: pausa, KeyG: cheia, KeyV: alternaVisao, KeyC: () => menuFab('construir')};
     if (/^Digit[1-7]$/.test(e.code)){ cons.t = ORDEM_CONS[+e.code.slice(5) - 1]; montaFant(); S.sfx('tick'); }
     if (f[e.code]) f[e.code](); return;
   }
-  const f = {KeyF: usa, KeyP: pausa, KeyM: pausa, Escape: pausa, KeyG: cheia, KeyV: alternaVisao, KeyQ: come, KeyE: bebe, KeyH: cura, KeyB: () => entraCons(), KeyC: () => menuFab(), Tab: () => menuFab(), KeyL: tocha};
+  const f = {KeyF: usa, KeyP: pausa, Escape: pausa, KeyG: cheia, KeyV: alternaVisao, KeyQ: come, KeyE: bebe, KeyH: cura, KeyB: () => entraCons(), KeyC: () => menuFab(), KeyL: tocha};
   if (/^Digit[1-7]$/.test(e.code)){ const id = ORDEM_ARMAS[+e.code.slice(5) - 1]; if (J.armas.includes(id)) trocaArma(id); else S.toast(`Você ainda não tem: ${ARMAS[id].nome.toLowerCase()}`, 1200); }
   if (f[e.code]) f[e.code]();
 });
-addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', () => { solta0(); if (modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') pausa(); });
+addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', e => { solta0(); if (!e.isTrusted && modo === 'jogo') pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && modo === 'jogo') salva(); });
 function gira(dx, dy, k){ ultGiro = tempo; if (eu.mira) k *= .6; camYaw -= dx * k; camPit = primeira ? lim(camPit + dy * k, -1.35, 1.35) : lim(camPit + dy * k, -.45, 1.1); }
 cv.addEventListener('mousedown', e => {
   if (modo !== 'jogo' || toque) return; if (!preso()){ prendeMouse(); arrasta = true; return; }
@@ -1134,7 +1134,7 @@ function hud(){
   const u = modo === 'jogo' ? usoCache : null, dica = u ? (u.f ? (toque ? 'Usar: ' : u.segura ? 'Segure F: ' : 'F: ') : '') + u.t : '';
   $('dica').hidden = !dica || buscaT > 0; if (dica) txtEl('dica', dica);
   $('cons').hidden = !cons.ativo;
-  if (cons.ativo){ const C = CONS[cons.t]; txtEl('consN', `${C.nome} · ${custoTxt(C.custo)}`); txtEl('consM', cons.ok ? (toque ? 'Bater põe · Mira gira · Arma troca · Usar desmonta' : 'Clique põe · R gira · Tab troca · F desmonta · B sai') : cons.motivo); $('consM').classList.toggle('mal', !cons.ok); }
+  if (cons.ativo){ const C = CONS[cons.t]; txtEl('consN', `${C.nome} · ${custoTxt(C.custo)}`); txtEl('consM', cons.ok ? (toque ? 'Bater põe · Mira gira · Arma troca · Usar desmonta' : 'Clique põe · R gira · 1–7 ou roda troca · F desmonta · B sai') : cons.motivo); $('consM').classList.toggle('mal', !cons.ok); }
   if (toque){
     txtEl('tA', cons.ativo ? 'Pôr' : A.tiro ? 'Atirar' : 'Bater'); txtEl('tR', cons.ativo ? 'Girar' : 'Mira'); txtEl('tW', cons.ativo ? 'Peça' : 'Arma'); txtEl('tU', cons.ativo ? 'Tirar' : 'Usar'); txtEl('tB', cons.ativo ? 'Sair' : 'Obra');
     $('tC').classList.toggle('on', correTog); $('tR').classList.toggle('on', !cons.ativo && miraSeg); $('tR').hidden = !cons.ativo && !A.tiro; $('tT').hidden = !J.tocha; $('tT').classList.toggle('on', !!J.tochaOn);

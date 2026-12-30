@@ -1107,8 +1107,7 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keyup', e => { const a = actOf(e.code); if (a === 'esq' || a === 'dir') keys[a] = false; });
-window.addEventListener('blur', () => { keys.esq = keys.dir = touch.esq = touch.dir = false; if (state === 'run' || state === 'push') togglePause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'run' || state === 'push')) togglePause(true); });
+window.addEventListener('blur', e => { keys.esq = keys.dir = touch.esq = touch.dir = false; if (!e.isTrusted && (state === 'run' || state === 'push')) togglePause(true); });
 
 function toqueAtivo(){ return view.classList.contains('toque'); }
 view.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') view.classList.add('toque'); }, true);

@@ -686,8 +686,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'Enter' && (state === 'menu' || state === 'over') && document.activeElement.tagName !== 'BUTTON'){ start(); }
 });
 addEventListener('keyup', e => { if (UP.includes(e.code)) releaseUp(); if (DOWN.includes(e.code)) releaseDown(); });
-addEventListener('blur', () => { releaseUp(); releaseDown(); if (state === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+addEventListener('blur', e => { releaseUp(); releaseDown(); if (!e.isTrusted && state === 'play') togglePause(); });
 
 let swipe = null;
 cv.addEventListener('pointerdown', e => {

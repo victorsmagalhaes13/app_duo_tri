@@ -312,7 +312,7 @@ const tempoQ = () => [20, 20, 20, 19, 18, 17, 16, 15, 15, 14][NV.nivel() - 1];
 /* ---------- Estado ---------- */
 let G = null, mode = S.store.get(ID + ':modo', 'classico');
 if (!['classico','duelo','relampago'].includes(mode)) mode = 'classico';
-let R = 0, spinning = false, lastSec = -1, pausedAt = 0;
+let R = 0, spinning = false, lastSec = -1;
 const decks = {};
 /** Sorteia a faixa pelo nível e tira a próxima pergunta do baralho daquela faixa (sem repetir até acabar). */
 function draw(k){
@@ -609,7 +609,7 @@ function newGame(){
 /* Laço dos cronômetros */
 function loop(){
   requestAnimationFrame(loop);
-  if (!G || G.over || pausedAt) return;
+  if (!G || G.over) return;
   const now = performance.now();
   if (G.mode === 'relampago'){
     const left = G.endAt - now, sec = Math.max(0, Math.ceil(left / 1000));
@@ -626,10 +626,6 @@ function loop(){
     if (left <= 0) answer(-1);
   }
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ pausedAt = performance.now(); }
-  else if (pausedAt){ const d = performance.now() - pausedAt; pausedAt = 0; if (G){ G.deadline += d; G.endAt += d; } }
-});
 
 /* ---------- Eventos ---------- */
 $('btnSpin').addEventListener('click', spin);

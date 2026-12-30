@@ -2461,7 +2461,7 @@ function pauseOverlay(){
   });
 }
 $('pauseBtn').addEventListener('click', () => { S.sfx('tick'); $('pauseBtn').blur(); togglePause(); });
-window.addEventListener('blur', () => { if (M && !M.paused && M.state !== 'end') togglePause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && M && !M.paused && M.state !== 'end') togglePause(); });
 
 /* ===== Entrada (teclado, toque e controle) ===== */
 const keys = new Set(), taps = { pass: false, lob: false, shoot: false, thru: false, skill: false },

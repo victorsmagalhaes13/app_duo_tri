@@ -145,7 +145,7 @@
       <button id="tA">Atirar</button><button id="tU">Agir</button><button id="tE">Carro</button><button id="tR">Recar.</button><button id="tC">Correr</button><button id="tW">Arma</button>
       <button id="tS" class="p">Sirene</button><button id="tT" class="p">Rádio</button>
       <button id="tM" class="p">Mapa</button><button id="tP" class="p" aria-label="Pausa">II</button></div>
-    <div class="overlay" id="ov"><div class="result" id="cx"></div></div>
+    <div class="overlay" id="ov"><div class="result" id="cx"><h2>Plantão 190</h2><p>Preparando a cidade…</p></div></div>
   </div></div>
   <div class="baixo">
     <section class="card"><p class="label">Sua carreira</p><div class="stats">
@@ -155,7 +155,7 @@
       <li><span class="kbd">E</span> entrar e sair da viatura · <span class="kbd">Espaço</span> freio de mão · <span class="kbd">H</span> sirene</li>
       <li><span class="kbd">F</span> agir: voz de prisão, algemar (segure), colocar na viatura, entregar no presídio, entrar na delegacia</li>
       <li><b>Clique</b> atira ou bate · <b>botão direito</b> mira · <span class="kbd">R</span> recarrega · <span class="kbd">1</span> a <span class="kbd">5</span> cassetete, taser, pistola, calibre 12 e fuzil</li>
-      <li><span class="kbd">T</span> troca o chamado do rádio · <span class="kbd">M</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
+      <li><span class="kbd">T</span> troca o chamado do rádio · <span class="kbd">P</span> mapa e pausa · <span class="kbd">G</span> tela cheia</li>
       <li>No celular: direcional à esquerda, arraste a tela para olhar e use os botões. Controle de videogame: gatilhos aceleram e freiam na viatura, miram e atiram a pé.</li></ul></details>
     <details class="card"><summary>Como trabalhar</summary><ul>
       <li><b>Chamados:</b> as denúncias chegam pelo rádio com endereço e prazo. Siga o losango amarelo e a linha do GPS no minimapa.</li>
@@ -170,9 +170,11 @@
 </div>
 <script src="../shared/salao.js"></script>
 <script src="../shared/teclas.js"></script>
-<script>Salao.teclas.definir({ acoes: [['up','Frente / acelerar','KeyW','ArrowUp'],['down','Trás / frear','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['run','Correr','ShiftLeft','ShiftRight'],['use','Agir (prender, algemar, entregar)','KeyF'],['car','Entrar / sair da viatura','KeyE'],['reload','Recarregar','KeyR'],['brake','Freio de mão','Space'],['siren','Sirene','KeyH'],['call','Trocar chamado','KeyT','Tab'],['w1','Cassetete','Digit1'],['w2','Taser','Digit2'],['w3','Pistola','Digit3'],['w4','Calibre 12','Digit4'],['w5','Fuzil','Digit5'],['pause','Pausa / mapa','KeyP','KeyM'],['full','Tela cheia','KeyG']] });</script>
+<script>Salao.teclas.definir({ acoes: [['up','Frente / acelerar','KeyW','ArrowUp'],['down','Trás / frear','KeyS','ArrowDown'],['left','Esquerda','KeyA','ArrowLeft'],['right','Direita','KeyD','ArrowRight'],['run','Correr','ShiftLeft','ShiftRight'],['use','Agir (prender, algemar, entregar)','KeyF'],['car','Entrar / sair da viatura','KeyE'],['reload','Recarregar','KeyR'],['brake','Freio de mão','Space'],['siren','Sirene','KeyH'],['call','Trocar chamado','KeyT'],['w1','Cassetete','Digit1'],['w2','Taser','Digit2'],['w3','Pistola','Digit3'],['w4','Calibre 12','Digit4'],['w5','Fuzil','Digit5'],['pause','Pausa / mapa','KeyP'],['full','Tela cheia','KeyG']] });</script>
 <script src="../shared/efeitos.js"></script>
 <script src="../shared/vendor/three.min.js"></script>
+<script src="visual.js"></script>
+<script src="modelos.js"></script>
 <script src="mundo.js"></script>
 <script src="jogo.js"></script>
 </body>

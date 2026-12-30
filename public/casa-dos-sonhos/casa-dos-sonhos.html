@@ -1593,7 +1593,6 @@ function sairFax(){
   $('gaveta').hidden = false; $('gavetaFax').hidden = true; $('hud').hidden = true; $('esponja').hidden = true;
   tudo();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausarFax(true); else if (fax && over.hidden) pausarFax(false); });
 
 /* ---------- Foto ---------- */
 $('bFoto').onclick = () => {

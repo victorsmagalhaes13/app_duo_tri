@@ -1090,7 +1090,7 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)){ takeBin(+e.key - 1); e.preventDefault(); }
   else if (e.key === 'Delete' || e.key === 'Backspace'){ trash(); e.preventDefault(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+window.addEventListener('blur', e => { if (!e.isTrusted && state === 'play') togglePause(); });
 $('#newBtn').onclick = showMenu;
 $('#pauseBtn').onclick = togglePause;
 window.addEventListener('resize', resize);
