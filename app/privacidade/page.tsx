@@ -105,13 +105,17 @@ export default function Page() {
           <b>Vercel:</b> hospedagem do site.
         </li>
         <li>
+          <b>MET Norway (instituto de meteorologia da Noruega):</b> a Miolim City busca lá a previsão do tempo do lugar que ela segue (São Paulo ou outro escolhido pela equipe). O serviço recebe o endereço IP e dados do navegador; a sua
+          localização e a sua conta não são enviadas.
+        </li>
+        <li>
           <b>Outros participantes da Miolim City:</b> apelido, avatar, suas partidas e vitórias nos eventos, o que você disser a quem aceitou o contato, as mensagens e ligações do celular e o endereço IP da conexão.
         </li>
         <li>
           <b>Autoridades:</b> quando a lei exigir.
         </li>
       </ul>
-      <p>Essas empresas podem guardar e tratar dados fora do Brasil, inclusive nos Estados Unidos.</p>
+      <p>Essas empresas podem guardar e tratar dados fora do Brasil, inclusive nos Estados Unidos e na Noruega.</p>
 
       <h2>5. Por quanto tempo guardamos</h2>
       <p>

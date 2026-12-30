@@ -2,9 +2,11 @@
    mesas, rodas de conversa e uma árvore com banco em volta. Também as estações de patinete da praça e da vila.
    A posição depende só da planta, então é igual para todos. */
 
-import { AVATAR_F, AVATAR_M, caixa, criarBoneco, type Avatar, type Boneco } from './avatar';
+import { AVATAR_F, AVATAR_M, caixa, criarBoneco, type Avatar, type Boneco, type Postura } from './avatar';
 import { LOJAS, fmtMoedas, type Loja } from './convivencia';
 import { criarItem, criarPatinete } from './itens3d';
+import type { AtividadeId } from './jardins';
+import type { Brinquedo } from './lugares';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -13,8 +15,10 @@ export const VILA_R = 32;
 export const ASSENTO = 0.46;
 const LOJA_D = 24, LOJA_L = 9, LOJA_P = 5.4;
 
-/** x, z, para onde a pessoa sentada olha, e o ponto (sx, sz) em que ela fica ao levantar. */
-export type Lugar = { x: number; z: number; ry: number; sx: number; sz: number };
+/** x, z, para onde a pessoa sentada olha, e o ponto (sx, sz) em que ela fica ao levantar. Nos jardins e na academia, a atividade do lugar e,
+    se ela não é sentada num banco, a postura em que a pessoa começa. brinquedo = lugar que se mexe (lugares.ts). dentro = há quantos
+    segundos está ocupado (-1 = vazio; só nos lugares que o usam, atualizado pelo Mundo a cada quadro). */
+export type Lugar = { x: number; z: number; ry: number; sx: number; sz: number; atividade?: AtividadeId; postura?: Postura | null; brinquedo?: Brinquedo; dentro?: number };
 export type Ponto = { x: number; z: number };
 export type VilaPlanta = Ponto & { ry: number; r: number };
 export type LojaMundo = { loja: Loja; x: number; z: number; ry: number; px: number; pz: number };
@@ -37,10 +41,10 @@ export type Obra = {
 const local = (v: VilaPlanta) => (x: number, z: number): [number, number] => [v.x + x * Math.cos(v.ry) + z * Math.sin(v.ry), v.z - x * Math.sin(v.ry) + z * Math.cos(v.ry)];
 
 export function lojasDaVila(v: VilaPlanta): LojaMundo[] {
-  const L = local(v);
-  return LOJAS.map((loja, i) => {
+  const L = local(v), LOJAS_VILA = LOJAS.filter(l => !l.onde);
+  return LOJAS_VILA.map((loja, i) => {
     // da esquerda para a direita de quem chega olhando para o fundo (-z)
-    const a = Math.PI + (LOJAS.length / 2 - 0.5 - i) * 0.56, [x, z] = L(Math.sin(a) * LOJA_D, Math.cos(a) * LOJA_D), k = LOJA_D - LOJA_P / 2 - 1.5, [px, pz] = L(Math.sin(a) * k, Math.cos(a) * k);
+    const a = Math.PI + (LOJAS_VILA.length / 2 - 0.5 - i) * 0.56, [x, z] = L(Math.sin(a) * LOJA_D, Math.cos(a) * LOJA_D), k = LOJA_D - LOJA_P / 2 - 1.5, [px, pz] = L(Math.sin(a) * k, Math.cos(a) * k);
     return { loja, x, z, ry: v.ry + a + Math.PI, px, pz };
   });
 }
@@ -50,6 +54,23 @@ const VENDEDORES: Partial<Avatar>[] = [
   { cabelo: 'cacheado', corTopo: '#5ad2e6', oculos: 'redondo' }, { cabelo: 'chanel', corTopo: '#8a6bff', cabeca: 'laco' }, { cabelo: 'coque', topo: 'vestido', corTopo: '#ff7f8e' },
   { cabelo: 'curto', cabeca: 'bone', corTopo: '#e9b75f', corExtra: '#ff6b4a' }, { cabelo: 'black', topo: 'camiseta', corTopo: '#2b3040', barba: 'cavanhaque' }, { cabelo: 'trancas', corTopo: '#6fdc8c', cabeca: 'gorro' },
 ];
+
+/** Vendedores atrás dos balcões: aparecem de perto e acenam para quem chega. */
+export function vendedores(o: Obra, lojas: LojaMundo[], alcance = 48): (dt: number, ex: number, ez: number) => void {
+  const gente = lojas.map((l, i) => {
+    const grupo = new o.T.Group(), av = { ...(i % 2 ? AVATAR_F : AVATAR_M), ...VENDEDORES[i % VENDEDORES.length] } as Avatar, d = -0.55; o.cena.add(grupo);
+    grupo.position.set(l.x + Math.sin(l.ry) * d, 0.2, l.z + Math.cos(l.ry) * d); grupo.rotation.y = l.ry;
+    const boneco: Boneco = criarBoneco(o.T, av, false); grupo.add(boneco.grupo);
+    return { g: grupo, boneco, l, perto: false };
+  });
+  return (dt, ex, ez) => {
+    for (const x of gente) {
+      const d = Math.hypot(x.l.x - ex, x.l.z - ez); x.g.visible = d < alcance; if (!x.g.visible) continue;
+      const perto = d < 7; if (perto && !x.perto) x.boneco.gesto('acenar'); x.perto = perto;
+      x.boneco.animar(dt, 0, false);
+    }
+  };
+}
 
 /** Constrói a vila e devolve os lugares para sentar e a animação dos vendedores. */
 export function fazVila(o: Obra, v: VilaPlanta, lojas: LojaMundo[]): { lugares: Lugar[]; anima: (dt: number, ex: number, ez: number, cam: { x: number; y: number; z: number }) => void } {
@@ -103,27 +124,18 @@ export function fazVila(o: Obra, v: VilaPlanta, lojas: LojaMundo[]): { lugares: 
   for (let i = 0; i < 8; i++) { const a = 0.62 + i / 7 * (Math.PI * 2 - 1.24), [x, z] = L(Math.sin(a) * (v.r - 1.4), Math.cos(a) * (v.r - 1.4)); postes(i, x, 2.2, z); bolas(i, x, 4.55, z, 0, 1, 1, 1, '#ffe2a6'); o.halo(x, 4.55, z, '#ffc46b', 4.2); o.rolo(x, z, 0.25); }
 
   // lojas e lanchonetes
-  const gente = lojas.map((l, i) => {
-    fazLoja(o, l); const grupo = new T.Group(); o.cena.add(grupo);
-    const av = { ...(i % 2 ? AVATAR_F : AVATAR_M), ...VENDEDORES[i] } as Avatar, d = -0.55;
-    grupo.position.set(l.x + Math.sin(l.ry) * d, 0.2, l.z + Math.cos(l.ry) * d); grupo.rotation.y = l.ry;
-    const boneco: Boneco = criarBoneco(T, av, false); grupo.add(boneco.grupo);
-    return { g: grupo, boneco, l, perto: false };
-  });
+  lojas.forEach(l => fazLoja(o, l)); const gente = vendedores(o, lojas);
   return {
     lugares,
     anima(dt, ex, ez, cam) {
       for (const g of guardas) g.visible = cam.y < 2 || cam.y > 7 || Math.hypot(g.position.x - cam.x, g.position.z - cam.z) > 3.4;
-      for (const x of gente) {
-        const d = Math.hypot(x.l.x - ex, x.l.z - ez); x.g.visible = d < 48; if (!x.g.visible) continue;
-        const perto = d < 7; if (perto && !x.perto) x.boneco.gesto('acenar'); x.perto = perto;
-        x.boneco.animar(dt, 0, false);
-      }
+      gente(dt, ex, ez);
     },
   };
 }
 
-function fazLoja(o: Obra, l: LojaMundo) {
+/** `leve` = só uma prateleira de produtos (onde há muitas lojas juntas). */
+export function fazLoja(o: Obra, l: LojaMundo, leve = false) {
   const { T } = o, g = new T.Group(), cor = l.loja.cor, W = LOJA_L, D = LOJA_P; g.position.set(l.x, 0, l.z); g.rotation.y = l.ry; o.cena.add(g);
   const peca = (geo: any, mat: any, x: number, y: number, z: number) => { const m = o.add(geo, mat, x, y, z, g); m.castShadow = m.receiveShadow = true; return m; };
   const parede = o.lam(l.loja.tipo === 'loja' ? '#fbe9d2' : '#fff4e3'), mCor = o.lam(cor), esc = o.lam('#171338'), madeira = o.lam('#a8683f');
@@ -141,8 +153,13 @@ function fazLoja(o: Obra, l: LojaMundo) {
   // vitrine do fundo: prateleiras com os produtos, ou roupas na arara
   if (l.loja.itens.length) {
     for (const [y, dz] of [[1.75, 0], [2.85, 0]]) peca(new T.BoxGeometry(W - 1.4, 0.08, 0.6), madeira, 0, y, -D / 2 + 0.7 + dz);
-    for (let i = 0; i < 10; i++) { const it = criarItem(T, l.loja.itens[i % l.loja.itens.length]); const alto = l.loja.itens[i % l.loja.itens.length] === 'balao'; it.scale.setScalar(alto ? 0.62 : 1.7); it.position.set(-3.2 + (i % 5) * 1.6, (i < 5 ? 1.79 : 2.89) + 0.14, -D / 2 + 0.75); g.add(it); }
+    for (let i = leve ? 5 : 0; i < 10; i++) { const it = criarItem(T, l.loja.itens[i % l.loja.itens.length]); const alto = l.loja.itens[i % l.loja.itens.length] === 'balao'; it.scale.setScalar(alto ? 0.62 : 1.7); it.position.set(-3.2 + (i % 5) * 1.6, (i < 5 ? 1.79 : 2.89) + 0.14, -D / 2 + 0.75); g.add(it); }
     l.loja.itens.forEach((id, i) => { if (id === 'balao') return; const it = criarItem(T, id); it.scale.setScalar(1.5); it.position.set(-3.1 + i * 0.75, 1.4, D / 2 - 0.75); g.add(it); });
+    if (leve) { const c = ['#ff7f8e', '#5ad2e6', '#e9b75f', '#8a6bff', '#6fdc8c']; for (let i = 0; i < 9; i++) peca(caixa(T, 0.5, 0.3 + (i % 3) * 0.12, 0.4, 0.05, 1), o.lam(c[(i * 2) % 5]), -3.2 + i * 0.8, 1.94 + (i % 3) * 0.06, -D / 2 + 0.72); }
+  } else if (l.loja.aba === 'cabelo') { // espelhos redondos e cadeiras
+    for (const x of [-2.6, 0, 2.6]) { const e = peca(new T.CylinderGeometry(0.78, 0.78, 0.08, 30), o.lam('#bfeaf2'), x, 2.75, -D / 2 + 0.45), a = peca(new T.TorusGeometry(0.8, 0.07, 8, 32), mCor, x, 2.75, -D / 2 + 0.48); e.rotation.x = Math.PI / 2; a.castShadow = false; peca(caixa(T, 0.8, 0.2, 0.7, 0.07), mCor, x, 1.15, -D / 2 + 1.4); peca(caixa(T, 0.8, 0.9, 0.18, 0.07), mCor, x, 1.65, -D / 2 + 1.1); peca(new T.CylinderGeometry(0.08, 0.3, 0.8, 14), esc, x, 0.64, -D / 2 + 1.4); }
+  } else if (l.loja.aba === 'extras') { // óculos nas prateleiras
+    for (const y of [1.75, 2.75]) { peca(new T.BoxGeometry(W - 1.4, 0.08, 0.5), madeira, 0, y, -D / 2 + 0.65); for (let i = 0; i < 6; i++) { const x = -3 + i * 1.2, m = o.lam(['#ff7f8e', '#171338', '#e9b75f', '#8a6bff'][(i + (y > 2 ? 2 : 0)) % 4]); for (const s of [-1, 1]) peca(new T.TorusGeometry(0.17, 0.035, 8, 20), m, x + s * 0.2, y + 0.3, -D / 2 + 0.75); peca(new T.BoxGeometry(0.1, 0.04, 0.04), m, x, y + 0.34, -D / 2 + 0.75); } }
   } else {
     const barra = peca(new T.CylinderGeometry(0.04, 0.04, W - 1.8, 8), madeira, 0, 3, -D / 2 + 0.8); barra.rotation.z = Math.PI / 2;
     ['#ff7f8e', '#5ad2e6', '#e9b75f', '#8a6bff', '#6fdc8c', '#ff6b4a', '#f4f1ea', '#2f6bff'].forEach((c, i) => { const x = -3 + i * 0.86, m = o.lam(c); peca(caixa(T, 0.5, 0.8, 0.16, 0.07), m, x, 2.45, -D / 2 + 0.8); for (const s of [-1, 1]) peca(caixa(T, 0.17, 0.36, 0.15, 0.06), m, x + s * 0.29, 2.64, -D / 2 + 0.8).rotation.z = s * 0.5; });

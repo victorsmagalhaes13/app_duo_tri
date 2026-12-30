@@ -2,11 +2,14 @@
    As moedas só existem na cidade: não são compradas nem têm valor em dinheiro. A carteira fica em Salao.store
    ("cidade:carteira", vai para a conta). O desenho 3D fica em vila.ts e itens3d.ts. */
 
+import type { Postura } from './avatar';
 import type { CidadeConfig } from './config';
+import type { ZonaId } from './lugares';
 
-export type ItemId = 'hamburguer' | 'batata' | 'refrigerante' | 'cafe' | 'bolo' | 'suco' | 'sorvete' | 'milkshake' | 'pipoca' | 'balao' | 'flor' | 'pelucia' | 'varinha' | 'bandeira' | 'bola' | 'celular';
-/** come = acaba depois de MORDIDAS usos; unico = compra uma vez só e fica com a pessoa (não ocupa a mão); os outros ficam na mão até a pessoa guardar. */
-export type Item = { nome: string; preco: number; come?: 'Comer' | 'Beber'; unico?: boolean };
+export type ItemId = 'hamburguer' | 'batata' | 'refrigerante' | 'cafe' | 'bolo' | 'suco' | 'sorvete' | 'milkshake' | 'pipoca' | 'balao' | 'flor' | 'pelucia' | 'varinha' | 'bandeira' | 'bola' | 'celular' | 'livro'
+  | 'revista' | 'raquete' | 'skate' | 'violao' | 'pandeiro' | 'microfone' | 'camera' | 'controle' | 'filhote' | 'aquario' | 'pirulito' | 'algodao' | 'chocolate' | 'pizza' | 'esfirra' | 'acai' | 'maca' | 'agua' | 'halter';
+/** come = acaba depois de MORDIDAS usos; unico = compra uma vez só e fica com a pessoa (não ocupa a mão); emprestado = só aparece na mão durante uma atividade dos jardins ou da academia, não se compra nem se guarda; os outros ficam na mão até a pessoa guardar. */
+export type Item = { nome: string; preco: number; come?: 'Comer' | 'Beber'; unico?: boolean; emprestado?: boolean };
 export const ITENS: Record<ItemId, Item> = {
   hamburguer: { nome: 'Hambúrguer', preco: 8, come: 'Comer' },
   batata: { nome: 'Batata frita', preco: 5, come: 'Comer' },
@@ -24,13 +27,35 @@ export const ITENS: Record<ItemId, Item> = {
   bandeira: { nome: 'Bandeira do Miolim', preco: 6 },
   bola: { nome: 'Bola', preco: 8 },
   celular: { nome: 'Celular', preco: 40, unico: true },
+  livro: { nome: 'Livro', preco: 0, emprestado: true },
+  revista: { nome: 'Revista em quadrinhos', preco: 6 },
+  raquete: { nome: 'Raquete', preco: 12 },
+  skate: { nome: 'Skate', preco: 18 },
+  violao: { nome: 'Violão', preco: 25 },
+  pandeiro: { nome: 'Pandeiro', preco: 10 },
+  microfone: { nome: 'Microfone', preco: 12 },
+  camera: { nome: 'Câmera', preco: 20 },
+  controle: { nome: 'Controle de videogame', preco: 15 },
+  filhote: { nome: 'Cachorrinho', preco: 30 },
+  aquario: { nome: 'Peixinho no aquário', preco: 14 },
+  pirulito: { nome: 'Pirulito', preco: 3, come: 'Comer' },
+  algodao: { nome: 'Algodão-doce', preco: 5, come: 'Comer' },
+  chocolate: { nome: 'Barra de chocolate', preco: 5, come: 'Comer' },
+  pizza: { nome: 'Fatia de pizza', preco: 7, come: 'Comer' },
+  esfirra: { nome: 'Esfirra', preco: 5, come: 'Comer' },
+  acai: { nome: 'Açaí', preco: 7, come: 'Comer' },
+  maca: { nome: 'Maçã do amor', preco: 5, come: 'Comer' },
+  agua: { nome: 'Garrafa de água', preco: 2, come: 'Beber' },
+  halter: { nome: 'Halteres', preco: 0, emprestado: true },
 };
 export const MORDIDAS = 3;
 export const itemOk = (v: unknown): ItemId | null => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(ITENS, v) ? (v as ItemId) : null);
 
-export type LojaId = 'celulares' | 'moda' | 'presentes' | 'brinquedos' | 'burger' | 'cafe' | 'sorveteria';
-/** Na ordem em que ficam no arco, da esquerda para a direita de quem chega. Sem itens = abre o editor de avatar. */
-export type Loja = { id: LojaId; nome: string; tipo: 'loja' | 'lanchonete'; cor: string; itens: ItemId[] };
+export type LojaId = 'celulares' | 'moda' | 'presentes' | 'brinquedos' | 'burger' | 'cafe' | 'sorveteria'
+  | 'livraria' | 'esportes' | 'musica' | 'tech' | 'pet' | 'doces' | 'salao' | 'otica' | 'pizzaria' | 'acai' | 'delicias' | 'fit';
+/** Na vila, na ordem em que ficam no arco, da esquerda para a direita de quem chega; no shopping, na ordem de `vagas` (lugares3d.ts, dez no
+    total). Sem itens = abre o editor de avatar, na parte `aba`. onde = sem ele, na vila. */
+export type Loja = { id: LojaId; nome: string; tipo: 'loja' | 'lanchonete'; cor: string; itens: ItemId[]; aba?: 'cabelo' | 'extras'; onde?: ZonaId };
 export const LOJAS: Loja[] = [
   { id: 'celulares', nome: 'Miolim Celulares', tipo: 'loja', cor: '#7fa8ff', itens: ['celular'] },
   { id: 'brinquedos', nome: 'Brinquedos', tipo: 'loja', cor: '#5ad2e6', itens: ['varinha', 'bandeira', 'bola'] },
@@ -39,6 +64,18 @@ export const LOJAS: Loja[] = [
   { id: 'burger', nome: 'Miolim Burger', tipo: 'lanchonete', cor: '#e9b75f', itens: ['hamburguer', 'batata', 'refrigerante'] },
   { id: 'cafe', nome: 'Café da Vila', tipo: 'lanchonete', cor: '#c98a5a', itens: ['cafe', 'bolo', 'suco'] },
   { id: 'sorveteria', nome: 'Sorveteria', tipo: 'lanchonete', cor: '#6fdc8c', itens: ['sorvete', 'milkshake', 'pipoca'] },
+  { id: 'livraria', nome: 'Livraria', tipo: 'loja', cor: '#e9b75f', itens: ['revista'], onde: 'shopping' },
+  { id: 'esportes', nome: 'Miolim Esportes', tipo: 'loja', cor: '#6fdc8c', itens: ['bola', 'raquete', 'skate'], onde: 'shopping' },
+  { id: 'musica', nome: 'Casa da Música', tipo: 'loja', cor: '#b99cff', itens: ['violao', 'pandeiro', 'microfone'], onde: 'shopping' },
+  { id: 'pizzaria', nome: 'Pizzaria', tipo: 'lanchonete', cor: '#ff6b4a', itens: ['pizza', 'esfirra', 'refrigerante'], onde: 'shopping' },
+  { id: 'acai', nome: 'Açaí e Sucos', tipo: 'lanchonete', cor: '#a06be0', itens: ['acai', 'suco', 'agua'], onde: 'shopping' },
+  { id: 'doces', nome: 'Doce Miolim', tipo: 'lanchonete', cor: '#ff8fb0', itens: ['pirulito', 'chocolate', 'bolo'], onde: 'shopping' },
+  { id: 'tech', nome: 'Miolim Tech', tipo: 'loja', cor: '#7fa8ff', itens: ['camera', 'controle'], onde: 'shopping' },
+  { id: 'pet', nome: 'Mundo Pet', tipo: 'loja', cor: '#ffb36b', itens: ['filhote', 'aquario'], onde: 'shopping' },
+  { id: 'salao', nome: 'Salão de Beleza', tipo: 'loja', cor: '#ff7f8e', itens: [], aba: 'cabelo', onde: 'shopping' },
+  { id: 'otica', nome: 'Ótica e Acessórios', tipo: 'loja', cor: '#5ad2e6', itens: [], aba: 'extras', onde: 'shopping' },
+  { id: 'delicias', nome: 'Delícias do Parque', tipo: 'lanchonete', cor: '#ff8fb0', itens: ['algodao', 'maca', 'pipoca'], onde: 'parque' },
+  { id: 'fit', nome: 'Bar Fit', tipo: 'lanchonete', cor: '#6fdc8c', itens: ['agua', 'suco', 'acai'], onde: 'academia' },
 ];
 
 /* ---------- Carteira ---------- */
@@ -61,7 +98,7 @@ function lerPedagio(v: unknown): Pedagio | null {
  *  passar por cima da carteira da conta antes de ela chegar. */
 export function lerCarteira(v: unknown, hoje = hojeLocal()): Carteira {
   if (!v || typeof v !== 'object') return { saldo: MOEDAS_INICIO, dia: hoje, jogos: 0, mao: null, usos: 0, celular: false, pedagio: null };
-  const o = v as Partial<Carteira>, naMao = itemOk(o.mao), mao = naMao && !ITENS[naMao].unico ? naMao : null, novo = typeof o.dia !== 'string' || o.dia < hoje;
+  const o = v as Partial<Carteira>, naMao = itemOk(o.mao), mao = naMao && !ITENS[naMao].unico && !ITENS[naMao].emprestado ? naMao : null, novo = typeof o.dia !== 'string' || o.dia < hoje;
   return {
     saldo: Math.min(TETO, inteiro(o.saldo, TETO) + (novo ? MOEDAS_DIA : 0)), dia: novo ? hoje : o.dia!, jogos: novo ? 0 : inteiro(o.jogos, JOGOS_DIA), mao, usos: mao ? inteiro(o.usos, MORDIDAS - 1) : 0, celular: o.celular === true, pedagio: lerPedagio(o.pedagio),
   };
@@ -84,6 +121,6 @@ export function pagarPedagio(c: Carteira, preco: number): Carteira | null {
   return n && { ...n, pedagio: { dia: c.dia, valor: preco, em: Date.now() } };
 }
 
-/** O que os outros veem além da posição: sentado, de patinete e o que está na mão. */
-export type Modo = { sentado: boolean; patinete: boolean; item: ItemId | null };
-export const MODO_NENHUM: Modo = { sentado: false, patinete: false, item: null };
+/** O que os outros veem além da posição: sentado (ou em outro lugar de atividade, com `postura`), de patinete e o que está na mão. */
+export type Modo = { sentado: boolean; patinete: boolean; postura: Postura | null; item: ItemId | null };
+export const MODO_NENHUM: Modo = { sentado: false, patinete: false, postura: null, item: null };

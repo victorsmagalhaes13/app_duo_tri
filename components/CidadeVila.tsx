@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import { ITENS, JOGOS_DIA, LOJAS, MOEDAS_DIA, MOEDAS_JOGO, MORDIDAS, fmtMoedas, pedagioPago, type Carteira, type ItemId, type LojaId } from '@/lib/cidade/convivencia';
+import { atividade as ativ, type AtividadeId } from '@/lib/cidade/jardins';
 import type { Acao } from '@/lib/cidade/mundo';
 import { CloseIcon } from './Icons';
 
@@ -13,15 +14,16 @@ export const Moeda = ({ size = 16 }: { size?: number }) => (
 const nomeLoja = (id: LojaId) => LOJAS.find(l => l.id === id)!;
 export const custo = (n: number) => (n ? fmtMoedas(n) : 'gratuito');
 
-export function BarraAcao({ acao, sentado, patinete, carteira, preco, onAgir, onPatinete, onUsar, onLargar }: {
-  acao: Acao | null; sentado: boolean; patinete: boolean; carteira: Carteira; preco: number; onAgir: () => void; onPatinete: () => void; onUsar: () => void; onLargar: () => void;
+export function BarraAcao({ acao, sentado, brinquedo, atividade, patinete, carteira, preco, onAgir, onAtividade, onPatinete, onUsar, onLargar }: {
+  acao: Acao | null; sentado: boolean; brinquedo: string | null; atividade: AtividadeId | null; onAtividade: () => void; patinete: boolean; carteira: Carteira; preco: number; onAgir: () => void; onPatinete: () => void; onUsar: () => void; onLargar: () => void;
 }) {
-  const item = carteira.mao && ITENS[carteira.mao];
+  const item = !atividade && carteira.mao && ITENS[carteira.mao];
   if (!acao && !sentado && !patinete && !item) return null;
   return (
     <section className="cid-acao" aria-label="O que dá para fazer aqui">
-      {sentado && <button className="cid-b cheio" onClick={onAgir}>Levantar <kbd className="kbd">E</kbd></button>}
-      {acao?.tipo === 'sentar' && (acao.ocupado ? <span className="cid-acao-txt">Lugar ocupado</span> : <button className="cid-b cheio" onClick={onAgir}>Sentar <kbd className="kbd">E</kbd></button>)}
+      {atividade && <button className="cid-b" onClick={onAtividade}>Abrir: {ativ(atividade).nome}</button>}
+      {sentado && <button className="cid-b cheio" onClick={onAgir}>{brinquedo ? `Sair: ${brinquedo}` : 'Levantar'} <kbd className="kbd">E</kbd></button>}
+      {acao?.tipo === 'sentar' && (acao.ocupado ? <span className="cid-acao-txt">Lugar ocupado</span> : acao.espera ? <span className="cid-acao-txt">{acao.nome}: próxima entrada em {acao.espera} s</span> : <button className="cid-b cheio" onClick={onAgir}>{acao.brinquedo || (acao.atividade ? ativ(acao.atividade).acao : 'Sentar')} <kbd className="kbd">E</kbd></button>)}
       {acao?.tipo === 'loja' && <button className="cid-b cheio" onClick={onAgir}>{nomeLoja(acao.loja).itens.length ? 'Comprar' : 'Trocar o visual'}: {nomeLoja(acao.loja).nome} <kbd className="kbd">E</kbd></button>}
       {acao?.tipo === 'estacao' && <button className="cid-b cheio" onClick={onAgir}>Pegar patinete: {preco && pedagioPago(carteira) ? 'pedágio pago' : custo(preco)} <kbd className="kbd">E</kbd></button>}
       {patinete && <button className="cid-b" onClick={onPatinete}>Descer do patinete <kbd className="kbd">F</kbd></button>}

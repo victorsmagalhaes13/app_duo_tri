@@ -2,11 +2,18 @@
    uma avenida à praça da fonte e aos bairros dos jogos (um por categoria, com os estandes espalhados), câmera, controles, colisão e os outros jogadores.
    A planta depende só da lista de jogos recebida, então é igual para todos. Peças repetidas são InstancedMesh. */
 
-import { caixa, criarBoneco, desenhaMarca, type Avatar, type Boneco, type Gesto } from './avatar';
-import type { CidadeConfig, Periodo } from './config';
+import { caixa, criarBoneco, desenhaMarca, nivelDe, type Avatar, type Boneco, type Gesto, type Postura } from './avatar';
+import { fazCeu, type CeuVivo } from './ceu3d';
+import type { Ceu } from './clima';
+import type { CidadeConfig } from './config';
 import { MODO_NENHUM, pedagio, type ItemId, type LojaId, type Modo } from './convivencia';
 import { SALAS, type EstadoEvento } from './eventos';
 import { PRANCHA, criarItem, criarPatinete, solta3D } from './itens3d';
+import { JARDIM_R, espalharJardins, type AtividadeId, type Jardim } from './jardins';
+import { fazJardins } from './jardins3d';
+import { estacoesDasZonas, posicionarZonas, type Mov, type ZonaId, type ZonaPlanta } from './lugares';
+import { lojasDasZonas } from './lugares3d';
+import { fazLugares } from './parque3d';
 import type { Pose } from './rede';
 import { ASSENTO, VILA_R, fazEstacao, fazVila, lojasDaVila, type Estacao, type EstacaoViva, type LojaMundo, type Lugar, type Obra, type VilaPlanta } from './vila';
 
@@ -16,9 +23,9 @@ type T3 = any;
 export type JogoCidade = { id: string; nome: string; cor: string; fundo: string; svg: string };
 export type RuaCidade = { id: string; nome: string; cor: string; jogos: JogoCidade[] };
 export type Estande = { jogo: JogoCidade; rua: string; cor: string; x: number; z: number; ry: number; px: number; pz: number; /** Onde o caminho até ele sai da rua. */ cx: number; cz: number };
-export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number; vila: VilaPlanta; lojas: LojaMundo[]; estacoes: Estacao[] };
+export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number; vila: VilaPlanta; lojas: LojaMundo[]; estacoes: Estacao[]; jardins: Jardim[]; zonas: ZonaPlanta[] };
 /** O que dá para fazer aqui, além de jogar. */
-export type Acao = { tipo: 'sentar'; ocupado: boolean } | { tipo: 'loja'; loja: LojaId } | { tipo: 'estacao' };
+export type Acao = { tipo: 'sentar'; ocupado: boolean; atividade?: AtividadeId; /** O que o botão diz num brinquedo e em quantos segundos dá para entrar (0 = já). */ brinquedo?: string; nome?: string; espera?: number } | { tipo: 'loja'; loja: LojaId } | { tipo: 'estacao' };
 /** Uma sala da rua "Eventos": o evento, o jogo e o que aparece no telão. */
 export type SalaCidade = { id: string; nome: string; estado: EstadoEvento; jogo: JogoCidade; quando: string; rotulo: string; carregou: boolean; linhas: { posicao: number; nome: string; valor: string; eu: boolean }[] };
 
@@ -29,8 +36,8 @@ export type EventosMundo = {
   sala: (id: string | null) => void;
   /** Lugar para sentar, balcão ou estação de patinete ao alcance (ou null). */
   acao: (a: Acao | null) => void;
-  /** Sentou, levantou, subiu ou desceu do patinete. */
-  modo: (sentado: boolean, patinete: boolean) => void;
+  /** Sentou, levantou, mudou de postura, subiu ou desceu do patinete. `atividade` = a do lugar (jardim ou academia) em que a pessoa está; `brinquedo` = o nome dele. */
+  modo: (m: { sentado: boolean; patinete: boolean; postura: Postura | null; atividade: AtividadeId | null; brinquedo: string | null }) => void;
   /** A cada quadro, a posição daqui. */
   mover: (x: number, z: number, ry: number, vel: number, ar: boolean) => void;
   distancia: (uid: string, d: number) => void;
@@ -97,19 +104,27 @@ export function montarPlanta(ruas: RuaCidade[]): Planta {
   raio += 9;
   const av = saida.find(r => r.id === 'convivencia')!; av.fim = raio - 4;
   const dv = raio + VILA_R - 6, vila: VilaPlanta = { x: Math.sin(av.ang) * dv, z: Math.cos(av.ang) * dv, ry: av.ang + Math.PI, r: VILA_R };
-  // Estações: na praça, uma de cada lado, viradas para a fonte; e na entrada da vila, perto de onde todos chegam.
+  // Estações: quatro em volta da praça, nos vãos entre as ruas, viradas para a fonte; na entrada da vila, perto de onde todos chegam; e nas zonas (lugares.ts).
   const naPraca = (a: number): Estacao => ({ x: Math.sin(a) * 23, z: Math.cos(a) * 23, ry: a + Math.PI, px: Math.sin(a) * 20.8, pz: Math.cos(a) * 20.8 });
   const c = Math.cos(vila.ry), s = Math.sin(vila.ry), em = (x: number, z: number) => [vila.x + x * c + z * s, vila.z - x * s + z * c], [ex, ez] = em(-10, 23), [px, pz] = em(-8.9, 21.1);
-  return { estandes, ruas: saida, salas, raio, vila, lojas: lojasDaVila(vila), estacoes: [naPraca(meia), naPraca(av.ang + meia), { x: ex, z: ez, ry: Math.atan2(px - ex, pz - ez), px, pz }] };
+  const iv = saida.indexOf(av), vaos = [...new Set([0, Math.floor(iv / 2), iv, iv + Math.floor((n - iv) / 2)])];
+  // Jardins de atividades: nos vãos verdes que sobram, sem mexer no lugar de mais nada.
+  const eixoRua = (r: { ang: number }) => [Math.sin(r.ang) * raio, Math.cos(r.ang) * raio];
+  const jardins = espalharJardins(raio, (x, z) => Math.min(
+    raio - 6 - Math.hypot(x, z), Math.hypot(x, z) - 36, Math.hypot(x - vila.x, z - vila.z) - vila.r - 3,
+    ...saida.map(r => { const [a, b] = eixoRua(r); return aoSegmento(x, z, 0, 0, a, b) - (r.id === 'convivencia' ? 7.4 : 6.4); }), ...salas.map(q => Math.hypot(x - q.x, z - q.z) - 6.8),
+    ...estandes.map(q => Math.min(Math.hypot(x - q.x, z - q.z) - 4.2, Math.hypot(x - q.px, z - q.pz) - 2.9, aoSegmento(x, z, q.cx, q.cz, q.px, q.pz) - 1.6)),
+  ), (x, z) => {
+    let m = Infinity, p: [number, number] = [0, 0];
+    for (const r of saida) { const dx = Math.sin(r.ang), dz = Math.cos(r.ang), k = Math.max(0, x * dx + z * dz), q = Math.hypot(x - dx * k, z - dz * k); if (q < m) { m = q; p = [dx * k, dz * k]; } }
+    return p;
+  });
+  // Shopping, academia, parquinho e parque: fora do calçadão, cada um no fim de uma rua.
+  const zonas = posicionarZonas(raio, av.ang, saida.filter(r => r.id !== 'convivencia').map(r => r.ang));
+  return { zonas, jardins, estandes, ruas: saida, salas, raio, vila, lojas: [...lojasDaVila(vila), ...lojasDasZonas(zonas)], estacoes: [...vaos.map(i => naPraca(saida[i].ang + meia)), ...estacoesDasZonas(zonas), { x: ex, z: ez, ry: Math.atan2(px - ex, pz - ez), px, pz }] };
 }
 
-const PALETA: Record<Periodo, { topo: string; meio: string; baixo: string; horizonte: string; nevoa: string; ceu: string; chao: string; hemi: number; sol: string; forca: number; estrelas: number }> = {
-  entardecer: { topo: '#1b1446', meio: '#6a2f86', baixo: '#ff6f86', horizonte: '#ffc766', nevoa: '#8a4a86', ceu: '#ffc4c9', chao: '#5a4aa8', hemi: 0.82, sol: '#ffd08a', forca: 0.72, estrelas: 0.55 },
-  noite: { topo: '#070a1c', meio: '#14163f', baixo: '#33256f', horizonte: '#1f6f8f', nevoa: '#1d1c4a', ceu: '#8fa8ff', chao: '#3b2f7a', hemi: 0.72, sol: '#9fc4ff', forca: 0.42, estrelas: 1 },
-  dia: { topo: '#2a86dc', meio: '#62c1ee', baixo: '#bfeaf2', horizonte: '#fff0c9', nevoa: '#bfe3ee', ceu: '#ffffff', chao: '#8fb8c9', hemi: 0.85, sol: '#fff3d6', forca: 0.68, estrelas: 0 },
-};
-
-type Remoto = { modo: Modo; patinete: any; mao: any; boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
+type Remoto = { /** Lugar em que está, quando ele se mexe ou conta o tempo, e há quantos segundos; `vista` = onde ela aparece, no brinquedo. */ lugar: Lugar | null; dentro: number; vista?: Mov | null; modo: Modo; patinete: any; mao: any; boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
 type Bloco = { x: number; z: number; w: number; d: number; s: number; c: number };
 type Sala = { k: string; g: any; cv: HTMLCanvasElement; tx: any; blocos: Bloco[]; rolos: { x: number; z: number; r: number }[]; feixe: any; tela: string; dados: SalaCidade | null; img: HTMLImageElement | null };
 
@@ -117,7 +132,7 @@ export class Mundo {
   readonly planta: Planta;
   eu = { x: 0, z: 0, y: 0, ry: 0, vy: 0, vel: 0 };
   yaw = 0; pitch = 0.3; zoom = 6.6;
-  private r: any; private cena: any; private cam: any; private sol: any; private frente: any; private hemi: any; private ceu: any;
+  private r: any; private cena: any; private cam: any; private sol: any; private frente: any; private hemi: any; private ceu!: CeuVivo;
   private boneco: Boneco; private meuRotulo: HTMLElement;
   private outros = new Map<string, Remoto>();
   private blocos: Bloco[] = []; private rolos: { x: number; z: number; r: number }[] = [];
@@ -126,7 +141,7 @@ export class Mundo {
   private perto: Estande | null = null; private salaPerto: string | null = null;
   private salas: (Sala | null)[] = Array(SALAS).fill(null); private blocosFixos: Bloco[] = []; private rolosFixos: { x: number; z: number; r: number }[] = [];
   private anima: ((t: number, dt: number) => void)[] = [];
-  private lugares: Lugar[] = []; private sentado: Lugar | null = null; private patinete: any = null; private mao: any = null; private item: ItemId | null = null;
+  private lugares: Lugar[] = []; private vivos: Lugar[] = []; private dentro = 0; private areas: { x: number; z: number; r: number }[] = []; private inicio = Date.now() / 1000 - performance.now() / 1000; private relogio = 0; private quadroZ = { t: 0, dt: 0, ex: 0, ez: 0, cam: { x: 0, y: 0, z: 0 } }; private sentado: Lugar | null = null; private patinete: any = null; private mao: any = null; private item: ItemId | null = null; private postura: Postura | null = null;
   private estacoes: EstacaoViva[] = []; private semPatinete = false; private acaoK = '';
   private confete: any = null; private feixe: any = null; private destaque = '';
   private lentos = 0; private pr = 1;
@@ -136,6 +151,7 @@ export class Mundo {
 
   constructor(private T: T3, private el: HTMLElement, private rotulos: HTMLElement, ruas: RuaCidade[], avatar: Avatar, apelido: string, private ev: EventosMundo, estande?: string | null) {
     this.planta = montarPlanta(ruas);
+    this.areas = [{ x: 0, z: 0, r: this.planta.raio }, ...[this.planta.vila, ...this.planta.zonas].map(v => ({ x: v.x, z: v.z, r: v.r - 0.7 }))];
     const toque = matchMedia('(pointer:coarse)').matches;
     const r = (this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }));
     this.pr = Math.min(devicePixelRatio || 1, toque ? 1.4 : 1.75);
@@ -152,9 +168,9 @@ export class Mundo {
     this.sol.castShadow = !toque;
     const s = this.sol.shadow; s.mapSize.set(2048, 2048); s.camera.left = s.camera.bottom = -32; s.camera.right = s.camera.top = 32; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0006; s.normalBias = 0.03;
 
-    this.fazCeu(); this.fazChao(); this.fazPraca(); this.fazRuas(); this.fazEstandes(toque); this.fazVerde(); this.fazConvivencia(); this.fazHorizonte(); this.fazHalos();
+    this.ceu = fazCeu({ T, cena: this.cena, cam: this.cam, hemi: this.hemi, luz: this.sol, leve: toque, zonas: this.planta.zonas, som: (n, f) => this.ev.som(n, f) });
+    this.fazChao(); this.fazPraca(); this.fazRuas(); this.fazEstandes(toque); this.fazVerde(); this.fazConvivencia(); this.fazHorizonte(); this.fazHalos();
     this.blocosFixos = this.blocos; this.rolosFixos = this.rolos;
-    this.periodo('entardecer');
 
     this.boneco = criarBoneco(T, avatar); this.cena.add(this.boneco.grupo);
     this.meuRotulo = this.fazRotulo(apelido, true);
@@ -182,34 +198,8 @@ export class Mundo {
   }
   private halo(x: number, y: number, z: number, cor: string, t = 3) { this.halos.push({ x, y, z, cor, t }); }
 
-  private fazCeu() {
-    const T = this.T, U = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, d: { value: new T.Color() }, e: { value: 1 }, s: { value: new T.Color() }, dir: { value: new T.Vector3(-0.55, 0.16, -0.82).normalize() } };
-    this.ceu = U;
-    const m = new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, fog: false, uniforms: U,
-      vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 v; uniform vec3 a, b, c, d, s, dir; uniform float e;
-        float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        void main(){
-          vec3 n = normalize(v); float y = n.y;
-          vec3 k = mix(d, c, smoothstep(-0.02, 0.13, y)); k = mix(k, b, smoothstep(0.1, 0.38, y)); k = mix(k, a, smoothstep(0.34, 0.85, y));
-          vec3 g = n * 170.0; float st = step(0.9975, h(floor(g))) * smoothstep(0.5, 0.0, length(fract(g) - 0.5)); k += st * e * smoothstep(0.08, 0.4, y);
-          float q = dot(n, dir); k += s * pow(max(q, 0.0), 14.0) * 0.38; k = mix(k, s * 1.12, smoothstep(0.9882, 0.9893, q));
-          gl_FragColor = vec4(k, 1.0);
-        }`,
-    });
-    const c = this.add(new T.SphereGeometry(600, 40, 24), m); this.anima.push(() => c.position.set(this.cam.position.x, 0, this.cam.position.z));
-    // nuvens
-    const rnd = sorteio(77), poe = this.varios(new T.IcosahedronGeometry(1, 2), this.luz('#ffffff', { transparent: true, opacity: 0.32, fog: false, depthWrite: false }), 70);
-    let i = 0;
-    for (let n = 0; n < 14; n++) { const a = rnd() * 6.28, d = 230 + rnd() * 130, y = 62 + rnd() * 60; for (let k = 0; k < 5; k++) poe(i++, Math.sin(a) * d + (k - 2) * 11 * Math.cos(a), y + rnd() * 5, Math.cos(a) * d - (k - 2) * 11 * Math.sin(a), 0, 13 - Math.abs(k - 2) * 3, 3.4, 9, ['#ffd9c2', '#ffb3bd', '#ffe9c4'][n % 3]); }
-  }
-  /** Céu, luzes e névoa conforme o ambiente escolhido pelo admin. */
-  private periodo(p: Periodo) {
-    const c = PALETA[p], U = this.ceu;
-    U.a.value.set(c.topo); U.b.value.set(c.meio); U.c.value.set(c.baixo); U.d.value.set(c.horizonte); U.e.value = c.estrelas; U.s.value.set(c.sol);
-    this.cena.fog.color.set(c.nevoa); this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi; this.sol.color.set(c.sol); this.sol.intensity = c.forca;
-  }
+  /** Céu, luzes, névoa e chuva: a hora e o clima de São Paulo ou o ambiente fixado pelo admin (clima.ts). */
+  tempoDaCidade(c: Ceu) { this.ceu.mudar(c); }
 
   private fazChao() {
     const T = this.T, R = this.planta.raio, rnd = sorteio(5);
@@ -282,7 +272,11 @@ export class Mundo {
     const ds: number[] = []; for (let d = 46; d < raio - 18; d += 14) ds.push(d);
     const banco = this.varios(caixa(T, 2.6, 0.16, 0.75, 0.07), this.lam('#ffffff'), ds.length * 2, true), pe = this.varios(new T.BoxGeometry(2.1, 0.42, 0.5), this.lam('#2a2466'), ds.length * 2, true);
     ds.forEach((d, i) => [-1, 1].forEach((s, k) => { const x = dx * d + dz * s * 6.3, z = dz * d - dx * s * 6.3, ry = Math.atan2(-dz * s, dx * s); banco(i * 2 + k, x, ASSENTO - 0.02, z, ry, 1, 1, 1, ['#9fe58a', '#e9b75f', '#ff7f8e'][(i + k) % 3]); pe(i * 2 + k, x, 0.2, z, ry); this.bloco(x, z, 1.4, 0.45, ry); this.lugaresNoBanco(x, z, ry); }));
-    const v = fazVila(obra, vila, lojas); this.lugares.push(...v.lugares); this.anima.push((_t, dt) => v.anima(dt, this.eu.x, this.eu.z, this.cam.position));
+    const js = fazJardins(obra, this.planta.jardins); this.lugares.push(...js.lugares); this.anima.push(() => js.perto(this.eu.x, this.eu.z, this.cam.position));
+    const zs = fazLugares(obra, this.planta.zonas, lojas); this.lugares.push(...zs.lugares);
+    this.anima.push((_t, dt) => zs.anima(Object.assign(this.quadroZ, { t: this.relogio, dt, ex: this.eu.x, ez: this.eu.z, cam: this.cam.position })));
+    const v = fazVila(obra, vila, lojas.filter(l => !l.loja.onde)); this.lugares.push(...v.lugares); this.anima.push((_t, dt) => v.anima(dt, this.eu.x, this.eu.z, this.cam.position));
+    this.vivos = this.lugares.filter(l => l.dentro !== undefined);
     this.estacoes = estacoes.map(e => fazEstacao(obra, e));
   }
 
@@ -419,7 +413,7 @@ export class Mundo {
     for (let i = 0; i < 90; i++) { const a = rnd() * 6.2832, d = raio + 5 + rnd() * 26; arv.push([Math.sin(a) * d, Math.cos(a) * d, 1 + rnd() * 0.9, rnd()]); }
     // a rua dos eventos é mais larga: nada de árvore dentro das salas
     const E = this.planta.estandes, longe = (x: number, z: number, m: number) => E.every(e => Math.hypot(x - e.x, z - e.z) > m && aoSegmento(x, z, e.cx, e.cz, e.px, e.pz) > m - 3);
-    for (const l of [arv, flo]) l.splice(0, l.length, ...l.filter(([x, z]) => longe(x, z, l === arv ? 5.8 : 4.4) && !this.planta.salas.some(s => Math.hypot(x - s.x, z - s.z) < 7.6) && Math.hypot(x - this.planta.vila.x, z - this.planta.vila.z) > VILA_R + 3));
+    for (const l of [arv, flo]) l.splice(0, l.length, ...l.filter(([x, z]) => longe(x, z, l === arv ? 5.8 : 4.4) && !this.planta.salas.some(s => Math.hypot(x - s.x, z - s.z) < 7.6) && [this.planta.vila, ...this.planta.zonas].every(v => Math.hypot(x - v.x, z - v.z) > v.r + 3) && this.planta.jardins.every(j => Math.hypot(x - j.x, z - j.z) > JARDIM_R + (l === arv ? 1.8 : 0.5))));
     const tronco = this.varios(new T.CylinderGeometry(0.16, 0.26, 2, 8), this.lam('#6b3f5a'), arv.length, true), copa = this.varios(new T.IcosahedronGeometry(1, 2), this.lam('#ffffff'), arv.length * 3, true);
     const cores = [['#ff7f8e', '#ff9aa6', '#f2637a'], ['#e9b75f', '#f7cf7c', '#de9d45'], ['#3cc7b4', '#5ad2e6', '#2aa9a4'], ['#b06be0', '#c78bf0', '#8f55cc'], ['#3fbf83', '#63d69b', '#2d9d70']];
     arv.forEach(([x, z, s, c], i) => {
@@ -436,7 +430,7 @@ export class Mundo {
     const t = this.tela(128, 256, (c, w, h) => { c.fillStyle = '#5a5a78'; c.fillRect(0, 0, w, h); for (let y = 8; y < h - 8; y += 16) for (let x = 7; x < w - 8; x += 15) { const k = rnd(); c.fillStyle = k < 0.42 ? '#3c3c58' : k < 0.7 ? '#ffe0a0' : k < 0.86 ? '#ffb0b8' : '#b5f2ff'; c.fillRect(x, y, 9, 10); } });
     const g = new T.BoxGeometry(1, 1, 1), u = g.attributes.uv; for (let i = 8; i < 12; i++) u.setXY(i, 0.01, 0.01); // teto sem janelas
     const predio = this.varios(g, this.luz('#ffffff', { map: t }), N), topo = this.varios(new T.BoxGeometry(1, 1, 1), this.luz('#ffffff'), N);
-    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + rnd() * 0.03, v = this.planta.vila; let d = R + 36 + (i % 3) * 17 + rnd() * 9; while (Math.hypot(Math.sin(a) * d - v.x, Math.cos(a) * d - v.z) < VILA_R + 16) d += 6; const h = 14 + rnd() * 26 + (i % 3) * 10, w = 8 + rnd() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d; predio(i, x, h / 2, z, a, w, h, w, ['#8a78ff', '#b46ad8', '#5f7bea', '#e0708f', '#4aa7c4'][i % 5]); topo(i, x, h + 0.25, z, a, w * 1.03, 0.5, w * 1.03, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); }
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + rnd() * 0.03, fora = [this.planta.vila, ...this.planta.zonas]; let d = R + 36 + (i % 3) * 17 + rnd() * 9; while (fora.some(v => Math.hypot(Math.sin(a) * d - v.x, Math.cos(a) * d - v.z) < v.r + 16)) d += 6; const h = 14 + rnd() * 26 + (i % 3) * 10, w = 8 + rnd() * 6, x = Math.sin(a) * d, z = Math.cos(a) * d; predio(i, x, h / 2, z, a, w, h, w, ['#8a78ff', '#b46ad8', '#5f7bea', '#e0708f', '#4aa7c4'][i % 5]); topo(i, x, h + 0.25, z, a, w * 1.03, 0.5, w * 1.03, ['#e9b75f', '#ff7f8e', '#5ad2e6'][i % 3]); }
     // dirigível
     const z = new T.Group(); this.cena.add(z); this.add(new T.SphereGeometry(4, 30, 20), this.lam('#e9b75f', { emissive: '#e9b75f', emissiveIntensity: 0.25 }), 0, 0, 0, z).scale.set(2.3, 1, 1); this.add(caixa(T, 4, 1.1, 1.5, 0.35), this.lam('#5ad2e6'), 0, -4.3, 0, z);
     for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const b = new T.Group(); b.rotation.x = r; z.add(b); this.add(caixa(T, 2.6, 2.4, 0.3, 0.12), this.lam('#ff7f8e'), -7.6, 2.4, 0, b); }
@@ -451,17 +445,17 @@ export class Mundo {
     this.halos.forEach((h, i) => { p.set([h.x, h.y, h.z], i * 3); k.set(h.cor); c.set([k.r, k.g, k.b], i * 3); s[i] = h.t; });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('cor', new T.BufferAttribute(c, 3)); g.setAttribute('t', new T.BufferAttribute(s, 1));
     const m = new T.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { alt: { value: 700 } },
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { alt: { value: 700 }, luz: { value: 1 } },
       vertexShader: 'attribute vec3 cor; attribute float t; varying vec3 v; varying float f; uniform float alt; void main(){ v = cor; vec4 q = modelViewMatrix * vec4(position, 1.0); f = smoothstep(150.0, 40.0, -q.z) * smoothstep(1.0, 5.0, -q.z); gl_PointSize = min(420.0, t * alt / -q.z); gl_Position = projectionMatrix * q; }',
-      fragmentShader: 'varying vec3 v; varying float f; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.4); gl_FragColor = vec4(v * a * f * 0.62, 1.0); }',
+      fragmentShader: 'uniform float luz; varying vec3 v; varying float f; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.4); gl_FragColor = vec4(v * a * f * 0.62 * luz, 1.0); }',
     });
     const pts = new T.Points(g, m); pts.frustumCulled = false; this.cena.add(pts);
-    this.anima.push(() => { m.uniforms.alt.value = this.r.domElement.height * 0.9; });
+    this.anima.push(() => { m.uniforms.alt.value = this.r.domElement.height * 0.9; m.uniforms.luz.value = 0.3 + 0.7 * this.ceu.lampadas; });
   }
 
-  /** Controle do admin: ambiente, confete e estande em destaque. */
+  /** Controle do admin: patinetes, confete e estande em destaque (o céu vem por tempoDaCidade). */
   configurar(c: CidadeConfig) {
-    const T = this.T; this.periodo(c.periodo);
+    const T = this.T;
     this.semPatinete = !c.patinete.ativo; this.estacoes.forEach(e => e.placa(c.patinete.ativo ? pedagio(c) : null));
     if (this.semPatinete) this.montar(false);
     if (c.festa && !this.confete) {
@@ -586,7 +580,7 @@ export class Mundo {
   entrou(uid: string, apelido: string, avatar: Avatar, p: Pose) {
     this.saiu(uid);
     const boneco = criarBoneco(this.T, avatar); this.cena.add(boneco.grupo);
-    this.outros.set(uid, { modo: MODO_NENHUM, patinete: null, mao: null, boneco, x: p[0], z: p[1], ry: p[2], y: 0, vy: 0, alvo: p, rotulo: this.fazRotulo(apelido), altura: boneco.altura });
+    this.outros.set(uid, { lugar: null, dentro: 0, modo: MODO_NENHUM, patinete: null, mao: null, boneco, x: p[0], z: p[1], ry: p[2], y: 0, vy: 0, alvo: p, rotulo: this.fazRotulo(apelido), altura: boneco.altura });
   }
   saiu(uid: string) { const o = this.outros.get(uid); if (o) { this.vestir(o, MODO_NENHUM); o.boneco.soltar(); o.rotulo.remove(); this.outros.delete(uid); } }
   pose(uid: string, p: Pose) {
@@ -598,18 +592,26 @@ export class Mundo {
   trocaAvatar(uid: string | null, a: Avatar) {
     const b = criarBoneco(this.T, a); this.cena.add(b.grupo);
     // O patinete e o item passam para o boneco novo.
-    const passa = (velho: Boneco, pat: any, mao: any, sentado: boolean) => { velho.segurar(null); if (pat) b.grupo.add(pat); b.segurar(mao); b.postura(sentado ? ASSENTO : 0, pat ? PRANCHA : 0); velho.soltar(); };
-    if (uid === null) { passa(this.boneco, this.patinete, this.mao, !!this.sentado); this.boneco = b; return; }
+    const passa = (velho: Boneco, pat: any, mao: any, sentado: boolean, postura: Postura | null) => { velho.segurar(null); if (pat) b.grupo.add(pat); b.segurar(mao); b.postura(sentado && !postura ? ASSENTO : 0, pat ? PRANCHA : 0); b.posar(postura); velho.soltar(); };
+    if (uid === null) { passa(this.boneco, this.patinete, this.mao, !!this.sentado, this.postura); this.boneco = b; return; }
     const o = this.outros.get(uid); if (!o) { b.soltar(); return; }
-    passa(o.boneco, o.patinete, o.mao, o.modo.sentado); o.boneco = b; o.altura = b.altura;
+    passa(o.boneco, o.patinete, o.mao, o.modo.sentado, o.modo.postura); o.boneco = b; o.altura = b.altura;
   }
   /** Aplica em outra pessoa o que ela está fazendo. */
   modo(uid: string, m: Modo) { const o = this.outros.get(uid); if (o) this.vestir(o, m); }
   private vestir(o: Remoto, m: Modo) {
     if (m.patinete !== o.modo.patinete) { if (o.patinete) { solta3D(o.patinete); o.patinete = null; } if (m.patinete) o.boneco.grupo.add((o.patinete = criarPatinete(this.T, '#5ad2e6'))); }
     if (m.item !== o.modo.item) { o.boneco.segurar(null); if (o.mao) solta3D(o.mao); o.mao = m.item ? criarItem(this.T, m.item) : null; o.boneco.segurar(o.mao); }
-    if (m.sentado !== o.modo.sentado || m.patinete !== o.modo.patinete) o.boneco.postura(m.sentado ? ASSENTO : 0, m.patinete ? PRANCHA : 0);
+    if (m.sentado !== o.modo.sentado || m.patinete !== o.modo.patinete || m.postura !== o.modo.postura) { o.boneco.postura(m.sentado && !m.postura ? ASSENTO : 0, m.patinete ? PRANCHA : 0); o.boneco.posar(m.postura); }
+    if (m.sentado !== o.modo.sentado) { o.lugar = null; o.dentro = 0; }
     o.modo = m;
+  }
+  /** Lugar vivo (brinquedo ou aparelho) em que outra pessoa está, achado pelo ponto que ela envia. */
+  private lugarDe(o: Remoto) {
+    if (!o.modo.sentado) return null;
+    const perto = (l: Lugar) => Math.abs(o.alvo[0] - l.x) < 0.2 && Math.abs(o.alvo[1] - l.z) < 0.2;
+    if (!o.lugar || !perto(o.lugar)) { const l = this.vivos.find(perto) || null; if (l !== o.lugar) { o.lugar = l; o.dentro = 0; } }
+    return o.lugar;
   }
   /** Item na sua mão (null = nada). */
   segurar(id: ItemId | null) {
@@ -617,7 +619,9 @@ export class Mundo {
     this.boneco.segurar(null); if (this.mao) solta3D(this.mao);
     this.item = id; this.mao = id ? criarItem(this.T, id) : null; this.boneco.segurar(this.mao);
   }
-  private ajeita() { this.boneco.postura(this.sentado ? ASSENTO : 0, this.patinete ? PRANCHA : 0); this.ev.modo(!!this.sentado, !!this.patinete); }
+  private ajeita() { this.boneco.postura(this.sentado && !this.postura ? ASSENTO : 0, this.patinete ? PRANCHA : 0); this.boneco.posar(this.postura); this.ev.modo({ sentado: !!this.sentado, patinete: !!this.patinete, postura: this.postura, atividade: this.sentado?.atividade || null, brinquedo: this.sentado?.brinquedo?.nome || null }); }
+  /** Muda a postura de quem está num lugar de yoga ou de descanso. */
+  posar(p: Postura) { if (!this.sentado?.postura || p === this.postura) return; this.postura = p; this.ajeita(); }
   /** Sobe no patinete ou desce dele (ele volta sozinho para a estação). */
   montar(on: boolean) {
     if (on === !!this.patinete || (on && this.semPatinete)) return;
@@ -628,15 +632,23 @@ export class Mundo {
   /** Assento mais próximo ao alcance; prefere um livre. */
   private lugarPerto() {
     let m: Lugar | null = null, n = 1.55, cheio: Lugar | null = null;
-    for (const l of this.lugares) { const d = Math.min(Math.hypot(l.x - this.eu.x, l.z - this.eu.z), Math.hypot(l.sx - this.eu.x, l.sz - this.eu.z)); if (d < n) { if (this.ocupado(l)) cheio = l; else { n = d; m = l; } } }
+    for (const l of this.lugares) {
+      const b = l.brinquedo; let d = b ? Math.hypot(b.porta.x - this.eu.x, b.porta.z - this.eu.z) * 1.55 / b.alcance : Math.min(Math.hypot(l.x - this.eu.x, l.z - this.eu.z), Math.hypot(l.sx - this.eu.x, l.sz - this.eu.z));
+      if (b && d < 1.55) d += b.mov(this.relogio, 0).y * 1e-4; // no mesmo brinquedo, o lugar mais baixo agora (a cabine que está embaixo)
+      if (d < n) { if (this.ocupado(l)) cheio = l; else { n = d; m = l; } }
+    }
     return { livre: m as Lugar | null, cheio };
   }
   /** Senta no lugar livre mais próximo. */
   sentar(): boolean {
-    const l = this.lugarPerto().livre; if (!l || this.sentado || this.patinete || this.eu.y > 0) return false;
-    this.sentado = l; Object.assign(this.eu, { x: l.x, z: l.z, ry: l.ry, vel: 0, vy: 0, y: 0 }); this.ajeita(); return true;
+    const l = this.lugarPerto().livre; if (!l || this.sentado || this.patinete || this.eu.y > 0 || l.brinquedo?.espera?.(this.relogio)) return false;
+    this.dentro = 0;
+    this.sentado = l; this.postura = l.postura || null;
+    if (l.brinquedo) { this.yaw = l.brinquedo.mov(this.relogio, 0).ry + Math.PI + (l.postura ? Math.PI : 0); this.pitch = 0.22; }
+    else if (l.postura) { this.yaw = l.ry + 0.55; this.pitch = l.postura === 'deitar' ? 0.62 : 0.24; } // de frente, para ver o próprio avatar
+    Object.assign(this.eu, { x: l.x, z: l.z, ry: l.ry, vel: 0, vy: 0, y: 0 }); this.ajeita(); return true;
   }
-  levantar() { const l = this.sentado; if (!l) return; this.sentado = null; this.eu.x = l.sx; this.eu.z = l.sz; this.ajeita(); }
+  levantar() { const l = this.sentado; if (!l) return; this.sentado = null; this.postura = null; this.eu.x = l.sx; this.eu.z = l.sz; this.ajeita(); }
   gesto(uid: string | null, g: Gesto) { (uid === null ? this.boneco : this.outros.get(uid)?.boneco)?.gesto(g); }
   /** Balão de fala sobre a cabeça (null = você). */
   fala(uid: string | null, texto: string) {
@@ -654,15 +666,19 @@ export class Mundo {
     this.levantar();
     Object.assign(this.eu, { x: e.px, z: e.pz, y: 0, vy: 0, vel: 0, ry: e.ry }); this.yaw = e.ry; this.pitch = 0.16; return true;
   }
+  /** Entrada de um jardim, de frente para ele. */
+  irParaJardim(i: number) { const j = this.planta.jardins[i]; if (!j) return; this.levantar(); Object.assign(this.eu, { x: j.px, z: j.pz, y: 0, vy: 0, vel: 0, ry: j.ry + Math.PI }); this.yaw = j.ry; this.pitch = 0.22; }
   /** Vila de convivência (onde todos chegam, cada um num ponto da entrada), ou o balcão de uma loja. */
   irParaVila(loja?: LojaId) {
     this.levantar(); const l = this.planta.lojas.find(x => x.loja.id === loja), v = this.planta.vila;
     if (l) { Object.assign(this.eu, { x: l.px, z: l.pz, y: 0, vy: 0, vel: 0, ry: l.ry + Math.PI }); this.yaw = l.ry; this.pitch = 0.12; }
     else { const a = v.ry + Math.random() * 0.5 - 0.25, d = 16 + Math.random() * 6; Object.assign(this.eu, { x: v.x + Math.sin(a) * d, z: v.z + Math.cos(a) * d, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.2; }
   }
+  /** Entrada do shopping, da academia, do parquinho ou do parque, olhando para dentro. */
+  irParaZona(id: ZonaId) { const v = this.planta.zonas.find(x => x.id === id); if (!v) return; this.levantar(); Object.assign(this.eu, { x: v.px, z: v.pz, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.16; }
   /** Joystick na tela: -1 a 1 em cada eixo (y para cima = frente). */
   toque(x: number, y: number) { this.joy.x = x; this.joy.y = y; }
-  pular() { if (this.sentado) { this.levantar(); return; } if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
+  pular() { if (this.sentado) { if (!this.sentado.brinquedo) this.levantar(); return; } if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
   correr(v: boolean) { this.correndo = v; }
   soltaTeclas() { this.teclas.clear(); this.joy.x = this.joy.y = 0; }
 
@@ -691,7 +707,10 @@ export class Mundo {
     const ro = new ResizeObserver(() => this.medir()); ro.observe(this.el); this.soltar.push(() => ro.disconnect());
   }
   private mudaZoom(k: number) { this.zoom = Math.max(2.6, Math.min(15, this.zoom * k)); }
-  private medir() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 68 : 58; this.cam.updateProjectionMatrix(); }
+  private medir() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 68 : 58; if (this.embaixo && w < h && w <= 760) this.cam.setViewOffset(w, h, 0, h * 0.2, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); }
+  private embaixo = false;
+  /** Há uma tela na metade de baixo (celular em pé, .cid-ativ em cidade.css): o avatar sobe para continuar à vista. */
+  telaEmbaixo(v: boolean) { if (v !== this.embaixo) { this.embaixo = v; this.medir(); } }
 
   private colide() {
     const p = this.eu, R = 0.42;
@@ -703,9 +722,9 @@ export class Mundo {
       if (d > 1e-4) { ex *= R / d; ez *= R / d; } else if (b.w - Math.abs(lx) < b.d - Math.abs(lz)) { ex = Math.sign(lx) * (b.w + R) - qx; ez = 0; } else { ez = Math.sign(lz) * (b.d + R) - qz; ex = 0; }
       const nx = qx + ex, nz = qz + ez; p.x = b.x + nx * b.c + nz * b.s; p.z = b.z - nx * b.s + nz * b.c;
     }
-    // Limite: o calçadão ou a vila, que se encostam na entrada. Fora dos dois, volta para a borda mais próxima.
-    const d = Math.hypot(p.x, p.z), M = this.planta.raio, v = this.planta.vila, vx = p.x - v.x, vz = p.z - v.z, e = Math.hypot(vx, vz), N = v.r - 0.7;
-    if (d > M && e > N) { if (d - M < e - N) { p.x *= M / d; p.z *= M / d; } else { p.x = v.x + vx * N / e; p.z = v.z + vz * N / e; } }
+    // Limite: o calçadão, a vila e os lugares grandes, que se encostam nas entradas. Fora de todos, volta para a borda mais próxima.
+    let a = this.areas[0], sobra = Infinity; for (const q of this.areas) { const s = Math.hypot(p.x - q.x, p.z - q.z) - q.r; if (s < sobra) { sobra = s; a = q; } }
+    if (sobra > 0) { const k = a.r / (a.r + sobra); p.x = a.x + (p.x - a.x) * k; p.z = a.z + (p.z - a.z) * k; }
   }
   /** A câmera encosta em paredes e colunas em vez de atravessá-las. */
   private livreAte(tx: number, tz: number, dx: number, dz: number, dist: number) {
@@ -716,14 +735,17 @@ export class Mundo {
   /** Um passo do mundo (o teste automático chama direto). */
   passoDe(agora: number, desenha = true) {
     const bruto = (agora - this.antes) / 1000; this.antes = agora;
-    const dt = Math.min(0.05, Math.max(0, bruto)), p = this.eu; this.tempo += dt;
+    const dt = Math.min(0.05, Math.max(0, bruto)), p = this.eu; this.tempo += dt; this.relogio = this.inicio + agora / 1000;
     // Aparelho lento: baixa a resolução aos poucos.
     if (desenha && !document.hidden) { this.lentos = bruto > 0.03 && bruto < 0.5 ? this.lentos + 1 : Math.max(0, this.lentos - 1); if (this.lentos > 90 && this.pr > 0.75) { this.lentos = 0; this.pr = Math.max(0.75, this.pr * 0.82); this.r.setPixelRatio(this.pr); this.medir(); } }
     const k = this.teclas, t = (a: string, b: string) => (k.has(a) || k.has(b) ? 1 : 0);
     let mx = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft') + this.joy.x, my = t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown') + this.joy.y;
     if (this.pausado) mx = my = 0;
     const forca = Math.min(1, Math.hypot(mx, my)), corre = this.correndo || k.has('ShiftLeft') || k.has('ShiftRight');
-    if (this.sentado && forca > 0.3) this.levantar();
+    if (this.sentado && !this.sentado.brinquedo && forca > 0.3) this.levantar();
+    if (this.sentado) { this.dentro += dt; if (this.sentado.brinquedo?.dura && this.dentro > this.sentado.brinquedo.dura) this.levantar(); }
+    for (const l of this.vivos) l.dentro = -1;
+    if (this.sentado?.dentro !== undefined) this.sentado.dentro = this.dentro;
     const pat = !!this.patinete, anda = this.sentado ? 0 : forca;
     p.vel += (anda * (pat ? (corre ? 16 : 12) : corre ? 9.6 : 5.4) - p.vel) * Math.min(1, dt * (pat ? (anda ? 1.8 : 3) : 10)); if (p.vel < 0.05) p.vel = 0;
     if (anda > 0.05) {
@@ -735,13 +757,18 @@ export class Mundo {
     if (p.vy || p.y > 0) { p.vy -= 17 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; } }
     if (!this.sentado) this.colide();
     if (pat) this.patinete.userData.rodas.forEach((r: any) => (r.rotation.x += p.vel * dt / 0.115));
-    const b = this.boneco; b.grupo.position.set(p.x, p.y + this.piso(p.x, p.z), p.z); b.grupo.rotation.y = p.ry; b.animar(dt, p.vel, p.y > 0);
+    // No brinquedo, o boneco e a câmera vão com ele; `eu` fica no ponto do lugar, que é o que a rede leva.
+    const mov: Mov | null = this.sentado?.brinquedo?.mov(this.relogio, this.dentro) || null, onde = mov || p;
+    const b = this.boneco; b.grupo.position.set(onde.x, mov ? mov.y : p.y + this.piso(p.x, p.z), onde.z); b.grupo.rotation.set(mov?.incl || 0, onde.ry, 0, 'YXZ'); b.animar(dt, p.vel, p.y > 0);
+    if (mov && this.sentado!.brinquedo!.segue && this.tempo - this.arrastou > 1.2) { const d = mov.ry + Math.PI - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 2.4); }
     this.ev.mover(p.x, p.z, p.ry, p.vel, p.y > 0);
 
     this.outros.forEach((o, uid) => {
       const [ax, az, ar, v] = o.alvo, s = Math.min(1, dt * 11); o.x += (ax - o.x) * s; o.z += (az - o.z) * s; let d = ar - o.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); o.ry += d * s;
       if (o.vy || o.y > 0) { o.vy -= 17 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; } }
-      o.boneco.grupo.position.set(o.x, o.y + this.piso(o.x, o.z), o.z); o.boneco.grupo.rotation.y = o.ry; o.boneco.animar(dt, Math.max(0, Math.min(16, v)), o.y > 0);
+      const lv = this.lugarDe(o); if (lv) { o.dentro += dt; lv.dentro = o.dentro; }
+      const mv = lv?.brinquedo?.mov(this.relogio, o.dentro) || null; o.vista = mv;
+      o.boneco.grupo.position.set(mv ? mv.x : o.x, mv ? mv.y : o.y + this.piso(o.x, o.z), mv ? mv.z : o.z); o.boneco.grupo.rotation.set(mv?.incl || 0, mv ? mv.ry : o.ry, 0, 'YXZ'); o.boneco.animar(dt, Math.max(0, Math.min(16, v)), o.y > 0);
       if (o.patinete) o.patinete.userData.rodas.forEach((r: any) => (r.rotation.x += v * dt / 0.115));
       this.ev.distancia(uid, Math.hypot(o.x - p.x, o.z - p.z));
     });
@@ -752,23 +779,23 @@ export class Mundo {
     if (!this.sentado) {
       for (const l of this.planta.lojas) if (Math.hypot(l.px - p.x, l.pz - p.z) < 2) acao = { tipo: 'loja', loja: l.loja.id };
       if (!acao && !pat && !this.semPatinete) for (const e of this.planta.estacoes) if (Math.hypot(e.px - p.x, e.pz - p.z) < 2) acao = { tipo: 'estacao' };
-      if (!acao && !pat) { const l = this.lugarPerto(); if (l.livre || l.cheio) acao = { tipo: 'sentar', ocupado: !l.livre }; }
+      if (!acao && !pat) { const l = this.lugarPerto(); if (l.livre || l.cheio) acao = { tipo: 'sentar', ocupado: !l.livre, atividade: (l.livre || l.cheio)!.atividade, brinquedo: (l.livre || l.cheio)!.brinquedo?.acao, nome: (l.livre || l.cheio)!.brinquedo?.nome, espera: l.livre?.brinquedo?.espera?.(this.relogio) || 0 }; }
     }
     const k2 = JSON.stringify(acao); if (k2 !== this.acaoK) { this.acaoK = k2; this.ev.acao(acao); }
     let sala: string | null = null; this.salas.forEach((s, i) => { const v = this.planta.salas[i]; if (s?.dados && Math.hypot(v.x - p.x, v.z - p.z) < 5) sala = s.dados.id; if (s?.feixe) s.feixe.material.opacity = 0.14 + Math.sin(this.tempo * 1.8) * 0.05; });
     if (sala !== this.salaPerto) { this.salaPerto = sala; this.ev.sala(sala); }
 
-    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), ty = p.y * 0.6 + 1.65, alvo = this.livreAte(p.x, p.z, dx * cp, dz * cp, this.zoom);
+    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), ty = (mov ? mov.y : p.y * 0.6) + 1.65, alvo = mov ? this.zoom : this.livreAte(p.x, p.z, dx * cp, dz * cp, this.zoom), cx = onde.x, cz = onde.z;
     this.distCam += (alvo - this.distCam) * Math.min(1, dt * (alvo < this.distCam ? 16 : 5));
-    this.cam.position.set(p.x + dx * cp * this.distCam, Math.max(0.35, ty + Math.sin(this.pitch) * this.distCam), p.z + dz * cp * this.distCam); this.cam.lookAt(p.x, ty, p.z);
-    this.frente.position.copy(this.cam.position); this.frente.target.position.set(p.x, 1, p.z);
-    this.sol.target.position.set(p.x, 0, p.z); this.sol.position.set(p.x - 34, 46, p.z - 42);
-    this.anima.forEach(f => f(this.tempo, dt)); this.confete?.passo(this.tempo, dt);
+    this.cam.position.set(cx + dx * cp * this.distCam, Math.max(0.35, ty + Math.sin(this.pitch) * this.distCam), cz + dz * cp * this.distCam); this.cam.lookAt(cx, ty, cz);
+    this.frente.position.copy(this.cam.position); this.frente.target.position.set(cx, ty - 0.65, cz);
+    this.sol.target.position.set(cx, 0, cz); const luz = this.ceu.direcao; this.sol.position.set(cx + luz.x * 71, luz.y * 71, cz + luz.z * 71);
+    this.ceu.passo(this.tempo, dt); this.anima.forEach(f => f(this.tempo, dt)); this.confete?.passo(this.tempo, dt);
     if (this.feixe) this.feixe.material.opacity = 0.17 + Math.sin(this.tempo * 2) * 0.05;
     if (!desenha) return;
     this.r.render(this.cena, this.cam);
-    const alt = (s: boolean, m: boolean) => (s ? -0.24 : m ? PRANCHA : 0);
-    this.poeRotulo(this.meuRotulo, p.x, p.y + b.altura + alt(!!this.sentado, pat), p.z); this.outros.forEach(o => this.poeRotulo(o.rotulo, o.x, o.y + o.altura + alt(o.modo.sentado, o.modo.patinete), o.z));
+    const alt = (s: boolean, m: boolean, q: Postura | null) => (q ? -nivelDe(q) : s ? -0.24 : m ? PRANCHA : 0);
+    this.poeRotulo(this.meuRotulo, cx, (mov ? mov.y : p.y) + b.altura + alt(!!this.sentado, pat, this.postura), cz); this.outros.forEach(o => this.poeRotulo(o.rotulo, o.vista?.x ?? o.x, (o.vista?.y ?? o.y) + o.altura + alt(o.modo.sentado, o.modo.patinete, o.modo.postura), o.vista?.z ?? o.z));
   }
   /** Degrau da base dos estandes. */
   private piso(x: number, z: number) {

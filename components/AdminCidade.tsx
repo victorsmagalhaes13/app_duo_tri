@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { CATEGORIES, fold } from '@/lib/games';
 import { adminCidade, adminPunirCidade, adminSalvarCidade, jogosNoSite, type Plataforma, type Presente } from '@/lib/plataforma';
 import { estadoEvento } from '@/lib/cidade/eventos';
+import { LOCAIS, diaEm, horaEm, localDe, utcEm } from '@/lib/cidade/clima';
 import { CIDADE_PADRAO, LIMITES, PERIODOS, PERMANENTE, type CidadeConfig, type Periodo } from '@/lib/cidade/config';
 import AdminDenuncias from './AdminDenuncias';
 import AdminEventos from './AdminEventos';
@@ -198,7 +199,7 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
 
           <div className="adm-cid-parte" hidden={parte !== 'patinetes'}>
             <h3 className="adm-cid-t">Patinetes elétricos</h3>
-            <p className="admin-muted">Ficam nas estações da praça e da convivência. O pedágio é pago em miocoins, a moeda da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande.</p>
+            <p className="admin-muted">Ficam nas estações da praça, da convivência, do shopping, da academia, do parquinho e do parque de diversões. O pedágio é pago em miocoins, a moeda da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande.</p>
             <ul className="admin-anuncios">
               {chave('Patinetes', 'Desligado, as estações ficam fora de serviço e quem está andando desce.', c.patinete.ativo, ativo => muda({ patinete: { ...c.patinete, ativo } }), 'Em serviço', 'Fora de serviço')}
               <li>
@@ -230,8 +231,14 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
               {numero('Alcance da conversa', 'Distância em que o chat e a voz chegam.', 'alcance', 'm')}
               {numero('Pessoas por sala', 'Encheu, a próxima pessoa abre outra sala. Muita gente junta pesa em celulares.', 'maxSala', 'pessoas')}
               <li>
-                <span className="admin-nome"><strong>Ambiente</strong><small>Céu e luz da cidade para todos.</small></span>
+                <span className="admin-nome"><strong>Ambiente</strong><small>{c.periodo === 'real' ? 'O céu segue o horário, o sol e o clima do lugar escolhido, com chuva quando chove lá.' : 'Céu fixo para todos, sem chuva. O relógio da cidade continua na hora do lugar escolhido.'}</small></span>
                 <select className="admin-select" value={c.periodo} onChange={e => muda({ periodo: e.target.value as Periodo })} aria-label="Ambiente">{PERIODOS.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+              </li>
+              <li>
+                <span className="admin-nome"><strong>Fuso horário e clima</strong><small>Agora em {localDe(c.local).nome}: {horaEm(localDe(c.local), agora)}, {diaEm(localDe(c.local), agora)}. A cidade mostra a hora e busca o clima atual desse lugar.</small></span>
+                <select className="admin-select" value={c.local} onChange={e => muda({ local: e.target.value })} aria-label="Fuso horário e clima">
+                  {[true, false].map(br => <optgroup key={String(br)} label={br ? 'Brasil' : 'Outros países'}>{LOCAIS.filter(l => (l.pais === 'Brasil') === br).map(l => <option key={l.id} value={l.id}>{l.nome}{br ? '' : `, ${l.pais}`} ({utcEm(l, agora)})</option>)}</optgroup>)}
+                </select>
               </li>
               {chave('Festa', 'Chuva de confete nas cores do Miolim.', c.festa, festa => muda({ festa }))}
               <li>

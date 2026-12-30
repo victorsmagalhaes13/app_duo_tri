@@ -4,10 +4,12 @@
 import { useEffect, useState } from 'react';
 import { estaLogado, useConta } from '@/components/Conta';
 import type { ContaAPI, ContaState } from '@/lib/store';
+import { LOCAIS, LOCAL_PADRAO } from './clima';
 import { validaEventos, type Eventos } from './eventos';
 
-export type Periodo = 'entardecer' | 'noite' | 'dia';
-export const PERIODOS: [Periodo, string][] = [['entardecer', 'Entardecer'], ['noite', 'Noite'], ['dia', 'Dia']];
+/** real = hora e clima do `local` (clima.ts); os outros fixam o céu. */
+export type Periodo = 'real' | 'dia' | 'por-do-sol' | 'noite';
+export const PERIODOS: [Periodo, string][] = [['real', 'Hora e clima reais'], ['dia', 'Sempre dia'], ['por-do-sol', 'Sempre entardecer'], ['noite', 'Sempre noite']];
 
 /** Fim de cada punição em ms (0 = nenhuma). expulso: não entra; mudo: ninguém recebe o chat nem a voz dele. */
 export type Punicao = { expulso: number; mudo: number; apelido: string };
@@ -26,6 +28,8 @@ export type CidadeConfig = {
   /** Pessoas por sala; passou disso, abre outra. */
   maxSala: number;
   periodo: Periodo;
+  /** Lugar cuja hora e cujo clima a cidade segue (id em LOCAIS, clima.ts). */
+  local: string;
   /** Chuva de confete. */
   festa: boolean;
   /** Recado do admin mostrado no topo da tela de todos. */
@@ -42,7 +46,7 @@ export type CidadeConfig = {
 };
 
 export const CIDADE_PADRAO: CidadeConfig = {
-  ativa: true, acesso: 'equipe', chat: true, voz: true, alcance: 12, maxSala: 12, periodo: 'entardecer', festa: false, aviso: '', destaque: '', patinete: { ativo: true, cobrar: false, preco: 5 }, ocultos: [], moderacao: {}, eventos: {},
+  ativa: true, acesso: 'equipe', chat: true, voz: true, alcance: 12, maxSala: 12, periodo: 'real', local: LOCAL_PADRAO, festa: false, aviso: '', destaque: '', patinete: { ativo: true, cobrar: false, preco: 5 }, ocultos: [], moderacao: {}, eventos: {},
 };
 export const LIMITES = { alcance: [6, 30], maxSala: [2, 16], preco: [1, 50] } as const;
 export const CIDADE_DOC = 'plataforma/cidade';
@@ -62,7 +66,9 @@ export function validaCidade(v: unknown): CidadeConfig {
     voz: o.voz !== false,
     alcance: num(o.alcance, LIMITES.alcance, d.alcance),
     maxSala: num(o.maxSala, LIMITES.maxSala, d.maxSala),
+    // 'entardecer' era o padrão gravado antes de a cidade seguir um lugar real: cai no 'real'.
     periodo: PERIODOS.some(p => p[0] === o.periodo) ? (o.periodo as Periodo) : d.periodo,
+    local: LOCAIS.some(l => l.id === o.local) ? String(o.local) : d.local,
     festa: o.festa === true,
     aviso: typeof o.aviso === 'string' ? o.aviso.slice(0, 200) : '',
     destaque: typeof o.destaque === 'string' ? o.destaque : '',

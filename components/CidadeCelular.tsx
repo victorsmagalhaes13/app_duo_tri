@@ -5,6 +5,7 @@ import {
   CHAVE_AGENDA, CHAVE_AJUSTES, CHAVE_LIDAS, DIGITOS, FUNDOS, MAX_AGENDA, MAX_MENSAGEM, apagarConversa, conversas, enviarMensagem, fmtNumero, juntarMensagens, lerMensagens, permitidas, procurarNumero, soNumero, validaAgenda, validaAjustes, validaLidas,
   type Agenda, type Ajustes, type Alvo, type Conversa, type Lidas, type Mensagem, type NuvemCelular,
 } from '@/lib/cidade/celular';
+import { diaEm, horaEm, type Local } from '@/lib/cidade/clima';
 import type { Bloqueio, Bloqueios } from '@/lib/cidade/contato';
 import { ITENS, fmtMoedas } from '@/lib/cidade/convivencia';
 import type { Chamada } from '@/lib/cidade/ligacao';
@@ -131,14 +132,15 @@ export type Celular = ReturnType<typeof useCelular>;
 
 /* ---------- Tela ---------- */
 
-const hora = (t: number) => {
-  const d = new Date(t), hoje = new Date().toDateString() === d.toDateString();
-  return d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/** O celular inteiro anda na hora da cidade, a do lugar que ela segue. */
+const hora = (l: Local, t: number) => {
+  const dia = (x: number) => new Date(x).toLocaleDateString('pt-BR', { timeZone: l.fuso });
+  return new Date(t).toLocaleString('pt-BR', { timeZone: l.fuso, hour: '2-digit', minute: '2-digit', ...(dia(t) === dia(Date.now()) ? {} : { day: '2-digit', month: '2-digit' }) });
 };
 const resumo = (m: Mensagem, uid: string) => (m.tipo === 'perdida' ? (m.de === uid ? 'Você ligou e não foi atendido' : 'Ligação perdida') : (m.de === uid ? 'Você: ' : '') + m.texto);
 
 /* Apps. Os quatro do rodapé ficam sempre à mão; os outros, na grade. App novo = entrada aqui + conteúdo em PainelCelular (ou em `telas`, montada em Cidade.tsx). */
-export type TelaCidade = 'jogos' | 'eventos' | 'lojas' | 'pessoas' | 'carteira' | 'gestos' | 'mapa';
+export type TelaCidade = 'jogos' | 'eventos' | 'lojas' | 'pessoas' | 'carteira' | 'gestos' | 'mapa' | 'clima';
 type AppId = TelaCidade | 'telefone' | 'mensagens' | 'contatos' | 'ajustes';
 type AppInfo = { id: AppId | 'avatar'; nome: string; cor: string; tinta?: string; d: string };
 const APPS: AppInfo[] = [
@@ -147,6 +149,7 @@ const APPS: AppInfo[] = [
   { id: 'lojas', nome: 'Lojas', cor: '#5ad2e6', tinta: '#06222a', d: 'M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4' },
   { id: 'pessoas', nome: 'Pessoas', cor: '#b99cff', tinta: '#1c0f3d', d: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M18.5 14.5A7 7 0 0 1 22 21' },
   { id: 'carteira', nome: 'Carteira', cor: '#8a5f18', d: 'M4 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11v2M20 11h-5a2 2 0 0 0 0 4h5' },
+  { id: 'clima', nome: 'Clima', cor: '#8fc7ff', tinta: '#0a2036', d: 'M8 19h9a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 12.2 3.4 3.4 0 0 0 8 19zM5.500 9.500A4 4 0 0 1 12 5.200M8.500 1.500v1M3 3.700l.8.8M1.500 9h1' },
   { id: 'gestos', nome: 'Gestos', cor: '#ffd27a', tinta: '#14110a', d: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' },
   { id: 'avatar', nome: 'Avatar', cor: '#ffb38a', tinta: '#3a1508', d: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 22a8 8 0 0 1 16 0' },
   { id: 'ajustes', nome: 'Ajustes', cor: '#5b6078', d: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
@@ -167,15 +170,14 @@ function useTique(ms: number) {
   const [, tic] = useState(0);
   useEffect(() => { const i = setInterval(() => tic(n => n + 1), ms); return () => clearInterval(i); }, [ms]);
 }
-const relogio = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-function Hora() { useTique(5000); return <time>{relogio()}</time>; }
+function Hora({ l }: { l: Local }) { useTique(5000); return <time>{horaEm(l, Date.now())}</time>; }
 
 export type Aparelho = { atender: () => void; desligar: () => void; mudo: () => void };
 
 /** Tempo de apagar a tela e voltar ao bolso (as transições de .cid-fone, em cidade.css). */
 const GUARDA_MS = 520;
 
-export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz, chamada, bloqueios, alvo, telas, aoVivo, som, onSom, ligacao, onAlvo, onLigar, onOpcoes, onLoja, onAvatar, onFechar }: {
+export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz, chamada, bloqueios, alvo, telas, clima, local, aoVivo, som, onSom, ligacao, onAlvo, onLigar, onOpcoes, onLoja, onAvatar, onFechar }: {
   /** false = sendo guardado: a tela apaga, o aparelho desce e `onGuardado` avisa que já pode sair da página. */
   aberto: boolean; onGuardado: () => void;
   tem: boolean; online: boolean; cel: Celular; chat: boolean; voz: boolean; chamada: Chamada | null; bloqueios: Record<string, Bloqueio>;
@@ -183,6 +185,8 @@ export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz,
   alvo: Alvo | null; onAlvo: (a: Alvo | null) => void;
   /** Conteúdo dos apps que falam da cidade. */
   telas: Record<TelaCidade, ReactNode>;
+  /** Tempo de agora no lugar que a cidade segue ('' = sem previsão). */
+  clima: string; local: Local;
   /** Nome do evento acontecendo agora. */
   aoVivo: string; som: boolean; onSom: () => void; ligacao: Aparelho;
   onLigar: (a: Alvo) => void; onOpcoes: (p: { uid: string; apelido: string }) => void; onLoja: () => void; onAvatar: () => void; onFechar: () => void;
@@ -231,7 +235,7 @@ export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz,
   const conteudo = () => {
     switch (app) {
       case null: return null;
-      case 'telefone': return <AppTelefone {...{ cel, online, voz, bloqueios, onLigar, numero, fora }} pode={podeLigar} />;
+      case 'telefone': return <AppTelefone {...{ cel, online, voz, bloqueios, onLigar, numero, fora, local }} pode={podeLigar} />;
       case 'mensagens': return (
         <>
           {fora}
@@ -241,7 +245,7 @@ export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz,
             <ul className="cid-cel-lista">
               {cel.conversas.map(c => { const u = c.mensagens[c.mensagens.length - 1]; return (
                 <li key={c.uid}><button onClick={() => onAlvo({ uid: c.uid, nome: c.nome, numero: c.numero })}>
-                  <b>{c.nome}</b><time>{hora(u.quando)}</time><span>{resumo(u, cel.eu?.uid || '')}</span>{c.novas > 0 && <i aria-label={`${c.novas} não lidas`}>{c.novas}</i>}
+                  <b>{c.nome}</b><time>{hora(local, u.quando)}</time><span>{resumo(u, cel.eu?.uid || '')}</span>{c.novas > 0 && <i aria-label={`${c.novas} não lidas`}>{c.novas}</i>}
                 </button></li>
               ); })}
             </ul>
@@ -280,17 +284,17 @@ export function PainelCelular({ aberto, onGuardado, tem, online, cel, chat, voz,
     <aside ref={fone} className={'cid-fone' + (aberto && pronto ? ' na-mao' : '')} inert={!aberto} aria-label="Celular">
       <div className={'cid-fone-tela cid-fundo-' + cel.ajustes.fundo}>
         <div className="cid-fone-barra">
-          <Hora />
+          <Hora l={local} />
           {chamada && semTela && <button onClick={() => setSemTela(false)}>Voltar à ligação</button>}
           <span>{cel.ajustes.silencioso && 'Silencioso'} {online ? <svg width="17" height="13" viewBox="0 0 17 13" role="img" aria-label="Com sinal"><path d="M1 9h2.5v4H1zM5 6.5h2.5V13H5zM9 3.5h2.5V13H9zM13 0h2.5v13H13z" fill="currentColor" /></svg> : 'Sem sinal'}</span>
         </div>
         {naLigacao ? <TelaLigacao c={chamada!} silencioso={cel.ajustes.silencioso} {...ligacao} />
-          : alvo ? <TelaConversa key={alvo.uid} {...{ cel, chat, voz, online, alvo, onLigar, onOpcoes }} emLigacao={!!chamada} bloqueio={bloqueios[alvo.uid]} onVoltar={() => onAlvo(null)} />
+          : alvo ? <TelaConversa key={alvo.uid} {...{ cel, chat, voz, online, alvo, onLigar, onOpcoes, local }} emLigacao={!!chamada} bloqueio={bloqueios[alvo.uid]} onVoltar={() => onAlvo(null)} />
           : app ? <section key={app} className="cid-app cid-cel" aria-label={info!.nome}><h2>{info!.nome}</h2>{conteudo()}</section>
           : (
             <div className="cid-inicio">
               <div className="cid-inicio-topo">
-                <p className="cid-inicio-hora"><Hora /><span>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></p>
+                <p className="cid-inicio-hora"><Hora l={local} /><span>{diaEm(local, Date.now())}</span>{clima && <span>{clima}</span>}</p>
                 {cel.novas > 0 && <button className="cid-inicio-nota" onClick={() => abre('mensagens')}><b>Mensagens</b>{cel.novas === 1 ? '1 mensagem nova' : `${cel.novas} mensagens novas`}</button>}
                 {aoVivo && <button className="cid-inicio-nota" onClick={() => abre('eventos')}><b>Evento ao vivo</b>{aoVivo}</button>}
               </div>
@@ -314,8 +318,8 @@ function Chave({ nome, texto, on, onTroca }: { nome: string; texto: string; on: 
 
 const TECLADO = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'apaga'];
 
-function AppTelefone({ cel, online, voz, pode, bloqueios, onLigar, numero, fora }: {
-  cel: Celular; online: boolean; voz: boolean; pode: boolean; bloqueios: Record<string, Bloqueio>; onLigar: (a: Alvo) => void; numero: ReactNode; fora: ReactNode;
+function AppTelefone({ local, cel, online, voz, pode, bloqueios, onLigar, numero, fora }: {
+  local: Local; cel: Celular; online: boolean; voz: boolean; pode: boolean; bloqueios: Record<string, Bloqueio>; onLigar: (a: Alvo) => void; numero: ReactNode; fora: ReactNode;
 }) {
   const [aba, setAba] = useState<'teclado' | 'perdidas'>('teclado');
   const [n, setN] = useState('');
@@ -360,7 +364,7 @@ function AppTelefone({ cel, online, voz, pode, bloqueios, onLigar, numero, fora 
       ) : perdidas.length ? (
         <ul className="cid-gente">
           {perdidas.map(({ m, c }) => (
-            <li key={m.id}><span><b>{c.nome}</b><small>{m.de === eu ? 'Você ligou' : 'Ligou para você'}, {hora(m.quando)}</small></span>
+            <li key={m.id}><span><b>{c.nome}</b><small>{m.de === eu ? 'Você ligou' : 'Ligou para você'}, {hora(local, m.quando)}</small></span>
               <button className="cid-b" title="Ligar" aria-label={`Ligar para ${c.nome}`} disabled={!pode || !!bloqueios[c.uid]?.voz} onClick={() => onLigar({ uid: c.uid, nome: c.nome, numero: c.numero })}><Traco d={FONE} /></button></li>
           ))}
         </ul>
@@ -409,8 +413,8 @@ function NovoContato({ cel, online, voz, cheio, onConversa, onLigar }: { cel: Ce
   );
 }
 
-function TelaConversa({ cel, chat, voz, online, emLigacao, alvo, bloqueio, onLigar, onOpcoes, onVoltar }: {
-  cel: Celular; chat: boolean; voz: boolean; online: boolean; emLigacao: boolean; alvo: Alvo; bloqueio?: Bloqueio; onLigar: (a: Alvo) => void; onOpcoes: (p: { uid: string; apelido: string }) => void; onVoltar: () => void;
+function TelaConversa({ local, cel, chat, voz, online, emLigacao, alvo, bloqueio, onLigar, onOpcoes, onVoltar }: {
+  local: Local; cel: Celular; chat: boolean; voz: boolean; online: boolean; emLigacao: boolean; alvo: Alvo; bloqueio?: Bloqueio; onLigar: (a: Alvo) => void; onOpcoes: (p: { uid: string; apelido: string }) => void; onVoltar: () => void;
 }) {
   const conv = cel.conversas.find(c => c.uid === alvo.uid), salvo = cel.agenda[alvo.uid], eu = cel.eu?.uid;
   const a: Alvo = { uid: alvo.uid, nome: salvo?.nome || conv?.nome || alvo.nome, numero: salvo?.numero || alvo.numero };
@@ -467,7 +471,7 @@ function TelaConversa({ cel, chat, voz, online, emLigacao, alvo, bloqueio, onLig
         </div>
       )}
       <ol ref={fim} className="cid-cel-msgs" aria-live="polite">
-        {msgs.map(m => <li key={m.id} className={(m.de === eu ? 'eu' : '') + (m.tipo === 'perdida' ? ' perdida' : '')}>{m.tipo === 'perdida' ? resumo(m, eu || '') : m.texto}<time>{hora(m.quando)}</time></li>)}
+        {msgs.map(m => <li key={m.id} className={(m.de === eu ? 'eu' : '') + (m.tipo === 'perdida' ? ' perdida' : '')}>{m.tipo === 'perdida' ? resumo(m, eu || '') : m.texto}<time>{hora(local, m.quando)}</time></li>)}
         {!msgs.length && <li className="vazio">Mande a primeira mensagem. Se {a.nome} não estiver na cidade, ela aparece quando a pessoa voltar.</li>}
       </ol>
       {erro && <p className="cid-ficha-erro" role="alert">{erro}</p>}

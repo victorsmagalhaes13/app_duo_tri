@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { GAMES, fold } from '@/lib/games';
 import { ITENS, LOJAS, type LojaId } from '@/lib/cidade/convivencia';
 import { NOME_FORMATO, dataHora, formatoDoJogo, jogoDoEvento, type EstadoEvento, type Evento, type Placar } from '@/lib/cidade/eventos';
+import { ZONAS } from '@/lib/cidade/lugares';
 import type { Mundo } from '@/lib/cidade/mundo';
 import { GameArt } from './GameArt';
 import { SearchIcon } from './Icons';
@@ -55,11 +56,11 @@ export function AppLojas({ onIr }: { onIr: (id: LojaId) => void }) {
   return (
     <>
       <p className="cid-nota">As compras são feitas no balcão. Toque em um lugar para ir até lá.</p>
-      {(['loja', 'lanchonete'] as const).map(t => (
-        <section key={t}><h3>{t === 'loja' ? 'Lojas' : 'Lanchonetes'}</h3>
+      {[{ id: undefined, nome: 'Convivência' }, ...ZONAS.filter(z => LOJAS.some(l => l.onde === z.id))].map(z => (
+        <section key={z.nome}><h3>{z.nome}</h3>
           <ul className="cid-app-lista">
-            {LOJAS.filter(l => l.tipo === t).map(l => (
-              <li key={l.id}><button onClick={() => onIr(l.id)}><i style={{ background: l.cor }} aria-hidden="true" /><span><b>{l.nome}</b><small>{l.itens.length ? l.itens.map(i => `${ITENS[i].nome} ${ITENS[i].preco}`).join(', ') : 'Troque o visual do avatar'}</small></span></button></li>
+            {LOJAS.filter(l => l.onde === z.id).map(l => (
+              <li key={l.id}><button onClick={() => onIr(l.id)}><i style={{ background: l.cor }} aria-hidden="true" /><span><b>{l.nome}</b><small>{l.itens.length ? l.itens.map(i => `${ITENS[i].nome} ${ITENS[i].preco}`).join(', ') : l.aba === 'cabelo' ? 'Mude o cabelo do avatar' : l.aba === 'extras' ? 'Óculos, chapéus e outros acessórios' : 'Troque o visual do avatar'}</small></span></button></li>
             ))}
           </ul>
         </section>

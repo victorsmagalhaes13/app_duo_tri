@@ -274,6 +274,42 @@ const POSES: Record<GestoNovo, (c: Corpo, t: number, k: number, u: number) => vo
   chute: (c, _t, k, u) => { const v = u < 0.3 ? -suave(u / 0.3) * 0.45 : u < 0.5 ? mix(-0.45, 1, suave((u - 0.3) / 0.2)) : 1 - suave((u - 0.5) / 0.5); c.px[1] = -1.6 * v; c.incl = -0.22 * Math.max(0, v); braco(c, 0, -1.3, 0.1, k); braco(c, 1, 0.5, 0.5, k); },
   mortal: (c, _t, k, u) => { const v = suave(Math.min(1, Math.max(0, (u - 0.12) / 0.76))); c.roda = -v * Math.PI * 2; c.y += Math.sin(Math.min(1, Math.max(0, (u - 0.08) / 0.84)) * Math.PI) * 1.15; const j = Math.sin(v * Math.PI); c.px = [-1.25 * j, -1.25 * j]; for (const i of [0, 1]) braco(c, i, mix(-2.8, -1, j), 0.15, k); },
 };
+/* ---------- Posturas (jardins, academia e parquinho) ---------- */
+
+/** Ao contrário do gesto, a postura fica até mudar. As pernas do boneco não dobram: só entram posições de perna esticada, menos
+    a lótus, que tem pernas próprias. Postura nova = entrada em POSTURAS; a que se repete sem parar (treinos, cama elástica) tem ainda `mexe`. */
+export type Postura = 'lotus' | 'montanha' | 'flexao' | 'cachorro' | 'guerreiro' | 'triangulo' | 'aviao' | 'savasana' | 'deitar'
+  | 'correr' | 'pedalar' | 'supino' | 'halteres' | 'abdominal' | 'boxe' | 'salto';
+/** b = braços [x, z para fora] esquerdo e direito; px e pz = pernas; y = altura; roda = giro para a frente pelo quadril; tomba = para o
+    lado; nivel = quanto o nome desce junto com a cabeça. Ângulos das pernas contados a partir do tronco. */
+type Alvo = { b: [number, number, number, number]; px: number[]; pz: number[]; y: number; roda: number; tomba: number; cabX: number; cabY: number; nivel: number; olhos?: boolean; /** Muda o que se move, a cada quadro. */ mexe?: (t: number) => Partial<Alvo> };
+const DEITADO: Alvo = { b: [0, 0.42, 0, 0.42], px: [0, 0], pz: [-0.12, 0.12], y: -0.56, roda: -Math.PI / 2, tomba: 0, cabX: 0, cabY: 0, nivel: 1.45, olhos: true };
+const EM_PE: Alvo = { b: [0, 0.12, 0, 0.12], px: [0, 0], pz: [-0.04, 0.04], y: 0, roda: 0, tomba: 0, cabX: 0, cabY: 0, nivel: 0 };
+/** Uma repetição dos treinos de força a cada 3 s, como em TREINOS (lugares.ts). */
+const TREINO_W = (Math.PI * 2) / 3;
+const POSTURAS: Record<Postura, Alvo> = {
+  lotus: { b: [-0.72, 0.2, -0.72, 0.2], px: [0, 0], pz: [0, 0], y: -0.68, roda: 0, tomba: 0, cabX: 0.04, cabY: 0, nivel: 0.68, olhos: true },
+  montanha: { b: [0, 2.9, 0, 2.9], px: [0, 0], pz: [-0.04, 0.04], y: 0, roda: 0, tomba: 0, cabX: -0.16, cabY: 0, nivel: -0.05 },
+  flexao: { b: [-1.8, 0.06, -1.8, 0.06], px: [-1.8, -1.8], pz: [-0.05, 0.05], y: 0, roda: 1.8, tomba: 0, cabX: 0.2, cabY: 0, nivel: 0.95 },
+  cachorro: { b: [-2.5, 0.1, -2.5, 0.1], px: [-1.7, -1.7], pz: [-0.1, 0.1], y: -0.08, roda: 2.15, tomba: 0, cabX: 0.1, cabY: 0, nivel: 1.05 },
+  guerreiro: { b: [0, 1.55, 0, 1.55], px: [0, 0], pz: [-0.52, 0.52], y: -0.1, roda: 0, tomba: 0, cabX: 0, cabY: 1.1, nivel: 0.1 },
+  triangulo: { b: [0, 1.55, 0, 1.55], px: [0, 0], pz: [-0.52, 0.52], y: -0.1, roda: 0, tomba: -1, cabX: 0, cabY: 0, nivel: 0.4 },
+  aviao: { b: [-2.9, 0.12, -2.9, 0.12], px: [-1.38, 0], pz: [0, 0], y: 0, roda: 1.38, tomba: 0, cabX: -0.45, cabY: 0, nivel: 0.75 },
+  savasana: DEITADO,
+  deitar: { ...DEITADO, b: [0, 0.3, 0, 0.3], y: -0.37, nivel: 1.25 },
+  // o y conta a altura do aparelho: esteira 0,2 m, selim e banco
+  correr: { ...EM_PE, y: 0.2, nivel: -0.2, mexe: t => { const s = Math.sin(t * 9); return { px: [s * 0.8, -s * 0.8], b: [-0.35 - s * 0.8, 0.12, -0.35 + s * 0.8, 0.12], y: 0.2 + Math.abs(Math.cos(t * 9)) * 0.06, roda: 0.07 }; } },
+  pedalar: { ...EM_PE, y: 0.34, roda: 0.3, b: [-1.35, 0.02, -1.35, 0.02], nivel: -0.22, mexe: t => { const s = Math.sin(t * 6); return { px: [-0.62 + s * 0.34, -0.62 - s * 0.34] }; } },
+  supino: { ...DEITADO, olhos: false, y: -0.2, nivel: 1.05, mexe: t => { const a = 0.12 + (0.5 - Math.cos(t * TREINO_W) / 2) * 1.2; return { b: [-1.57, a, -1.57, a] }; } },
+  halteres: { ...EM_PE, pz: [-0.1, 0.1], mexe: t => { const s = Math.sin(t * TREINO_W / 2); return { b: [-Math.max(0, s) * 1.6, 0.14, -Math.max(0, -s) * 1.6, 0.14] }; } },
+  abdominal: { ...DEITADO, olhos: false, y: -0.52, nivel: 0.7, mexe: t => { const u = 0.5 - Math.cos(t * TREINO_W) / 2; return { roda: -Math.PI / 2 + u * 1.05, px: [-u * 1.05, -u * 1.05], b: [-1.2 - u * 0.5, -0.2, -1.2 - u * 0.5, -0.2] }; } },
+  boxe: { ...EM_PE, pz: [-0.2, 0.2], y: -0.02, roda: 0.08, mexe: t => { const s = Math.sin(t * 5); return { b: [-1.15 - Math.max(0, s) ** 3 * 0.5, Math.max(0, s) ** 3 * -0.2 - 0.05, -1.15 - Math.max(0, -s) ** 3 * 0.5, Math.max(0, -s) ** 3 * -0.2 - 0.05], px: [-0.2, 0.22], cabY: s * 0.12 }; } },
+  salto: { ...EM_PE, mexe: t => { const s = Math.abs(Math.sin(t * 3)); return { b: [0, 0.6 + s * 1.7, 0, 0.6 + s * 1.7], pz: [-0.08 - s * 0.28, 0.08 + s * 0.28] }; } },
+};
+export const posturaOk = (p: unknown): p is Postura => typeof p === 'string' && Object.prototype.hasOwnProperty.call(POSTURAS, p);
+/** Quanto o rótulo com o nome desce na postura. */
+export const nivelDe = (p: Postura | null) => (p ? POSTURAS[p].nivel : 0);
+
 export const gestoOk = (g: unknown): g is Gesto => typeof g === 'string' && Object.prototype.hasOwnProperty.call(DURA, g);
 
 export type Boneco = {
@@ -285,6 +321,8 @@ export type Boneco = {
   animar: (dt: number, vel: number, noAr: boolean) => void;
   /** Sentado (assento `assento` m acima dos pés) ou em pé na prancha do patinete (`prancha` m). 0 = não. */
   postura: (assento: number, prancha: number) => void;
+  /** Postura de yoga ou descanso (null = nenhuma). */
+  posar: (p: Postura | null) => void;
   /** Põe um objeto na mão (null = mão vazia). Quem criou o objeto é que o libera. */
   segurar: (o: any) => void;
   soltar: () => void;
@@ -472,7 +510,7 @@ export function criarBoneco(T: T3, av: Avatar, sombra = true): Boneco {
   }
 
   /* --- pernas dobradas, só quando senta --- */
-  let dobradas: any = null, assento = 0, prancha = 0, mao: any = null;
+  let dobradas: any = null, assento = 0, prancha = 0, mao: any = null, par: any = null;
   const dobrar = () => {
     const d = new T.Group(); d.position.y = 0.82; corpo.add(d);
     const nua = saia || av.baixo === 'short', larga = av.baixo === 'jogger' && !saia, coxa = av.baixo === 'short' && !saia ? mBaixo : nua ? mPele : mBaixo;
@@ -485,6 +523,21 @@ export function criarBoneco(T: T3, av: Avatar, sombra = true): Boneco {
     return d;
   };
 
+  /* --- pernas cruzadas, só na lótus --- */
+  let cruzadas: any = null, posando: Postura | null = null, pv: Alvo | null = null, at = 0;
+  const cruzar = () => {
+    const d = new T.Group(); d.position.y = 0.82; corpo.add(d);
+    const nua = saia || av.baixo === 'short', coxa = nua && saia ? mPele : mBaixo, canela = av.calcado === 'bota' ? mPe : nua ? mPele : mBaixo, r = f ? 0.088 : 0.094;
+    const liga = (a: number[], b: number[], r1: number, r2: number, m: any) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), c = poe(d, capsula(T, r1, +(v.length() + r2).toFixed(3), r2), m, a[0], a[1], a[2]); c.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), v.normalize()); };
+    for (const s of [-1, 1]) {
+      const j = [s * 0.4, -0.01, 0.27], pe = [-s * 0.12, -0.03, s > 0 ? 0.42 : 0.3];
+      liga([s * 0.1, 0.01, -0.02], j, r, r * 0.86, coxa); liga(j, pe, r * 0.86, 0.066, canela);
+      const p = poe(d, caixa(T, 0.16, 0.13, 0.29, 0.06), mPe, pe[0] - s * 0.09, pe[1], pe[2]); p.rotation.y = -s * 1.35;
+    }
+    return d;
+  };
+  const verPernas = () => { const c = posando === 'lotus'; if (c && !cruzadas) cruzadas = cruzar(); if (cruzadas) cruzadas.visible = c; pernas.forEach(x => (x.visible = !assento && !c)); if (pano) pano.scale.y = assento || c ? 0.4 : 1; };
+
   let fase = 0, tempo = Math.random() * 10, pisca = 2 + Math.random() * 3, g0: Gesto | null = null, gt = 0, mv = 0, ar = 0;
   const alvo = { bx: [0, 0], bz: [0, 0], px: [0, 0] };
   return {
@@ -495,14 +548,22 @@ export function criarBoneco(T: T3, av: Avatar, sombra = true): Boneco {
       assento = a; prancha = p;
       if (a && !dobradas) dobradas = dobrar();
       if (dobradas) dobradas.visible = !!a;
-      pernas.forEach(x => (x.visible = !a)); if (pano) pano.scale.y = a ? 0.4 : 1;
+      verPernas();
     },
-    segurar(o) { if (mao) bracos[0].remove(mao); mao = o; if (o) { o.position.set(0, -0.47, 0); bracos[0].add(o); } },
+    posar(p) {
+      if (p === posando) return;
+      posando = p; verPernas();
+      if (p && (!pv || at < 0.05)) { const a = POSTURAS[p]; pv = { ...a, b: [...a.b], px: [...a.px], pz: [...a.pz] }; }
+    },
+    segurar(o) {
+      if (mao) bracos[0].remove(mao); if (par) bracos[1].remove(par); mao = o; par = null;
+      if (o) { o.position.set(0, -0.47, 0); bracos[0].add(o); if (o.userData.par) bracos[1].add((par = o.clone())); } // halteres: um em cada mão
+    },
     animar(dt, vel, noAr) {
       const rapido = vel; tempo += dt; if (prancha) vel = 0; mv += (Math.min(1.35, vel / 4.6) - mv) * Math.min(1, dt * 12); ar += ((noAr ? 1 : 0) - ar) * Math.min(1, dt * 14);
       fase += dt * (4.5 + vel * 1.15) * (vel > 0.1 ? 1 : 0.0);
       pisca -= dt; if (pisca < 0) pisca = 2.4 + Math.random() * 3.2; mRosto.map = pisca < 0.13 ? telas[1] : telas[0];
-      if (vel > 0.4 && g0 && g0 !== 'comer') g0 = null;
+      if (posando || (vel > 0.4 && g0 && g0 !== 'comer')) g0 = null;
       const s = Math.sin(fase), resp = Math.sin(tempo * 1.9);
       let y = Math.abs(Math.cos(fase)) * 0.055 * mv, giro = 0, incl = 0.1 * mv * mv, lado = 0, cabX = 0, cabY = 0, cabZ = 0, roda = 0, pz = [0, 0];
       alvo.px = [s * 0.75 * mv, -s * 0.75 * mv]; alvo.bx = [-s * 0.72 * mv, s * 0.72 * mv]; alvo.bz = [-0.13 - resp * 0.02, 0.13 + resp * 0.02];
@@ -526,17 +587,32 @@ export function criarBoneco(T: T3, av: Avatar, sombra = true): Boneco {
         else { const b = gt * 7.4; lado = Math.sin(b / 2) * 0.13 * k; giro = Math.sin(b / 2) * 0.45 * k; y += Math.abs(Math.sin(b)) * 0.06 * k; alvo.bz = [-0.13 - k * (1.15 + Math.sin(b) * 0.95), 0.13 + k * (1.15 - Math.sin(b) * 0.95)]; alvo.bx = [-0.5 * k, -0.5 * k]; alvo.px = [Math.max(0, Math.sin(b / 2)) * -0.5 * k, Math.max(0, -Math.sin(b / 2)) * -0.5 * k]; cabZ = Math.sin(b) * 0.1 * k; }
         if (gt >= DURA[g0]) g0 = null;
       }
+      // Postura: vai de uma para a outra aos poucos, e solta depressa quando a pessoa levanta.
+      let tomba = 0;
+      at += ((posando ? 1 : 0) - at) * Math.min(1, dt * (posando ? 4 : 9));
+      if (pv && at > 0.003) {
+        const p = pv, mexe = posando && POSTURAS[posando].mexe, q = Math.min(1, dt * (mexe ? 16 : 2.6));
+        if (posando) {
+          const a = mexe ? { ...POSTURAS[posando], ...mexe(tempo) } : POSTURAS[posando]; for (let i = 0; i < 4; i++) p.b[i] = mix(p.b[i], a.b[i], q); for (let i = 0; i < 2; i++) { p.px[i] = mix(p.px[i], a.px[i], q); p.pz[i] = mix(p.pz[i], a.pz[i], q); }
+          for (const c of ['y', 'roda', 'tomba', 'cabX', 'cabY'] as const) p[c] = mix(p[c], a[c], q);
+          if (a.olhos) mRosto.map = telas[1];
+        }
+        for (const i of [0, 1]) { alvo.bx[i] = mix(alvo.bx[i], p.b[i * 2], at); alvo.bz[i] = mix(alvo.bz[i], (i ? 1 : -1) * (p.b[i * 2 + 1] + resp * 0.015), at); alvo.px[i] = mix(alvo.px[i], p.px[i], at); }
+        pz = [0, 1].map(i => mix(pz[i], p.pz[i] - p.tomba, at));
+        y = mix(y, p.y, at); roda = mix(roda, p.roda, at); tomba = p.tomba * at; incl *= 1 - at; giro *= 1 - at; lado *= 1 - at; cabX = mix(cabX, p.cabX, at); cabY = mix(cabY, p.cabY, at); cabZ *= 1 - at;
+      }
       for (let i = 0; i < 2; i++) {
         const l = i ? 1 : -1;
         bracos[i].rotation.x = alvo.bx[i] * (1 - ar) - 0.5 * ar; bracos[i].rotation.z = alvo.bz[i] + l * 0.9 * ar;
         pernas[i].rotation.x = alvo.px[i] * (1 - ar) + (i ? -0.55 : 0.35) * ar; pernas[i].rotation.z = pz[i];
       }
-      if (mao) mao.rotation.x = -bracos[0].rotation.x; // o item fica de pé
+      if (mao) mao.rotation.x = -bracos[0].rotation.x; if (par) par.rotation.x = -bracos[1].rotation.x; // o item fica de pé
       // sentado, a coxa (0.09 abaixo do quadril, que fica em 0.82) encosta no assento
       if (assento) y = assento + 0.09 - 0.82 + y * 0.3; else y += prancha;
-      if (pano) pano.rotation.x = roda > 0 ? -roda : 0; // na reverência a saia fica reta com as pernas
+      if (pano) pano.rotation.set(roda > 0 ? -roda : 0, 0, -tomba); // na reverência a saia fica reta com as pernas
       // no mortal e na reverência o corpo roda em torno do quadril (0.9 m), não dos pés
-      corpo.position.set(lado, y + 0.9 * (1 - Math.cos(roda)), -0.9 * Math.sin(roda)); corpo.rotation.set(incl + roda, giro, 0);
+      const eixo = mix(0.9, 0.82, at); // nas posturas, as pernas pedem o quadril exato
+      corpo.position.set(lado + eixo * Math.sin(tomba), y + eixo * (1 - Math.cos(roda)) + eixo * (1 - Math.cos(tomba)), -eixo * Math.sin(roda)); corpo.rotation.set(incl + roda, giro, tomba);
       tronco.scale.y = 1 + resp * 0.008; cab.rotation.set(cabX - incl * 0.6 + resp * 0.012, cabY, cabZ);
       balanca.forEach((c, i) => { c.rotation.x = (av.cabelo === 'rabo' ? 0.5 : 0) + Math.sin(fase * 2 + i) * 0.09 * mv + 0.16 * mv + resp * 0.012; });
       asas.forEach((c, i) => { c.rotation.y = (i ? 1 : -1) * (0.35 + Math.sin(tempo * (noAr ? 16 : 3.2)) * (noAr ? 0.5 : 0.16)); });

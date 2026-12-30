@@ -9,7 +9,7 @@
    O controle do admin (plataforma/cidade) é relido a cada RELER_MS por todos: expulsos e silenciados são barrados por
    cada um dos outros, não só pelo aparelho do próprio punido. */
 
-import { validaAvatar, gestoOk, type Avatar, type Gesto } from './avatar';
+import { validaAvatar, gestoOk, posturaOk, type Avatar, type Gesto } from './avatar';
 import { CIDADE_DOC, CIDADE_PADRAO, PERMANENTE, validaCidade, type CidadeConfig } from './config';
 import { MODO_NENHUM, itemOk, type Modo } from './convivencia';
 import { gravarContatos, lerContatos, type Bloqueios, type Canais } from './contato';
@@ -84,8 +84,8 @@ const algum = (c: Canais) => c.chat || c.voz;
 const e2 = (a: Canais, b: Canais): Canais => ({ chat: a.chat && b.chat, voz: a.voz && b.voz });
 const canais = (m: any): Canais => ({ chat: m?.c === 1, voz: m?.v === 1 });
 const nums = (c: Canais) => ({ c: c.chat ? 1 : 0, v: c.voz ? 1 : 0 });
-const modoDe = (m: any): Modo => ({ sentado: m?.s === 1, patinete: m?.p === 1 && m?.s !== 1, item: itemOk(m?.i) });
-const modoEm = (m: Modo) => ({ s: m.sentado ? 1 : 0, p: m.patinete ? 1 : 0, i: m.item || '' });
+const modoDe = (m: any): Modo => ({ sentado: m?.s === 1, patinete: m?.p === 1 && m?.s !== 1, postura: m?.s === 1 && posturaOk(m?.a) ? m.a : null, item: itemOk(m?.i) });
+const modoEm = (m: Modo) => ({ s: m.sentado ? 1 : 0, p: m.patinete ? 1 : 0, a: m.postura || '', i: m.item || '' });
 const limpo = (s: unknown, n: number) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
 const poseOk = (p: any): p is Pose => Array.isArray(p) && p.length === 6 && p.every(x => typeof x === 'number' && Number.isFinite(x)) && Math.abs(p[0]) < 1000 && Math.abs(p[1]) < 1000;

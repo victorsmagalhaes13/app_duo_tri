@@ -961,9 +961,10 @@ async function gravarCidade(f: (atual: CidadeConfig) => CidadeConfig, tirar: str
     const novo = validaCidade(f(validaCidade(await n.ler(CIDADE_DOC, s.idToken))));
     const agora = Date.now();
     novo.moderacao = Object.fromEntries(Object.entries(novo.moderacao).filter(([, p]) => p.expulso > agora || p.mudo > agora));
-    // No padrão, o campo não vai: assim punições e eventos continuam salvando mesmo com as regras do banco ainda na versão sem patinete.
-    const { patinete, ...resto } = novo, padrao = JSON.stringify(patinete) === JSON.stringify(CIDADE_PADRAO.patinete);
-    const escritas = [n.escrita(CIDADE_DOC, padrao ? resto : novo, { agora: ['atualizado'] })];
+    // No padrão, o campo não vai: assim punições e eventos continuam salvando mesmo com as regras do banco ainda na versão sem patinete ou sem local.
+    const dados: Partial<CidadeConfig> = { ...novo };
+    for (const k of ['patinete', 'local'] as const) if (JSON.stringify(novo[k]) === JSON.stringify(CIDADE_PADRAO[k])) delete dados[k];
+    const escritas = [n.escrita(CIDADE_DOC, dados, { agora: ['atualizado'] })];
     if (tirar) escritas.push(n.apagar('cidade_presentes/' + tirar));
     await n.gravar(escritas, s.idToken);
     return copiaCidade(novo);
