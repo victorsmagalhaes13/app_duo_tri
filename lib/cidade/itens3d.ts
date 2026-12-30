@@ -66,6 +66,33 @@ export function criarItem(T: T3, id: ItemId): any {
     case 'maca': p(cil(0.009, 0.009, 0.22, 8), '#e8cfa4', 0, 0.04); p(bola(0.088), '#d4142f', 0, 0.21, 0, { roughness: 0.12 }); p(cil(0.03, 0.06, 0.012, 14), '#ff5a5f', 0, 0.125); break;
     case 'agua': p(cil(0.05, 0.05, 0.2, 18), '#8fdcf5', 0, 0.06, 0, { transparent: true, opacity: 0.75, roughness: 0.15 }); p(cil(0.022, 0.048, 0.05, 16), '#8fdcf5', 0, 0.185); p(cil(0.024, 0.024, 0.03, 14), '#2f6bff', 0, 0.222); p(cil(0.052, 0.052, 0.07, 18), '#ffffff', 0, 0.07); break;
     case 'halter': { const b = p(cil(0.018, 0.018, 0.26, 10), '#b8bfce'); b.rotation.z = Math.PI / 2; for (const s of [-1, 1]) for (const [x, r] of [[0.1, 0.075], [0.135, 0.058]]) p(cil(r, r, 0.034, 18), '#20263f', s * x).rotation.z = Math.PI / 2; g.userData.par = true; break; }
+    case 'lanterna':
+      p(new T.TorusGeometry(0.06, 0.01, 8, 22), '#e9b75f', 0, 0.02); p(cil(0.03, 0.09, 0.05, 8), '#e9b75f', 0, -0.06); p(cil(0.085, 0.085, 0.2, 8), '#b99cff', 0, -0.18, 0, { transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false }); p(cil(0.1, 0.1, 0.03, 8), '#e9b75f', 0, -0.29);
+      p(new T.OctahedronGeometry(0.052), '#ffe9a0', 0, -0.18, 0, { emissive: '#ffc94d', emissiveIntensity: 1.3 }).scale.y = 1.4; for (let i = 0; i < 4; i++) p(cil(0.007, 0.007, 0.21, 6), '#e9b75f', Math.cos(i * 1.571) * 0.086, -0.18, Math.sin(i * 1.571) * 0.086);
+      for (const m of g.children) m.position.y += 0.25; // apoiada na mão, e não pendurada: assim também fica de pé no balcão
+      break;
+    case 'trofeu':
+      p(bx(0.17, 0.07, 0.17), '#171338', 0, -0.02); p(cil(0.018, 0.05, 0.1), '#e9b75f', 0, 0.06, 0, { metalness: 0.5, roughness: 0.3 }); p(cil(0.12, 0.045, 0.19, 24), '#8fe9ff', 0, 0.2, 0, { emissive: '#2f9fc4', emissiveIntensity: 0.45, roughness: 0.08 }); p(new T.TorusGeometry(0.12, 0.012, 8, 28), '#e9b75f', 0, 0.295).rotation.x = Math.PI / 2;
+      for (const s of [-1, 1]) p(new T.TorusGeometry(0.055, 0.012, 8, 20), '#e9b75f', s * 0.125, 0.215); p(new T.OctahedronGeometry(0.055), '#fff6cf', 0, 0.37, 0, { emissive: '#ffd45c', emissiveIntensity: 0.7 }); break;
+    case 'drone': // paira acima da mão
+      p(bola(0.085), '#f4f1ea', 0, 0.5).scale.set(1.2, 0.6, 1.2); p(bola(0.034), '#20263f', 0, 0.475, 0.09); p(bola(0.015), '#5ad2e6', 0, 0.475, 0.12, { emissive: '#5ad2e6', emissiveIntensity: 1 });
+      for (const x of [-1, 1]) for (const z of [-1, 1]) { p(bx(0.17, 0.016, 0.026), '#20263f', x * 0.1, 0.515, z * 0.1).rotation.y = -x * z * Math.PI / 4; p(new T.TorusGeometry(0.075, 0.009, 6, 24), z > 0 ? '#6fdc8c' : '#ff7f8e', x * 0.165, 0.54, z * 0.165).rotation.x = Math.PI / 2; p(cil(0.068, 0.068, 0.004, 20), '#cfe9ff', x * 0.165, 0.54, z * 0.165, { transparent: true, opacity: 0.35, depthWrite: false }); }
+      break;
+    case 'guitarra': {
+      const ouro = { metalness: 0.55, roughness: 0.25, emissive: '#6b4300', emissiveIntensity: 0.5 };
+      p(cil(0.125, 0.125, 0.05, 24), '#ffcf4d', 0, 0, 0, ouro).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { p(cil(0.075, 0.075, 0.05, 20), '#ffcf4d', s * 0.066, 0.13, 0, ouro).rotation.x = Math.PI / 2; p(new T.ConeGeometry(0.04, 0.13, 12), '#ffcf4d', s * 0.095, 0.22, 0, ouro).rotation.z = -s * 0.35; }
+      p(bx(0.1, 0.2, 0.006), '#171338', 0, 0.05, 0.028); for (const y of [0, 0.08]) p(bx(0.08, 0.022, 0.012), '#f4f1ea', 0, y, 0.033); p(bx(0.036, 0.5, 0.026), '#5a3420', 0, 0.4, 0.02); p(bx(0.066, 0.12, 0.026), '#ffcf4d', 0.01, 0.7, 0.02, ouro).rotation.z = -0.15; p(bx(0.018, 0.62, 0.003), '#ffffff', 0, 0.35, 0.036); break;
+    }
+    case 'dragao': {
+      const m = '#5fd38a', b = '#ffe9a0', a = '#ff7f8e';
+      p(bola(0.105), m, 0, 0.05).scale.y = 1.15; p(bola(0.075), b, 0, 0.04, 0.05); p(bola(0.09), m, 0, 0.225, 0.02); p(bola(0.052), m, 0, 0.2, 0.095).scale.set(1.1, 0.75, 1);
+      for (let i = 0; i < 3; i++) { p(new T.ConeGeometry(0.022, 0.05, 8), a, 0, 0.31 - i * 0.1, -0.05 - i * 0.03).rotation.x = -0.6; p(bola(0.045 - i * 0.012), m, 0.02 + i * 0.045, -0.03 - i * 0.008, -0.1 - i * 0.035); }
+      for (const s of [-1, 1]) {
+        p(new T.ConeGeometry(0.018, 0.07, 10), b, s * 0.045, 0.325, 0).rotation.z = -s * 0.3; p(bola(0.021), '#1b1720', s * 0.045, 0.25, 0.092); p(bola(0.007), '#ffffff', s * 0.049, 0.257, 0.111); p(bola(0.006), '#1b1720', s * 0.02, 0.215, 0.142); p(bola(0.036), m, s * 0.06, -0.05, 0.06);
+        const asa = p(new T.ConeGeometry(0.1, 0.22, 3), a, s * 0.16, 0.15, -0.05); asa.scale.z = 0.18; asa.rotation.z = -s * 0.95;
+      }
+      break;
+    }
     case 'bola': p(bola(0.15), '#f4f1ea', 0, 0.1); for (const r of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) p(new T.TorusGeometry(0.149, 0.013, 8, 28), '#ff7f8e', 0, 0.1).rotation.set(r[0], r[1], 0); break;
   }
   return g;

@@ -12,11 +12,12 @@ import {
   type Espera, type EstadoEvento, type Evento, type MarcaEvento, type Placar,
 } from '@/lib/cidade/eventos';
 import { CHAVE_BLOQUEIOS, denunciar, gravarContatos, nomeCanais, validaBloqueios, type Bloqueios, type Canais, type TipoDenuncia } from '@/lib/cidade/contato';
-import { CHAVE_CARTEIRA, ITENS, LOJAS, MODO_NENHUM, MORDIDAS, fmtMoedas, ganharJogo, lerCarteira, pagar, pagarPedagio, pedagio, pedagioPago, type Carteira, type ItemId, type LojaId, type Modo } from '@/lib/cidade/convivencia';
+import { CHAVE_CARTEIRA, ITENS, LOJAS, MODO_NENHUM, MORDIDAS, fmtMoedas, ganharJogo, lerCarteira, pagar, pagarPedagio, pedagio, pedagioPago, pegarRaro, receberMissao, receberSequencia, sequencia, type Carteira, type ItemId, type LojaId, type Modo } from '@/lib/cidade/convivencia';
 import type { Alvo } from '@/lib/cidade/celular';
 import { horaEm, turno } from '@/lib/cidade/clima';
 import { atividade } from '@/lib/cidade/jardins';
 import type { ZonaId } from '@/lib/cidade/lugares';
+import { CHAVE_MISSOES, feito, lerProgresso, missoesDoDia, type Progresso } from '@/lib/cidade/missoes';
 import { Ligacao, type Chamada } from '@/lib/cidade/ligacao';
 import { Mundo, Vitrine, type Acao, type Estande, type EventosMundo, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
 import { MAX_FALA, Rede, type EstadoRede, type Pessoa, type Pose } from '@/lib/cidade/rede';
@@ -26,7 +27,7 @@ import { PainelPassaporte } from './CidadePassaporte';
 import { PainelAtividade } from './CidadeJardins';
 import { BotaoClima, CorpoClima, PainelClima, resumoClima, useClima, useSomDaChuva } from './CidadeClima';
 import { AvisoPessoa, BotaoPedir, FichaPessoa, situacao } from './CidadePessoa';
-import { AppCarteira, BarraAcao, Moeda, PainelLoja, PainelMoedas } from './CidadeVila';
+import { AppCarteira, BarraAcao, Moeda, PainelLoja, PainelMoedas, type Hoje } from './CidadeVila';
 import { GameArt } from './GameArt';
 import { CloseIcon, SearchIcon } from './Icons';
 import { LogoMark } from './Logo';
@@ -74,6 +75,8 @@ const IC = {
 const COMPACTO = '(max-width: 760px), (max-height: 540px), (pointer: coarse) and (max-width: 1100px)';
 const ouveCompacto = (f: () => void) => { const m = matchMedia(COMPACTO); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
 const useCompacto = () => useSyncExternalStore(ouveCompacto, () => matchMedia(COMPACTO).matches, () => false);
+
+const nuncaJogou = (id: string) => !(Number(storeGet<number>(id + ':aberturas', 0)) > 0);
 
 type Volta = { jogo: string; evento?: MarcaEvento };
 /** Estande (ou sala de evento) de onde o jogador saiu, se está voltando de um jogo. */
@@ -330,6 +333,45 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     setCarteira(n);
     return true;
   }, []);
+
+  /* ---------- Missões do dia ---------- */
+  const [progresso, setProgresso] = useState<Progresso>(() => lerProgresso(storeGet(CHAVE_MISSOES, null), carteira.dia));
+  const lerFeitos = useCallback((dia: string) => setProgresso(a => { const n = lerProgresso(storeGet(CHAVE_MISSOES, null), dia); return JSON.stringify(a) === JSON.stringify(n) ? a : n; }), []);
+  useEffect(() => { lerFeitos(carteira.dia); return api?.onChange?.(() => lerFeitos(carteira.dia)); }, [api, carteira.dia, lerFeitos]);
+  const semPedagio = cfg.patinete.ativo && !cfg.patinete.cobrar, escondidos = cfg.ocultos.join();
+  const missoes = useMemo(() => {
+    const jogos = jogosNoSite(plataformaLocal() || PLATAFORMA_VAZIA).filter(g => !escondidos.split(',').includes(g.id));
+    return missoesDoDia(carteira.dia, { ruas: [...new Set(jogos.map(g => g.cat as string))], inedito: jogos.some(g => nuncaJogou(g.id)), patinete: semPedagio }, progresso.marcas);
+  }, [carteira.dia, escondidos, semPedagio, progresso.marcas]);
+  const missoesRef = useRef(missoes); missoesRef.current = missoes;
+  /** Anota o que a pessoa fez, só quando conta para uma missão de hoje que ainda falta. */
+  const marcar = useCallback((...novas: string[]) => {
+    const p = lerProgresso(storeGet(CHAVE_MISSOES, null), lerCarteira(storeGet(CHAVE_CARTEIRA, null)).dia), faltam = missoesRef.current.filter(m => feito(m, p.marcas) < m.meta);
+    const valem = novas.filter(x => !p.marcas.includes(x) && faltam.some(m => m.conta(x)));
+    if (!valem.length) return;
+    const n = { ...p, marcas: [...p.marcas, ...valem] }, s = salao()?.store, pronta = faltam.find(m => feito(m, n.marcas) >= m.meta);
+    if (s) s.set(CHAVE_MISSOES, n); else storeSet(CHAVE_MISSOES, n);
+    setProgresso(n);
+    if (pronta) { sfx('score'); jan().Salao?.toast?.(`Missão cumprida: ${pronta.nome}. Receba em Seus miocoins.`, 4500); }
+  }, []);
+  const hoje: Hoje = {
+    missoes: missoes.map(m => ({ id: m.id, nome: m.nome, meta: m.meta, feito: feito(m, progresso.marcas), paga: carteira.pagas.includes(m.id) })),
+    onMissao: id => { if (mexer(c => receberMissao(c, id))) sfx('coin'); },
+    onSequencia: () => { if (mexer(receberSequencia)) sfx('coin'); },
+  };
+  const aReceber = hoje.missoes.filter(m => m.feito >= m.meta && !m.paga).length + (sequencia(carteira).recebido ? 0 : 1);
+  // Onde a pessoa passa e o que faz com o corpo (gestos e jogos são anotados nas próprias ações).
+  useEffect(() => {
+    const i = setInterval(() => {
+      const m = mundo.current;
+      if (!m) return;
+      const { x, z } = m.eu, onde = m.planta.zonas.filter(q => Math.hypot(x - q.x, z - q.z) < q.r - 2).map(q => 'zona:' + q.id);
+      if (Math.hypot(x, z) < 20) onde.push('praca');
+      if (onde.length) marcar(...onde);
+    }, 1000);
+    return () => clearInterval(i);
+  }, [marcar]);
+  useEffect(() => { if (corpo.patinete) marcar('patinete'); if (corpo.brinquedo) marcar('brinquedo'); else if (corpo.sentado && !corpo.atividade) marcar('sentar'); }, [corpo, marcar]);
 
   /* ---------- Celular: mensagens e ligações ---------- */
   const [conversa, setConversa] = useState<Alvo | null>(null);
@@ -650,16 +692,17 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     sfx('power');
     gravaVolta(g.id);
     mexer(ganharJogo);
+    marcar('jogo:' + g.id, 'rua:' + g.cat, ...(nuncaJogou(g.id) ? ['inedito'] : []));
     deixarEspera();
     document.documentElement.classList.add('cid-saindo');
     await Promise.all([rede.current?.sair(g.name), new Promise(ok => setTimeout(ok, 260))]);
     location.href = g.href;
-  }, [deixarEspera, mexer]);
+  }, [deixarEspera, mexer, marcar]);
   // Voltou por bfcache ou a navegação falhou: destrava.
   useEffect(() => () => document.documentElement.classList.remove('cid-saindo'), []);
 
   const sair = async () => { indo.current = true; gravaVolta(null); gravarContatos(uid, null); await Promise.all([deixarEspera(), rede.current?.sair()]); location.href = './'; };
-  const gesto = useCallback((g: Gesto) => { mundo.current?.gesto(null, g); rede.current?.gesto(g); setPainel(null); }, []);
+  const gesto = useCallback((g: Gesto) => { mundo.current?.gesto(null, g); rede.current?.gesto(g); marcar('gesto:' + g); setPainel(null); }, [marcar]);
   const alternaMic = useCallback(async () => {
     const r = rede.current;
     if (!r) return;
@@ -710,6 +753,13 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (ITENS[id].unico) {
       if (mexer(c => { const n = c.celular ? null : pagar(c, ITENS[id].preco); return n && { ...n, celular: true }; })) { sfx('power'); setConversa(null); setPainel('celular'); }
       else sfx('error');
+      return;
+    }
+    if (ITENS[id].raro) {
+      const tinha = carteira.raros.includes(id);
+      if (!mexer(c => pegarRaro(c, id))) return sfx('error');
+      sfx(tinha ? 'tick' : 'power'); setPainel(null);
+      if (!tinha) avisar(`${ITENS[id].nome} fica com você. Guarde e pegue de novo em Seus miocoins.`);
       return;
     }
     if (mexer(c => { const n = pagar(c, ITENS[id].preco); return n && { ...n, mao: id, usos: 0 }; })) { sfx('coin'); setPainel(null); }
@@ -779,7 +829,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     linhas: [
       [`Hora em ${clima.local.nome}`, `${horaEm(clima.local, clima.t)}, ${turno(clima.local, clima.t).toLowerCase()}`], ...(clima.atual ? [['Clima', resumoClima(clima)]] : []),
       ['Pessoas na cidade', ligados.length + 1], ['Perto de você', aoLado.length], ['Contatos no chat', comChat.length],
-      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Miocoins', carteira.saldo], ...(carteira.celular ? [['Mensagens novas', cel.novas]] : []),
+      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Miocoins', carteira.saldo], ['Missões de hoje', `${hoje.missoes.filter(m => m.feito >= m.meta).length} de ${hoje.missoes.length}`], ...(carteira.celular ? [['Mensagens novas', cel.novas]] : []),
       ...(carteira.mao ? [['Na mão', ITENS[carteira.mao].nome]] : []),
       ...(pedagioPago(carteira) ? [['Pedágio do patinete', 'Pago hoje']] : []),
       ...(corpo.atividade ? [['Atividade', atividade(corpo.atividade).nome]] : []),
@@ -814,6 +864,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const textoSolo = semControle
     ? 'Modo prévia: os eventos não puderam ser carregados. Entre no site com uma conta de admin ou testador, ou entre no painel admin neste navegador.'
     : 'Modo prévia: só você. Para competir e encontrar outras pessoas, entre no site com uma conta de admin ou testador.';
+  const paraReceber = aReceber ? `, ${aReceber} ${aReceber === 1 ? 'recompensa' : 'recompensas'} para receber` : '';
   const abre = (p: typeof painel) => { setPainel(p); sfx('tick'); };
   const botaoMic = <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem aceitou o contato'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>;
   const aparelho: Aparelho = { atender, desligar: () => ligacao.current?.desligar(), mudo: () => ligacao.current?.alternaMudo() };
@@ -829,13 +880,13 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         <nav className="cid-botoes" aria-label="Cidade">
           {mic && !conversando && botaoMic}
           <button className="cid-b cid-cel-b" onClick={() => { if (painel === 'menu') setPainel(null); setConversando(!conversando); sfx('tick'); }} aria-expanded={conversando} aria-label={naoLidas ? `Conversa: ${naoLidas} mensagens novas` : 'Conversa'}><P d={IC.fala} />{naoLidas > 0 && <i>{naoLidas > 99 ? '99+' : naoLidas}</i>}</button>
-          <button className="cid-b cid-cel-b" onClick={() => abre(painel === 'menu' ? null : 'menu')} aria-expanded={painel === 'menu'} aria-label={cel.novas ? `Menu: ${cel.novas} mensagens novas no celular` : 'Menu'}><P d={IC.menu} /><b>Menu</b>{cel.novas > 0 && <i>{cel.novas > 99 ? '99+' : cel.novas}</i>}</button>
+          <button className="cid-b cid-cel-b" onClick={() => abre(painel === 'menu' ? null : 'menu')} aria-expanded={painel === 'menu'} aria-label={`Menu${cel.novas ? `: ${cel.novas} mensagens novas no celular` : ''}${paraReceber}`}><P d={IC.menu} /><b>Menu</b>{cel.novas + aReceber > 0 && <i>{cel.novas + aReceber > 99 ? '99+' : cel.novas + aReceber}</i>}</button>
         </nav>
       </header>
       ) : (
       <header className="cid-topo">
         <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span>
-          <button className="cid-b cid-moedas" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Seus miocoins" aria-label={`Seus miocoins: ${carteira.saldo}`}><Moeda size={18} /><b>{carteira.saldo}</b></button>
+          <button className="cid-b cid-moedas cid-cel-b" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Seus miocoins e missões" aria-label={`Seus miocoins: ${carteira.saldo}${paraReceber}`}><Moeda size={18} /><b>{carteira.saldo}</b>{aReceber > 0 && <i>{aReceber}</i>}</button>
           <button className="cid-b" onClick={abrePassaporte} aria-expanded={painel === 'passaporte'} title="Passaporte" aria-label="Passaporte"><P d={IC.passaporte} /></button>
           <BotaoClima c={clima} aberto={painel === 'clima'} onAbrir={() => { setPainel(painel === 'clima' ? null : 'clima'); sfx('tick'); }} /></div>
         <nav className="cid-botoes" aria-label="Cidade">
@@ -854,7 +905,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
           <button className="cid-b" onClick={() => abre('mapa')}><P d={IC.mapa} size={22} />Mapa</button>
           <button className="cid-b" onClick={() => abre('gente')}><P d={IC.gente} size={22} />Pessoas ({ligados.length + 1})</button>
           <button className="cid-b cid-cel-b" onClick={abreCelular}><P d={IC.celular} size={22} />Celular{cel.novas > 0 && <i>{cel.novas > 99 ? '99+' : cel.novas}</i>}</button>
-          <button className="cid-b" onClick={() => abre('moedas')} aria-label={`Seus miocoins: ${carteira.saldo}`}><Moeda size={22} />{carteira.saldo}</button>
+          <button className="cid-b cid-cel-b" onClick={() => abre('moedas')} aria-label={`Seus miocoins: ${carteira.saldo}${paraReceber}`}><Moeda size={22} />{carteira.saldo}{aReceber > 0 && <i>{aReceber}</i>}</button>
           <button className="cid-b" onClick={abrePassaporte}><P d={IC.passaporte} size={22} />Passaporte</button>
           <BotaoClima c={clima} aberto={false} onAbrir={() => abre('clima')} />
           <button className="cid-b" onClick={() => abre('gestos')}><P d={IC.gesto} size={22} />Gestos</button>
@@ -929,7 +980,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
           lojas: <AppLojas onIr={id => viajar(m => m.irParaVila(id))} />,
           pessoas: listaGente,
           clima: <CorpoClima c={clima} />,
-          carteira: <AppCarteira carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onUsar={() => { setPainel(null); usar(); }} onLargar={largar} />,
+          carteira: <AppCarteira hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onUsar={() => { setPainel(null); usar(); }} onLargar={largar} />,
           gestos: <div className="cid-app-gestos">{GESTOS.map(([g, n]) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n}</button>)}</div>,
           mapa: mundo.current && <><div className="cid-ficha-b"><button className="cid-b" onClick={() => viajar(m => m.irParaVila())}>Ir para a vila</button><button className="cid-b" onClick={() => viajar(m => m.irParaPraca())}>Ir para a praça</button></div><MapaCidade mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} /></>,
         }} />}
@@ -937,7 +988,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onFechar={abrePassaporte} />}
       {corpo.atividade && <PainelAtividade key={corpo.atividade} id={corpo.atividade} aberto={painel === 'atividade'} onPostura={p => mundo.current?.posar(p)} onLevantar={agir} onFechar={() => { setPainel(null); sfx('tick'); }} />}
       {painel === 'loja' && loja && <PainelLoja id={loja} carteira={carteira} onComprar={comprar} onFechar={() => setPainel(null)} />}
-      {painel === 'moedas' && <PainelMoedas carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => { mundo.current?.irParaVila(); sfx('whoosh'); setPainel(null); }} onFechar={() => setPainel(null)} />}
+      {painel === 'moedas' && <PainelMoedas hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => { mundo.current?.irParaVila(); sfx('whoosh'); setPainel(null); }} onFechar={() => setPainel(null)} />}
       {painel === 'clima' && <PainelClima c={clima} onFechar={() => setPainel(null)} />}
       {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
       {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} parte={parteEditor} onCancelar={() => setEditando(false)} onPronto={a => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); setEditando(false); sfx('score'); }} /></div>}

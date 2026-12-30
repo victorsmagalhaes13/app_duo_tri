@@ -1,7 +1,7 @@
 /* Miolim City — lugares grandes em volta da cidade: shopping, academia, parquinho e parque de diversões. Cada um é um círculo fora do
    calçadão, no fim de uma rua, como a vila de convivência. Aqui ficam a posição, os treinos e a conta de cada brinquedo; o desenho está
    em lugares3d.ts (shopping, academia, parquinho) e parque3d.ts. Lugar novo = entrada em ZONAS + desenho em `fazLugares` (parque3d.ts).
-   Tudo é livre: nada rende nem custa miocoins, fora o que as lojas vendem. */
+   Tudo é livre: nada rende nem custa miocoins, fora o que as lojas vendem e as missões do dia (missoes.ts). */
 
 import type { Postura } from './avatar';
 import type { Estacao } from './vila';

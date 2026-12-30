@@ -123,6 +123,19 @@ body:has(.cid) .toast { top: calc(max(14px, env(safe-area-inset-top)) + 132px); 
 .cid-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cid-saldo { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .cid-loja { border: 2px solid var(--accent); }
+.cid-missoes h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 1.02rem; }
+.cid-missoes h3 small { color: #c9c3ee; font: 600 0.8rem var(--body); }
+.cid-missoes .cid-nota + h3, .cid-missoes + .cid-missoes { margin-top: 18px; }
+.cid-missoes .cid-gente .cid-saldo, .cid-missoes .cid-gente .cid-b, .cid-missoes .cid-gente li > small { flex: none; }
+.cid-missoes .cid-gente .cid-saldo { display: inline-flex; padding-right: 6px; }
+.cid-missoes .cid-gente .paga b { font-weight: 500; color: #c9c3ee; }
+.cid-missoes .cid-nota { margin-top: 9px; }
+.cid-dias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cid-dias li { display: grid; justify-items: center; gap: 3px; padding: 7px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-variant-numeric: tabular-nums; }
+.cid-dias small { color: #c9c3ee; font-size: 0.68rem; white-space: nowrap; }
+.cid-dias .ok { background: #e9b75f; color: #14110a; }
+.cid-dias .ok small { color: inherit; }
+.cid-dias .hoje { outline: 2px solid #e9b75f; outline-offset: -2px; }
 
 /* Jardins de atividades */
 .cid-gaveta.cid-ativ { width: min(370px, calc(100% - 28px)); box-sizing: border-box; border: 2px solid var(--accent); }
