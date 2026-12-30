@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import ART from '@/lib/art';
 import { CATEGORIES, GAMES, fold } from '@/lib/games';
 import { adminConfigCidade, adminPlacarEvento, jogosNoSite, plataformaLocal, PLATAFORMA_VAZIA } from '@/lib/plataforma';
@@ -67,7 +67,13 @@ const IC = {
   celular: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   passaporte: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM9 18h6',
   enviar: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
 };
+
+/** Celular, tablet ou janela pequena: os botões ficam no menu e a conversa fica recolhida, para sobrar tela para andar. */
+const COMPACTO = '(max-width: 760px), (max-height: 540px), (pointer: coarse) and (max-width: 1100px)';
+const ouveCompacto = (f: () => void) => { const m = matchMedia(COMPACTO); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
+const useCompacto = () => useSyncExternalStore(ouveCompacto, () => matchMedia(COMPACTO).matches, () => false);
 
 type Volta = { jogo: string; evento?: MarcaEvento };
 /** Estande (ou sala de evento) de onde o jogador saiu, se está voltando de um jogo. */
@@ -246,7 +252,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [mic, setMic] = useState(false);
-  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | 'celular' | 'passaporte' | 'atividade' | 'clima' | null>(null);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | 'celular' | 'passaporte' | 'atividade' | 'clima' | 'menu' | null>(null);
+  const compacto = useCompacto(), [conversando, setConversando] = useState(false), [naoLidas, setNaoLidas] = useState(0);
+  const chatNaTela = !compacto || conversando, chatRef = useRef(chatNaTela); chatRef.current = chatNaTela;
+  useEffect(() => { if (chatNaTela) setNaoLidas(0); }, [chatNaTela]);
+  useEffect(() => { if (!compacto) setPainel(p => (p === 'menu' ? null : p)); }, [compacto]);
+  const [soloFechado, setSoloFechado] = useState('');
   const [editando, setEditando] = useState(false), [parteEditor, setParteEditor] = useState<string>();
   useEffect(() => { if (!editando) setParteEditor(undefined); }, [editando]);
   const [texto, setTexto] = useState('');
@@ -258,6 +269,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const anota = useCallback((quem: string, t: string, tipo: Linha['tipo']) => {
     const n = ++seq.current;
     setLinhas(l => [...l.slice(-39), { n, quem, texto: t, tipo }]);
+    if (tipo === 'outro' && !chatRef.current) setNaoLidas(x => x + 1);
     if (tipo === 'aviso') setTimeout(() => setLinhas(l => l.filter(x => x.n !== n)), AVISO_MS);
   }, []);
   const avisa = useCallback((quem: string, t: string) => { anota(quem, t, 'aviso'); jan().Salao?.toast?.(quem + ' ' + t, 3500); }, [anota]);
@@ -719,7 +731,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   useEffect(() => { if (painel === 'loja' && (acao?.tipo !== 'loja' || acao.loja !== loja)) setPainel(null); }, [painel, acao, loja]);
   // Levantou: a tela da atividade fecha.
   useEffect(() => { if (painel === 'atividade' && !corpo.atividade) setPainel(null); }, [painel, corpo.atividade]);
-  useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas]);
+  useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas, chatNaTela]);
 
   useEffect(() => { if (mundo.current) { mundo.current.pausado = editando || painel === 'mapa'; mundo.current.soltaTeclas(); } }, [editando, painel]);
   useEffect(() => { mundo.current?.telaEmbaixo(painel === 'atividade'); }, [painel]);
@@ -741,7 +753,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const viajar = (f: (m: Mundo) => void) => { if (mundo.current) f(mundo.current); sfx('whoosh'); setPainel(null); };
   const acoes = useRef<Record<string, () => void>>({});
   acoes.current = {
-    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : perto ? jogar(perto) : agir()), KeyF: pegarPatinete, KeyQ: usar, KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyT: abreCelular, KeyP: abrePassaporte, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => campo.current?.focus(),
+    KeyE: () => (sala ? (sala.estado === 'vivo' && online && espera?.e.id !== sala.e.id ? esperar(sala.e) : verSala(sala.e.id)) : perto ? jogar(perto) : agir()), KeyF: pegarPatinete, KeyQ: usar, KeyV: () => cfg.voz && alternaMic(), KeyC: () => { const p = pessoas.find(x => x.foco); if (p) acoesPessoa.pedir(p.uid); }, KeyT: abreCelular, KeyP: abrePassaporte, KeyM: () => setPainel(p => (p === 'mapa' ? null : 'mapa')), Enter: () => { setConversando(true); setTimeout(() => campo.current?.focus()); },
     ...Object.fromEntries(GESTOS.slice(0, 10).map(([g], i) => ['Digit' + ((i + 1) % 10), () => gesto(g)])),
   };
   useEffect(() => {
@@ -799,14 +811,28 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       <p className="cid-nota">Chat e voz só funcionam com quem aceitou o contato e está a até {cfg.alcance} metros. Essas conversas não são gravadas pelo Miolim. As mensagens do celular ficam guardadas até você apagar.</p>
     </>
   );
+  const textoSolo = semControle
+    ? 'Modo prévia: os eventos não puderam ser carregados. Entre no site com uma conta de admin ou testador, ou entre no painel admin neste navegador.'
+    : 'Modo prévia: só você. Para competir e encontrar outras pessoas, entre no site com uma conta de admin ou testador.';
+  const abre = (p: typeof painel) => { setPainel(p); sfx('tick'); };
+  const botaoMic = <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem aceitou o contato'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>;
   const aparelho: Aparelho = { atender, desligar: () => ligacao.current?.desligar(), mudo: () => ligacao.current?.alternaMudo() };
 
   if (falhou) return <main className="cid-centro"><h1>Este aparelho não conseguiu abrir o 3D</h1><p>Ative a aceleração gráfica do navegador ou tente em outro aparelho.</p><a className="btn primary" href="./">Ver todos os jogos</a></main>;
 
   return (
-    <main className="cid">
-      <div className="cid-palco" ref={palco}><div className="cid-rotulos" ref={rotulos} /></div>
+    <main className={'cid' + (compacto ? ' compacto' : '') + (chatNaTela ? '' : ' sem-chat')}>
+      <div className="cid-palco" ref={palco} onPointerDown={() => { if (compacto && (painel === 'menu' || painel === 'gestos')) setPainel(null); }}><div className="cid-rotulos" ref={rotulos} /></div>
 
+      {compacto ? (
+      <header className="cid-topo">
+        <nav className="cid-botoes" aria-label="Cidade">
+          {mic && !conversando && botaoMic}
+          <button className="cid-b cid-cel-b" onClick={() => { if (painel === 'menu') setPainel(null); setConversando(!conversando); sfx('tick'); }} aria-expanded={conversando} aria-label={naoLidas ? `Conversa: ${naoLidas} mensagens novas` : 'Conversa'}><P d={IC.fala} />{naoLidas > 0 && <i>{naoLidas > 99 ? '99+' : naoLidas}</i>}</button>
+          <button className="cid-b cid-cel-b" onClick={() => abre(painel === 'menu' ? null : 'menu')} aria-expanded={painel === 'menu'} aria-label={cel.novas ? `Menu: ${cel.novas} mensagens novas no celular` : 'Menu'}><P d={IC.menu} /><b>Menu</b>{cel.novas > 0 && <i>{cel.novas > 99 ? '99+' : cel.novas}</i>}</button>
+        </nav>
+      </header>
+      ) : (
       <header className="cid-topo">
         <div className="cid-marca"><LogoMark size={34} /><span><strong>Miolim <em>City</em></strong><small>Em desenvolvimento</small></span>
           <button className="cid-b cid-moedas" onClick={() => setPainel(painel === 'moedas' ? null : 'moedas')} aria-expanded={painel === 'moedas'} title="Seus miocoins" aria-label={`Seus miocoins: ${carteira.saldo}`}><Moeda size={18} /><b>{carteira.saldo}</b></button>
@@ -822,6 +848,22 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
           <button className="cid-b" onClick={sair} title="Sair da cidade"><P d={IC.sair} /><span>Sair</span></button>
         </nav>
       </header>
+      )}
+      {compacto && painel === 'menu' && (
+        <nav className="cid-gaveta cid-menu" aria-label="Menu da cidade">
+          <button className="cid-b" onClick={() => abre('mapa')}><P d={IC.mapa} size={22} />Mapa</button>
+          <button className="cid-b" onClick={() => abre('gente')}><P d={IC.gente} size={22} />Pessoas ({ligados.length + 1})</button>
+          <button className="cid-b cid-cel-b" onClick={abreCelular}><P d={IC.celular} size={22} />Celular{cel.novas > 0 && <i>{cel.novas > 99 ? '99+' : cel.novas}</i>}</button>
+          <button className="cid-b" onClick={() => abre('moedas')} aria-label={`Seus miocoins: ${carteira.saldo}`}><Moeda size={22} />{carteira.saldo}</button>
+          <button className="cid-b" onClick={abrePassaporte}><P d={IC.passaporte} size={22} />Passaporte</button>
+          <BotaoClima c={clima} aberto={false} onAbrir={() => abre('clima')} />
+          <button className="cid-b" onClick={() => abre('gestos')}><P d={IC.gesto} size={22} />Gestos</button>
+          <button className="cid-b" onClick={() => { setPainel(null); setEditando(true); }}><P d={IC.avatar} size={22} />Avatar</button>
+          <button className="cid-b" onClick={trocaSom} aria-pressed={som} aria-label={som ? 'Desligar som' : 'Ligar som'}><P d={som ? IC.som : IC.semsom} size={22} />{som ? 'Com som' : 'Sem som'}</button>
+          <button className="cid-b so-teclado" data-teclas-btn><P d={IC.teclas} size={22} />Teclas</button>
+          <button className="cid-b" onClick={sair}><P d={IC.sair} size={22} />Sair</button>
+        </nav>
+      )}
 
       <div className="cid-avisos">
         <AvisoPessoa pessoas={pessoas} bloqueios={bloqueios} soPedidos={!!painel} acoes={acoesPessoa} />
@@ -839,9 +881,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
           </p>
         )}
         {estado.e === 'entrando' && <p className="cid-aviso" role="status">Procurando outras pessoas…</p>}
-        {estado.e === 'solo' && <p className="cid-aviso" role="status">{semControle
-          ? 'Modo prévia: os eventos não puderam ser carregados. Entre no site com uma conta de admin ou testador, ou entre no painel admin neste navegador.'
-          : 'Modo prévia: só você. Para competir e encontrar outras pessoas, entre no site com uma conta de admin ou testador.'}</p>}
+        {estado.e === 'solo' && soloFechado !== textoSolo && <p className="cid-aviso" role="status">{textoSolo}<button onClick={() => setSoloFechado(textoSolo)} aria-label="Fechar aviso"><CloseIcon size={14} /></button></p>}
         {estado.e === 'fora' && <p className="cid-aviso" role="status">{estado.motivo || 'Você está sozinho na cidade.'}<button className="texto" onClick={() => setEntrada(n => n + 1)}>Tentar de novo</button></p>}
       </div>
 
@@ -859,14 +899,14 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
       {!jogo && !sala && !painel && <BarraAcao acao={acao} sentado={corpo.sentado} brinquedo={corpo.brinquedo} atividade={corpo.atividade} onAtividade={() => { setPainel('atividade'); sfx('tick'); }} patinete={corpo.patinete} carteira={carteira} preco={preco} onAgir={agir} onPatinete={pegarPatinete} onUsar={usar} onLargar={largar} />}
 
       <section className="cid-chat" aria-label="Conversa com quem está perto">
-        <ol ref={log} aria-live="polite">{linhas.map(l => <li key={l.n} className={l.tipo}>{l.quem && <b>{l.quem}</b>} {l.texto}</li>)}</ol>
+        {chatNaTela && <><ol ref={log} aria-live="polite">{linhas.map(l => <li key={l.n} className={l.tipo}>{l.quem && <b>{l.quem}</b>} {l.texto}</li>)}</ol>
         <form onSubmit={falar}>
-          {online && <button type="button" className={'cid-b mic' + (mic ? ' on' : '')} onClick={alternaMic} disabled={!cfg.voz || estado.e !== 'online'} aria-pressed={mic} title={!cfg.voz ? 'A voz está desligada' : mic ? 'Desligar microfone' : 'Falar por voz com quem aceitou o contato'} aria-label="Microfone"><P d={mic ? IC.mic : IC.mudo} /></button>}
+          {online && botaoMic}
           <input ref={campo} value={texto} maxLength={MAX_FALA} onChange={e => setTexto(e.target.value)} disabled={!cfg.chat} autoComplete="off" enterKeyHint="send" aria-label="Mensagem"
             placeholder={!cfg.chat ? 'Chat desligado' : comChat.length ? `Falar com ${comChat.length === 1 ? comChat[0].apelido : comChat.length + ' pessoas'}…` : aoLado.length ? 'Sem contato ainda' : 'Ninguém perto'} />
           <button className="cid-b enviar" aria-label="Enviar" disabled={!texto.trim()}><P d={IC.enviar} /></button>
           <button type="button" className="cid-b" onClick={() => setPainel(painel === 'gestos' ? null : 'gestos')} aria-expanded={painel === 'gestos'} title="Gestos" aria-label="Gestos"><P d={IC.gesto} /></button>
-        </form>
+        </form></>}
         {painel === 'gestos' && <div className="cid-gestos" role="group" aria-label="Gestos">{GESTOS.map(([g, n], i) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n}{i < 10 && <kbd className="kbd">{(i + 1) % 10}</kbd>}</button>)}</div>}
       </section>
 

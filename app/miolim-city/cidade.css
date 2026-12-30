@@ -5,7 +5,7 @@
 .cid-gira { animation: cid-gira 1.6s var(--ease) infinite; }
 @keyframes cid-gira { 50% { transform: translateY(-8px) rotate(8deg); } }
 
-.cid, .cid-editor { position: fixed; inset: 0; overflow: hidden; font-family: var(--body); color: var(--ink); --vidro: rgba(18, 15, 42, 0.8); --fio: rgba(255, 255, 255, 0.16); }
+.cid, .cid-editor { position: fixed; inset: 0; overflow: hidden; font-family: var(--body); color: var(--ink); --vidro: rgba(18, 15, 42, 0.8); --fio: rgba(255, 255, 255, 0.16); /* altura da conversa no rodapé e do cabeçalho (o modo compacto encolhe as duas) */ --rodape: 58px; --cabeca: 96px; }
 .cid-saindo .cid::after { content: ''; position: absolute; inset: 0; z-index: 90; background: #0b0d11; animation: cid-apaga 0.26s both; }
 @keyframes cid-apaga { from { opacity: 0; } }
 .cid-palco { position: absolute; inset: 0; background: #2a1a4e; }
@@ -192,21 +192,21 @@ body:has(.cid) .toast { top: calc(max(14px, env(safe-area-inset-top)) + 132px); 
 .cid:has(.cid-gestos) .cid-chat ol { display: none; }
 @media (min-width: 1000px) { .cid-chat { width: 330px; } }
 /* Sem largura para os dois lado a lado: o cartão do jogo sobe para cima da conversa */
-@media (max-width: 1359px) { .cid-jogo { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); } .cid:has(.cid-jogo) .cid-chat ol { display: none; } .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); } .cid:has(.cid-acao) .cid-chat ol { margin-bottom: 56px; } }
+@media (max-width: 1359px) { .cid-jogo { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--rodape)); } .cid:has(.cid-jogo) .cid-chat ol { display: none; } .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--rodape)); } .cid:has(.cid-acao) .cid-chat ol { margin-bottom: 56px; } }
 
 /* Toque */
 .cid-toque { display: none; }
 @media (pointer: coarse) {
   .so-teclado, .cid-b .kbd { display: none; }
   .cid-toque { display: block; }
-  .cid-joy { position: absolute; z-index: 16; left: max(20px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); width: 118px; height: 118px; border-radius: 50%; background: rgba(18, 15, 42, 0.42); border: 2px solid rgba(255, 255, 255, 0.35); display: grid; place-items: center; touch-action: none; }
+  .cid-joy { position: absolute; z-index: 16; left: max(20px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--rodape) + 4px); width: 118px; height: 118px; border-radius: 50%; background: rgba(18, 15, 42, 0.42); border: 2px solid rgba(255, 255, 255, 0.35); display: grid; place-items: center; touch-action: none; }
   .cid-joy span { width: 52px; height: 52px; border-radius: 50%; background: #e9b75f; opacity: 0.92; pointer-events: none; }
-  .cid-toque-b { position: absolute; z-index: 16; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); display: grid; gap: 9px; }
+  .cid-toque-b { position: absolute; z-index: 16; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--rodape) + 4px); display: grid; gap: 9px; }
   .cid-toque-b .cid-b { min-height: 56px; min-width: 74px; border-radius: 18px; touch-action: none; user-select: none; }
   .cid-toque-b [aria-pressed='true'] { background: #5ad2e6; color: #06222a; }
   .cid-chat { width: min(420px, calc(100% - 28px)); }
   .cid-chat ol { position: absolute; bottom: 184px; max-height: 92px; width: 78%; }
-  .cid-jogo, .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 196px); }
+  .cid-jogo, .cid-acao { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--rodape) + 138px); }
   .cid:has(.cid-acao) .cid-chat ol { bottom: 300px; margin-bottom: 0; }
 }
 @media (max-width: 940px) { .cid-botoes span, .cid-marca > span small { display: none; } }
@@ -238,8 +238,26 @@ body:has(.cid) .toast { top: calc(max(14px, env(safe-area-inset-top)) + 132px); 
 
 /* Celular pequeno em pe: o cartao vai para o alto, para nao cobrir o avatar */
 @media (max-height: 700px) and (orientation: portrait) and (pointer: coarse) {
-  .cid-jogo { top: calc(max(14px, env(safe-area-inset-top)) + 96px); bottom: auto; }
-  .cid:has(.cid-jogo) .cid-avisos { top: calc(max(14px, env(safe-area-inset-top)) + 184px); }
+  .cid-jogo { top: calc(max(14px, env(safe-area-inset-top)) + var(--cabeca)); bottom: auto; }
+  .cid:has(.cid-jogo) .cid-avisos { top: calc(max(14px, env(safe-area-inset-top)) + var(--cabeca) + 88px); }
+}
+
+/* Tela pequena (useCompacto em Cidade.tsx): só Conversa e Menu no alto; o resto fica dentro do menu. */
+.cid.compacto { --cabeca: 54px; }
+.cid.sem-chat { --rodape: 0px; }
+.compacto .cid-topo { justify-content: flex-end; }
+.compacto .cid-botoes { width: auto; flex-wrap: nowrap; }
+.compacto .cid-botoes .cid-b { padding: 0 12px; }
+.compacto .cid-avisos { top: calc(max(14px, env(safe-area-inset-top)) + 54px); }
+.compacto .cid-aviso { font-size: 0.82rem; }
+.cid-gaveta.cid-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px; }
+.cid-menu .cid-b { flex-direction: column; gap: 5px; min-height: 66px; min-width: 0; padding: 6px 4px; font-size: 0.8rem; background: rgba(255, 255, 255, 0.08); }
+.cid-menu .cid-clima { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; justify-items: center; }
+.cid-menu .cid-clima svg { grid-column: 1 / -1; width: 22px; height: 22px; }
+.cid-menu .cid-cel-b i { top: 4px; right: 4px; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .cid-gaveta.cid-menu { width: min(520px, calc(100% - 28px)); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .compacto .cid-chat ol { display: grid; left: 128px; bottom: 54px; width: 230px; max-height: 92px; }
 }
 
 /* Gavetas: pessoas e mapa */
