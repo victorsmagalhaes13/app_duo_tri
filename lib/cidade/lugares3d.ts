@@ -6,6 +6,7 @@ import { caixa, type Postura } from './avatar';
 import { LOJAS } from './convivencia';
 import type { AtividadeId } from './jardins';
 import type { Brinquedo, Mov, ZonaPlanta } from './lugares';
+import type { ImovelId } from './moradia';
 import { ASSENTO, fazLoja, vendedores, type LojaMundo, type Lugar, type Obra } from './vila';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -13,7 +14,8 @@ import { ASSENTO, fazLoja, vendedores, type LojaMundo, type Lugar, type Obra } f
 export const TAU = Math.PI * 2;
 type V3 = { x: number; y: number; z: number };
 export type Quadro = { t: number; dt: number; ex: number; ez: number; cam: V3 };
-export type ZonaViva = { lugares: Lugar[]; anima: (q: Quadro) => void };
+/** moradias = quais imóveis são de quem joga aqui (só o bairro). */
+export type ZonaViva = { lugares: Lugar[]; anima: (q: Quadro) => void; moradias?: (tem: ImovelId[]) => void };
 
 /** Junta as malhas de cor lisa de `g` em poucas, com a cor nos vértices. Ficam de fora textura, transparência e InstancedMesh. */
 export function fundir(T: any, g: any) {

@@ -1,18 +1,19 @@
-/* Miolim City — lugares grandes em volta da cidade: shopping, academia, parquinho e parque de diversões. Cada um é um círculo fora do
+/* Miolim City — lugares grandes em volta da cidade: shopping, academia, parquinho, parque de diversões e bairro. Cada um é um círculo fora do
    calçadão, no fim de uma rua, como a vila de convivência. Aqui ficam a posição, os treinos e a conta de cada brinquedo; o desenho está
-   em lugares3d.ts (shopping, academia, parquinho) e parque3d.ts. Lugar novo = entrada em ZONAS + desenho em `fazLugares` (parque3d.ts).
-   Tudo é livre: nada rende nem custa miocoins, fora o que as lojas vendem e as missões do dia (missoes.ts). */
+   em lugares3d.ts (shopping, academia, parquinho), parque3d.ts e moradia3d.ts (bairro). Lugar novo = entrada em ZONAS + desenho em `fazLugares` (parque3d.ts).
+   Tudo é livre: nada rende nem custa miocoins, fora o que as lojas vendem, os imóveis do bairro (moradia.ts) e as missões do dia (missoes.ts). */
 
 import type { Postura } from './avatar';
 import type { Estacao } from './vila';
 
-export type ZonaId = 'shopping' | 'academia' | 'parquinho' | 'parque';
+export type ZonaId = 'shopping' | 'academia' | 'parquinho' | 'parque' | 'bairro';
 /** r = raio; giro = ângulo a partir da vila (o lugar vai para o fim da rua mais próxima dele). */
 export type Zona = { id: ZonaId; nome: string; cor: string; r: number; giro: number; desc: string };
 export const ZONAS: Zona[] = [
   { id: 'shopping', nome: 'Shopping Miolim', cor: '#5ad2e6', r: 36, giro: 1.15, desc: 'Dez lojas e praça de alimentação' },
   { id: 'parquinho', nome: 'Parquinho', cor: '#ffd27a', r: 16, giro: 2.15, desc: 'Balanços, gangorras, escorregador e cama elástica' },
   { id: 'parque', nome: 'Parque de Diversões', cor: '#ff7f8e', r: 42, giro: 3.3, desc: 'Montanha-russa, roda-gigante e mais quatro brinquedos' },
+  { id: 'bairro', nome: 'Bairro Miolim', cor: '#b99cff', r: 40, giro: 4.2, desc: 'Casas e prédios à venda e o banco' },
   { id: 'academia', nome: 'Academia Miolim', cor: '#6fdc8c', r: 20, giro: -1.2, desc: 'Esteira, bicicleta, pesos, abdominal e boxe' },
 ];
 export const zona = (id: ZonaId) => ZONAS.find(z => z.id === id)!;
@@ -29,12 +30,15 @@ export function posicionarZonas(raio: number, vila: number, ruas: number[]): Zon
   });
 }
 
+/** Ponto (x, z) de um lugar (+z = entrada) → mundo. */
+export const noMundo = (q: { x: number; z: number; ry: number }, x: number, z: number): [number, number] => { const S = Math.sin(q.ry), C = Math.cos(q.ry); return [q.x + x * C + z * S, q.z - x * S + z * C]; };
+
 /** Estação de patinete junto do portal, ao lado da passagem (no parquinho, do lado de fora, onde há espaço): [x, z, para onde olha], em coordenadas do lugar (+z = entrada). */
-const ESTACOES: Partial<Record<ZonaId, [number, number, number]>> = { shopping: [-8.5, 23, Math.PI / 4], academia: [10.5, 10, -Math.PI / 4], parque: [13.5, 22, -Math.PI / 4], parquinho: [7, 12, 0] };
+const ESTACOES: Partial<Record<ZonaId, [number, number, number]>> = { shopping: [-8.5, 23, Math.PI / 4], academia: [10.5, 10, -Math.PI / 4], parque: [13.5, 22, -Math.PI / 4], parquinho: [7, 12, 0], bairro: [10.5, 27, -Math.PI / 4] };
 export function estacoesDasZonas(zonas: ZonaPlanta[]): Estacao[] {
   return zonas.flatMap(q => {
     const e = ESTACOES[q.id]; if (!e) return [];
-    const [x, z, a] = e, S = Math.sin(q.ry), C = Math.cos(q.ry), ry = q.ry + a, wx = q.x + x * C + z * S, wz = q.z - x * S + z * C;
+    const [x, z, a] = e, ry = q.ry + a, [wx, wz] = noMundo(q, x, z);
     return [{ x: wx, z: wz, ry, px: wx + Math.sin(ry) * 2.2, pz: wz + Math.cos(ry) * 2.2 }];
   });
 }

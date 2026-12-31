@@ -17,6 +17,7 @@ import type { Alvo } from '@/lib/cidade/celular';
 import { horaEm, turno } from '@/lib/cidade/clima';
 import { atividade } from '@/lib/cidade/jardins';
 import type { ZonaId } from '@/lib/cidade/lugares';
+import { comprarImovel, depositar, guardarAcessorio, guardarItem, guardarNoCofre, imovel, pegarDoCofre, pegarItem, sacar, usarAcessorio, type ImovelId } from '@/lib/cidade/moradia';
 import { CHAVE_MISSOES, feito, lerProgresso, missoesDoDia, type Progresso } from '@/lib/cidade/missoes';
 import { Ligacao, type Chamada } from '@/lib/cidade/ligacao';
 import { Mundo, Vitrine, type Acao, type Estande, type EventosMundo, type RuaCidade, type SalaCidade } from '@/lib/cidade/mundo';
@@ -26,6 +27,7 @@ import { CartaoLigacao, PainelCelular, useCelular, type Aparelho } from './Cidad
 import { PainelPassaporte } from './CidadePassaporte';
 import { PainelAtividade } from './CidadeJardins';
 import { BotaoClima, CorpoClima, PainelClima, resumoClima, useClima, useSomDaChuva } from './CidadeClima';
+import { PainelCaixa, PainelImovel, type AcoesCasa } from './CidadeMoradia';
 import { AvisoPessoa, BotaoPedir, FichaPessoa, situacao } from './CidadePessoa';
 import { AppCarteira, BarraAcao, Moeda, PainelLoja, PainelMoedas, type Hoje } from './CidadeVila';
 import { GameArt } from './GameArt';
@@ -255,7 +257,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [mic, setMic] = useState(false);
-  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'moedas' | 'celular' | 'passaporte' | 'atividade' | 'clima' | 'menu' | null>(null);
+  const [painel, setPainel] = useState<'mapa' | 'gente' | 'gestos' | 'evento' | 'pessoa' | 'loja' | 'caixa' | 'imovel' | 'moedas' | 'celular' | 'passaporte' | 'atividade' | 'clima' | 'menu' | null>(null);
   const compacto = useCompacto(), [conversando, setConversando] = useState(false), [naoLidas, setNaoLidas] = useState(0);
   const chatNaTela = !compacto || conversando, chatRef = useRef(chatNaTela); chatRef.current = chatNaTela;
   useEffect(() => { if (chatNaTela) setNaoLidas(0); }, [chatNaTela]);
@@ -313,7 +315,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const [acao, setAcao] = useState<Acao | null>(null);
   const [corpo, setCorpo] = useState(EM_PE);
   const corpoRef = useRef(corpo); corpoRef.current = corpo;
-  const [loja, setLoja] = useState<LojaId | null>(null);
+  const [loja, setLoja] = useState<LojaId | null>(null), [casa, setCasa] = useState<ImovelId | null>(null);
   const [carteira, setCarteira] = useState<Carteira>(() => lerCarteira(storeGet(CHAVE_CARTEIRA, null)));
   const maoRef = useRef<ItemId | null>(carteira.mao);
   useEffect(() => api?.onChange?.(() => {
@@ -475,7 +477,11 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   const micRef = useRef(mic); micRef.current = mic;
   useEffect(() => { mundo.current?.configurar(cfg); }, [cfg]);
 
-  // Hora e clima do lugar escolhido pelo admin. Vem depois do efeito que cria o mundo, para valer também quando ele é refeito.
+  // Placas dos imóveis da pessoa. Vem depois do efeito que cria o mundo, para valer também quando ele é refeito.
+  const meusImoveis = Object.keys(carteira.imoveis).join();
+  useEffect(() => { mundo.current?.moradias(meusImoveis ? (meusImoveis.split(',') as ImovelId[]) : []); }, [meusImoveis, T, pronta, ocultos]);
+
+  // Hora e clima do lugar escolhido pelo admin. Também depois do efeito que cria o mundo.
   const agora = useCallback(() => rede.current?.agora() ?? Date.now(), []);
   const clima = useClima(agora, cfg.periodo, cfg.local, pronta);
   useEffect(() => { mundo.current?.tempoDaCidade(clima.ceu); }, [clima.ceu, T, pronta, ocultos]);
@@ -729,7 +735,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (!m) return;
     if (corpo.patinete) { m.montar(false); sfx('tick'); return; }
     if (!cfg.patinete.ativo) return avisar('Os patinetes estão fora de serviço agora.');
-    if (acao?.tipo !== 'estacao') return avisar('Pegue um patinete nas estações da praça, da convivência, do shopping, da academia e dos parques.');
+    if (acao?.tipo !== 'estacao') return avisar('Pegue um patinete nas estações da praça, da convivência, do shopping, da academia, dos parques e do bairro.');
     const jaPago = !!pedagioPago(lerCarteira(storeGet(CHAVE_CARTEIRA, null)));
     if (preco && !jaPago && !mexer(c => pagarPedagio(c, preco))) { sfx('error'); return avisar(`O pedágio custa ${fmtMoedas(preco)} e você tem ${fmtMoedas(carteira.saldo)}.`); }
     m.montar(true); sfx('power');
@@ -741,6 +747,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (corpo.sentado) { m.levantar(); sfx('tick'); }
     else if (acao?.tipo === 'sentar') { if (m.sentar()) { sfx(acao.brinquedo ? 'power' : 'tick'); if (acao.atividade) setPainel('atividade'); } }
     else if (acao?.tipo === 'estacao') pegarPatinete();
+    else if (acao?.tipo === 'caixa') { sfx('tick'); setPainel(painel === 'caixa' ? null : 'caixa'); }
+    else if (acao?.tipo === 'imovel') { sfx('tick'); setCasa(acao.imovel); setPainel(painel === 'imovel' ? null : 'imovel'); }
     else if (acao?.tipo === 'loja') {
       sfx('tick');
       const l = LOJAS.find(x => x.id === acao.loja);
@@ -765,6 +773,17 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     if (mexer(c => { const n = pagar(c, ITENS[id].preco); return n && { ...n, mao: id, usos: 0 }; })) { sfx('coin'); setPainel(null); }
     else sfx('error');
   };
+  /* Banco e moradia (lib/cidade/moradia.ts) */
+  const faz = (som: string, f: (c: Carteira) => Carteira | null) => { const ok = mexer(f); sfx(ok ? som : 'error'); return ok; };
+  const vestir = (a: Avatar) => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); };
+  /** Acessório que sai do avatar e entra na casa, ou o contrário: os dois mudam juntos. */
+  const trocaAcessorio = (f: (c: Carteira) => { c: Carteira; a: Avatar } | null) => { let a: Avatar | null = null; if (faz('tick', c => { const r = f(c); a = r && r.a; return r && r.c; }) && a) vestir(a); };
+  const acoesCasa = (id: ImovelId): AcoesCasa => ({
+    comprar: () => { if (faz('power', c => comprarImovel(c, id))) avisar(`Compra feita: ${imovel(id).nome}. Guarde itens, acessórios e miocoins aqui.`); },
+    guardarMoedas: n => faz('coin', c => guardarNoCofre(c, id, n)), pegarMoedas: n => faz('coin', c => pegarDoCofre(c, id, n)),
+    guardarItem: () => faz('tick', c => guardarItem(c, id)), pegarItem: n => faz('tick', c => pegarItem(c, id, n)),
+    guardarAcessorio: k => trocaAcessorio(c => guardarAcessorio(c, id, avatar, k)), usarAcessorio: n => trocaAcessorio(c => usarAcessorio(c, id, avatar, n)),
+  });
   const largar = () => { mexer(c => ({ ...c, mao: null, usos: 0 })); sfx('tick'); };
   const comendo = useRef(false);
   const usar = () => {
@@ -779,6 +798,8 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
   };
   // Saiu de perto do balcão: o cardápio fecha.
   useEffect(() => { if (painel === 'loja' && (acao?.tipo !== 'loja' || acao.loja !== loja)) setPainel(null); }, [painel, acao, loja]);
+  // O mesmo no caixa eletrônico e na porta de casa.
+  useEffect(() => { if ((painel === 'caixa' && acao?.tipo !== 'caixa') || (painel === 'imovel' && (acao?.tipo !== 'imovel' || acao.imovel !== casa))) setPainel(null); }, [painel, acao, casa]);
   // Levantou: a tela da atividade fecha.
   useEffect(() => { if (painel === 'atividade' && !corpo.atividade) setPainel(null); }, [painel, corpo.atividade]);
   useEffect(() => { log.current?.scrollTo({ top: 1e6 }); }, [linhas, chatNaTela]);
@@ -829,7 +850,7 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
     linhas: [
       [`Hora em ${clima.local.nome}`, `${horaEm(clima.local, clima.t)}, ${turno(clima.local, clima.t).toLowerCase()}`], ...(clima.atual ? [['Clima', resumoClima(clima)]] : []),
       ['Pessoas na cidade', ligados.length + 1], ['Perto de você', aoLado.length], ['Contatos no chat', comChat.length],
-      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Miocoins', carteira.saldo], ['Missões de hoje', `${hoje.missoes.filter(m => m.feito >= m.meta).length} de ${hoje.missoes.length}`], ...(carteira.celular ? [['Mensagens novas', cel.novas]] : []),
+      ['Microfone', mic ? 'Ligado' : 'Desligado'], ['Miocoins', carteira.saldo], ['No banco', carteira.banco], ['Missões de hoje', `${hoje.missoes.filter(m => m.feito >= m.meta).length} de ${hoje.missoes.length}`], ...(carteira.celular ? [['Mensagens novas', cel.novas]] : []),
       ...(carteira.mao ? [['Na mão', ITENS[carteira.mao].nome]] : []),
       ...(pedagioPago(carteira) ? [['Pedágio do patinete', 'Pago hoje']] : []),
       ...(corpo.atividade ? [['Atividade', atividade(corpo.atividade).nome]] : []),
@@ -977,10 +998,10 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         telas={{
           jogos: mundo.current && <AppJogos mundo={mundo.current} destaque={cfg.destaque} onIr={id => viajar(m => m.irPara(id))} />,
           eventos: <AppEventos eventos={eventos} placares={placares} semDados={semControle} onIr={id => viajar(m => m.irParaEvento(id))} onVer={verSala} />,
-          lojas: <AppLojas onIr={id => viajar(m => m.irParaVila(id))} />,
+          lojas: <AppLojas onIr={id => viajar(m => m.irParaVila(id))} meus={carteira.imoveis} onImovel={id => viajar(m => m.irParaImovel(id))} />,
           pessoas: listaGente,
           clima: <CorpoClima c={clima} />,
-          carteira: <AppCarteira hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onUsar={() => { setPainel(null); usar(); }} onLargar={largar} />,
+          carteira: <AppCarteira hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onCaixa={() => viajar(m => m.irParaCaixa())} onUsar={() => { setPainel(null); usar(); }} onLargar={largar} />,
           gestos: <div className="cid-app-gestos">{GESTOS.map(([g, n]) => <button key={g} className="cid-b" onClick={() => gesto(g)}>{n}</button>)}</div>,
           mapa: mundo.current && <><div className="cid-ficha-b"><button className="cid-b" onClick={() => viajar(m => m.irParaVila())}>Ir para a vila</button><button className="cid-b" onClick={() => viajar(m => m.irParaPraca())}>Ir para a praça</button></div><MapaCidade mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} /></>,
         }} />}
@@ -988,10 +1009,12 @@ function Mapa3D({ T, avatar, onAvatar, online, admin, api, uid, apelido, volta, 
         carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onFechar={abrePassaporte} />}
       {corpo.atividade && <PainelAtividade key={corpo.atividade} id={corpo.atividade} aberto={painel === 'atividade'} onPostura={p => mundo.current?.posar(p)} onLevantar={agir} onFechar={() => { setPainel(null); sfx('tick'); }} />}
       {painel === 'loja' && loja && <PainelLoja id={loja} carteira={carteira} onComprar={comprar} onFechar={() => setPainel(null)} />}
-      {painel === 'moedas' && <PainelMoedas hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => { mundo.current?.irParaVila(); sfx('whoosh'); setPainel(null); }} onFechar={() => setPainel(null)} />}
+      {painel === 'caixa' && <PainelCaixa carteira={carteira} onDepositar={n => faz('coin', c => depositar(c, n))} onSacar={n => faz('coin', c => sacar(c, n))} onFechar={() => setPainel(null)} />}
+      {painel === 'imovel' && casa && <PainelImovel key={casa} id={casa} carteira={carteira} avatar={avatar} acoes={acoesCasa(casa)} onFechar={() => setPainel(null)} />}
+      {painel === 'moedas' && <PainelMoedas hoje={hoje} onRaro={comprar} carteira={carteira} patinetes={cfg.patinete.ativo} preco={preco} onVila={() => viajar(m => m.irParaVila())} onCaixa={() => viajar(m => m.irParaCaixa())} onFechar={() => setPainel(null)} />}
       {painel === 'clima' && <PainelClima c={clima} onFechar={() => setPainel(null)} />}
       {painel === 'mapa' && mundo.current && <MapaPainel mundo={mundo.current} destaque={cfg.destaque} onFechar={() => setPainel(null)} />}
-      {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} parte={parteEditor} onCancelar={() => setEditando(false)} onPronto={a => { onAvatar(a); mundo.current?.trocaAvatar(null, a); rede.current?.trocarAvatar(a); setEditando(false); sfx('score'); }} /></div>}
+      {editando && <div className="cid-editor-capa"><Editor T={T} inicial={avatar} parte={parteEditor} onCancelar={() => setEditando(false)} onPronto={a => { vestir(a); setEditando(false); sfx('score'); }} /></div>}
     </main>
   );
 }
@@ -1108,13 +1131,14 @@ function MapaCidade({ mundo, destaque, onFechar }: PropsMapa) {
   const [, tic] = useState(0);
   useEffect(() => { const i = setInterval(() => tic(n => n + 1), 500); return () => clearInterval(i); }, []);
   const [busca, setBusca] = useState('');
-  const { estandes, ruas, raio, vila, lojas, estacoes, jardins, zonas } = mundo.planta, eu = mundo.eu, q = fold(busca);
+  const { estandes, ruas, raio, vila, lojas, estacoes, jardins, zonas, imoveis, caixas } = mundo.planta, eu = mundo.eu, q = fold(busca);
   const lista = useMemo(() => estandes.filter(e => !q || fold(e.jogo.nome).includes(q)), [estandes, q]);
   const salas = mundo.ondeEventos(), vistas = salas.filter(s => !q || fold(s.nome).includes(q));
   const irSala = (id: string) => { mundo.irParaEvento(id); sfx('whoosh'); onFechar(); };
   const irVila = (id?: LojaId) => { mundo.irParaVila(id); sfx('whoosh'); onFechar(); };
   const irZona = (id: ZonaId) => { mundo.irParaZona(id); sfx('whoosh'); onFechar(); };
-  const achadas = lojas.filter(l => !q || fold(l.loja.nome).includes(q)), naVila = achadas.filter(l => !l.loja.onde), grandes = zonas.map(z => ({ z, inteiro: !q || fold(z.nome + ' ' + z.desc).includes(q), lojas: achadas.filter(l => l.loja.onde === z.id) })).filter(g => g.inteiro || g.lojas.length), vilaBusca = !q || naVila.length > 0 || fold('Convivência').includes(q);
+  const achadas = lojas.filter(l => !q || fold(l.loja.nome).includes(q)), naVila = achadas.filter(l => !l.loja.onde), casas = imoveis.filter(i => !q || fold(i.imovel.nome + ' casas predios').includes(q)), bancos = caixas.map((c, i) => ({ c, i })).filter(({ c }) => !q || fold(c.nome + ' caixa eletronico banco').includes(q)), grandes = zonas.map(z => ({ z, inteiro: !q || fold(z.nome + ' ' + z.desc).includes(q), lojas: achadas.filter(l => l.loja.onde === z.id), casas: z.id === 'bairro' ? casas : [] })).filter(g => g.inteiro || g.lojas.length || g.casas.length), vilaBusca = !q || naVila.length > 0 || fold('Convivência').includes(q);
+  const irCasa = (id: ImovelId) => { mundo.irParaImovel(id); sfx('whoosh'); onFechar(); }, irCaixa = (i: number) => { mundo.irParaCaixa(i); sfx('whoosh'); onFechar(); };
   const irJardim = (i: number) => { mundo.irParaJardim(i); sfx('whoosh'); onFechar(); };
   // Dois jardins de cada: o segundo leva o número.
   const verdes = jardins.map((j, i) => ({ j, i, cor: atividade(j.tipo).cor, nome: atividade(j.tipo).nome + (jardins.findIndex(x => x.tipo === j.tipo) < i ? ' 2' : '') })), nosJardins = verdes.filter(v => !q || fold(v.nome).includes(q) || fold('Jardins atividades').includes(q));
@@ -1132,6 +1156,8 @@ function MapaCidade({ mundo, destaque, onFechar }: PropsMapa) {
         {estandes.map(e => <rect key={e.jogo.id} x={e.x - 2.6} y={e.z - 2.6} width="5.2" height="5.2" rx="1.4" fill={e.cor} opacity={q && !lista.includes(e) ? 0.2 : 1} stroke={e.jogo.id === destaque ? '#fff' : 'none'} strokeWidth="1.2" onClick={() => ir(e.jogo.id)} style={{ cursor: 'pointer' }}><title>{e.jogo.nome}</title></rect>)}
         {salas.map(s => <circle key={s.id} cx={s.x} cy={s.z} r="5" fill={s.cor} opacity={q && !vistas.includes(s) ? 0.2 : 1} stroke={s.estado === 'vivo' ? '#fff' : 'none'} strokeWidth="1.4" onClick={() => irSala(s.id)} style={{ cursor: 'pointer' }}><title>{s.nome}</title></circle>)}
         {lojas.map(l => <rect key={l.loja.id} x={l.x - 3.4} y={l.z - 3.4} width="6.8" height="6.8" rx="1.8" fill={l.loja.cor} opacity={q && !achadas.includes(l) ? 0.2 : 1} onClick={() => irVila(l.loja.id)} style={{ cursor: 'pointer' }}><title>{l.loja.nome}</title></rect>)}
+        {imoveis.map(i => <path key={i.imovel.id} transform={`translate(${i.x} ${i.z})`} d="M-3.6 3.6V-1L0-4.4 3.6-1V3.6Z" fill={i.imovel.cor} opacity={q && !casas.includes(i) ? 0.2 : 1} onClick={() => irCasa(i.imovel.id)} style={{ cursor: 'pointer' }}><title>{i.imovel.nome}</title></path>)}
+        {caixas.map((c, i) => <rect key={i} x={c.x - 2} y={c.z - 2} width="4" height="4" fill="#ffd27a" stroke="#171338" strokeWidth="0.8" onClick={() => irCaixa(i)} style={{ cursor: 'pointer' }}><title>Caixa eletrônico: {c.nome}</title></rect>)}
         {verdes.map(v => <circle key={v.i} cx={v.j.x} cy={v.j.z} r="4.4" fill="#3fb98a" stroke={v.cor} strokeWidth="1.6" opacity={q && !nosJardins.includes(v) ? 0.2 : 1} onClick={() => irJardim(v.i)} style={{ cursor: 'pointer' }}><title>{v.nome}</title></circle>)}
         {estacoes.map((e, i) => <circle key={i} cx={e.x} cy={e.z} r="2.4" fill="#6fdc8c" stroke="#171338" strokeWidth="0.8"><title>Estação de patinete</title></circle>)}
         <g transform={`translate(${eu.x} ${eu.z}) rotate(${(-eu.ry * 180) / Math.PI})`}><path d="M0 6 L4.4 -4.4 L0 -2 L-4.4 -4.4Z" fill="#fff" stroke="#171338" strokeWidth="1" /></g>
@@ -1140,12 +1166,13 @@ function MapaCidade({ mundo, destaque, onFechar }: PropsMapa) {
         <label className="cid-busca"><SearchIcon size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar jogo, loja ou lugar" aria-label="Buscar jogo, loja, lugar ou evento na cidade" /></label>
         <ul>
           {vilaBusca && <li><h3 style={{ color: '#9fe58a' }}>Convivência</h3><button onClick={() => irVila()}>Entrada da vila</button>{naVila.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}</li>}
-          {grandes.map(g => <li key={g.z.id}><h3 style={{ color: g.z.cor }}>{g.z.nome}</h3><button onClick={() => irZona(g.z.id)}>Entrada</button>{g.lojas.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}</li>)}
+          {grandes.map(g => <li key={g.z.id}><h3 style={{ color: g.z.cor }}>{g.z.nome}</h3><button onClick={() => irZona(g.z.id)}>Entrada</button>{g.lojas.map(l => <button key={l.loja.id} onClick={() => irVila(l.loja.id)}>{l.loja.nome}</button>)}{g.casas.map(i => <button key={i.imovel.id} onClick={() => irCasa(i.imovel.id)}>{i.imovel.nome}</button>)}</li>)}
+          {bancos.length > 0 && <li><h3 style={{ color: '#ffd27a' }}>Caixas eletrônicos</h3>{bancos.map(({ c, i }) => <button key={i} onClick={() => irCaixa(i)}>{c.nome}</button>)}</li>}
           {nosJardins.length > 0 && <li><h3 style={{ color: '#7fe0b4' }}>Jardins</h3>{nosJardins.map(v => <button key={v.i} onClick={() => irJardim(v.i)}>{v.nome}</button>)}</li>}
           {vistas.length > 0 && <li><h3 style={{ color: '#f7f2ff' }}>Eventos</h3>{vistas.map(s => <button key={s.id} onClick={() => irSala(s.id)}>{s.nome}{s.estado === 'vivo' ? ' · ao vivo' : s.estado === 'fim' ? ' · encerrado' : ''}</button>)}</li>}
           {ruas.map(r => { const l = lista.filter(e => e.rua === r.id); return l.length ? <li key={r.id}><h3 style={{ color: r.cor }}>{r.nome}</h3>{l.map(e => <button key={e.jogo.id} onClick={() => ir(e.jogo.id)}>{e.jogo.nome}</button>)}</li> : null; })}
         </ul>
-        {!lista.length && !vistas.length && !nosJardins.length && !grandes.length && !vilaBusca && <p className="cid-nota">Nada com esse nome na cidade.</p>}
+        {!lista.length && !vistas.length && !nosJardins.length && !grandes.length && !bancos.length && !vilaBusca && <p className="cid-nota">Nada com esse nome na cidade.</p>}
       </div>
     </div>
   );

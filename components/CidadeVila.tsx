@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { BONUS_SEQ, ITENS, JOGOS_DIA, LOJAS, MISSOES_DIA, MOEDAS_DIA, MOEDAS_JOGO, MOEDAS_MISSAO, MOEDAS_TODAS, MORDIDAS, fmtMoedas, pedagioPago, sequencia, valorMissao, type Carteira, type ItemId, type LojaId } from '@/lib/cidade/convivencia';
 import { atividade as ativ, type AtividadeId } from '@/lib/cidade/jardins';
+import { imovel, noCofre } from '@/lib/cidade/moradia';
 import type { Acao } from '@/lib/cidade/mundo';
 import { CloseIcon } from './Icons';
 
@@ -25,6 +26,8 @@ export function BarraAcao({ acao, sentado, brinquedo, atividade, patinete, carte
       {sentado && <button className="cid-b cheio" onClick={onAgir}>{brinquedo ? `Sair: ${brinquedo}` : 'Levantar'} <kbd className="kbd">E</kbd></button>}
       {acao?.tipo === 'sentar' && (acao.ocupado ? <span className="cid-acao-txt">Lugar ocupado</span> : acao.espera ? <span className="cid-acao-txt">{acao.nome}: próxima entrada em {acao.espera} s</span> : <button className="cid-b cheio" onClick={onAgir}>{acao.brinquedo || (acao.atividade ? ativ(acao.atividade).acao : 'Sentar')} <kbd className="kbd">E</kbd></button>)}
       {acao?.tipo === 'loja' && <button className="cid-b cheio" onClick={onAgir}>{nomeLoja(acao.loja).itens.length ? 'Comprar' : 'Trocar o visual'}: {nomeLoja(acao.loja).nome} <kbd className="kbd">E</kbd></button>}
+      {acao?.tipo === 'caixa' && <button className="cid-b cheio" onClick={onAgir}>Usar o caixa eletrônico <kbd className="kbd">E</kbd></button>}
+      {acao?.tipo === 'imovel' && <button className="cid-b cheio" onClick={onAgir}>{carteira.imoveis[acao.imovel] ? 'Entrar' : 'À venda'}: {imovel(acao.imovel).nome} <kbd className="kbd">E</kbd></button>}
       {acao?.tipo === 'estacao' && <button className="cid-b cheio" onClick={onAgir}>Pegar patinete: {preco && pedagioPago(carteira) ? 'pedágio pago' : custo(preco)} <kbd className="kbd">E</kbd></button>}
       {patinete && <button className="cid-b" onClick={onPatinete}>Descer do patinete <kbd className="kbd">F</kbd></button>}
       {item?.come && <button className="cid-b" onClick={onUsar}>{item.come}: {item.nome} <kbd className="kbd">Q</kbd></button>}
@@ -56,7 +59,7 @@ export function PainelLoja({ id, carteira, onComprar, onFechar }: { id: LojaId; 
 
 /** Missões de hoje e como receber por elas (Cidade.tsx monta). */
 export type Hoje = { missoes: { id: string; nome: string; feito: number; meta: number; paga: boolean }[]; onMissao: (id: string) => void; onSequencia: () => void };
-type PropsMoedas = { hoje: Hoje; onRaro: (id: ItemId) => void; carteira: Carteira; patinetes: boolean; preco: number; onVila: () => void };
+type PropsMoedas = { hoje: Hoje; onRaro: (id: ItemId) => void; carteira: Carteira; patinetes: boolean; preco: number; onVila: () => void; onCaixa: () => void };
 export function PainelMoedas({ onFechar, ...p }: PropsMoedas & { onFechar: () => void }) {
   return (
     <aside className="cid-gaveta" aria-label="Seus miocoins">
@@ -102,10 +105,12 @@ function Raros({ carteira, onRaro }: { carteira: Carteira; onRaro: (id: ItemId) 
 }
 
 /** Como ganhar e gastar: na gaveta e no app Carteira do celular. */
-function CorpoMoedas({ carteira, patinetes, preco, onVila }: PropsMoedas) {
+function CorpoMoedas({ carteira, patinetes, preco, onVila, onCaixa }: PropsMoedas) {
   return (
     <>
       <ul className="cid-gente">
+        <li><span><b>No banco</b><small>{fmtMoedas(carteira.banco)}</small></span><button className="cid-b" onClick={onCaixa}>Ir ao caixa</button></li>
+        {Object.keys(carteira.imoveis).length > 0 && <li><span><b>Nos cofres de casa</b><small>{fmtMoedas(noCofre(carteira))}</small></span></li>}
         <li><span><b>Visita do dia</b><small>{fmtMoedas(MOEDAS_DIA)} por dia em que você vem à cidade</small></span></li>
         <li><span><b>Jogar em um estande</b><small>{fmtMoedas(MOEDAS_JOGO)} por jogo aberto. Hoje: {carteira.jogos} de {JOGOS_DIA}</small></span></li>
         <li><span><b>Patinete elétrico</b><small>{!patinetes ? 'Fora de serviço agora' : preco ? (pedagioPago(carteira) ? 'Pedágio de hoje pago' : `Pedágio de ${fmtMoedas(preco)}, uma vez por dia`) : 'Gratuito agora'}</small></span></li>

@@ -5,6 +5,7 @@ import { GAMES, fold } from '@/lib/games';
 import { ITENS, LOJAS, type LojaId } from '@/lib/cidade/convivencia';
 import { NOME_FORMATO, dataHora, formatoDoJogo, jogoDoEvento, type EstadoEvento, type Evento, type Placar } from '@/lib/cidade/eventos';
 import { ZONAS } from '@/lib/cidade/lugares';
+import { IMOVEIS, type ImovelId, type Imoveis } from '@/lib/cidade/moradia';
 import type { Mundo } from '@/lib/cidade/mundo';
 import { GameArt } from './GameArt';
 import { SearchIcon } from './Icons';
@@ -52,7 +53,7 @@ export function AppEventos({ eventos, placares, semDados, onIr, onVer }: {
   );
 }
 
-export function AppLojas({ onIr }: { onIr: (id: LojaId) => void }) {
+export function AppLojas({ onIr, meus, onImovel }: { onIr: (id: LojaId) => void; meus: Imoveis; onImovel: (id: ImovelId) => void }) {
   return (
     <>
       <p className="cid-nota">As compras são feitas no balcão. Toque em um lugar para ir até lá.</p>
@@ -65,6 +66,9 @@ export function AppLojas({ onIr }: { onIr: (id: LojaId) => void }) {
           </ul>
         </section>
       ))}
+      <section><h3>Bairro Miolim</h3>
+        <ul className="cid-app-lista">{IMOVEIS.map(i => <li key={i.id}><button onClick={() => onImovel(i.id)}><i style={{ background: i.cor }} aria-hidden="true" /><span><b>{i.nome}</b><small>{meus[i.id] ? 'Seu imóvel' : `${i.preco} miocoins, ${i.espacos} espaços e cofre de ${i.cofre}`}</small></span></button></li>)}</ul>
+      </section>
     </>
   );
 }

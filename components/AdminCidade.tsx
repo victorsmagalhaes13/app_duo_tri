@@ -199,7 +199,7 @@ export default function AdminCidade({ plataforma }: { plataforma: Plataforma }) 
 
           <div className="adm-cid-parte" hidden={parte !== 'patinetes'}>
             <h3 className="adm-cid-t">Patinetes elétricos</h3>
-            <p className="admin-muted">Ficam nas estações da praça, da convivência, do shopping, da academia, do parquinho e do parque de diversões. O pedágio é pago em miocoins, a moeda da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande, além das missões do dia e do bônus de sequência.</p>
+            <p className="admin-muted">Ficam nas estações da praça, da convivência, do shopping, da academia, do parquinho, do parque de diversões e do bairro. O pedágio é pago em miocoins, a moeda da cidade, que não valem dinheiro: cada pessoa começa com 60, ganha 30 por dia e 10 por jogo aberto em um estande, além das missões do dia e do bônus de sequência.</p>
             <ul className="admin-anuncios">
               {chave('Patinetes', 'Desligado, as estações ficam fora de serviço e quem está andando desce.', c.patinete.ativo, ativo => muda({ patinete: { ...c.patinete, ativo } }), 'Em serviço', 'Fora de serviço')}
               <li>

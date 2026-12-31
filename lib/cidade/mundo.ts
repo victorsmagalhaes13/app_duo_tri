@@ -13,6 +13,8 @@ import { JARDIM_R, espalharJardins, type AtividadeId, type Jardim } from './jard
 import { fazJardins } from './jardins3d';
 import { estacoesDasZonas, posicionarZonas, type Mov, type ZonaId, type ZonaPlanta } from './lugares';
 import { lojasDasZonas } from './lugares3d';
+import { espalharCaixas, imoveisDoBairro, type Caixa, type ImovelId, type ImovelMundo } from './moradia';
+import { fazCaixas } from './moradia3d';
 import { fazLugares } from './parque3d';
 import type { Pose } from './rede';
 import { ASSENTO, VILA_R, fazEstacao, fazVila, lojasDaVila, type Estacao, type EstacaoViva, type LojaMundo, type Lugar, type Obra, type VilaPlanta } from './vila';
@@ -23,9 +25,9 @@ type T3 = any;
 export type JogoCidade = { id: string; nome: string; cor: string; fundo: string; svg: string };
 export type RuaCidade = { id: string; nome: string; cor: string; jogos: JogoCidade[] };
 export type Estande = { jogo: JogoCidade; rua: string; cor: string; x: number; z: number; ry: number; px: number; pz: number; /** Onde o caminho até ele sai da rua. */ cx: number; cz: number };
-export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number; vila: VilaPlanta; lojas: LojaMundo[]; estacoes: Estacao[]; jardins: Jardim[]; zonas: ZonaPlanta[] };
+export type Planta = { estandes: Estande[]; ruas: { id: string; nome: string; cor: string; ang: number; fim: number }[]; salas: { x: number; z: number; ry: number }[]; raio: number; vila: VilaPlanta; lojas: LojaMundo[]; estacoes: Estacao[]; jardins: Jardim[]; zonas: ZonaPlanta[]; imoveis: ImovelMundo[]; caixas: Caixa[] };
 /** O que dá para fazer aqui, além de jogar. */
-export type Acao = { tipo: 'sentar'; ocupado: boolean; atividade?: AtividadeId; /** O que o botão diz num brinquedo e em quantos segundos dá para entrar (0 = já). */ brinquedo?: string; nome?: string; espera?: number } | { tipo: 'loja'; loja: LojaId } | { tipo: 'estacao' };
+export type Acao = { tipo: 'sentar'; ocupado: boolean; atividade?: AtividadeId; /** O que o botão diz num brinquedo e em quantos segundos dá para entrar (0 = já). */ brinquedo?: string; nome?: string; espera?: number } | { tipo: 'loja'; loja: LojaId } | { tipo: 'estacao' } | { tipo: 'caixa' } | { tipo: 'imovel'; imovel: ImovelId };
 /** Uma sala da rua "Eventos": o evento, o jogo e o que aparece no telão. */
 export type SalaCidade = { id: string; nome: string; estado: EstadoEvento; jogo: JogoCidade; quando: string; rotulo: string; carregou: boolean; linhas: { posicao: number; nome: string; valor: string; eu: boolean }[] };
 
@@ -34,7 +36,7 @@ export type EventosMundo = {
   perto: (e: Estande | null) => void;
   /** Sala de evento em que o jogador está (ou null). */
   sala: (id: string | null) => void;
-  /** Lugar para sentar, balcão ou estação de patinete ao alcance (ou null). */
+  /** Lugar para sentar, balcão, imóvel, caixa eletrônico ou estação de patinete ao alcance (ou null). */
   acao: (a: Acao | null) => void;
   /** Sentou, levantou, mudou de postura, subiu ou desceu do patinete. `atividade` = a do lugar (jardim ou academia) em que a pessoa está; `brinquedo` = o nome dele. */
   modo: (m: { sentado: boolean; patinete: boolean; postura: Postura | null; atividade: AtividadeId | null; brinquedo: string | null }) => void;
@@ -119,9 +121,11 @@ export function montarPlanta(ruas: RuaCidade[]): Planta {
     for (const r of saida) { const dx = Math.sin(r.ang), dz = Math.cos(r.ang), k = Math.max(0, x * dx + z * dz), q = Math.hypot(x - dx * k, z - dz * k); if (q < m) { m = q; p = [dx * k, dz * k]; } }
     return p;
   });
-  // Shopping, academia, parquinho e parque: fora do calçadão, cada um no fim de uma rua.
+  // Shopping, academia, parquinho, parque e bairro: fora do calçadão, cada um no fim de uma rua.
   const zonas = posicionarZonas(raio, av.ang, saida.filter(r => r.id !== 'convivencia').map(r => r.ang));
-  return { zonas, jardins, estandes, ruas: saida, salas, raio, vila, lojas: [...lojasDaVila(vila), ...lojasDasZonas(zonas)], estacoes: [...vaos.map(i => naPraca(saida[i].ang + meia)), ...estacoesDasZonas(zonas), { x: ex, z: ez, ry: Math.atan2(px - ex, pz - ez), px, pz }] };
+  // Caixas eletrônicos da praça: em dois vãos sem estação, um de cada lado.
+  const semEstacao = saida.map((_, i) => i).filter(i => !vaos.includes(i)), naFonte = [...new Set([0.25, 0.75].map(k => semEstacao[Math.floor(semEstacao.length * k)]))].filter(i => i !== undefined).map(i => saida[i].ang + meia);
+  return { imoveis: imoveisDoBairro(zonas), caixas: espalharCaixas(naFonte, vila, zonas), zonas, jardins, estandes, ruas: saida, salas, raio, vila, lojas: [...lojasDaVila(vila), ...lojasDasZonas(zonas)], estacoes: [...vaos.map(i => naPraca(saida[i].ang + meia)), ...estacoesDasZonas(zonas), { x: ex, z: ez, ry: Math.atan2(px - ex, pz - ez), px, pz }] };
 }
 
 type Remoto = { /** Lugar em que está, quando ele se mexe ou conta o tempo, e há quantos segundos; `vista` = onde ela aparece, no brinquedo. */ lugar: Lugar | null; dentro: number; vista?: Mov | null; modo: Modo; patinete: any; mao: any; boneco: Boneco; x: number; z: number; ry: number; y: number; vy: number; alvo: Pose; rotulo: HTMLElement; altura: number };
@@ -142,6 +146,7 @@ export class Mundo {
   private salas: (Sala | null)[] = Array(SALAS).fill(null); private blocosFixos: Bloco[] = []; private rolosFixos: { x: number; z: number; r: number }[] = [];
   private anima: ((t: number, dt: number) => void)[] = [];
   private lugares: Lugar[] = []; private vivos: Lugar[] = []; private dentro = 0; private areas: { x: number; z: number; r: number }[] = []; private inicio = Date.now() / 1000 - performance.now() / 1000; private relogio = 0; private quadroZ = { t: 0, dt: 0, ex: 0, ez: 0, cam: { x: 0, y: 0, z: 0 } }; private sentado: Lugar | null = null; private patinete: any = null; private mao: any = null; private item: ItemId | null = null; private postura: Postura | null = null;
+  private placas: (tem: ImovelId[]) => void = () => {};
   private estacoes: EstacaoViva[] = []; private semPatinete = false; private acaoK = '';
   private confete: any = null; private feixe: any = null; private destaque = '';
   private lentos = 0; private pr = 1;
@@ -273,7 +278,7 @@ export class Mundo {
     const banco = this.varios(caixa(T, 2.6, 0.16, 0.75, 0.07), this.lam('#ffffff'), ds.length * 2, true), pe = this.varios(new T.BoxGeometry(2.1, 0.42, 0.5), this.lam('#2a2466'), ds.length * 2, true);
     ds.forEach((d, i) => [-1, 1].forEach((s, k) => { const x = dx * d + dz * s * 6.3, z = dz * d - dx * s * 6.3, ry = Math.atan2(-dz * s, dx * s); banco(i * 2 + k, x, ASSENTO - 0.02, z, ry, 1, 1, 1, ['#9fe58a', '#e9b75f', '#ff7f8e'][(i + k) % 3]); pe(i * 2 + k, x, 0.2, z, ry); this.bloco(x, z, 1.4, 0.45, ry); this.lugaresNoBanco(x, z, ry); }));
     const js = fazJardins(obra, this.planta.jardins); this.lugares.push(...js.lugares); this.anima.push(() => js.perto(this.eu.x, this.eu.z, this.cam.position));
-    const zs = fazLugares(obra, this.planta.zonas, lojas); this.lugares.push(...zs.lugares);
+    const zs = fazLugares(obra, this.planta.zonas, lojas); this.lugares.push(...zs.lugares); this.placas = zs.moradias; fazCaixas(obra, this.planta.caixas);
     this.anima.push((_t, dt) => zs.anima(Object.assign(this.quadroZ, { t: this.relogio, dt, ex: this.eu.x, ez: this.eu.z, cam: this.cam.position })));
     const v = fazVila(obra, vila, lojas.filter(l => !l.loja.onde)); this.lugares.push(...v.lugares); this.anima.push((_t, dt) => v.anima(dt, this.eu.x, this.eu.z, this.cam.position));
     this.vivos = this.lugares.filter(l => l.dentro !== undefined);
@@ -452,6 +457,9 @@ export class Mundo {
     const pts = new T.Points(g, m); pts.frustumCulled = false; this.cena.add(pts);
     this.anima.push(() => { m.uniforms.alt.value = this.r.domElement.height * 0.9; m.uniforms.luz.value = 0.3 + 0.7 * this.ceu.lampadas; });
   }
+
+  /** Imóveis da pessoa: a placa deles deixa de mostrar o preço. */
+  moradias(tem: ImovelId[]) { this.placas(tem); }
 
   /** Controle do admin: patinetes, confete e estande em destaque (o céu vem por tempoDaCidade). */
   configurar(c: CidadeConfig) {
@@ -676,6 +684,11 @@ export class Mundo {
   }
   /** Entrada do shopping, da academia, do parquinho ou do parque, olhando para dentro. */
   irParaZona(id: ZonaId) { const v = this.planta.zonas.find(x => x.id === id); if (!v) return; this.levantar(); Object.assign(this.eu, { x: v.px, z: v.pz, y: 0, vy: 0, vel: 0, ry: v.ry + Math.PI }); this.yaw = v.ry; this.pitch = 0.16; }
+  private paraPonto(l: { px: number; pz: number; ry: number }) { this.levantar(); Object.assign(this.eu, { x: l.px, z: l.pz, y: 0, vy: 0, vel: 0, ry: l.ry + Math.PI }); this.yaw = l.ry; this.pitch = 0.16; }
+  /** Porta de um imóvel do bairro. */
+  irParaImovel(id: ImovelId) { const i = this.planta.imoveis.find(x => x.imovel.id === id); if (i) this.paraPonto(i); }
+  /** Caixa eletrônico (sem índice, o mais perto). */
+  irParaCaixa(i?: number) { const d = (c: Caixa) => Math.hypot(c.px - this.eu.x, c.pz - this.eu.z), l = this.planta.caixas, c = i === undefined ? [...l].sort((a, b) => d(a) - d(b))[0] : l[i]; if (c) this.paraPonto(c); }
   /** Joystick na tela: -1 a 1 em cada eixo (y para cima = frente). */
   toque(x: number, y: number) { this.joy.x = x; this.joy.y = y; }
   pular() { if (this.sentado) { if (!this.sentado.brinquedo) this.levantar(); return; } if (this.eu.y <= 0) { this.eu.vy = 6.2; this.ev.som('jump'); } }
@@ -716,7 +729,7 @@ export class Mundo {
     const p = this.eu, R = 0.42;
     for (const c of this.rolos) { const dx = p.x - c.x, dz = p.z - c.z, m = c.r + R, d2 = dx * dx + dz * dz; if (d2 < m * m) { const d = Math.sqrt(d2) || 0.001; p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
     for (const b of this.blocos) {
-      const dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
+      const dx = p.x - b.x, dz = p.z - b.z, longe = Math.max(6, b.w + b.d + R); if (Math.abs(dx) > longe || Math.abs(dz) > longe) continue;
       const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = Math.max(-b.w, Math.min(b.w, lx)), qz = Math.max(-b.d, Math.min(b.d, lz)); let ex = lx - qx, ez = lz - qz; const d = Math.hypot(ex, ez);
       if (d >= R) continue;
       if (d > 1e-4) { ex *= R / d; ez *= R / d; } else if (b.w - Math.abs(lx) < b.d - Math.abs(lz)) { ex = Math.sign(lx) * (b.w + R) - qx; ez = 0; } else { ez = Math.sign(lz) * (b.d + R) - qz; ex = 0; }
@@ -778,6 +791,8 @@ export class Mundo {
     let acao: Acao | null = null;
     if (!this.sentado) {
       for (const l of this.planta.lojas) if (Math.hypot(l.px - p.x, l.pz - p.z) < 2) acao = { tipo: 'loja', loja: l.loja.id };
+      if (!acao) for (const i of this.planta.imoveis) if (Math.hypot(i.px - p.x, i.pz - p.z) < 2) acao = { tipo: 'imovel', imovel: i.imovel.id };
+      if (!acao) for (const c of this.planta.caixas) if (Math.hypot(c.px - p.x, c.pz - p.z) < 1.6) acao = { tipo: 'caixa' };
       if (!acao && !pat && !this.semPatinete) for (const e of this.planta.estacoes) if (Math.hypot(e.px - p.x, e.pz - p.z) < 2) acao = { tipo: 'estacao' };
       if (!acao && !pat) { const l = this.lugarPerto(); if (l.livre || l.cheio) acao = { tipo: 'sentar', ocupado: !l.livre, atividade: (l.livre || l.cheio)!.atividade, brinquedo: (l.livre || l.cheio)!.brinquedo?.acao, nome: (l.livre || l.cheio)!.brinquedo?.nome, espera: l.livre?.brinquedo?.espera?.(this.relogio) || 0 }; }
     }

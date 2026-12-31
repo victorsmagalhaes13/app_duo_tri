@@ -4,13 +4,14 @@
 import { caixa } from './avatar';
 import { esperaTorre, torre, type ZonaPlanta } from './lugares';
 import { TAU, fazAcademia, fazParquinho, fazShopping, kit, noAssento, type Quadro, type ZonaViva } from './lugares3d';
+import { fazBairro } from './moradia3d';
 import { ASSENTO, type LojaMundo, type Lugar, type Obra } from './vila';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export function fazLugares(o: Obra, zonas: ZonaPlanta[], lojas: LojaMundo[]): { lugares: Lugar[]; anima: (q: Quadro) => void } {
-  const feitas = zonas.map((z): ZonaViva => { const l = lojas.filter(x => x.loja.onde === z.id); return z.id === 'shopping' ? fazShopping(o, z, l) : z.id === 'academia' ? fazAcademia(o, z, l) : z.id === 'parquinho' ? fazParquinho(o, z) : fazParque(o, z, l); });
-  return { lugares: feitas.flatMap(f => f.lugares), anima: q => feitas.forEach(f => f.anima(q)) };
+export function fazLugares(o: Obra, zonas: ZonaPlanta[], lojas: LojaMundo[]): Required<ZonaViva> {
+  const feitas = zonas.map((z): ZonaViva => { const l = lojas.filter(x => x.loja.onde === z.id); return z.id === 'shopping' ? fazShopping(o, z, l) : z.id === 'academia' ? fazAcademia(o, z, l) : z.id === 'parquinho' ? fazParquinho(o, z) : z.id === 'bairro' ? fazBairro(o, z) : fazParque(o, z, l); });
+  return { lugares: feitas.flatMap(f => f.lugares), anima: q => feitas.forEach(f => f.anima(q)), moradias: tem => feitas.forEach(f => f.moradias?.(tem)) };
 }
 
 const CORES = ['#ff7f8e', '#e9b75f', '#5ad2e6', '#8a6bff', '#6fdc8c'];

@@ -5,6 +5,7 @@
 import type { Postura } from './avatar';
 import type { CidadeConfig } from './config';
 import type { ZonaId } from './lugares';
+import { lerBanco, lerImoveis, type Imoveis } from './moradia';
 
 export type ItemId = 'hamburguer' | 'batata' | 'refrigerante' | 'cafe' | 'bolo' | 'suco' | 'sorvete' | 'milkshake' | 'pipoca' | 'balao' | 'flor' | 'pelucia' | 'varinha' | 'bandeira' | 'bola' | 'celular' | 'livro'
   | 'revista' | 'raquete' | 'skate' | 'violao' | 'pandeiro' | 'microfone' | 'camera' | 'controle' | 'filhote' | 'aquario' | 'pirulito' | 'algodao' | 'chocolate' | 'pizza' | 'esfirra' | 'acai' | 'maca' | 'agua' | 'halter'
@@ -87,10 +88,12 @@ export const LOJAS: Loja[] = [
 /* ---------- Carteira ---------- */
 export const CHAVE_CARTEIRA = 'cidade:carteira';
 export const MOEDAS_INICIO = 60, MOEDAS_DIA = 30, MOEDAS_JOGO = 10, JOGOS_DIA = 5;
-const TETO = 9999;
+/** Máximo que dá para carregar; o resto vai para o cofre de casa ou para o banco (moradia.ts). */
+export const TETO = 9999;
 /** mao = item na mão (não se perde ao entrar num jogo); jogos = quantos já renderam moedas no dia; celular = já comprou o seu; pedagio = o carimbo do passaporte: dia do último pagamento, quanto foi e quando (ms);
- *  raros = raridades compradas; pagas = missões de hoje já recebidas (missoes.ts); seq = bônus de sequência: em que dia dos 7 está e quando recebeu. */
-export type Carteira = { saldo: number; dia: string; jogos: number; mao: ItemId | null; usos: number; celular: boolean; pedagio: Pedagio | null; raros: ItemId[]; pagas: string[]; seq: Sequencia | null };
+ *  raros = raridades compradas; pagas = missões de hoje já recebidas (missoes.ts); seq = bônus de sequência: em que dia dos 7 está e quando recebeu;
+ *  banco = saldo da conta, só pelos caixas eletrônicos; imoveis = casas e prédios da pessoa, com o que há dentro (moradia.ts). */
+export type Carteira = { saldo: number; dia: string; jogos: number; mao: ItemId | null; usos: number; celular: boolean; pedagio: Pedagio | null; raros: ItemId[]; pagas: string[]; seq: Sequencia | null; banco: number; imoveis: Imoveis };
 export type Pedagio = { dia: string; valor: number; em: number };
 export type Sequencia = { n: number; dia: string };
 /** MOEDAS_TODAS = extra ao receber a última missão do dia; BONUS_SEQ = do 1º ao 7º dia, e recomeça. */
@@ -113,11 +116,11 @@ function lerSeq(v: unknown): Sequencia | null {
 /** Carteira de hoje, já com as moedas do dia. Só calcula: quem grava é cada compra ou ganho, para um aparelho novo não
  *  passar por cima da carteira da conta antes de ela chegar. */
 export function lerCarteira(v: unknown, hoje = hojeLocal()): Carteira {
-  if (!v || typeof v !== 'object') return { saldo: MOEDAS_INICIO, dia: hoje, jogos: 0, mao: null, usos: 0, celular: false, pedagio: null, raros: [], pagas: [], seq: null };
+  if (!v || typeof v !== 'object') return { saldo: MOEDAS_INICIO, dia: hoje, jogos: 0, mao: null, usos: 0, celular: false, pedagio: null, raros: [], pagas: [], seq: null, banco: 0, imoveis: {} };
   const o = v as Partial<Carteira>, naMao = itemOk(o.mao), mao = naMao && !ITENS[naMao].unico && !ITENS[naMao].emprestado ? naMao : null, novo = typeof o.dia !== 'string' || o.dia < hoje;
   return {
     saldo: Math.min(TETO, inteiro(o.saldo, TETO) + (novo ? MOEDAS_DIA : 0)), dia: novo ? hoje : o.dia!, jogos: novo ? 0 : inteiro(o.jogos, JOGOS_DIA), mao, usos: mao ? inteiro(o.usos, MORDIDAS - 1) : 0, celular: o.celular === true, pedagio: lerPedagio(o.pedagio),
-    raros: [...new Set(lista(o.raros).filter(x => { const i = itemOk(x); return i && ITENS[i].raro; }))] as ItemId[], pagas: novo ? [] : [...new Set(lista(o.pagas))].slice(0, MISSOES_DIA), seq: lerSeq(o.seq),
+    raros: [...new Set(lista(o.raros).filter(x => { const i = itemOk(x); return i && ITENS[i].raro; }))] as ItemId[], pagas: novo ? [] : [...new Set(lista(o.pagas))].slice(0, MISSOES_DIA), seq: lerSeq(o.seq), banco: lerBanco(o.banco), imoveis: lerImoveis(o.imoveis),
   };
 }
 /** Tira o valor da carteira, ou null se não há moedas para isso. */
